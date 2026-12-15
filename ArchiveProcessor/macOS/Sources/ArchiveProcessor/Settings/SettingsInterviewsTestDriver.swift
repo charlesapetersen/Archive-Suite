@@ -346,6 +346,15 @@ enum SettingsInterviewsTestDriver {
         context.closePDF()
         let selected = KindMeasurement.inputFiles(in: [folder])
         eq("a chosen folder gives its own photos and PDFs", Set(selected.map(\.lastPathComponent)), ["a.jpg", "b.PDF", "c.png"])
+        let nested = folder.appendingPathComponent("inner/labels", isDirectory: true)
+        try? fm.createDirectory(at: nested, withIntermediateDirectories: true)
+        let photo = nested.appendingPathComponent("label.jpg")
+        fm.createFile(atPath: photo.path, contents: Data())
+        try? fm.copyItem(at: pdf, to: nested.appendingPathComponent("pages.pdf"))
+        try? fm.createSymbolicLink(at: nested.appendingPathComponent("loop"), withDestinationURL: folder)
+        let scan = KindMeasurement.scan(KindMeasurement.inputFiles(in: [folder, nested, photo]), limit: 2)
+        check("nested folders count each image and PDF page once even when the sample is small",
+              scan.images == 3 && scan.pdfPages == 8 && scan.total == 11 && scan.sample.count == 2)
         let mixed = KindMeasurement.sample(selected, limit: 4)
         eq("photos and PDF pages share one sample limit", mixed.map { $0.url.lastPathComponent },
            ["a.jpg", "b.PDF", "b.PDF", "b.PDF"])
@@ -496,7 +505,7 @@ enum SettingsInterviewsTestDriver {
             general: SettingsLayer(kind: .general, name: "General"), collection: layer), own: layer).noTraining, true)
         a.noTraining = false
         a.apply(to: &layer, now: day)
-        eq("its ceiling still waits on the general spending habit", ans.ceilingUSD, 0)
+        eq("the solver uses the amount entered for this collection", ans.ceilingUSD, 3)
 
         a.correctedMix = true
         a.apply(to: &layer, now: day)
@@ -523,7 +532,7 @@ enum SettingsInterviewsTestDriver {
 
     private static func globalWriting() {
         var layer = SettingsLayer(kind: .general, name: "Writing")
-        var quick = QuickStartMaterial(layer)
+        var quick = SettingsAdvisor.draft(.general, base: SettingsResolver(general: layer), pages: 100)
         check("a fresh collection assumes no language or script",
               quick.answers.languages.isEmpty && quick.answers.selectedScripts.isEmpty)
         guard let language = WritingCatalog.language.results(for: "Ottoman Turkish").first,
@@ -533,22 +542,22 @@ enum SettingsInterviewsTestDriver {
         else { check("global catalog and custom choices available", false); return }
         quick.answers.toggleLanguage(language.id)
         quick.answers.toggleLanguage(customLanguage.id)
-        quick.apply(to: &layer)
-        eq("language edits alone save in Quick Start", QuickStartMaterial(layer).answers.languages, ["ota", customLanguage.id])
-        quick = QuickStartMaterial(layer)
+        SettingsAdvisor.edit(&layer, draft: quick)
+        eq("language edits alone save in setup", SettingsAdvisor.draft(.general, base: SettingsResolver(general: layer), pages: 100).answers.languages, ["ota", customLanguage.id])
+        quick = SettingsAdvisor.draft(.general, base: SettingsResolver(general: layer), pages: 100)
         quick.answers.toggleScript(.otherHistorical)
-        check("Other historical script informs the local plan", quick.writing.writingProfile.nonLatin)
+        check("Other historical script informs the local plan", quick.answers.writingProfile.nonLatin)
         quick.answers.toggleScript(script)
-        quick.apply(to: &layer)
+        SettingsAdvisor.edit(&layer, draft: quick)
         var advisor = SettingsAdvisor.draft(.general, base: SettingsResolver(general: layer), pages: 100).answers
         advisor.periodFrom = 1400
         advisor.measuredShares = ["printed": 60, "handwritten": 40]
-        eq("Advisor receives both Quick Start scripts", advisor.scriptShares, [script: 50, .otherHistorical: 50])
+        eq("setup preserves both scripts", advisor.scriptShares, [script: 50, .otherHistorical: 50])
         advisor.toggleScript(.otherHistorical)
         advisor.toggleScript(custom)
         advisor.toggleLanguage(language.id)
         advisor.apply(to: &layer)
-        let reopened = QuickStartMaterial(layer).answers
+        let reopened = SettingsAdvisor.draft(.general, base: SettingsResolver(general: layer), pages: 100).answers
         eq("Advisor custom script reopens with its share", reopened.scriptShares, [script: 50, custom: 50])
         eq("removing a language preserves the custom choice", reopened.languages, [customLanguage.id])
         check("unmeasured scripts do not invent a benchmark", reopened.mixAndStrata().strata.isEmpty)

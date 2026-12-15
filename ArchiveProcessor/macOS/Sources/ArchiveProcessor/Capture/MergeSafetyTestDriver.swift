@@ -58,7 +58,7 @@ enum MergeSafetyTestDriver {
         var failedWriterSawSources = false
         var failedMergedURL: URL?
         await failedProcessor.performDocumentMerging(files: [failedSource1, failedSource2], outputDirectory: failureDir) {
-            _, mergedURL, _, _ in
+            _, mergedURL in
             failedMergedURL = mergedURL
             failedWriterSawSources = fm.fileExists(atPath: failedPDF1.path)
                 && fm.fileExists(atPath: failedPDF2.path)
@@ -80,7 +80,7 @@ enum MergeSafetyTestDriver {
         let (successProcessor, successSource1, successSource2, successPDF1, successPDF2) = configuredProcessor(in: successDir)
         var successWriterSawSources = false
         await successProcessor.performDocumentMerging(files: [successSource1, successSource2], outputDirectory: successDir) {
-            _, _, _, _ in
+            _, _ in
             successWriterSawSources = fm.fileExists(atPath: successPDF1.path)
                 && fm.fileExists(atPath: successPDF2.path)
         }
@@ -102,7 +102,7 @@ enum MergeSafetyTestDriver {
         stampedProcessor.taggingMode = .automatic   // a real-tagging mode → stampsUnread == true
         var stampedWriterCalled = false
         await stampedProcessor.performDocumentMerging(files: [stampedSource1, stampedSource2], outputDirectory: stampedDir) {
-            tags, _, _, _ in
+            tags, _ in
             stampedWriterCalled = tags.isEmpty
                 && fm.fileExists(atPath: stampedPDF1.path)
                 && fm.fileExists(atPath: stampedPDF2.path)
@@ -121,7 +121,7 @@ enum MergeSafetyTestDriver {
         plainProcessor.taggingMode = .none          // not a real-tagging mode → stampsUnread == false
         var plainWriterCalled = false
         await plainProcessor.performDocumentMerging(files: [plainSource1, plainSource2], outputDirectory: plainDir) {
-            _, _, _, _ in plainWriterCalled = true
+            _, _ in plainWriterCalled = true
         }
         check("empty non-stamping merge skips unnecessary tag writer", !plainWriterCalled)
         check("empty non-stamping merge still completes",
@@ -135,7 +135,7 @@ enum MergeSafetyTestDriver {
         try? Data("KEEP".utf8).write(to: existingJSON)
         try? Data("NEW".utf8).write(to: sourceJSON)
         await jsonProcessor.performDocumentMerging(files: [jsonSource1, jsonSource2], outputDirectory: jsonDir) {
-            _, _, _, _ in
+            _, _ in
         }
         let collisionMerged = jsonProcessor.outputURLMap[jsonSource1]
         check("merge preserves the unrelated destination JSON",

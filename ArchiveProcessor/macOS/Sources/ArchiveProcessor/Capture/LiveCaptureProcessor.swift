@@ -1470,15 +1470,12 @@ final class LiveCaptureProcessor: ObservableObject {
             containerRead = (r.fields, r.fallback)
         }
 
-        // Tags: Mac subjects skip the LLM; automatic mode calls the LLM; box/folder → color tag.
+        // Tags: Mac subjects skip the LLM; automatic mode calls the LLM; box/folder → item type.
         let mac = session.macTags[groupId]
         let segment = DocumentSegment(pdfURLs: group.photos.map { $0.url },
                                       isBox: group.type == .box, isFolder: group.type == .folder, texts: texts)
-        // W40.fix-live-vision-drops-card-tags — No tagging means no GENERATED tags: no LLM subjects, no
-        // app colour, no Unread. What a person set (the card's subjects, and below its or the phone's date
-        // and Quality) is not generated, so it is still written. Apple Vision forces this mode, and the
-        // card it still offers used to be discarded without a word. A box or folder stays untagged: without
-        // its app colour, a phone year or Q would make its label photo read as a rated document.
+        // No tagging still writes the operator's or phone's document metadata.
+        // Marker photos remain untagged in this mode.
         let humanOnly = config.taggingMode == .none
         // W49.proc-metadata-unified-apply — off this Mac's models, one call answers the tags, the date and (on the
         // measured route) the names and item fields, as in Process Files; the B8 guards below cover it alike.
@@ -1733,13 +1730,13 @@ final class LiveCaptureProcessor: ObservableObject {
         ocrFailed(result) && result.noSecondReaderAvailable != true
     }
 
-    /// Compute the segment's subject/color tags (may hit the LLM). Date/quality are layered on later.
+    /// Compute the segment's subject tags (may hit the LLM). Date/quality are layered on later.
     /// W49.proc-fix-s045 — `failure` is why the automatic tagging call gave no tags, as in Process Files
     /// (W49.proc-fix-s042); the tags are then the old fallback, so the document still files with its text and date.
     private func computeTags(group: CaptureGroup, segment: DocumentSegment, mac: MacSegmentTags?,
                              config: SessionProcessingConfig) async -> (tags: GeneratedTags, failure: String?) {
         if group.type != .document {
-            // Box/Folder → color tag (TagGenerator returns Box/Red or Folder/Purple with no LLM call).
+            // TagGenerator supplies the Box or Folder token without a model call.
             return (await TagGenerator().generateTags(for: segment, nearbySegments: [], provider: config.textProvider,
                                                       model: config.textModel, thinkingLevel: nil, apiKey: config.textAPIKey,
                                                       vocabulary: [], gatewayConfig: config.textGateway,
@@ -2132,7 +2129,7 @@ final class LiveCaptureProcessor: ObservableObject {
         linkPrintedNavigation: Bool = false,
         exportTablesAsCSV: Bool = false,
         previousTablePDFs: [URL] = [],
-        tagWriter: @Sendable ([String], URL, String?, Bool) -> Bool = tagStagedArtifact
+        tagWriter: @Sendable ([String], URL, Bool) -> Bool = tagStagedArtifact
     ) -> StagedSegment {
         let fm = FileManager.default
         let pdfGen = PDFGenerator()
@@ -2149,11 +2146,6 @@ final class LiveCaptureProcessor: ObservableObject {
         let defersNoteLinks = !PrintedNoteLinks.linkPerPage(doMerge: doMerge, pageCount: writablePages)
         var cataloguePages: [(identity: CataloguePDFIdentity, page: ProcessorCatalogueRecord.SourcePage,
                               failed: Bool, quality: String?, intake: ProcessorPreservationFiling.Intake?)] = []
-        // W3.cap-r1 — the app's OWN colour for this segment (the user's colour for a box/folder, if any;
-        // nil for a document or no colour chosen — W40.suite-item-types),
-        // passed to every tag write below so a *subject* string is never mistaken for one. See
-        // `tagStagedArtifact`.
-        let appColor = catalogueTags.colorTag
         for (position, page) in pages.enumerated() {
             // W40.fix-processor-failed-ocr-filed-image-only — a document page whose OCR FAILED (`ocrFailed`:
             // the request got no reading) produces no output, exactly like a page whose PDF did not write. Its
@@ -2196,7 +2188,7 @@ final class LiveCaptureProcessor: ObservableObject {
             }
             let tagList = tagsByApplyingPhoneQuality(baseTags, quality: page.quality)
             if writesFinderTags(taggingMode, tagList),
-               !tagWriter(tagList, stagedPDF, appColor, stampUnread) {
+               !tagWriter(tagList, stagedPDF, stampUnread) {
                 untaggedOutputs.append(stagedPDF)
             }
             pdfURLs.append(stagedPDF)
@@ -2211,7 +2203,7 @@ final class LiveCaptureProcessor: ObservableObject {
                 let stagedImg = stagingDir.appendingPathComponent(base + ".jpg")
                 if ImageEncoding.writeSizedJPEG(from: page.sourceURL, to: stagedImg, targetMB: exportedImageMB, rotationDegrees: page.result.rotationDegrees) {
                     if writesFinderTags(taggingMode, tagList),
-                       !tagWriter(tagList, stagedImg, appColor, stampUnread) {
+                       !tagWriter(tagList, stagedImg, stampUnread) {
                         untaggedOutputs.append(stagedImg)
                     }
                     imageURLs.append(stagedImg)
@@ -2250,7 +2242,7 @@ final class LiveCaptureProcessor: ObservableObject {
                 let mergedQuality = pages.first(where: { $0.quality == "Q3" })?.quality ?? pages.first?.quality
                 let tagList = tagsByApplyingPhoneQuality(baseTags, quality: mergedQuality)
                 if writesFinderTags(taggingMode, tagList),
-                   !tagWriter(tagList, mergedURL, appColor, stampUnread) {
+                   !tagWriter(tagList, mergedURL, stampUnread) {
                     untaggedOutputs.append(mergedURL)
                 }
                 for u in pdfURLs { try? fm.removeItem(at: u) }
@@ -2390,26 +2382,14 @@ final class LiveCaptureProcessor: ObservableObject {
         return tags
     }
 
-    /// W3.cap-r1 — apply this segment's Finder tags to ONE staged artifact and report whether the write
-    /// actually landed. Two defects lived on the same three lines, so both are fixed here, together:
-    ///
-    /// 1. **The colour was inferred from the text.** Passing a raw `[String]` made `applyTags` *detect*
-    ///    "Red"/"Purple" anywhere in the array, so a document whose subject is literally "Red" (the Red
-    ///    Scare, the Red Cross) was promoted to a Finder red label and lost "Red" as a searchable subject.
-    ///    The app assigns exactly one colour — Red = box, Purple = folder, none = document — so that colour
-    ///    is passed explicitly and `colorIsAuthoritative` is fixed `true` here: this seam never guesses.
-    /// 2. **The write result was discarded.** `_ = try? applyTags(…)` swallowed every xattr / coordination /
-    ///    identity / permission failure, and the segment was then staged and finalized as though tagged.
-    ///    The caller now records the artifact so `finalize` can say so.
-    ///
+    /// Keep the verdict for every staged artifact so finalize can report any refused tag write.
     /// Returns `true` when the write succeeded (including a legitimate no-op — tags already correct, or
     /// copy-source mode with nothing to write); `false` only when the primitive threw.
     nonisolated private static func tagStagedArtifact(
-        _ tags: [String], at url: URL, appColor: String?, stampUnread: Bool
+        _ tags: [String], at url: URL, stampUnread: Bool
     ) -> Bool {
         do {
-            _ = try MacOSTagger.applyTags(tags, to: url, appColor: appColor,
-                                          colorIsAuthoritative: true, stampUnread: stampUnread)
+            _ = try MacOSTagger.applyTags(tags, to: url, stampUnread: stampUnread)
             return true
         } catch {
             NSLog("LiveCapture: Finder-tag write FAILED for \(url.lastPathComponent) — \(error)")
@@ -3980,7 +3960,7 @@ final class LiveCaptureProcessor: ObservableObject {
     ///
     /// W3.cap-r1 extends it: the same staging run also reports which artifacts came back UNTAGGED, and the
     /// tag inputs (`type`/`baseTags`/`pageQuality`/`catalogueTags`/`stampUnread`/`taggingMode`) are injectable
-    /// so a test can drive colour-authority, Quality-canonicalization and no-tagging decisions. The
+    /// so a test can drive item types, Quality-canonicalization and no-tagging decisions. The
     /// optional image mirror is injectable too, so the same test can prove it receives the identical tags.
     /// defaults reproduce the original W23.h5 call exactly.
     nonisolated static func _recoveryTestStageSegment(
@@ -3990,7 +3970,7 @@ final class LiveCaptureProcessor: ObservableObject {
         stampUnread: Bool = false, taggingMode: TaggingMode? = nil, doMerge: Bool = false,
         outputImageFile: Bool = false, pageQualities: [String?]? = nil,
         readerClassification: DocumentClassification? = nil,
-        tagWriter: @Sendable ([String], URL, String?, Bool) -> Bool = tagStagedArtifact
+        tagWriter: @Sendable ([String], URL, Bool) -> Bool = tagStagedArtifact
     ) -> (pdfCount: Int, pagesComplete: Bool?, placeholderSources: [URL],
           untaggedOutputs: [URL], pdfURLs: [URL], imageURLs: [URL]) {
         let pages = sources.enumerated().map { index, source in
@@ -4022,9 +4002,9 @@ final class LiveCaptureProcessor: ObservableObject {
     /// verdict on an artifact it has made genuinely un-writable — without also having to break PDF
     /// generation to get there. Returns exactly what `writeSegmentFiles` keys `untaggedOutputs` off.
     nonisolated static func _recoveryTestTagArtifact(
-        _ tags: [String], at url: URL, appColor: String?, stampUnread: Bool
+        _ tags: [String], at url: URL, stampUnread: Bool
     ) -> Bool {
-        tagStagedArtifact(tags, at: url, appColor: appColor, stampUnread: stampUnread)
+        tagStagedArtifact(tags, at: url, stampUnread: stampUnread)
     }
 
     /// Test-only ($0, no OCR/network/GUI): arm a processor with a scratch staging dir + a set of

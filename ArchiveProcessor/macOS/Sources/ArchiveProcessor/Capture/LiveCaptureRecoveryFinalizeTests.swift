@@ -228,7 +228,7 @@ extension LiveCaptureRecoveryTestDriver {
             config: SessionProcessingConfig(
                 provider: .gemini, model: stubModel, thinkingLevel: .low, apiKey: "",
                 // `.human`, not `.automatic`: `computeTags` only reaches the LLM for a DOCUMENT in
-                // automatic mode, and a box/folder short-circuits to a colour tag inside `TagGenerator`.
+                // automatic mode, and a box/folder short-circuits to an item-type token inside `TagGenerator`.
                 // So this test finalizes real segments for $0 and never touches the network.
                 taggingMode: .human, rotationMode: .off, mergeDocuments: false,
                 outputDirectory: r5Out,

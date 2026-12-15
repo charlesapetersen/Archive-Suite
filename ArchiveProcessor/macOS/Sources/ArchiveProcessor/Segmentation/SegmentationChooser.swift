@@ -467,7 +467,7 @@ struct SegmentationRow: Equatable, Sendable {
         case .gemini: return "a Gemini API key"
         case .openai:
             if routes.chatGPTRoute == .codexCLI { return "Codex CLI installed and signed in to ChatGPT" }
-            return "an OpenAI API key, Sign in with ChatGPT, or a signed-in Codex CLI selected in Accounts"
+            return "an OpenAI API key, Codex as your reader, or a ChatGPT sign-in in Settings › Advanced"
         case .openrouter: return "an OpenRouter API key"
         case .local: return "mlx-vlm running on this Mac"
         }

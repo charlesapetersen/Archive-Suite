@@ -33,7 +33,11 @@ struct OCRView: View {
     @AppStorage(DefaultsKeys.localSegmenterBaseURL) private var localSegmenterServer = LocalSegmenter.defaultBaseURL
     @AppStorage(DefaultsKeys.localSegmenterModelID) private var localSegmenterModelID = LocalSegmenter.defaultModelID
     @AppStorage(DefaultsKeys.segmentationClaudeRoute) private var segmentationClaudeRoute: ClaudeRoute = .apiKey
-    @AppStorage(DefaultsKeys.segmentationChatGPTRoute) private var segmentationChatGPTRoute: ChatGPTRoute = .apiKey
+    @AppStorage(DefaultsKeys.segmentationChatGPTRoute) private var breakRoute: ChatGPTRoute = .apiKey
+    @AppStorage(DefaultsKeys.overrideBreakConnection) private var overrideConnection = false
+    private var segmentationChatGPTRoute: ChatGPTRoute {
+        overrideConnection ? breakRoute : (useLocalAgent && localAgentTool == .codex ? .codexCLI : .apiKey)
+    }
     /// Who segments with the current settings (W36.seg-opt-review).
     private var segmentationPlan: SegmentationPlan {
         SegmentationPlan.resolve(tagging: isMigrationIntake ? .none : taggingMode,
@@ -109,7 +113,7 @@ struct OCRView: View {
     @AppStorage(DefaultsKeys.customOCRPrompt) private var customOCRPrompt: String = ""
     @AppStorage(DefaultsKeys.mergeDocuments) private var mergeDocuments: Bool = false
     @AppStorage(DefaultsKeys.imageResolutionPercent) private var imageScale: Double = 100
-    @AppStorage(DefaultsKeys.outputImageFile) private var outputImageFile: Bool = true   // two files (PDF + image) vs one (PDF only)
+    @AppStorage(DefaultsKeys.outputImageFile) private var outputImageFile: Bool = false   // two files (PDF + image) vs one (PDF only)
 
     // Gateway mode (persisted)
     @AppStorage(DefaultsKeys.useGateway) private var useGateway: Bool = false

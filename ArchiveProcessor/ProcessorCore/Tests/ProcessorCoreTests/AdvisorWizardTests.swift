@@ -9,11 +9,11 @@ final class AdvisorWizardTests: XCTestCase {
         for step in AdvisorWizard.Step.allCases {
             XCTAssertEqual(flow.step, step)
             XCTAssertNil(flow.advancedTab)
-            XCTAssertEqual(flow.canFinish, step == .review)
+            XCTAssertEqual(flow.canFinish, step == .features)
             XCTAssertEqual(flow.canGoBack, step != .material)
             flow.next()
         }
-        XCTAssertEqual(flow.step, .review)
+        XCTAssertEqual(flow.step, .features)
         for step in AdvisorWizard.Step.allCases.reversed() {
             XCTAssertEqual(flow.step, step)
             flow.back()
@@ -32,7 +32,7 @@ final class AdvisorWizardTests: XCTestCase {
                 flow.back()
                 flow.advancedTab = nil
                 XCTAssertEqual(flow.step, step)
-                XCTAssertEqual(flow.canFinish, step == .review)
+                XCTAssertEqual(flow.canFinish, step == .features)
             }
             flow.next()
         }
@@ -52,6 +52,14 @@ final class AdvisorWizardTests: XCTestCase {
         }
         XCTAssertEqual(AdvisorWizard.pages(" 1 "), 1)
         XCTAssertEqual(AdvisorWizard.pages("102000"), 102000)
+    }
+
+    func testFractionalTimeAndPresets() {
+        XCTAssertEqual(AdvisorWizard.hours("0,5", locale: Locale(identifier: "fr_FR")), 0.5)
+        XCTAssertEqual(AdvisorWizard.hours("24"), 24)
+        for invalid in ["0", "-1", "1e6", "", "3 hours", "nan"] {
+            XCTAssertNil(AdvisorWizard.hours(invalid))
+        }
     }
 
     func testBudgetHonorsDecimalSeparatorAndRejectsAmbiguousAmounts() {

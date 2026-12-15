@@ -75,11 +75,6 @@ struct SegmentationChooserView: View {
                 }
             }
 
-            // The same ChatGPT connections for document breaks are also available in Settings › Accounts.
-            if SegmentationRow.providers(approach, options: options).contains(.openai) {
-                ChatGPTPlanControls(routes: $routes)
-            }
-
             if SegmentationRow.providers(approach, options: options).contains(.local) {
                 LocalPartnerControls(routes: $routes, options: options)
                 Text("The local server and model are set in Settings › Advanced; the app's defaults are the measured ones.")

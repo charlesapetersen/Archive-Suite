@@ -50,31 +50,11 @@ struct SidebarWorkflowCards: View {
     let openAdvisor: () -> Void
     @ObservedObject private var store = SettingsLayerStore.shared
     @State private var collection: CollectionSettingsDocument?
-    @State private var showPresets = false
-    @State private var keyed: Set<LLMProvider> = []
-    @AppStorage(DefaultsKeys.ocrPostCorrection) private var correction = false
-    @AppStorage(DefaultsKeys.visionUseLLMJudgment) private var judgment = false
-    @AppStorage(DefaultsKeys.enableCollectionSegmentation) private var naming = false
-    @AppStorage(DefaultsKeys.taggingModeRaw) private var tagging = TaggingMode.automatic.rawValue
 
     var body: some View {
-        let _ = (correction, judgment, naming, tagging)
         let resolver = store.resolver(for: collection)
-        let match = WorkflowPreset.historianPresets.first { $0.matches(cluster: false) }
-        VStack(spacing: 6) {
-            WorkflowCard(title: "Workflow Preset", summary: "\(match?.title ?? "Custom") · \(reader)",
-                         symbol: match?.symbol ?? "slider.horizontal.3", identifier: "ap.ocr.preset") {
-                keyed = Set(LLMProvider.allCases.filter { $0 != .appleVision && KeychainHelper.exists(account: $0.rawValue) })
-                showPresets = true
-            }
-            .popover(isPresented: $showPresets) {
-                WorkflowPresetRow(keyed: keyed)
-                    .environmentObject(SettingsScopeModel())
-                    .frame(width: 414).padding()
-            }
-            WorkflowCard(title: "Accuracy & Cost Advisor", summary: resolver.advisorSummary,
-                         symbol: "slider.horizontal.3", identifier: "ap.ocr.advisor", action: openAdvisor)
-        }
+        WorkflowCard(title: "Setup Wizard", summary: "\(reader) · \(resolver.advisorSummary)",
+                     symbol: "slider.horizontal.3", identifier: "ap.ocr.advisor", action: openAdvisor)
         .onChange(of: output, initial: true) { _, _ in reload() }
         .onChange(of: store.collectionRevision) { _, _ in reload() }
     }

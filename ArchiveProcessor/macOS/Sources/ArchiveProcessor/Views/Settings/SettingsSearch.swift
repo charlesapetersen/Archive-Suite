@@ -13,7 +13,7 @@ struct SettingsSearchDestination: Hashable {
     }
 
     static let keepPages = Self(.processing, "Keep pages on this Mac", "privacy offline local stay cloud upload subscription")
-    static let setup = Self(.processing, "This Mac and how you work", "setup questions interview preferences onboarding limits quick start feature choices")
+    static let setup = Self(.processing, "Setup Wizard", "setup questions interview preferences onboarding limits quick start feature choices advisor compare routes trade-offs cost estimate price speed time quality")
     static let presets = Self(.processing, "Workflow presets", "fast and free local HD cloud cluster")
     static let scope = Self(.processing, "Collection and project settings", "scope general defaults editing inherited override")
     static let reading = Self(.processing, "Reader", "OCR Apple Vision handwriting page languages cloud text-only judgment")
@@ -21,15 +21,15 @@ struct SettingsSearchDestination: Hashable {
     static let dates = Self(.processing, "Dates and names", "numeric day month date order US International stamp image dates")
     static let spending = Self(.processing, "Privacy and spending", "exclude training spending limit month batch pricing discount")
 
-    static let advisor = Self(.processing, "Accuracy & Cost Advisor", "advisor compare routes trade-offs cost estimate price speed time quality")
+    static let jpeg = Self(.advanced, "Separate JPEG image", "export size target MB")
 
     static let appearance = Self(.processing, "Appearance", "light dark mode system theme contrast")
 
     static let preservation = Self(.output, "Keep untouched originals", "preservation keep full-resolution originals copies backup")
-    static let pdf = Self(.output, "PDF format", "searchable text page image size columns JPEG export")
+    static let pdf = Self(.output, "PDF format", "searchable text page image size columns")
     static let printedNavigation = Self(.output, "Link printed contents and indexes", "table of contents ToC index bookmarks book chapters navigation folios")
     static let orientation = Self(.output, "Page orientation and cleanup", "straighten sloping rotate rotation review")
-    static let filing = Self(.output, "Filing and subjects", "skip already processed Finder colors colours tag vocabulary")
+    static let filing = Self(.output, "Filing and subjects", "skip already processed tag vocabulary")
 
     static let capture = Self(.capture, "Live Capture", "stage later process live phone wired Wi-Fi")
     static let captureLabels = Self(.capture, "Read box and folder labels", "containers Gemma")
@@ -63,12 +63,12 @@ struct SettingsSearchDestination: Hashable {
     static let restoreAdvanced = Self(.advanced, "Restore Advanced Tuning Defaults", "reset all advanced settings")
 
     private static let all: [Self] = [
-        keepPages, setup, presets, scope, reading, tagging, dates, spending, advisor,
+        keepPages, setup, presets, scope, reading, tagging, dates, spending,
         appearance, preservation, pdf, printedNavigation, orientation, filing, capture, captureLabels, relay,
         models, readers,
     ] + (ManagedGemma.supportedArchitecture ? [gemma, itemModel, newspaperHelper] : []) + [
         subscriptions, keys,
-        experimental, scannedNewspapers, downloads, endpoints, customModels, customPrompt, tuning, cascade,
+        jpeg, experimental, scannedNewspapers, downloads, endpoints, customModels, customPrompt, tuning, cascade,
         visionTuning, preOCRed, searchable, imageSize, workers, log, restoreAdvanced,
     ]
 

@@ -37,10 +37,6 @@ offer batch processing through direct API keys. See the [benchmark measurements 
 
 - Also supports an **OpenAI-compatible API Gateway** (custom base URL + model ID) for self-hosted or proxied endpoints, with user-supplied pricing for cost estimates — including a one-click **"Fill in OpenAI preset"** that prefills OpenAI's public endpoint, model, and pricing (a custom base URL then covers **Azure OpenAI** / proxies)
 - Or a **Local Agent CLI backend** — for an enterprise/subscription **Claude Code**, **Gemini CLI**, or **OpenAI Codex** entitlement with **no API key**: pick *Local CLI Agent* in Settings, point it at the installed CLI, and OCR runs through your existing subscription login (a guided *Set up* wizard for Claude Code and Gemini CLI, and a *Detect & Verify* check, are built in; Codex is chosen in the Settings tool picker). Only Claude Code has been checked end to end so far. Batch mode is skipped on this path; cost shows "Included in your subscription — usage limits apply."
-- **Apple Vision (on this Mac)** is the default on a fresh setup. It reads locally for free and works
-  best on clean typescript and print. For an offline run, choose **No tagging** and turn off cloud
-  text-only steps in **Settings ▸ Processing**. Choose local rotation in **Output** and leave image
-  correction off in **Advanced**.
 - **App-managed local models** read difficult scans or handwriting on the Mac after a one-time
   download. Open **Settings ▸ Models** to see the models offered for your memory and their download
   sizes. Processor sets up the shared MLX runtime and loads one model at a time. More capable
@@ -60,32 +56,31 @@ offer batch processing through direct API keys. See the [benchmark measurements 
 
 ### First launch
 
-1. **Quick Start** asks about the writing and the reader. Leave unknown years blank. Open **Languages**
-   or **Scripts** and search by name. Choose as many as apply, or type a missing name and press Return.
-   If you can’t identify the writing, choose **Other historical script**. For vertical text, choose
-   **Higher Accuracy on this Mac** or a **Cloud Reader** and check the column order on a few pages.
-   **Cloud Readers via AI subscriptions** uses Claude Code, ChatGPT through Codex CLI or Gemini CLI.
-   Check the tool’s sign-in and billing in **Settings ▸ Accounts** before sending pages. Switching tools
-   clears the previous tool’s custom path and model.
-2. **Accuracy & Cost Advisor** uses those answers as a starting point. Under **Writing**, use the same
-   search controls and adjust the estimated shares of pages. Review the recommendation,
-   keep your reader with **Save answers**, or skip this part.
-3. **Feature Choices** lets you group documents, suggest tags and dates, check uncertain rotations
-   and name files and folders from box labels. Tags apply to whole documents, so turning on AI tagging
-   also turns on grouping. With Apple Vision, grouping, tags and naming require a cloud text model.
-   **Skip for now** leaves the current settings alone.
+Open **Setup Wizard** at first launch or choose **Open Setup Wizard…** in Settings ▸ Processing.
+The **Process Files** sidebar opens the same wizard for the selected output folder.
 
-Open each part independently in **Settings ▸ Processing**. The Advisor is directly below the workflow
-presets. In **Process Files**, use the sidebar to change presets or open the Advisor for the selected
-output folder. The Advisor card summarizes the limits for that folder.
+1. **Your Materials** counts images and PDF pages throughout a folder and samples up to 40 pages
+   for document types. Or choose the types yourself. Add years, languages, scripts, vertical text
+   and original spelling as needed. Typical scripts appear first. Search for any others.
+2. **Budget, Time & Priority** sets a batch amount in US dollars, a time limit in hours and your
+   preferred balance of accuracy, cost and time. Enter 0 for free options. An explicit amount can
+   replace a zero default for one collection. A monthly limit still applies.
+3. **Recommended Setup** highlights a reader. Choose one for all collections or leave the choices
+   unchecked to keep your reader. For **Local AI on this Mac**, choose a disk allowance and storage
+   location. The plan includes document breaks when space permits. Storage changes and confirmed
+   downloads take effect immediately. You can also connect a subscription or an API key.
+4. **Features** offers grouping, AI tags and dates, review of uncertain rotations and naming.
+   **Skip features** saves the preceding steps and keeps your current feature settings. If you
+   switch to Local AI with grouping enabled, Processor uses the installed local model for
+   document breaks or asks you to mark them by hand.
 
-**Higher Accuracy on this Mac** selects local models based on your material, disk allowance and
-available space. Select the card to review the download list and total size, including shared software.
-Downloads start when you save. Track or cancel them in **Settings ▸ Models**.
+**Back** revisits your answers. On the first step it leaves setup. **Advanced…** includes exact
+percentages, individual choices and the **Range** charts. Use **Apply** there to switch to the
+listed settings.
 
 ### Guided API-Key Setup
 
-On the first-run **Quick Start**, choose **Cloud AI with an API key** and **Add API key…**.
+In **Recommended Setup**, choose **API keys** and **Set up API keys…**.
 You can also manage keys in **Settings ▸ Accounts**. Check your provider’s pricing and data terms
 before running a batch.
 
@@ -355,12 +350,12 @@ Use **Search Settings** from any of the six tabs to jump to a setting.
 
 | Tab | What you can change |
 | --- | --- |
-| **Processing** | Reader, document grouping, tagging, privacy, spending limits, Quick Start, Feature Choices and appearance |
+| **Processing** | Reader, document grouping, tagging, privacy, spending limits, Setup Wizard and appearance |
 | **Output** | PDF format, rotation, preservation copies and subject vocabulary |
 | **Capture** | Live Capture processing mode, container labels and Google Drive relay |
 | **Models** | Download and manage local readers and layout helpers |
 | **Accounts** | API keys stored in Keychain and command-line agent setup |
-| **Advanced** | Optional processing steps, experimental routes and custom backends |
+| **Advanced** | Optional JPEG export and size, document break connection override, experimental routes and custom backends |
 
 **Item fields on this Mac.** With fresh OCR and automatic tagging, a Mac model or Local Agent run suggests kind and byline from Qwen3-VL 8B and publication date from Qwen3.5 4B. The Reader's Checks section
 marks the suggestions as lower confidence and lets you confirm them. Turn off **Fill item fields on this Mac**
@@ -395,7 +390,8 @@ pairs before releasing the saved source photos.
 
 ### Preservation copies
 
-**Keep untouched originals** is available in **Quick Start** and **Settings ▸ Output**.
+**Keep untouched originals** is available in **Settings ▸ Output**.
+To also export a JPEG, enable **Also export a separate JPEG image** in **Settings ▸ Advanced** and choose its size. This is off by default.
 Keeping them adds the size of the intake files
 to your archive. Processor shows the known size before filing. Live Capture keeps the exact bytes
 the Mac received from the phone, and Process Files keeps the native files you admitted.
@@ -426,11 +422,8 @@ Process PDFs that already contain OCR text (e.g., from a previous run):
   **Skip Labels and Start** still files PDFs in the tree. Folder labels use the folder names, even with Collection ID off.
 - Supported formats: JPEG, PNG, TIFF, HEIC, plus PDF (a multi-page PDF is read again page by page; with pre-OCRed input, PDFs only)
 
-Open **Accuracy & Cost Advisor…** from the **Processing** menu or **Settings ▸ Processing**.
-Choose the kinds of pages in your collection, or ask this Mac to check a sample. Add what you know
-about the writing, set your limits and review the estimate. **Save answers** keeps your current
-reader. **Apply** also makes the changes listed above the buttons. For exact percentages,
-individual choices and the full comparison charts, choose **Advanced** in the Advisor.
+Open **Setup Wizard…** from **Processing** or use **Settings ▸ Processing**.
+In **Advanced…**, **Save answers** keeps your current reader. **Apply** also makes the listed changes.
 
 ### Other Features
 
@@ -490,7 +483,7 @@ OpenRouter’s instruction to refuse providers that may train still applies when
 
 ## Known limits
 
-Live Capture over Wi-Fi uses unencrypted HTTP. The Advisor’s document-kind measurement requires
+Live Capture over Wi-Fi uses unencrypted HTTP. The wizard’s document-kind measurement requires
 macOS 26 or later. The optional Apple Intelligence reader requires macOS 27, while built-in Apple
 Vision is available on macOS 14. Local readers need a one-time download and sufficient memory.
 [Known issues](KNOWN_ISSUES.md) · [Settings Handbook](REFERENCE.md#settings-handbook)

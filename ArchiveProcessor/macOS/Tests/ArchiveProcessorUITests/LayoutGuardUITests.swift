@@ -53,9 +53,8 @@ final class LayoutGuardUITests: XCTestCase {
         XCTAssertTrue(visibleInScreenCoordinates.insetBy(dx: -2, dy: -2).contains(initial),
                       "the opened window must fit the usable display: \(initial) in \(visibleInScreenCoordinates)")
         assertVisible(start, in: window)
-        for id in ["ap.ocr.preset", "ap.ocr.advisor"] {
-            assertVisible(window.buttons[id], in: window)
-        }
+        assertVisible(window.buttons["ap.ocr.advisor"], in: window)
+        XCTAssertFalse(window.buttons["ap.ocr.preset"].exists)
 
         // macOS can restore the previous test's minimum frame. Grow it first so the
         // shrink assertion still proves a real resize on consecutive runs.

@@ -1,9 +1,8 @@
 import AppKit
 import XCTest
 
-/// W50.beta2-proc-interactive-vm-copy-audit — end-to-end interactive first-time-user copy and
-/// state-transition walkthrough across Quick Start (Part 1), Accuracy & Cost Advisor (Part 2),
-/// Feature Choices (Part 3), Process Files sidebar, and Settings › Processing.
+/// Exercise the same sheet from first launch, the Process Files sidebar and Settings.
+/// All captures and preferences belong to this guest's scratch run.
 @MainActor
 final class InteractiveCopyAuditUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -35,215 +34,167 @@ final class InteractiveCopyAuditUITests: XCTestCase {
             "-ArchiveUITestAppearance", "light"
         ])
 
-        // MARK: Part 1 — Quick Start
-        let saveQuickStart = element("ap.generalInterview.save")
-        XCTAssertTrue(saveQuickStart.waitForExistence(timeout: 12), "Quick Start must open on first launch")
+        let wizard = element("ap.advisor")
+        XCTAssertTrue(wizard.waitForExistence(timeout: 12))
         let sheet = app.sheets.firstMatch
-        attachScreenshot("audit-01-quickstart-initial")
+        func click(_ id: String) {
+            let control = element(id)
+            XCTAssertTrue(control.waitForExistence(timeout: 8), id)
+            scrollUntilHittable(control, in: sheet)
+            XCTAssertTrue(control.isEnabled && control.isHittable, id)
+            control.click()
+        }
+        func edit(_ id: String, _ value: String) {
+            click(id)
+            app.typeKey("a", modifierFlags: .command)
+            app.typeText(value)
+        }
+        func step(_ marker: String, _ name: String) {
+            XCTAssertTrue(element(marker).waitForExistence(timeout: 10), marker)
+            XCTAssertTrue(element("ap.advisor.back").isEnabled)
+            LayoutGuard.waitUntilSettled(sheet)
+            attachScreenshot(name)
+        }
 
-        // Verify "Higher Accuracy on this Mac" says local models, not hardcoded "Qwen".
-        let higherCard = element("ap.quickStart.choice.higherAccuracyMac")
-        XCTAssertTrue(higherCard.exists && higherCard.isEnabled)
-        let higherCardText = renderedText(of: higherCard)
-        XCTAssertTrue(higherCardText.contains("local models"),
-                      "Higher Accuracy card must describe local models: \(higherCardText)")
-        XCTAssertFalse(higherCardText.localizedCaseInsensitiveContains("qwen"),
-                       "Higher Accuracy card must not hardcode Qwen before selection: \(higherCardText)")
+        step("ap.advisor.measure", "audit-01-materials")
+        click("ap.advisor.kind.handwritten")
+        click("ap.advisor.kind.printed")
+        edit("ap.advisor.pages", "120")
+        click("ap.advisor.verticalText")
+        click("ap.advisor.diplomaticSpelling")
+        click("ap.advisor.language")
+        let language = element("ap.advisor.language.search")
+        XCTAssertTrue(language.waitForExistence(timeout: 5))
+        language.typeText("Ottoman")
+        let ottoman = element("ap.advisor.language.ota")
+        XCTAssertTrue(ottoman.waitForExistence(timeout: 5))
+        ottoman.click()
+        attachScreenshot("audit-02-language")
+        element("ap.advisor.language.done").click()
+        XCTAssertTrue(language.waitForNonExistence(timeout: 5))
 
-        // Toggle Vertical text while on default Fast & Free (Apple Vision) -> concrete warning.
-        let verticalToggle = element("ap.quickStart.vertical")
-        XCTAssertTrue(verticalToggle.waitForExistence(timeout: 5))
-        verticalToggle.click()
+        click("ap.advisor.script")
+        let script = element("ap.advisor.script.search")
+        XCTAssertTrue(script.waitForExistence(timeout: 5))
+        let typical = element("ap.advisor.script.persianOttomanUrdu")
+        XCTAssertTrue(typical.waitForExistence(timeout: 5) && typical.isHittable,
+                      "Ottoman Turkish must suggest a typical script without searching")
+        XCTAssertTrue(element("ap.advisor.script.others").exists)
+        XCTAssertFalse(element("ap.advisor.script.japanese").exists)
+        typical.click()
+        attachScreenshot("audit-03-typical-scripts")
+        script.click()
+        script.typeText("Other historical")
+        let other = element("ap.advisor.script.otherHistorical")
+        XCTAssertTrue(other.waitForExistence(timeout: 5) && other.isEnabled)
+        other.click()
+        attachScreenshot("audit-04-other-scripts")
+        element("ap.advisor.script.done").click()
+        XCTAssertTrue(script.waitForNonExistence(timeout: 5))
 
-        let warning = element("ap.quickStart.warning")
-        XCTAssertTrue(warning.waitForExistence(timeout: 5),
-                      "Vertical text on Fast & Free must show a warning")
-        let warningText = renderedText(of: warning)
-        XCTAssertTrue(warningText.contains("Higher Accuracy on this Mac") || warningText.contains("Cloud Reader"),
-                      "Vertical warning must give concrete direction: \(warningText)")
-        XCTAssertFalse(warningText.localizedCaseInsensitiveContains("try a different reader"),
-                       "Vertical warning must not use vague 'Try a different reader': \(warningText)")
-        attachScreenshot("audit-02-quickstart-vertical-fastfree")
+        click("ap.advisor.next")
+        step("ap.advisor.budget", "audit-05-limits")
+        edit("ap.advisor.budget", "12")
+        click("ap.advisor.preset.8")
+        edit("ap.advisor.hours", "6")
+        click("ap.advisor.next")
+        step("ap.advisor.summary", "audit-06-recommended")
+        let choices = ["higherAccuracyMac", "subscription", "cloudAPI", "fastFree"]
+            .map { element("ap.quickStart.choice." + $0) }
+        XCTAssertTrue(choices.allSatisfy { $0.exists && $0.isEnabled })
+        XCTAssertTrue(choices.contains { $0.label.localizedCaseInsensitiveContains("Recommended") },
+                      "The recommended mode must have an accessible label")
 
-        // Switch to Higher Accuracy on this Mac -> warning clears immediately!
-        higherCard.click()
-        XCTAssertTrue(warning.waitForNonExistence(timeout: 3),
-                      "Switching to Higher Accuracy on this Mac must clear the vertical warning immediately")
-        attachScreenshot("audit-03-quickstart-vertical-higher")
-
-        // Exercise local disk-space GB slider at low & high values.
-        let slider = element("ap.quickStart.disk")
+        click("ap.quickStart.choice.higherAccuracyMac")
+        let slider = element("ap.models.budget")
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
         scrollUntilHittable(slider, in: sheet)
-        slider.adjust(toNormalizedSliderPosition: 0.05)
-        XCTAssertTrue(waitUntil { !saveQuickStart.isEnabled },
-                      "Very low disk space must disable Save when no batch reader fits")
-        attachScreenshot("audit-04-quickstart-slider-low")
+        let download = element("ap.models.download")
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).click()
+        XCTAssertTrue(waitUntil { download.exists && !download.isEnabled })
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).click()
+        XCTAssertTrue(waitUntil { download.isEnabled })
+        XCTAssertTrue(element("ap.models.breaks").exists)
+        XCTAssertTrue(element("ap.models.folder").exists)
+        attachScreenshot("audit-07-local-models")
 
-        slider.adjust(toNormalizedSliderPosition: 0.90)
-        XCTAssertTrue(waitUntil { saveQuickStart.isEnabled },
-                      "High disk space must enable Save with recommended local models")
-        let downloads = element("ap.quickStart.downloads")
-        XCTAssertTrue(downloads.waitForExistence(timeout: 5))
-        attachScreenshot("audit-05-quickstart-slider-high")
+        click("ap.quickStart.choice.cloudAPI")
+        attachScreenshot("audit-08-api")
+        click("ap.quickStart.choice.fastFree")
+        click("ap.quickStart.choice.subscription")
+        click("ap.quickStart.subscription")
+        XCTAssertTrue(app.menuItems["Gemini CLI"].exists)
+        app.menuItems["ChatGPT (Codex CLI)"].click()
+        attachScreenshot("audit-09-subscription")
 
-        // Switch to Cloud Readers via AI subscriptions -> warning stays cleared.
-        let subscriptionCard = element("ap.quickStart.choice.subscription")
-        scrollUntilHittable(subscriptionCard, in: sheet)
-        subscriptionCard.click()
-        XCTAssertFalse(warning.exists, "Subscription reader must not show stale vertical warning")
-        let subPicker = element("ap.quickStart.subscription")
-        XCTAssertTrue(subPicker.waitForExistence(timeout: 5))
-        scrollUntilHittable(subPicker, in: sheet)
-        attachScreenshot("audit-06-quickstart-vertical-subscription")
-
-        // Switch to Cloud AI with an API key -> warning stays cleared.
-        let cloudAPICard = element("ap.quickStart.choice.cloudAPI")
-        scrollUntilHittable(cloudAPICard, in: sheet)
-        cloudAPICard.click()
-        XCTAssertFalse(warning.exists, "Cloud API reader must not show stale vertical warning")
-        attachScreenshot("audit-07-quickstart-vertical-cloudapi")
-
-        // Switch back to Fast & Free -> warning returns, then back to Subscription -> clears again.
-        let fastFreeCard = element("ap.quickStart.choice.fastFree")
-        scrollUntilHittable(fastFreeCard, in: sheet)
-        fastFreeCard.click()
-        XCTAssertTrue(warning.waitForExistence(timeout: 5),
-                      "Returning to Fast & Free with vertical text must restore the warning")
-        scrollUntilHittable(subscriptionCard, in: sheet)
-        subscriptionCard.click()
-        XCTAssertTrue(warning.waitForNonExistence(timeout: 3),
-                      "Switching back to Subscription must clear the warning again")
-
-        // Exercise global language & script picker (non-European & historical scripts + Other historical script).
-        let langButton = element("ap.quickStart.language")
-        scrollUntilHittable(langButton, in: sheet)
-        langButton.click()
-        let langSearch = element("ap.quickStart.language.search")
-        XCTAssertTrue(langSearch.waitForExistence(timeout: 5))
-        langSearch.typeText("Ottoman")
-        let ottoman = element("ap.quickStart.language.ota")
-        XCTAssertTrue(ottoman.waitForExistence(timeout: 5), "Global language picker must find Ottoman Turkish")
-        ottoman.click()
-        attachScreenshot("audit-08-quickstart-lang-picker")
-        element("ap.quickStart.language.done").click()
-        XCTAssertTrue(langSearch.waitForNonExistence(timeout: 5))
-
-        let scriptButton = element("ap.quickStart.script")
-        scrollUntilHittable(scriptButton, in: sheet)
-        scriptButton.click()
-        let scriptSearch = element("ap.quickStart.script.search")
-        XCTAssertTrue(scriptSearch.waitForExistence(timeout: 5))
-        scriptSearch.typeText("Persian")
-        let persian = element("ap.quickStart.script.persianOttomanUrdu")
-        XCTAssertTrue(persian.waitForExistence(timeout: 5), "Global script picker must find Persian / Ottoman / Urdu")
-        persian.click()
-        scriptSearch.click()
-        app.typeKey("a", modifierFlags: .command)
-        scriptSearch.typeText("Other historical")
-        let otherHist = element("ap.quickStart.script.otherHistorical")
-        XCTAssertTrue(otherHist.waitForExistence(timeout: 5), "Global script picker must include Other historical script")
-        otherHist.click()
-        attachScreenshot("audit-09-quickstart-script-picker")
-        element("ap.quickStart.script.done").click()
-        XCTAssertTrue(scriptSearch.waitForNonExistence(timeout: 5))
-
-        attachScreenshot("audit-10-quickstart-after-pickers")
-
-        // Save Quick Start and continue to Part 2 (Accuracy & Cost Advisor).
-        saveQuickStart.click()
-
-        // MARK: Part 2 — Accuracy & Cost Advisor
-        let advisorSheet = element("ap.advisor")
-        XCTAssertTrue(advisorSheet.waitForExistence(timeout: 10), "Part 2 Advisor must open after Quick Start")
-        attachScreenshot("audit-11-advisor-step1-pages")
-
-        // Step 1: select Handwritten + Printed
-        element("ap.advisor.kind.handwritten").click()
-        element("ap.advisor.kind.printed").click()
-        element("ap.advisor.next").click()
-
-        // Step 2: Writing (verify global picker + carried-over scripts + no stale Apple Vision vertical warning)
-        let advisorVertical = element("ap.advisor.verticalText")
-        XCTAssertTrue(advisorVertical.waitForExistence(timeout: 8))
-        XCTAssertEqual(checkboxValue(advisorVertical), 1, "Vertical text must carry over from Quick Start")
-        XCTAssertFalse(element("ap.advisor.verticalWarning").exists,
-                       "Advisor must not show stale built-in reader vertical warning after choosing Subscription")
-        attachScreenshot("audit-12-advisor-step2-writing")
-
-        // Open script picker inside Advisor to confirm shared global picker
-        let advisorScript = element("ap.advisor.script")
-        XCTAssertTrue(advisorScript.waitForExistence(timeout: 5))
-        advisorScript.click()
-        let advisorScriptSearch = element("ap.advisor.script.search")
-        XCTAssertTrue(advisorScriptSearch.waitForExistence(timeout: 5))
-        advisorScriptSearch.typeText("Japanese")
-        let japanese = element("ap.advisor.script.japanese")
-        XCTAssertTrue(japanese.waitForExistence(timeout: 5))
-        japanese.click()
-        attachScreenshot("audit-12b-advisor-script-picker")
-        element("ap.advisor.script.done").click()
-        XCTAssertTrue(advisorScriptSearch.waitForNonExistence(timeout: 5))
-
-        element("ap.advisor.next").click()
-
-        // Step 3: Limits
-        XCTAssertTrue(element("ap.advisor.hours").waitForExistence(timeout: 8))
-        attachScreenshot("audit-13-advisor-step3-limits")
-        element("ap.advisor.next").click()
-
-        // Step 4: Review
-        XCTAssertTrue(element("ap.advisor.comparison").waitForExistence(timeout: 8))
-        attachScreenshot("audit-14-advisor-step4-review")
-
-        // Toggle Advanced -> Advisor + Range -> Back to wizard
-        element("ap.advisor.advanced").click()
+        app.openAdvancedAdvisor()
         XCTAssertTrue(element("ap.advisor.inputs").waitForExistence(timeout: 8))
-        attachScreenshot("audit-15-advisor-advanced-advisor")
-
-        let rangeTab = app.sheets.firstMatch.radioButtons["Range"]
-        XCTAssertTrue(rangeTab.waitForExistence(timeout: 5))
-        rangeTab.click()
+        XCTAssertTrue(element("ap.advisor.override.reading").exists)
+        attachScreenshot("audit-10-advanced")
+        sheet.radioButtons["Range"].click()
         XCTAssertTrue(element("ap.sheet.range.reading.chart").waitForExistence(timeout: 8))
-        attachScreenshot("audit-16-advisor-advanced-range")
+        attachScreenshot("audit-11-range")
+        click("ap.advisor.basic")
+        step("ap.quickStart.subscription", "audit-12-back-from-advanced")
+        click("ap.advisor.next")
+        step("ap.features.save", "audit-13-features")
+        click("ap.features.tagging")
+        XCTAssertEqual(checkboxValue(element("ap.features.grouping")), 1)
+        for id in ["ap.features.rotation", "ap.features.naming"] where checkboxValue(element(id)) == 0 {
+            click(id)
+        }
+        attachScreenshot("audit-14-chosen-features")
 
-        element("ap.advisor.basic").click()
-        XCTAssertTrue(element("ap.advisor.comparison").waitForExistence(timeout: 8))
-        attachScreenshot("audit-17-advisor-back-to-wizard")
+        // Walk all three internal Back transitions before retracing them and finishing.
+        click("ap.advisor.back")
+        step("ap.quickStart.subscription", "audit-15-back-to-setup")
+        XCTAssertTrue(renderedText(of: element("ap.quickStart.subscription")).contains("Codex"))
+        click("ap.advisor.back")
+        step("ap.advisor.budget", "audit-16-back-to-limits")
+        XCTAssertTrue(renderedText(of: element("ap.advisor.budget")).contains("12"))
+        XCTAssertTrue(renderedText(of: element("ap.advisor.hours")).contains("6"))
+        click("ap.advisor.back")
+        step("ap.advisor.measure", "audit-17-back-to-materials")
+        XCTAssertEqual(checkboxValue(element("ap.advisor.verticalText")), 1)
+        XCTAssertEqual(checkboxValue(element("ap.advisor.diplomaticSpelling")), 1)
+        XCTAssertTrue(renderedText(of: element("ap.advisor.pages")).contains("120"))
+        app.showSetupRecommendations()
+        click("ap.advisor.next")
+        step("ap.features.save", "audit-18-return-to-features")
+        for id in ["grouping", "tagging", "rotation", "naming"] {
+            XCTAssertEqual(checkboxValue(element("ap.features." + id)), 1, id)
+        }
+        click("ap.features.save")
+        XCTAssertTrue(wizard.waitForNonExistence(timeout: 8))
+        XCTAssertTrue(renderedText(of: element("ap.ocr.readerSummary")).contains("Codex"))
 
-        // Save answers -> Part 3 (Feature Choices)
-        element("ap.advisor.save").click()
+        let sidebar = element("ap.ocr.advisor")
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 8))
+        XCTAssertFalse(element("ap.ocr.preset").exists)
+        attachScreenshot("audit-19-sidebar")
+        sidebar.click()
+        step("ap.advisor.measure", "audit-20-from-sidebar")
+        click("ap.advisor.back")
+        XCTAssertTrue(wizard.waitForNonExistence(timeout: 5))
 
-        // MARK: Part 3 — Feature Choices
-        let finishSetup = element("ap.features.save")
-        XCTAssertTrue(finishSetup.waitForExistence(timeout: 10), "Part 3 Feature Choices must open after Advisor")
-        attachScreenshot("audit-18-features-initial")
-
-        let grouping = element("ap.features.grouping")
-        let tagging = element("ap.features.tagging")
-        let rotation = element("ap.features.rotation")
-        let naming = element("ap.features.naming")
-        XCTAssertTrue(tagging.isEnabled)
-        tagging.click()
-        XCTAssertEqual(checkboxValue(grouping), 1, "AI tagging must turn on grouping")
-        if checkboxValue(rotation) == 0 { rotation.click() }
-        if checkboxValue(naming) == 0 { naming.click() }
-        attachScreenshot("audit-19-features-toggled")
-
-        finishSetup.click()
-        XCTAssertTrue(finishSetup.waitForNonExistence(timeout: 8), "Finish setup must close Feature Choices")
-
-        // MARK: Main window Process Files sidebar + Settings › Processing
-        XCTAssertTrue(element("ap.ocr.preset").waitForExistence(timeout: 8))
-        XCTAssertTrue(element("ap.ocr.advisor").exists)
-        attachScreenshot("audit-20-main-sidebar")
-
-        // Open Settings › Processing
         app.showSettingsWindow()
         XCTAssertTrue(app.showSettingsPanel("Processing"))
-        let advisorCard = element("ap.settings.advisorCard")
-        XCTAssertTrue(advisorCard.waitForExistence(timeout: 8))
-        attachScreenshot("audit-21-settings-processing")
+        let setup = element("ap.settings.setupQuestions")
+        XCTAssertTrue(setup.waitForExistence(timeout: 8))
+        XCTAssertFalse(element("ap.settings.featureChoices").exists)
+        XCTAssertFalse(element("ap.settings.advisorCard").exists)
+        attachScreenshot("audit-21-settings")
+        setup.click()
+        step("ap.advisor.measure", "audit-22-from-settings")
+        app.showSetupRecommendations()
+        click("ap.quickStart.choice.subscription")
+        click("ap.advisor.next")
+        step("ap.features.skip", "audit-23-skip-features")
+        click("ap.features.grouping")
+        XCTAssertEqual(checkboxValue(element("ap.features.tagging")), 0)
+        click("ap.features.skip")
+        XCTAssertTrue(wizard.waitForNonExistence(timeout: 8))
+        XCTAssertTrue(renderedText(of: element("ap.ocr.taggingMode")).contains("Automatic"))
     }
 
     // MARK: - Helpers
@@ -290,10 +241,10 @@ final class InteractiveCopyAuditUITests: XCTestCase {
     private func scrollUntilHittable(_ target: XCUIElement, in container: XCUIElement) {
         let scrollView = container.scrollViews.firstMatch
         guard scrollView.exists else { return }
-        for _ in 0..<8 where !target.isHittable {
+        for _ in 0..<16 where !target.isHittable {
             scrollView.scroll(byDeltaX: 0, deltaY: -120)
         }
-        for _ in 0..<8 where !target.isHittable {
+        for _ in 0..<16 where !target.isHittable {
             scrollView.scroll(byDeltaX: 0, deltaY: 160)
         }
     }

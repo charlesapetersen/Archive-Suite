@@ -548,7 +548,7 @@ enum SegmentationChatGPTTestDriver {
         eq("7 plan chosen but signed out → refused, never the key", route(spec, [.openai: "k"], nil, .plan),
            "missing:ChatGPT is set to go by your ChatGPT plan, but ChatGPT is not signed in. Sign in with ChatGPT, or choose By API key.")
         eq("7 neither → missing", route(spec, [:], nil, .plan),
-           "missing:ChatGPT needs an OpenAI API key, Sign in with ChatGPT, or a signed-in Codex CLI selected in Settings › Accounts.")
+           "missing:ChatGPT needs an OpenAI API key, Codex as your reader, or a ChatGPT sign-in in Settings › Advanced.")
         eq("7 the mix: Claude by its plan, ChatGPT by its plan", route(mixSpec, [:], auth, .apiKey, claude: "/bin/echo"), "plan")
         if case .success(let t) = WindowStageTransport.make(mixSpec, keys: [:], claudeBinary: "/bin/echo", claudeBilling: .subscription, chatGPT: auth) {
             check("7 the run says Using ChatGPT plan", OCRProcessor.usesChatGPTPlan(t) && OCRProcessor.usesPlan(t))

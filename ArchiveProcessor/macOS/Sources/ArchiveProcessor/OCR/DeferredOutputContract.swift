@@ -764,7 +764,7 @@ enum DeferredOutputContract {
             var tagWriteAttempts = 0
             if failTagWrite { processor.jobs[0].appliedTags = ["Alpha"] }
             await processor.performDocumentMerging(files: notePair, outputDirectory: notesOut, runConfig: notesConfig,
-                                                   tagWriter: { _, _, _, _ in
+                                                   tagWriter: { _, _ in
                 tagWriteAttempts += 1
                 throw CocoaError(.fileWriteNoPermission)
             })

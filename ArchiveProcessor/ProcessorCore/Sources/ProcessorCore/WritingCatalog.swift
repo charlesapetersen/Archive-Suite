@@ -78,6 +78,41 @@ public enum WritingCatalog: String, Sendable {
         return (named + additional).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }()
 
+    /// SettingsInterviews.PublicStratum and the N7, N8, N9 and N25 pilot notes.
+    /// A measured script doesn't imply a measurement for every language using it.
+    public var measured: Set<String> {
+        switch self {
+        case .language: ["en", "de", "nl", "es", "pt", "ar", "ru", "grc", "he", "zh", "ja", "fa", "ko", "jv"]
+        case .script: ["latin", "kurrent", "fraktur", "arabic", "cyrillic", "greek", "hebrew", "chinese",
+                       "devanagari", "japanese", "persianOttomanUrdu", "korean", "Java"]
+        }
+    }
+
+    public static func typicalScripts(for languages: [String]) -> Set<String> {
+        let forms = ["Latn": "latin", "Arab": "arabic", "Cyrl": "cyrillic", "Grek": "greek",
+                     "Hebr": "hebrew", "Hans": "chinese", "Hant": "chinese", "Hani": "chinese",
+                     "Deva": "devanagari", "Jpan": "japanese", "Kore": "korean"]
+        var ids = Set<String>()
+        for language in languages where !language.hasPrefix("custom-") {
+            switch language {
+            case "de", "goh": ids.formUnion(["latin", "fraktur", "kurrent"])
+            case "fa", "ota", "ur": ids.formUnion(["arabic", "persianOttomanUrdu"])
+            case "tr": ids.formUnion(["latin", "persianOttomanUrdu"])
+            case "grc": ids.insert("greek")
+            case "lzh": ids.insert("chinese")
+            case "jv": ids.formUnion(["Java", "latin"])
+            case "sr": ids.formUnion(["cyrillic", "latin"])
+            case "akk", "sux": ids.insert("Xsux")
+            default:
+                if let code = Locale.Language(identifier: language).maximalIdentifier.split(separator: "-")
+                    .dropFirst().first.map(String.init) {
+                    ids.insert(forms[code] ?? code)
+                }
+            }
+        }
+        return ids.intersection(scripts.map(\.id))
+    }
+
     public var entries: [Entry] { self == .language ? Self.languages : Self.scripts }
 
     public func entry(_ id: String) -> Entry? {

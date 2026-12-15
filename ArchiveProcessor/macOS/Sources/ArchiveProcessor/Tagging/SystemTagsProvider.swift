@@ -219,11 +219,8 @@ final class SystemTagsProvider: ObservableObject {
             // a suggestion list. Do not "fix" this to return true.
             predicate: { _ in false },
             qualityOfService: .utility,
-            // The ingest, and the only place the file's Finder LABEL is available — `onTagsRead` sees
-            // every successful read, matching or not. The label is what tells the marker colour ("Red" on
-            // a red-labelled box) from a subject genuinely called "Red"; harvesting without it would make
-            // "Red" and "Purple" permanent entries in a field labelled *Subjects*, since this app stamps
-            // one of them on every real-tagging output.
+            // A legacy Finder label distinguishes a colour-name token from an ordinary
+            // subject with the same name, such as “Red”.
             onTagsRead: { rawTags, labelNumber in
                 vocabulary.add(rawTags: rawTags, labelNumber: labelNumber)
             },

@@ -2,6 +2,15 @@ import ProcessorCore
 import XCTest
 
 final class WritingCatalogTests: XCTestCase {
+    func testScriptSuggestionsNeverRestrictSearch() {
+        XCTAssertEqual(WritingCatalog.typicalScripts(for: ["de", "ja"]), ["latin", "fraktur", "kurrent", "japanese"])
+        XCTAssertTrue(WritingCatalog.typicalScripts(for: ["ota"]).contains("persianOttomanUrdu"))
+        XCTAssertTrue(WritingCatalog.typicalScripts(for: ["custom-Local hand"]).isEmpty)
+        XCTAssertTrue(WritingCatalog.script.results(for: "Tibetan").contains { $0.id == "Tibt" })
+        XCTAssertTrue(WritingCatalog.language.measured.contains("ja"))
+        XCTAssertFalse(WritingCatalog.language.measured.contains("custom-Japanese"))
+    }
+
     func testWorldAndHistoricalNamesCodesAndAliases() {
         for catalog in [WritingCatalog.language, .script] {
             XCTAssertEqual(Set(catalog.entries.map(\.id)).count, catalog.entries.count)

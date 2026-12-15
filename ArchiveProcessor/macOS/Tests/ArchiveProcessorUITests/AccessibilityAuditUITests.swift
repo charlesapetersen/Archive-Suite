@@ -96,16 +96,17 @@ final class AccessibilityAuditUITests: XCTestCase {
     private func auditAdvisor(_ settings: XCUIElement, sweep: AccessibilityAudit, appearance: String) throws {
         XCTAssertTrue(app.showSettingsPanel("Processing"))
         let compare = settings.descendants(matching: .any)["ap.settings.compareRoutes"].firstMatch
-        XCTAssertTrue(compare.waitForExistence(timeout: 5), "Processing should offer the Accuracy & Cost Advisor")
+        XCTAssertTrue(compare.waitForExistence(timeout: 5), "Processing should offer the Setup Wizard")
         guard compare.exists else { return }
         compare.click()
         let advisor = app.sheets.firstMatch
-        for control in ["measure", "verticalText", "hours", "summary"] {
-            if control != "measure" { app.advanceAdvisor(to: control) }
-            let item = advisor.descendants(matching: .any)["ap.advisor.\(control)"]
+        for control in ["measure", "hours", "summary", "grouping"] {
+            if control != "measure" { advisor.buttons["ap.advisor.next"].click() }
+            let id = control == "grouping" ? "ap.features.grouping" : "ap.advisor.\(control)"
+            let item = advisor.descendants(matching: .any)[id]
             XCTAssertTrue(item.waitForExistence(timeout: 10))
             LayoutGuard.waitUntilSettled(advisor)
-            sweep.audit(advisor, screen: "Advisor wizard, \(control)", exempt: [AccessibilityAudit.groupedFormTextFieldOrphan])
+            sweep.audit(advisor, screen: "Setup Wizard, \(control)", exempt: [AccessibilityAudit.groupedFormTextFieldOrphan])
             let shot = scratchRoot.appendingPathComponent("uitest-wizard-\(control)-\(appearance).png")
             try advisor.screenshot().pngRepresentation.write(to: shot)
             print("[shot] wizard-\(control)-\(appearance): wrote \(shot.path)")

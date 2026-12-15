@@ -2138,8 +2138,7 @@ extension OCRProcessor {
                                 compressedNote: written.compressedNote, forSource: sourceURL)
             }
             if let held {
-                tagOutput(held.tags, at: r.outputURL, source: sourceURL, appColor: held.appColor,
-                          colorIsAuthoritative: held.colorIsAuthoritative, stampUnread: held.stampUnread)
+                tagOutput(held.tags, at: r.outputURL, source: sourceURL, stampUnread: held.stampUnread)
             }
         } else {
             // A held-back output's reserved path was mapped before its write; a failed write maps nothing.

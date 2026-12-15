@@ -127,7 +127,6 @@ struct ProcessorCatalogueRecord: Encodable, Sendable {
         let rating = quality.flatMap { Int($0.dropFirst()) }
         return FileFields(
             readState: unread ? Field("unread", origin: "model") : nil,
-            colour: tags.colorTag.map { Field($0.lowercased(), origin: "user") },
             quality: rating.map { Field($0 == 0 ? nil : $0, origin: "user") }
                 ?? (tags.quality > 0 ? Field(tags.quality, origin: "user") : nil),
             ocrFailed: failed ? Field(true, origin: "model") : nil

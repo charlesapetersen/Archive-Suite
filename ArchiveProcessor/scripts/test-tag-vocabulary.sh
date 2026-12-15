@@ -7,8 +7,7 @@
 # `MacOSTagger.swift` + `SystemTagsProvider.swift` + `DefaultsKeys.swift` against the REAL ArchiveCore
 # and drives them on scratch files:
 #
-#   1. the vocabulary hook in `MacOSTagger.applyTags` does NOT change what lands on disk — the tag and
-#      label expectations are copied verbatim from `MacOSTaggerParityTests`, which predates it;
+#   1. the vocabulary hook in MacOSTagger.applyTags preserves marker tokens and leaves labels alone,
 #   2. what it ingests is the write's VERIFIED on-disk result, facet-filtered to subjects;
 #   3. a REFUSED write contributes nothing (the hook is after the `try`);
 #   4. the vocabulary survives a RELAUNCH — phase 2 is a genuinely new process with fresh statics;
@@ -64,7 +63,6 @@ if ! (xcrun clang -c "$SRC/Models/KeychainQuery.m" -o "$WORK/KeychainQuery.o" \
       "$SRC/Tagging/MacOSTagger.swift" \
       "$SRC/Tagging/SystemTagsProvider.swift" \
       "$SRC/Tagging/ProcessorTagChanges.swift" \
-      "$SRC/Tagging/ItemTypeColourSetting.swift" \
       "$SRC/Models/DefaultsKeys.swift" \
       "$SRC/Models/KeychainHelper.swift" \
       "$REPO/scripts/tag-vocabulary-driver.swift" \

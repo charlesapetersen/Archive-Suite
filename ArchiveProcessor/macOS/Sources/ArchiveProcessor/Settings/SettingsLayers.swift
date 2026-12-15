@@ -635,8 +635,13 @@ struct SettingsResolver: Sendable {
     /// The per-batch cap that applies before considering how much money remains this month.
     var batchSpendingCapUSD: Double? {
         let habit = resolve(.moneyHabit).value.string.flatMap(MoneyHabit.init(rawValue:)) ?? .none
-        if habit == .none { return 0 }
         let batch = resolve(.batchCeilingUSD)
+        // A finite project or collection amount replaces the inherited
+        // default only in that scope. No limit cannot lift a zero default.
+        if habit == .none {
+            guard batch.layer == .project || batch.layer == .collection,
+                  case .setByUser = batch.source, !batch.hasUnlimitedBatchSpending else { return 0 }
+        }
         if batch.hasUnlimitedBatchSpending { return nil }
         if habit == .noCeiling, batch.layer == nil || batch.layer == .general { return nil }
         if habit == .perMonth, batch.layer == nil { return nil }

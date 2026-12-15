@@ -65,9 +65,9 @@ enum SettingsTabOwnership {
             SettingsKey.linkPrintedNavigation.rawValue,
             SettingsKey.exportTablesAsCSV.rawValue,
             SettingsKey.searchableFor.rawValue,   // the PDF form; Advanced holds its per-format editor
-            DefaultsKeys.pdfImageSizeMB, DefaultsKeys.textColumns, DefaultsKeys.outputImageFile,
-            DefaultsKeys.exportedImageSizeMB, DefaultsKeys.rotationModeRaw, DefaultsKeys.reviewRotation,
-            DefaultsKeys.skipAlreadyProcessed, DefaultsKeys.itemTypeColourBox, DefaultsKeys.itemTypeColourFolder,
+            DefaultsKeys.pdfImageSizeMB, DefaultsKeys.textColumns,
+            DefaultsKeys.rotationModeRaw, DefaultsKeys.reviewRotation,
+            DefaultsKeys.skipAlreadyProcessed,
             DefaultsKeys.tagVocabulary,
         ])
         add(.capture, [
@@ -81,6 +81,7 @@ enum SettingsTabOwnership {
             DefaultsKeys.gatewayBaseURL, DefaultsKeys.gatewayModelID, DefaultsKeys.gatewayDisplayName,
             DefaultsKeys.gatewayInputCost, DefaultsKeys.gatewayOutputCost, DefaultsKeys.gatewayUpstreamProvider,
             DefaultsKeys.gatewayLocalModel, DefaultsKeys.gatewayLocalEscalates,
+            DefaultsKeys.outputImageFile, DefaultsKeys.exportedImageSizeMB, DefaultsKeys.overrideBreakConnection,
             DefaultsKeys.splitFacingPages, DefaultsKeys.facingSpreadOrder,
             SettingsKey.cluster.rawValue, SettingsKey.gpusPerJob.rawValue, SettingsKey.fineTuning.rawValue,
         ])

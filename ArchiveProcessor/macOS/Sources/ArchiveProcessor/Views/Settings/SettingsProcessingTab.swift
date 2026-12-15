@@ -29,15 +29,18 @@ struct SettingsProcessingTab: View {
     @AppStorage(DefaultsKeys.batchMode) private var batchMode = false
     @AppStorage(DefaultsKeys.preOCRedInput) private var preOCRedInput = false
     @AppStorage(DefaultsKeys.segmentationApproach) private var segmentationApproachRaw = SegmentationApproach.defaultApproach.rawValue
-    @AppStorage(DefaultsKeys.segmentationChatGPTRoute) private var chatGPTRoute: ChatGPTRoute = .apiKey
+    @AppStorage(DefaultsKeys.localAgentTool) private var localAgentTool: LocalAgentTool = .claude
+    @AppStorage(DefaultsKeys.segmentationChatGPTRoute) private var breakRoute: ChatGPTRoute = .apiKey
+    @AppStorage(DefaultsKeys.overrideBreakConnection) private var overrideConnection = false
+    private var chatGPTRoute: ChatGPTRoute {
+        overrideConnection ? breakRoute : (useLocalAgent && localAgentTool == .codex ? .codexCLI : .apiKey)
+    }
     @AppStorage(DefaultsKeys.outputDirectory) private var outputPath = ""
     @AppStorage(AppAppearance.defaultsKey) private var appearance: AppAppearance = AppAppearance.defaultValue
     @ObservedObject private var modelStore = ModelSelectionStore.shared
 
     @State private var keyed: Set<LLMProvider> = []
     @State private var segmentationRoutes = SegmentationRoutes.none
-    @State private var showGeneralInterview = false
-    @State private var showFeatures = false
     @State private var showNewProject = false
     @State private var newProjectName = ""
     @State private var interview: SettingsAdvisor.Target?
@@ -65,14 +68,6 @@ struct SettingsProcessingTab: View {
                 } header: {
                     HelpLabel("Workflow preset", help: "A preset fills the choices below. You can change those choices afterwards. The highlighted preset matches your current choices.")
                 }
-                Section {
-                    WorkflowCard(title: "Accuracy & Cost Advisor", summary: scope.resolver.advisorSummary,
-                                 symbol: "slider.horizontal.3", identifier: "ap.settings.advisorCard") {
-                        interview = scope.effectiveScope == .collection
-                            ? scope.folder.map(SettingsAdvisor.Target.collection) ?? .general : .general
-                    }
-                    .id(SettingsSearchDestination.advisor)
-                }
                 AdvancedInUseBanner(showAdvanced: showAdvanced).id(defaultsTick)
                 readingSection
                 documentsSection
@@ -97,8 +92,6 @@ struct SettingsProcessingTab: View {
         // The Advanced groups' keys are plain defaults another tab writes: count them again on any change.
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
             .debounce(for: .milliseconds(300), scheduler: RunLoop.main)) { _ in defaultsTick += 1 }
-        .sheet(isPresented: $showFeatures) { FeatureChoicesView { showFeatures = false } }
-        .sheet(isPresented: $showGeneralInterview) { GeneralInterviewView { showGeneralInterview = false } }
     }
 
     private func reloadKeys() {
@@ -250,13 +243,11 @@ struct SettingsProcessingTab: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.vertical, 4)
             }
-            LabeledContent("Setup") {
-                Button("Open Quick Start…") { showGeneralInterview = true }
-                    .accessibilityIdentifier("ap.settings.setupQuestions")
-                Button("Feature Choices…") { showFeatures = true }
-                    .accessibilityIdentifier("ap.settings.featureChoices")
+            Button("Open Setup Wizard…") {
+                interview = scope.effectiveScope == .collection
+                    ? scope.folder.map(SettingsAdvisor.Target.collection) ?? .general : .general
             }
-            .help("Choose readers, subscriptions or API keys in Quick Start. Choose grouping, tagging, rotation and naming in Feature Choices.")
+            .accessibilityIdentifier("ap.settings.setupQuestions")
             .id(SettingsSearchDestination.setup)
         }
     }
@@ -454,6 +445,10 @@ struct SettingsProcessingTab: View {
                 }
                 .accessibilityIdentifier("ap.settings.moneyHabit")
                 LayeredSourceLine(key: .moneyHabit)
+                if habit == .none {
+                    Text("A specific amount you enter for a project or collection replaces this default there.")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
             }
             if habit == .perMonth {
                 LabeledContent("Most to spend in a month") {

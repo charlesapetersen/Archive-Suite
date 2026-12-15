@@ -1182,95 +1182,112 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "Escape must cancel the sheet")
     }
 
-    /// W46.settings-interviews: the general interview opens at first start, shows what it found on this Mac, fills
-    /// from a starting point, and Skip closes it.
     func testGeneralInterviewOpensAtFirstStart() throws {
         relaunch(extra: ["-APUITestGeneralInterview"])
-        let save = element("ap.generalInterview.save")
-        if !save.waitForExistence(timeout: 10) { attachScreenshot("processor-general-interview-missing") }
-        XCTAssertTrue(save.exists, "Quick Start must open at first start")
-        XCTAssertTrue(element("ap.quickStart.title").exists, "Quick Start heading must be shown")
-        let advice = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@",
-                                                            "Catalogue Mode", "Catalogue Mode")).firstMatch
-        if !advice.exists { attachScreenshot("processor-quick-start-advice-missing") }
-        XCTAssertTrue(advice.exists, app.debugDescription)
-        XCTAssertTrue(element("ap.quickStart.choice.fastFree").exists, "Fast & Free choice must be offered")
-        XCTAssertTrue(element("ap.quickStart.choice.higherAccuracyMac").exists, "Higher Accuracy on this Mac choice must be offered")
-        XCTAssertTrue(element("ap.quickStart.choice.cloudAPI").exists, "Cloud AI choice must be offered")
-        let preservation = element("ap.generalInterview.keepPreservationCopies")
-        XCTAssertTrue(preservation.exists, "The Keep untouched originals choice must be prominent at setup.")
-        XCTAssertEqual((preservation.value as? NSNumber)?.intValue ?? Int(preservation.value as? String ?? ""), 1)
-        attachScreenshot("processor-general-interview")
-        let skip = element("ap.quickStart.skip")
-        XCTAssertTrue(skip.exists, "Quick Start must offer a skip that stays free")
-        skip.click()
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: save)
-        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "Skip must close Quick Start")
-        skipRemainingSetup()
-    }
-
-    private func skipRemainingSetup() {
-        let skip = element("ap.advisor.cancel")
-        XCTAssertTrue(skip.waitForExistence(timeout: 8))
-        XCTAssertTrue(mentioned("Part 2 of 3"))
-        XCTAssertFalse(element("ap.features.title").exists)
-        skip.click()
-        let finish = element("ap.features.skip")
-        XCTAssertTrue(finish.waitForExistence(timeout: 8))
-        XCTAssertTrue(mentioned("Part 3 of 3"))
-        XCTAssertFalse(skip.exists)
-        finish.click()
-        XCTAssertTrue(finish.waitForNonExistence(timeout: 5))
-    }
-
-    func testQuickStartWritingAndDownloadBudget() throws {
-        relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader", "-APUITestManagedOCR"])
-        let vertical = element("ap.quickStart.vertical")
-        XCTAssertTrue(vertical.waitForExistence(timeout: 8))
-        vertical.click()
-        XCTAssertTrue(element("ap.quickStart.warning").waitForExistence(timeout: 3))
-        element("ap.quickStart.choice.higherAccuracyMac").click()
-        let slider = element("ap.quickStart.disk")
-        XCTAssertTrue(slider.waitForExistence(timeout: 5))
-        XCTAssertFalse(element("ap.quickStart.warning").exists)
-        XCTAssertTrue(mentioned("Downloads local models"))
-        XCTAssertTrue(mentioned("Qwen3-VL 8B"))
-        attachScreenshot("processor-onboarding-vertical")
-        let save = element("ap.generalInterview.save")
-        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5)).click()
-        XCTAssertTrue(waitUntil { !save.isEnabled })
-        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).click()
-        XCTAssertTrue(waitUntil { save.isEnabled && self.mentioned("Qwen3.5 4B") })
-        XCTAssertTrue(mentioned("OvisOCR3"))
-        attachScreenshot("processor-onboarding-all-models")
-        save.click()
-        app.advanceAdvisor(to: "verticalText")
-        XCTAssertEqual(checkboxValue(element("ap.advisor.verticalText")), 1)
-        attachScreenshot("processor-onboarding-writing-in-advisor")
-        skipRemainingSetup()
-        openSettings("Models")
-        app.showIndividualModels()
-        for id in ["qwen35-9b", "qwen3vl-8b", "lightonocr3-4b", "ovisocr3"] {
-            XCTAssertTrue(element("ap.managedOCR.cancel." + id).waitForExistence(timeout: 5), id)
+        let wizard = element("ap.advisor")
+        XCTAssertTrue(wizard.waitForExistence(timeout: 10))
+        XCTAssertTrue(mentioned("Setup Wizard"))
+        XCTAssertTrue(element("ap.quickStart.cloudStorage").exists)
+        XCTAssertTrue(mentioned("Catalogue Mode"))
+        for control in ["measure", "language", "script", "verticalText", "diplomaticSpelling", "pages"] {
+            XCTAssertTrue(element("ap.advisor." + control).exists, control)
         }
-        XCTAssertTrue(element("ap.managedItemFieldsText.cancel").exists)
+        attachScreenshot("processor-first-launch-materials")
+        element("ap.advisor.cancel").click()
+        XCTAssertTrue(wizard.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.sheets.firstMatch.exists, "Skipping the wizard should leave no onboarding sheets")
+    }
+
+    func testWizardCountsPhotosAndPDFPagesThroughSubfolders() throws {
+        let nested = inputDirectory.appendingPathComponent("Box 1/Folder 1", isDirectory: true)
+        try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+        let png = try XCTUnwrap(Data(base64Encoded:
+            "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAAAAAA6mKC9AAAAD0lEQVR4nGP4jwYYRrYAAID5/wEokJxdAAAAAElFTkSuQmCC"))
+        try png.write(to: inputDirectory.appendingPathComponent("photo.png"))
+        let pdf = nested.appendingPathComponent("letter.pdf")
+        var page = CGRect(x: 0, y: 0, width: 400, height: 600)
+        let context = try XCTUnwrap(CGContext(pdf as CFURL, mediaBox: &page, nil))
+        for _ in 0..<2 {
+            context.beginPDFPage(nil)
+            context.fill(CGRect(x: 80, y: 220, width: 180, height: 20))
+            context.endPDFPage()
+        }
+        context.closePDF()
+        relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader"])
+        let measure = element("ap.advisor.measure")
+        XCTAssertTrue(measure.waitForExistence(timeout: 10))
+        measure.click()
+        app.selectPathInOpenPanel(inputDirectory, button: "Measure")
+        let count = element("ap.advisor.pages")
+        XCTAssertTrue(waitUntil(30) {
+            self.renderedText(of: count) == "3" && measure.exists && measure.isEnabled
+        }, "Count every page even when a sample contains no recognizable writing")
+        attachScreenshot("processor-wizard-nested-folder")
+        element("ap.advisor.cancel").click()
+        XCTAssertTrue(measure.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(try Data(contentsOf: inputDirectory.appendingPathComponent("photo.png")), png)
+    }
+
+    private func showWizardDownloads() -> XCUIElement {
+        app.showSetupRecommendations()
+        let local = element("ap.quickStart.choice.higherAccuracyMac")
+        scrollUntilHittable(local, in: app.sheets.firstMatch)
+        local.click()
+        let slider = element("ap.models.budget")
+        XCTAssertTrue(slider.waitForExistence(timeout: 5))
+        scrollUntilHittable(slider, in: app.sheets.firstMatch)
+        return slider
+    }
+
+    func testWizardWritingAndDownloadBudget() throws {
+        relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader", "-APUITestManagedOCR"])
+        let vertical = element("ap.advisor.verticalText")
+        XCTAssertTrue(vertical.waitForExistence(timeout: 8))
+        scrollUntilHittable(vertical, in: app.sheets.firstMatch)
+        vertical.click()
+        XCTAssertFalse(element("ap.advisor.verticalWarning").exists)
+        let slider = showWizardDownloads()
+        let download = element("ap.models.download")
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).click()
+        XCTAssertTrue(waitUntil { download.exists && !download.isEnabled })
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).click()
+        XCTAssertTrue(waitUntil { download.isEnabled })
+        for control in ["folder", "reading", "breaks", "labels", "dates", "newspapers"] {
+            XCTAssertTrue(element("ap.models." + control).exists, control)
+        }
+        attachScreenshot("processor-wizard-local-models")
+        element("ap.advisor.back").click()
+        XCTAssertTrue(element("ap.advisor.hours").waitForExistence(timeout: 5))
+        element("ap.advisor.back").click()
+        XCTAssertTrue(vertical.waitForExistence(timeout: 5))
+        XCTAssertEqual(checkboxValue(vertical), 1)
+        element("ap.advisor.cancel").click()
     }
 
     func testSubscriptionThroughFeatureChoicesAndReopen() throws {
         relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader"])
+        app.showSetupRecommendations()
         let subscription = element("ap.quickStart.choice.subscription")
         XCTAssertTrue(subscription.waitForExistence(timeout: 8))
+        scrollUntilHittable(subscription, in: app.sheets.firstMatch)
         subscription.click()
-        let picker = element("ap.quickStart.subscription")
-        XCTAssertTrue(picker.waitForExistence(timeout: 3))
-        scrollUntilHittable(picker, in: app.sheets.firstMatch)
+        let sheet = app.sheets.firstMatch
+        let picker = sheet.popUpButtons["ap.quickStart.subscription"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        // The picker can report hittable with its centre still behind the fixed wizard footer.
+        let content = sheet.scrollViews.firstMatch
+        for _ in 0..<8 where !content.frame.contains(picker.frame) {
+            content.scroll(byDeltaX: 0, deltaY: -120)
+        }
+        XCTAssertTrue(waitUntil { content.frame.contains(picker.frame) && picker.isHittable },
+                      "The subscription picker must be fully visible above the wizard footer")
         picker.click()
-        XCTAssertTrue(app.menuItems["Gemini CLI"].exists)
+        XCTAssertTrue(app.menuItems["Gemini CLI"].waitForExistence(timeout: 5),
+                      "The subscription menu must open and offer Gemini CLI")
         app.menuItems["ChatGPT (Codex CLI)"].click()
+        XCTAssertTrue(waitUntil { self.renderedText(of: picker).contains("Codex") })
         attachScreenshot("processor-onboarding-subscription")
-        element("ap.generalInterview.save").click()
-        app.reviewAdvisorDefaults()
-        element("ap.advisor.save").click()
+        element("ap.advisor.next").click()
         let finish = element("ap.features.save")
         XCTAssertTrue(finish.waitForExistence(timeout: 8))
         let tagging = element("ap.features.tagging")
@@ -1288,8 +1305,17 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(renderedText(of: element("ap.ocr.readerSummary")).contains("Codex"))
         XCTAssertTrue(renderedText(of: element("ap.ocr.taggingMode")).contains("Automatic"))
         openSettings("Processing")
-        let settings = app.settingsWindow
-        element("ap.settings.featureChoices").click()
+        let setup = element("ap.settings.setupQuestions")
+        XCTAssertTrue(setup.waitForExistence(timeout: 5))
+        XCTAssertFalse(element("ap.settings.featureChoices").exists)
+        setup.click()
+        XCTAssertTrue(element("ap.advisor.measure").waitForExistence(timeout: 5))
+        app.showSetupRecommendations()
+        scrollUntilHittable(subscription, in: app.sheets.firstMatch)
+        subscription.click()
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertTrue(renderedText(of: picker).contains("Codex"))
+        element("ap.advisor.next").click()
         XCTAssertTrue(finish.waitForExistence(timeout: 5))
         for option in [tagging, grouping, rotation, naming] { XCTAssertEqual(checkboxValue(option), 1) }
         grouping.click()
@@ -1297,121 +1323,72 @@ final class ProcessorUITests: XCTestCase {
         element("ap.features.skip").click()
         XCTAssertTrue(finish.waitForNonExistence(timeout: 5))
         XCTAssertTrue(renderedText(of: element("ap.ocr.taggingMode")).contains("Automatic"))
-        element("ap.settings.setupQuestions").click()
-        XCTAssertTrue(picker.waitForExistence(timeout: 5))
-        XCTAssertTrue(mentioned("ChatGPT (Codex CLI)"))
-        app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(picker.waitForNonExistence(timeout: 5))
-        let card = element("ap.settings.advisorCard")
-        scrollUntilHittable(card, in: settings)
-        XCTAssertGreaterThan(card.frame.minY, element("ap.settings.preset.fastFree").frame.maxY)
-        attachScreenshot("processor-onboarding-settings")
-        card.click()
-        let cancel = element("ap.advisor.cancel")
-        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
-        XCTAssertFalse(mentioned("Part 2 of 3"))
-        cancel.click()
-        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
-        XCTAssertFalse(finish.exists)
     }
 
-    func testSidebarWorkflowCardsOpenPresetAndCollectionAdvisor() throws {
-        relaunch(extra: ["-APUITestFreshReader"])
-        let preset = element("ap.ocr.preset")
-        let advisor = element("ap.ocr.advisor")
-        XCTAssertTrue(preset.waitForExistence(timeout: 8))
-        XCTAssertTrue(mentioned("Fast & Free"))
-        XCTAssertTrue(advisor.isHittable)
+    func testSidebarOpensOneCollectionSetupWizard() throws {
+        // Scene activation reloads the output preference after the test fixture initializes the view.
+        relaunch(extra: ["-APUITestFreshReader", "-outputDirectory", outputDirectory.path])
+        let wizard = element("ap.ocr.advisor")
+        XCTAssertTrue(wizard.waitForExistence(timeout: 8))
+        XCTAssertTrue(wizard.isHittable)
+        XCTAssertFalse(element("ap.ocr.preset").exists)
         attachScreenshot("processor-onboarding-sidebar")
-        preset.click()
-        let cloud = element("ap.settings.preset.cloud")
-        XCTAssertTrue(cloud.waitForExistence(timeout: 5))
-        attachScreenshot("processor-onboarding-presets")
-        cloud.click()
-        XCTAssertTrue(waitUntil { !self.renderedText(of: self.element("ap.ocr.readerSummary")).contains("Apple Vision") })
-        if cloud.exists { app.typeKey(.escape, modifierFlags: []) }
-        XCTAssertTrue(cloud.waitForNonExistence(timeout: 5))
-        advisor.click()
-        let cancel = element("ap.advisor.cancel")
-        XCTAssertTrue(cancel.waitForExistence(timeout: 8))
-        XCTAssertTrue(mentioned(outputDirectory.lastPathComponent))
-        cancel.click()
-        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5))
-        XCTAssertFalse(element("ap.features.title").exists)
+        wizard.click()
+        let back = element("ap.advisor.back")
+        XCTAssertTrue(back.waitForExistence(timeout: 8))
+        let title = "Collection “\(outputDirectory.lastPathComponent)”"
+        XCTAssertTrue(app.sheets.firstMatch.staticTexts[title].waitForExistence(timeout: 5),
+                      "The sidebar wizard must target the current output folder")
+        back.click()
+        XCTAssertTrue(back.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(element("ap.features.save").exists)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: outputDirectory.appendingPathComponent(".archivesuite/collection-settings.json").path))
     }
 
-    /// S-232: a Mac that never chose a reader shows Apple Vision and No tagging in the Setup summary from first launch,
-    /// while the Quick Start is still up, not the Gemini and LLM tagging the unset flags used to resolve to.
-    func testFirstRunSummaryShowsAppleVisionBeforeQuickStartIsAnswered() throws {
+    func testFreshSetupDoesNotOptInToTagging() throws {
         relaunch(extra: ["-APUITestGeneralInterview", "-APUITestManagedOCR", "-APUITestFreshReader"])
-        XCTAssertTrue(element("ap.generalInterview.save").waitForExistence(timeout: 10), "the Quick Start opens at first start")
-        let reader = element("ap.ocr.readerSummary")
+        XCTAssertTrue(element("ap.advisor.measure").waitForExistence(timeout: 10))
         let tagging = element("ap.ocr.taggingMode")
-        XCTAssertTrue(reader.waitForExistence(timeout: 5), "the Setup summary is behind the Quick Start")
-        attachScreenshot("processor-first-run-summary-behind-quick-start")
-        XCTAssertTrue(renderedText(of: reader).contains("Apple Vision"),
-                      "a fresh setup reads with Apple Vision: \(renderedText(of: reader))")
-        XCTAssertTrue(tagging.exists && renderedText(of: tagging).contains("No tagging"),
-                      "and does no tagging: \(renderedText(of: tagging))")
+        XCTAssertTrue(tagging.waitForExistence(timeout: 5))
+        XCTAssertTrue(renderedText(of: tagging).contains("No tagging"))
+        attachScreenshot("processor-first-run-summary")
     }
 
-    /// W49.proc-local-ocr-onboarding, reworked for the Quick Start (W52.ux-processor-calm, S-231): a fresh setup
-    /// shows the planned reader and disk space after choosing "Higher Accuracy on this Mac", downloads it
-    /// only once that card is saved, and makes it the Reader. The guest has 6 GB, so the run says it has 18; the
-    /// download is a stand-in that fetches nothing.
-    func testFirstRunOffersReaderDownloadsAndKeepsVision() throws {
+    /// Exercise the real confirmation boundary but never start a download in the guest.
+    func testFirstRunLocalDownloadsRequireConfirmation() throws {
         relaunch(extra: ["-APUITestGeneralInterview", "-APUITestManagedOCR", "-APUITestFreshReader"])
-        let save = element("ap.generalInterview.save")
-        XCTAssertTrue(save.waitForExistence(timeout: 10), "the Quick Start opens at first start")
-        let higher = element("ap.quickStart.choice.higherAccuracyMac")
-        XCTAssertTrue(higher.exists && higher.isEnabled, "the Quick Start offers a page reader on this Mac")
-        XCTAssertTrue(mentioned("Downloads local models"))
-        higher.click()
-        XCTAssertTrue(mentioned("Download on save"))
-        XCTAssertTrue(mentioned("Qwen3.5 9B"))
-        attachScreenshot("processor-first-run-readers")
-        save.click()
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: save)
-        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "Save closes the Quick Start")
-        skipRemainingSetup()
-
+        let slider = showWizardDownloads()
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).click()
+        let download = element("ap.models.download")
+        XCTAssertTrue(waitUntil { download.exists && download.isEnabled })
+        scrollUntilHittable(download, in: app.sheets.firstMatch)
+        download.click()
+        let confirm = app.buttons["Download"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        attachScreenshot("processor-first-run-download-confirmation")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(download.isEnabled)
+        element("ap.advisor.cancel").click()
+        XCTAssertTrue(download.waitForNonExistence(timeout: 5))
         openSettings("Models")
         app.showIndividualModels()
-        let cancel = app.buttons["ap.managedOCR.cancel.qwen35-9b"]
-        XCTAssertTrue(cancel.waitForExistence(timeout: 10), "the chosen reader's download is under way in Models")
-        XCTAssertTrue(app.buttons["ap.managedOCR.download.qwen3vl-8b"].exists, "the other model is not downloading")
-        attachScreenshot("processor-first-run-download-in-models")
-
-        XCTAssertTrue(app.showSettingsPanel("Processing"))
-        let reader = element("ap.settings.readerPicker")
-        XCTAssertTrue(reader.waitForExistence(timeout: 5), "Processing has the Reader menu")
-        XCTAssertTrue(waitUntil { self.renderedText(of: reader).contains("Qwen3.5 9B") },
-                      "the chosen reader becomes the Reader: \(renderedText(of: reader))")
-        XCTAssertTrue(app.showSettingsPanel("Models"))
-        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
-        cancel.click()
-        XCTAssertTrue(app.buttons["ap.managedOCR.download.qwen35-9b"].waitForExistence(timeout: 5),
-                      "a cancelled download can be started again")
+        for id in ["qwen35-9b", "qwen3vl-8b", "lightonocr3-4b", "ovisocr3"] {
+            XCTAssertTrue(element("ap.managedOCR.download." + id).exists, id)
+            XCTAssertFalse(element("ap.managedOCR.cancel." + id).exists, id)
+        }
     }
 
-    /// W49.proc-local-ocr-onboarding, reworked for the Quick Start (S-231): Skip downloads nothing, even with the
-    /// "Higher Accuracy on this Mac" card chosen, and the Reader is Apple Vision. The user's own model server is
-    /// reached in Settings › Advanced.
     func testFirstRunSkipDownloadsNothingAndServerIsInAdvanced() throws {
         relaunch(extra: ["-APUITestGeneralInterview", "-APUITestManagedOCR", "-APUITestFreshReader"])
-        let save = element("ap.generalInterview.save")
-        XCTAssertTrue(save.waitForExistence(timeout: 10), "the Quick Start opens at first start")
-        let higher = element("ap.quickStart.choice.higherAccuracyMac")
-        XCTAssertTrue(higher.exists && higher.isEnabled, "the Quick Start offers the page reader")
-        XCTAssertTrue(mentioned("Downloads local models"))
-        higher.click()
-        attachScreenshot("processor-first-run-skip-higher-chosen")
-        let skip = element("ap.quickStart.skip")
-        XCTAssertTrue(skip.exists)
-        skip.click()
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: save)
-        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "Skip closes the Quick Start")
-        skipRemainingSetup()
+        let wizard = element("ap.advisor")
+        XCTAssertTrue(wizard.waitForExistence(timeout: 10))
+        let readerSummary = renderedText(of: element("ap.ocr.readerSummary"))
+        _ = showWizardDownloads()
+        attachScreenshot("processor-first-run-skip-local")
+        element("ap.advisor.cancel").click()
+        XCTAssertTrue(wizard.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(renderedText(of: element("ap.ocr.readerSummary")), readerSummary)
 
         openSettings("Models")
         app.showIndividualModels()
@@ -1420,11 +1397,10 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertFalse(app.buttons["ap.managedOCR.cancel.qwen35-9b"].exists)
 
         XCTAssertTrue(app.showSettingsPanel("Processing"))
-        assertReaderIsAppleVision("Skip keeps Apple Vision as the Reader")
         let tagging = element("ap.settings.taggingMode")
         XCTAssertTrue(tagging.waitForExistence(timeout: 5))
         XCTAssertTrue(renderedText(of: tagging).contains("No tagging"),
-                      "free setup leaves tagging ready for Apple Vision: \(renderedText(of: tagging))")
+                      "Skip leaves tagging off: \(renderedText(of: tagging))")
 
         XCTAssertTrue(app.showSettingsPanel("Advanced"))
         let local = element("ap.settings.localModel")
@@ -1452,12 +1428,6 @@ final class ProcessorUITests: XCTestCase {
         (element.value as? NSNumber)?.intValue ?? Int(element.value as? String ?? "")
     }
 
-    private func assertReaderIsAppleVision(_ message: String) {
-        let reader = element("ap.settings.readerPicker")
-        XCTAssertTrue(reader.waitForExistence(timeout: 5), "Processing has the Reader menu")
-        XCTAssertTrue(waitUntil { self.renderedText(of: reader).contains("Apple Vision") }, "\(message): \(renderedText(of: reader))")
-    }
-
     func testAdvisorWizardKeepsRangeInAdvanced() {
         openSettings("Processing")
         openScopeDisclosure()
@@ -1479,15 +1449,17 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(element("ap.advisor.mix").exists)
         XCTAssertFalse(element("ap.advisor.apply").exists)
         element("ap.advisor.kind.handwritten").click()
-        app.advanceAdvisor(to: "verticalText")
-        checkStep("diplomaticSpelling", "2-text")
-        app.advanceAdvisor(to: "hours")
-        checkStep("preference", "3-limits")
-        XCTAssertTrue(element("ap.advisor.budget").exists || element("ap.advisor.spendingOff").exists)
+        XCTAssertTrue(element("ap.advisor.verticalText").exists)
+        XCTAssertTrue(element("ap.advisor.diplomaticSpelling").exists)
         XCTAssertTrue(element("ap.advisor.pages").exists)
+        app.advanceAdvisor(to: "hours")
+        checkStep("preference", "2-limits")
+        XCTAssertTrue(element("ap.advisor.budget").isEnabled)
         app.advanceAdvisor(to: "summary")
-        checkStep("comparison", "4-recommendation")
-        XCTAssertTrue(element("ap.advisor.apply").isEnabled)
+        checkStep("summary", "3-recommendation")
+        element("ap.advisor.summary").click()
+        XCTAssertTrue(element("ap.advisor.comparison").waitForExistence(timeout: 5))
+        XCTAssertFalse(element("ap.advisor.apply").exists)
         element("ap.advisor.back").click()
         XCTAssertTrue(element("ap.advisor.hours").waitForExistence(timeout: 5))
 
@@ -1533,11 +1505,11 @@ final class ProcessorUITests: XCTestCase {
 
         addCollectionInput(input)
         // W52.ux-processor-calm: dropping/adding files never auto-pops SettingsAdvisorSheet;
-        // the file-aware Advisor opens on demand from Processing ▸ Accuracy & Cost Advisor….
+        // the file-aware Advisor opens on demand from Processing ▸ Setup Wizard….
         XCTAssertFalse(dismiss.exists, "Adding files must not auto-pop the Advisor sheet.")
         app.menuBars.menuBarItems["Processing"].firstMatch.click()
-        let advisorMenuItem = app.menuItems["Accuracy & Cost Advisor…"].firstMatch
-        XCTAssertTrue(advisorMenuItem.waitForExistence(timeout: 5), "Processing menu must offer Accuracy & Cost Advisor…")
+        let advisorMenuItem = app.menuItems["Setup Wizard…"].firstMatch
+        XCTAssertTrue(advisorMenuItem.waitForExistence(timeout: 5), "Processing menu must offer Setup Wizard…")
         advisorMenuItem.click()
         XCTAssertTrue(app.staticTexts["Collection “First collection”"].waitForExistence(timeout: 10))
         attachScreenshot("processor-collection-picker-intake")
@@ -1551,7 +1523,7 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(advisorMenuItem.waitForExistence(timeout: 5))
         advisorMenuItem.click()
         XCTAssertTrue(app.staticTexts["Collection “Second collection”"].waitForExistence(timeout: 10),
-                      "The queued files are available to the new destination via Processing ▸ Accuracy & Cost Advisor….")
+                      "The queued files are available to the new destination via Processing ▸ Setup Wizard….")
         element("ap.advisor.cancel").click()
         XCTAssertTrue(dismiss.waitForNonExistence(timeout: 5))
 
@@ -1570,7 +1542,7 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(element("ap.ocr.reOCRExplanation").waitForExistence(timeout: 10))
         XCTAssertFalse(element("ap.advisor.cancel").exists, "First drop must not auto-pop the Advisor sheet.")
         app.menuBars.menuBarItems["Processing"].firstMatch.click()
-        let advisorMenuItem = app.menuItems["Accuracy & Cost Advisor…"].firstMatch
+        let advisorMenuItem = app.menuItems["Setup Wizard…"].firstMatch
         XCTAssertTrue(advisorMenuItem.waitForExistence(timeout: 5))
         advisorMenuItem.click()
         app.openAdvancedAdvisor()
@@ -1679,7 +1651,7 @@ final class ProcessorUITests: XCTestCase {
             XCTAssertTrue(readFolders.waitForNonExistence(timeout: 5))
             // The drop no longer opens the Advisor by itself (4681fcbad): it is in Processing ▸.
             app.menuBars.menuBarItems["Processing"].firstMatch.click()
-            app.menuItems["Accuracy & Cost Advisor…"].firstMatch.click()
+            app.menuItems["Setup Wizard…"].firstMatch.click()
             let title = "Collection “\(folder.lastPathComponent)”"
             XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
         }
@@ -1690,7 +1662,7 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(element("ap.advisor.measure").waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["Measure added files"].exists)
         attachScreenshot("processor-folder-tree-advisor")
-        app.reviewAdvisorDefaults()
+        app.openAdvancedAdvisor()
         XCTAssertTrue(save.isEnabled && apply.isEnabled)
         save.click()
         XCTAssertTrue(save.waitForNonExistence(timeout: 5))
@@ -1700,7 +1672,7 @@ final class ProcessorUITests: XCTestCase {
         let second = scratchRoot.appendingPathComponent("Second collection", isDirectory: true)
         try FileManager.default.createDirectory(at: second, withIntermediateDirectories: true)
         openAdvisor(in: second)
-        app.reviewAdvisorDefaults()
+        app.openAdvancedAdvisor()
         XCTAssertTrue(apply.waitForExistence(timeout: 10))
         XCTAssertTrue(save.isEnabled && apply.isEnabled)
         apply.click()
@@ -1744,19 +1716,22 @@ final class ProcessorUITests: XCTestCase {
         app.selectPathInOpenPanel(file, button: "Open")
     }
 
-    /// W46.settings-interviews: Settings' collection section opens the collection interview, and Skip saves nothing.
+    /// Settings opens the collection wizard on Materials. Cancelling an Advanced edit saves nothing.
     func testCollectionInterviewOpensFromSettings() throws {
         openSettings("Processing")
         openScopeDisclosure()
         let answer = app.buttons["Answer…"]
         XCTAssertTrue(answer.waitForExistence(timeout: 10), "a collection with no answers must offer the interview")
         answer.click()
+        let measure = app.sheets.firstMatch.buttons["ap.advisor.measure"]
+        XCTAssertTrue(measure.waitForExistence(timeout: 10), "The wizard must open on Your Materials")
+        XCTAssertEqual(measure.label, "Measure files or folder…")
+        XCTAssertTrue(measure.isEnabled)
+        attachScreenshot("processor-collection-interview")
         app.openAdvancedAdvisor()
         let save = element("ap.advisor.save")
         if !save.waitForExistence(timeout: 10) { attachScreenshot("processor-collection-interview-missing") }
         XCTAssertTrue(save.exists, "the collection interview must open")
-        XCTAssertTrue(app.buttons["Measure from files…"].exists, "it must offer to measure the kinds of document")
-        attachScreenshot("processor-collection-interview")
         let limit = element("ap.advisor.batchLimit")
         scrollUntilHittable(limit, in: app.sheets.firstMatch)
         XCTAssertTrue(limit.isHittable)
@@ -2448,8 +2423,7 @@ extension XCUIApplication {
         XCTAssertTrue(descendants(matching: .any)["ap.advisor.\(control)"].waitForExistence(timeout: 5))
     }
 
-    func reviewAdvisorDefaults() {
-        advanceAdvisor(to: "verticalText")
+    func showSetupRecommendations() {
         advanceAdvisor(to: "hours")
         advanceAdvisor(to: "summary")
     }

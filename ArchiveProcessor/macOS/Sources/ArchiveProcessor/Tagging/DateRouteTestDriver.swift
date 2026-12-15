@@ -512,7 +512,7 @@ enum DateRouteTestDriver {
         } else { check("4 an unreadable file is left alone", false) }
 
         // The safe replace: Finder tags and other attributes carried, the source never written.
-        _ = try? MacOSTagger.applyTags(["1957", "Date Uncertain"], to: pdf, appColor: nil, colorIsAuthoritative: false,
+        _ = try? MacOSTagger.applyTags(["1957", "Date Uncertain"], to: pdf,
                                        stampUnread: false)
         _ = setxattr(pdf.path, "com.archivesuite.test", "kept", 4, 0, XATTR_NOFOLLOW)
         var replaced = true
@@ -596,7 +596,7 @@ enum DateRouteTestDriver {
                               textLayer: .init(searchableFor: ["jpeg/typewritten"]))
         let merged = tmp.appendingPathComponent("mixed.pdf")
         _ = try? gen.mergeDocumentPDFs(sourcePDFs: [pdf, secondPDF], outputURL: merged)
-        _ = try? MacOSTagger.applyTags(["1957"], to: merged, appColor: nil, colorIsAuthoritative: false, stampUnread: false)
+        _ = try? MacOSTagger.applyTags(["1957"], to: merged, stampUnread: false)
         var secondJob = OCRJob(sourceURL: secondImage)
         secondJob.classification = .documentContinuation
         secondJob.result = secondResult

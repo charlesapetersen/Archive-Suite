@@ -6,7 +6,7 @@ import ProcessorCore
 class TagGenerator: ObservableObject {
 
     nonisolated static func markerTags(for type: ItemType) -> GeneratedTags {
-        GeneratedTags(subjectTags: [type.tokenName], colorTag: ItemTypeColourSetting.colorTag(for: type))
+        GeneratedTags(subjectTags: [type.tokenName])
     }
 
     func generateTags(

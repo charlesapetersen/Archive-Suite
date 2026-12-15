@@ -2,6 +2,11 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-14) — Setup repeated writing questions and could override a batch amount with zero
+
+- One Setup Wizard keeps the same answers through all four steps. An explicit batch amount replaces an inherited zero for that collection. Existing monthly limits still apply. (accepted: fixed by W50.beta2-proc-unified-setup-wizard)
+- Switching from a subscription to local AI also switches document grouping to local or manual review, even when you skip Features. Guided sign-in follows the selected subscription. (accepted: fixed by W50.beta2-proc-unified-setup-wizard)
+
 ## FIXED (2026-12-14) — Document breaks stayed unavailable after the model was published
 
 - Settings › Models now includes the verified 2.7 GB segmenter in the storage plan. Processor runs it directly from the selected store and checks installation before processing. A server or trained folder entered in Advanced still takes precedence. (accepted: fixed by W50.beta2-seg-publish-shipped-c1)

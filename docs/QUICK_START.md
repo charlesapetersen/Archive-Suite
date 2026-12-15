@@ -17,11 +17,10 @@ drive. The sample includes the Library of Congress credits.
 
 ## 1. Make a searchable PDF in Archive Processor
 
-1. Open **Archive Processor**. In **Quick Start**, **Fast & Free on this Mac** is already selected —
-   click **Save** (or **Skip: free, on this Mac**).
-   On a fresh setup, this uses Apple Vision to recognize text without an account. For handwriting,
-   newspapers, tables, or non-Latin scripts in your own collections, see
-   [Reading Historical Sources with AI](HISTORICAL_OCR_GUIDE.md) to pick the right reader.
+1. Open **Archive Processor**. In **Setup Wizard**, choose **Printed pages**, enter **1** page
+   and set **Most to spend** to **0**. Choose **Local AI on this Mac** and confirm the download
+   if needed. Wait for installation before processing. Choose **Skip features**.
+   For other materials, see [Reading Historical Sources with AI](HISTORICAL_OCR_GUIDE.md).
 2. In **Process Files**, click **Add Files…** and open **01 Gettysburg Address - printed
    broadside.jpg** from **Scans**. Under **Output Folder**, click **Choose…** and select
    **Practice Archive**.

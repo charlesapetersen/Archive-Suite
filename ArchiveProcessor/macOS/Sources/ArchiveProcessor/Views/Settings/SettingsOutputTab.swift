@@ -5,7 +5,7 @@ import ArchiveCore
 import ProcessorCore
 
 /// Settings › Output (W49.proc-settings-redesign-core, §5.2): preservation copies, the PDF's form and sizes, the
-/// separate image, straightening and rotation, skipping processed files, Finder colours and the subject vocabulary.
+/// straightening and rotation, skipping processed files and the subject vocabulary.
 struct SettingsOutputTab: View {
     @EnvironmentObject private var scope: SettingsScopeModel
     @AppStorage(DefaultsKeys.selectedProvider) private var selectedProvider: LLMProvider = .gemini
@@ -21,14 +21,10 @@ struct SettingsOutputTab: View {
     @AppStorage(DefaultsKeys.useAppleVision) private var useAppleVision = false
     @AppStorage(DefaultsKeys.preOCRedInput) private var preOCRedInput = false
     @AppStorage(DefaultsKeys.skipAlreadyProcessed) private var skipAlreadyProcessed = false
-    @AppStorage(DefaultsKeys.outputImageFile) private var outputImageFile = true
     @AppStorage(DefaultsKeys.pdfImageSizeMB) private var pdfImageSizeMB: Double = SessionProcessingConfig.defaultPDFImageMB
-    @AppStorage(DefaultsKeys.exportedImageSizeMB) private var exportedImageSizeMB: Double = 3.0
     @AppStorage(DefaultsKeys.textColumns) private var textColumns: Int = 1
     @AppStorage(DefaultsKeys.rotationModeRaw) private var rotationModeRaw: String = RotationMode.standard.rawValue
     @AppStorage(DefaultsKeys.reviewRotation) private var rotationReviewRaw = ""
-    @AppStorage(DefaultsKeys.itemTypeColourBox) private var itemTypeColourBox: Int = 0
-    @AppStorage(DefaultsKeys.itemTypeColourFolder) private var itemTypeColourFolder: Int = 0
     @AppStorage(DefaultsKeys.tagVocabulary) private var tagVocabulary: String = ""
     @State private var editingVocabulary = false
     @Environment(\.openWindow) private var openWindow
@@ -57,7 +53,6 @@ struct SettingsOutputTab: View {
         // W16.cfg6-fu3: write back exactly what a run would read, so a typed 500 snaps to the 20 a run uses.
         .onAppear { SessionProcessingConfig.normalizeSizingDefaults() }
         .onChange(of: pdfImageSizeMB) { _, _ in SessionProcessingConfig.normalizeSizingDefaults() }
-        .onChange(of: exportedImageSizeMB) { _, _ in SessionProcessingConfig.normalizeSizingDefaults() }
         .sheet(isPresented: $editingVocabulary) {
             TagVocabularySheet(vocabulary: $tagVocabulary,
                                onOpenTagsWindow: {
@@ -125,16 +120,7 @@ struct SettingsOutputTab: View {
                 .frame(width: 120)
             }
             .disabled(preOCRedInput)
-            Toggle(isOn: $outputImageFile) {
-                HelpLabel("Also export a separate JPEG image", help: "On: each document is saved as a PDF and a separate image file. Off: only the PDF.")
-            }
-            .disabled(preOCRedInput)
-            .accessibilityIdentifier("ap.settings.outputImageFile")
-            if outputImageFile {
-                sizeRow("Exported image target", value: $exportedImageSizeMB, identifier: "ap.settings.exportedImageSize",
-                        help: "Target size for the separate image file (default 3 MB). Already-small JPEGs are kept byte for byte.")
-                    .disabled(preOCRedInput)
-            }
+
         }
     }
 
@@ -212,15 +198,6 @@ struct SettingsOutputTab: View {
 
     // MARK: Filing
 
-    private func colourPicker(_ title: String, selection: Binding<Int>) -> some View {
-        Picker(selection: selection) {
-            Text("None").tag(0)
-            ForEach(FinderLabel.allCases, id: \.self) { Text($0.tokenName).tag($0.rawValue) }
-        } label: {
-            HelpLabel(title, help: "Box and folder photos are always tagged “Box” or “Folder”. A colour here is also written as the file's Finder colour label, for your own browsing.")
-        }
-    }
-
     @ViewBuilder private var filingSection: some View {
         Section("Filing and subjects") {
             Toggle(isOn: $skipAlreadyProcessed) {
@@ -228,8 +205,6 @@ struct SettingsOutputTab: View {
             }
             .accessibilityIdentifier("ap.settings.skipProcessed")
             .id(SettingsSearchDestination.filing)
-            colourPicker("Box Finder colour", selection: $itemTypeColourBox)
-            colourPicker("Folder Finder colour", selection: $itemTypeColourFolder)
             let tags = tagVocabulary.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
                 .filter { !$0.isEmpty }
             LabeledContent {

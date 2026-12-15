@@ -804,18 +804,13 @@ extension OCRProcessor {
                     )
                 }
 
-                // Re-tag the output file if classification changed. W23.m5-fu2: take back only the words
-                // the app added for the OLD classification, so a genuine subject tag "Box"/"Red" is not
-                // deleted along with them — and, because a subject word can now SURVIVE the strip, the
-                // colour has to be authoritative (W23.m5-fu) or raw-array detection would promote that
-                // surviving "Red" straight back to the box label. One fix, two halves.
+                // Remove only the old marker token, preserving any matching subject.
                 if outputSettings.taggingMode != .copySource, oldClassification != newClassification,
                    let outputURL = outputURLMap[item.fileURL] {
                     let updatedTags = Self.reclassifiedTags(jobs[item.fileIndex].appliedTags,
                                                             from: oldClassification, to: newClassification)
                     tagOutput(updatedTags, at: outputURL, source: item.fileURL,
-                              appColor: Self.authoritativeColor(for: newClassification),
-                              colorIsAuthoritative: true, stampUnread: outputSettings.stampUnread)
+                              stampUnread: outputSettings.stampUnread)
                     jobs[item.fileIndex].appliedTags = updatedTags
                 }
             }
@@ -1317,8 +1312,6 @@ extension OCRProcessor {
             let updatedTags = Self.reclassifiedTags(jobs[index].appliedTags,
                                                     from: oldClassification, to: newClassification)
             tagOutput(updatedTags, at: outputURL, source: jobs[index].sourceURL,
-                      appColor: Self.authoritativeColor(for: newClassification),
-                      colorIsAuthoritative: true,
                       stampUnread: outputSettings.stampUnread)
             jobs[index].appliedTags = updatedTags
         }
@@ -1733,7 +1726,7 @@ extension OCRProcessor {
         )
     }
     /// Present a final confirmation of every box/folder identification (after the rotation
-    /// review). Reclassifications are written back into jobs, updating Red/Purple tags.
+    /// review). Reclassifications are written back into jobs, updating Box/Folder tags.
     func showBoxFolderConfirmation(
         files: [URL],
         runConfig: SessionProcessingConfig? = nil
@@ -1782,7 +1775,7 @@ extension OCRProcessor {
 
         guard !Task.isCancelled else { return }
 
-        // Apply any reclassifications (updateClassification handles Red/Purple tag updates).
+        // Apply any reclassifications (updateClassification handles Box/Folder tag updates).
         var savedClassifications: [String: DocumentClassification] = [:]
         for item in boxFolderConfirmItems {
             guard !Task.isCancelled else { return }
@@ -1893,14 +1886,11 @@ extension OCRProcessor {
                 )
             }
 
-            // W23.m5-fu2 — see `applyReviewEdits`. Same rule, same authoritative colour.
             if outputSettings.taggingMode != .copySource, oldClassification != newClassification,
                let outputURL = outputURLMap[item.fileURL] {
                 let updatedTags = Self.reclassifiedTags(jobs[item.fileIndex].appliedTags,
                                                         from: oldClassification, to: newClassification)
                 tagOutput(updatedTags, at: outputURL, source: jobs[item.fileIndex].sourceURL,
-                          appColor: Self.authoritativeColor(for: newClassification),
-                          colorIsAuthoritative: true,
                           stampUnread: outputSettings.stampUnread)
                 jobs[item.fileIndex].appliedTags = updatedTags
             }

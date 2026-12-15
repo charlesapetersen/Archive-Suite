@@ -165,7 +165,7 @@ struct ResolvedRunConfig: Codable, Equatable, Sendable {
                 || d.bool(forKey: DefaultsKeys.macItemFields),
             outputDirectory: outURL,
             rotationMode: SessionProcessingConfig.defaultRotationMode(d),
-            outputImageFile: (d.object(forKey: DefaultsKeys.outputImageFile) as? Bool) ?? true,
+            outputImageFile: (d.object(forKey: DefaultsKeys.outputImageFile) as? Bool) ?? false,
             pdfImageMB: sizing.pdfImageMB,
             exportedImageMB: sizing.exportedImageMB,
             textColumns: sizing.textColumns,

@@ -261,7 +261,7 @@ enum WindowStageTransport {
                 : "Claude needs an Anthropic API key, an OpenRouter API key or a signed-in claude."))
         case .gemini: return .failure(Missing(description: "Gemini needs an API key."))
         case .openrouter: return .failure(Missing(description: "GLM-5.3 Flash needs an OpenRouter API key."))
-        case .openai: return .failure(Missing(description: "ChatGPT needs an OpenAI API key, Sign in with ChatGPT, or a signed-in Codex CLI selected in Settings › Accounts."))
+        case .openai: return .failure(Missing(description: "ChatGPT needs an OpenAI API key, Codex as your reader, or a ChatGPT sign-in in Settings › Advanced."))
         case .local: return .success(.local)
         }
     }

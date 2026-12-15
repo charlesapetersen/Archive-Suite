@@ -23,6 +23,7 @@ struct SettingsModelsTab: View {
 
 /// A download planner, independent of the Reader and the processing switches.
 struct LocalAISettings: View {
+    var inWizard = false
     typealias Feature = LocalAIPlan.Capability
     @ObservedObject private var storage = LocalAIStorageStatus.shared
     @ObservedObject private var ocr = ManagedLocalOCR.shared
@@ -51,42 +52,14 @@ struct LocalAISettings: View {
     var body: some View {
         let inventory = LocalAIInventory()
         let plan = inventory.plan(budgetGB: budget, enabled: enabled)
-        Form {
-            if ManagedGemma.supportedArchitecture {
-                Section("Local AI on this Mac") {
-                    HStack {
-                        Text("Space for models").accessibilityIdentifier("ap.settings.localModels")
-                        Slider(value: $budget, in: 0...32, step: 0.5)
-                            .accessibilityLabel("Model storage in GB")
-                            .accessibilityIdentifier("ap.models.budget")
-                        Text("\(budget.formatted()) GB").monospacedDigit().frame(width: 65, alignment: .trailing)
-                    }
-                    .id(SettingsSearchDestination.models)
-                    if let issue = storage.issue {
-                        Text(issue).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        summary(plan, inventory)
-                    }
-                }
-                Section("Include in this download") {
-                    ForEach(Feature.allCases, id: \.self) { feature in
-                        if feature != .alternatives || enabled.contains(.reading) {
-                            capability(feature, plan, inventory)
-                        }
-                    }
-                    Text("These choices only plan downloads. Choose your reader and turn features on separately. Lowering the limit keeps existing files.")
-                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-                folderSection(inventory)
+        Group {
+            if inWizard {
+                VStack(alignment: .leading, spacing: 10) { sections(plan, inventory) }
             } else {
-                Section("Local AI on this Mac") {
-                    Text("Downloadable readers and specialized models require Apple silicon.")
-                        .id(SettingsSearchDestination.models)
-                }
-                .accessibilityIdentifier("ap.settings.localModels")
+                Form { sections(plan, inventory) }.formStyle(.grouped)
             }
         }
-        .formStyle(.grouped)
+        .onAppear { if inWizard { storage.refresh() } }
         .confirmationDialog("Download the selected models?", isPresented: Binding(
             get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }),
             titleVisibility: .visible, presenting: confirmation) { approved in
@@ -122,6 +95,42 @@ struct LocalAISettings: View {
         .alert("Local AI on this Mac", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK") { problem = nil }
         } message: { Text(problem ?? "") }
+    }
+
+    @ViewBuilder private func sections(_ plan: LocalAIPlan, _ inventory: LocalAIInventory) -> some View {
+        if ManagedGemma.supportedArchitecture {
+            Section("Local AI on this Mac") {
+                HStack {
+                    Text("Space for models").accessibilityIdentifier("ap.settings.localModels")
+                    Slider(value: $budget, in: 0...32, step: 0.5)
+                        .accessibilityLabel("Model storage in GB")
+                        .accessibilityIdentifier("ap.models.budget")
+                    Text("\(budget.formatted()) GB").monospacedDigit().frame(width: 65, alignment: .trailing)
+                }
+                .id(SettingsSearchDestination.models)
+                if let issue = storage.issue {
+                    Text(issue).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                } else {
+                    summary(plan, inventory)
+                }
+            }
+            Section("Include in this download") {
+                ForEach(Feature.allCases, id: \.self) { feature in
+                    if feature != .alternatives || enabled.contains(.reading) {
+                        capability(feature, plan, inventory)
+                    }
+                }
+                Text("These choices only plan downloads. Choose your reader and turn features on separately. Lowering the limit keeps existing files.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            folderSection(inventory)
+        } else {
+            Section("Local AI on this Mac") {
+                Text("Downloadable readers and specialized models require Apple silicon.")
+                    .id(SettingsSearchDestination.models)
+            }
+            .accessibilityIdentifier("ap.settings.localModels")
+        }
     }
 
     private func size(_ mb: Int) -> String {

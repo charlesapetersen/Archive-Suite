@@ -65,8 +65,7 @@ enum SettingsAdvisorIntake {
                         runsAppleVision: Bool) -> [String] {
         var notes: [String] = []
         if verticalText {
-            notes.append(AdvisorWizard.verticalWarning(verticalText: true, usingBuiltInReader: runsAppleVision)
-                         ?? "Check column order on a sample of vertical pages.")
+            notes.append("Check column order on a sample of vertical pages.")
         }
         if diplomaticSpelling { notes.append(diplomaticCaveat) }
         if (documentKindShares["forms"] ?? 0) + (documentKindShares["registers"] ?? 0) >= 20 {

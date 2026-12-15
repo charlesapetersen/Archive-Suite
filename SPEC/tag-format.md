@@ -35,7 +35,7 @@ Tags are **macOS Finder tags** — file extended-attribute metadata, not file co
 |---|---|---|
 | Read tag names | `url.resourceValues(forKeys: [.tagNamesKey]).tagNames` → `[String]` | `MacOSTagger.readTags`, `TagWriter.mutate` |
 | Write tag names | `(url as NSURL).setResourceValue([String], forKey: .tagNamesKey)` | `MacOSTagger.applyTags`, `TagWriter.mutate` |
-| Read/write color label | `.labelNumberKey` (Int) | both (`finderLabelIndex` / `FinderLabel`) |
+| Read/write color label | `.labelNumberKey` (Int) | `CoordinatedTagWriter` |
 | Discover tagged files | walk the granted root; read `.tagNamesKey` per file | Reader `ArchiveCore.CorpusWalker` (+ `ArchiveLibrary` cache) |
 
 - The tag array is an **ordered `[String]`**; macOS may reorder on write, so consumers compare as a
@@ -51,8 +51,8 @@ Tags are **macOS Finder tags** — file extended-attribute metadata, not file co
   token (`"Red"`, `"Green"`, …, one of Finder's seven) in the tag array are two representations of the
   same fact. **Verified:** keeping the color-name token in the array and writing only `.tagNamesKey`
   **preserves the existing `labelNumber`** without writing it — except in a sandboxed app on macOS 27,
-  where it came back `0` (measured 2026-11-12) and the writer's §7 drift restore puts it back. Processor still writes `.labelNumberKey`
-  explicitly (`MacOSTagger.applyTags`: the colour the user chose for the item type, or `0` when none);
+  where it came back `0` (measured 2026-11-12) and the writer’s §7 drift restore puts it back.
+  Processor passes the label read under coordination through unchanged.
   Reader writes it **only** when a delta changes color (`TagWriter` §7), otherwise restores drift. The
   colour is the user's display choice, never the item type (§Item type).
 - **Every tag a write leaves alone keeps its own colour.** Each entry of the raw tag attribute
@@ -201,7 +201,7 @@ beside a Decade is not ambiguous: the Year supersedes it. Display and filter onl
 **Subject-collision rule (critical).** Facet detection is heuristic and lossy-by-design; the raw
 array is the source of truth. A subject that happens to equal a facet token must survive: e.g. a
 document about the "Red Scare" with **no** red label keeps `Red` as a subject (Processor
-`MacOSTagger.applyTags` `colorIsAuthoritative` path; Reader `DocumentTags.parse` color check gated on
+`MacOSTagger.applyTags`, Reader `DocumentTags.parse` color check gated on
 the file's actual `labelNumber`).
 
 ### Item type
@@ -214,10 +214,8 @@ colour is the user's choice.**
   PDF). `ArchiveCore.ItemType` reads it; `DocumentTags.itemType` / `itemTypeToken`. The Processor writes
   it on every real-tagging path (it already wrote these words as subjects); the Reader writes it only on a
   deliberate user action (Inspector ▸ Item type) through `TagWriter`, as a token delta.
-- **Colour is a display setting.** Processor ▸ Settings ▸ Tagging has a Box colour and a Folder colour,
-  each none (the default for a new user) or one of Finder's seven; the chosen colour is written as the
-  label beside the token. The Reader's list marker uses its own Options ▸ Item types colour per type, or
-  the type's name when none. No app names the type by a colour.
+- **Colour is a display setting.** Processor adds no Finder colour or catalogue colour for a type.
+  Reader uses its own Options ▸ Item types colour per type, or the type’s name when none.
 - **Material made before the tokens.** A legacy archive may carry only a Finder label (for example Red or
   Purple) on an older marker photo. A colour alone is not a type in Reader: it remains display metadata until
   the adoption tool's reviewed conversion records an explicit `Box` or `Folder` token. `DocumentTags.parse(…, colours:)`
@@ -511,7 +509,7 @@ Image straightened: <magnitude> degrees <direction>  ← OPTIONAL, after all oth
   and reuses that document's choice when regenerating staged output. See [Preservation copies](catalogue.md#preservation-copies)
   for exact intake originals.
 - **Reading segments = document units.** A _document_ (a `Document Start` + following `Continuation`
-  pages) is finer than the Red/Purple box/folder markers. The Classification lives in page-2 **text**,
+  pages) is finer than the Box and Folder markers. The Classification lives in page-2 **text**,
   so it is read via the content index, not a tag.
 
 **Consumers must not hard-assume 2 pages.** Guard against 1-page, >2-page, 0-page,
@@ -569,7 +567,7 @@ never crash (Reader `PDFTextExtractor`, `PDFPaneView`).
    then appends exactly one `Unread` as the final element (`MacOSTagger.applyTags`, lines 42–66).
    "No tagging" and "Copy source tags" do not stamp `Unread`. Copy source tags passes source tag names
    through verbatim. With Collection ID enabled in Process Files, both modes write the `Box` or `Folder`
-   marker on the corresponding label PDF, with the configured colour name as a tag if set. This pass leaves
+   marker on the corresponding label PDF. This pass leaves
    the Finder label number alone. In Copy source tags, it adds only missing label tags and preserves
    every copied tag. The final marker comes last among type tokens if copied type tokens conflict
    (see [Item type](#item-type)). Ordinary document PDFs receive no generated tags in either mode.
@@ -578,11 +576,9 @@ never crash (Reader `PDFTextExtractor`, `PDFPaneView`).
    A staged session processed later in Process Files keeps the phone's Quality the same way, verbatim,
    in its Finder tags and catalogue record (W49.proc-quality-no-tagging, owner 2026-11-27).
    Live Capture box and folder photos stay untagged in this mode.
-7. **App-authoritative type and color.** In real-tagging modes Processor writes the `Box`/`Folder` token
-   for a label photo, and `.labelNumberKey` from the colour the user chose for that type (or `0` to clear
-   a stale swatch, which is also what a new user, with no colour chosen, gets). A subject string equal to
-   a colour name is **never** promoted to a color label (`colorIsAuthoritative` path). Reader writes
-   `.labelNumberKey` only when a delta changes color.
+7. **Independent type and colour.** Processor writes the `Box` or `Folder` token for a label photo in
+   real-tagging modes. It preserves the existing Finder label, including no label. A colour name alone
+   never changes the label. Reader changes `.labelNumberKey` only for a colour edit.
 8. **A rename, merge or remove carries across the apps through a record, never through another app's writer**
    (W40.tag-rename-suite, owner 2026-11-06). The app that renames a subject writes its own items, then appends one
    entry per tag changed (`id`, `at`, `app`, `from`, `to`, `withdrawn`) to
@@ -625,7 +621,7 @@ tags-mode reading) remain supported; legacy tags-mode edits continue to use Read
 | **Notes date facets** (Year/Month/Day/Decade/Sent With) | (n/a) | Notes keeps `date`/`date_precision` and `additional_dates` in YAML front matter only (Finder-tag mirroring retired by `W49.storage-finder-drop-mirror`). |
 | Read/Unread + `Unread`-last | `Tagging/MacOSTagger.swift` (`stampUnread`) | `ArchiveCore` `Tags/DocumentTags.swift` (`ReadState`), Reader `Core/TagWriter.swift` (`setReadState`) |
 | Subjects | `Tagging/TagGenerator.swift` | `ArchiveCore` `Tags/DocumentTags.swift` (`subjects`) |
-| Item type (`Box`/`Folder`) + the user's colour | `Tagging/TagGenerator.swift`, `OCR/OCRProcessor+Tagging.swift` (`structureTag`, `authoritativeColor`), `Tagging/ItemTypeColourSetting.swift`, `Tagging/MacOSTagger.swift` (`finderLabelIndex`) | `ArchiveCore` `Tags/ItemType.swift` (`ItemType`, `FinderLabel`, `ItemTypeColors`) + `DocumentTags.itemType`; Reader `Core/ItemTypePreferences.swift`, `Core/TagWriter.swift`, `Views/TagEditorView.swift` (Item type) |
+| Item type (`Box`/`Folder`) | `Tagging/TagGenerator.swift`, `OCR/OCRProcessor+Tagging.swift` (`structureTag`), `Tagging/MacOSTagger.swift` | `ArchiveCore` `Tags/ItemType.swift` (`ItemType`, `FinderLabel`, `ItemTypeColors`) + `DocumentTags.itemType`; Reader `Core/ItemTypePreferences.swift`, `Core/TagWriter.swift`, `Views/TagEditorView.swift` (Item type) |
 | **Sent With** date (W37) | `Tagging/DocumentSegmenter.swift` (`enclosureOf`), `OCR/OCRProcessor+Tagging.swift` (cover date → `GeneratedTags.sentWith`), `Views/ManualTaggingSheet.swift` | `ArchiveCore` `Tags/ArchiveDate.swift` (`ArchiveDate`, `SentWithTag`, `DateRangeFilter`) + `DocumentTags.sentWith`; Reader `Core/LibraryFilter.swift` (year range), `Views/TagEditorView.swift` (⌘I sheet); Notes front-matter `additional_dates` → `NotesTagProjector` |
 | Chronological sort key | (n/a — Reader-derived) | `ArchiveCore` `Tags/DocumentTags.swift` (`sortDate`; own date, sent-with fallback) |
 | 2-page PDF + page-2 header | `OCR/PDFGenerator.swift` (`makeTextPage`, `PDFSourceDates`), `OCR/PDFGenerator+DateEvidence.swift` (evidence and item-field lines after the call), `Tagging/ItemFieldExtractor.swift` (the item fields) | **Shared:** `ArchiveCore` `PDFHeaderParser` (extract, `parseClassification`, structured per-page metadata and summaries). Reader indexes `searchBody` and `processingHeader` in separate FTS5 columns. Processor shim uses `strippedBody`. `PDFFormatStatus` also in Core. |

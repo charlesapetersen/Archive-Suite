@@ -209,8 +209,7 @@ Applied using macOS filesystem tags (via `xattr` / NSFileManager / `tag` CLI or 
 - Examples: `Democratic Party`, `taxes`, `elections`, `education`, `transportation`, `business`, `literature`, `economics`
 
 **Special tags**
-- Photographs of **boxes** → macOS `Red` tag
-- Photographs of **folders** → macOS `Purple` tag
+- Box and folder photos retain their type tags. Processor leaves Finder colours unchanged.
 - Every output (PDF **and** any exported original image) → a trailing **`Unread`** tag, applied **last**, for triage. Only in real-tagging modes (`.automatic`/`.autoDate`/`.human`) — never for "No tagging" or "Copy source tags". Implemented via the **required** `stampUnread:` argument on `MacOSTagger.applyTags`, passed as `TaggingMode.stampsUnread` from the run's mode/config. There is no ambient flag — W16.cfg4 made the choice per-call and W16.cfg6-fu deleted the `MacOSTagger.stampUnread` global it replaced.
 
 ### API Efficiency for Tagging
@@ -266,7 +265,7 @@ Photograph documents with a phone companion — **Android** (`ArchiveCapture/`, 
 
 Open **Settings** (⌘,) to change how Processor reads and files your pages. **Search Settings**
 finds controls across Processing, Output, Capture, Models, Accounts and Advanced. Open
-**Accuracy & Cost Advisor…** in Processing for estimates on your material. The `?` popovers
+**Open Setup Wizard…** in Processing for estimates on your material. The `?` popovers
 link to the measurements below. [Full benchmark and limits](../ArchiveOCRBench/README.md)
 
 Processor files each PDF with a separate `.archivesuite.json` catalogue record for Reader.
@@ -291,14 +290,10 @@ half again. In the tests it retried about one page in ten, with inconsistent gai
 
 ### Using the Advisor
 
-1. In **Pages**, select the kinds you have for an even split, or measure a sample on this Mac. Leaving
-   the mix alone keeps the existing proportions. Without a mix the Advisor uses its test pages.
-2. In **Writing**, add dates, languages, scripts and layout where you know them.
-3. In **Limits**, enter a page count for this estimate, a spending limit for the collection or project
-   if spending is enabled, and the computer time available. Settings ▸ Processing controls general spending.
-4. **Review** shows the suggested reader, a comparable alternative when available, and the estimate
-   across all steps. **Save answers** keeps the current reader and grouping. **Apply** also saves your
-   individual choices and makes the listed changes to Process Files across collections.
+Use the [four-step Setup Wizard](README.md#first-launch) to describe your materials, set a budget
+and time, compare readers and choose features. Grouping follows the selected connection. An explicit
+override for ChatGPT document breaks is available in Advanced settings. A separate JPEG export
+is optional and starts off.
 
 **Advanced** opens the detailed limits, percentages, priorities and individual choices. **Back to wizard**
 returns to the same question with your edits. Neither action saves anything.
@@ -699,8 +694,7 @@ Settings/                      W46.settings-solver: the settings layer's solver;
                                Views/Settings/SettingsAdvisorSheet.swift and AdvisorWizardPages.swift use
                                ProcessorCore/AdvisorWizard.swift for navigation, input checks and completion.
                                Settings opens it independently. Processing can supply files for sampling.
-                               For Part 2, pass launch: .firstLaunch and dismiss on completion before
-                               presenting the next sheet. Tests: AdvisorWizardTests and sections 7 and 9
+                               First launch presents the same sheet. Tests include AdvisorWizardTests and sections 7 and 9
                                of SettingsSheetTestDriver.
   SettingsSheetModel.swift     The Advisor's content (`12-settings-design.md` §3.3, shape A), from the table,
                                the solver and the resolved layers: the limits and their sources, the batch totals,

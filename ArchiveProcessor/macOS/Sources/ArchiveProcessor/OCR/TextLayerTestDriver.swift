@@ -646,12 +646,9 @@ enum TextLayerTestDriver {
                 && itemTypeValue(labelRecords[0]) == "box"
                 && itemTypeValue(labelRecords[1]) == "folder",
               "got \(labelRecords.map { itemTypeValue($0) ?? "nil" })")
-        // S-107: the ordinary marker control for ManualReviewUITests, with both colours set explicitly.
+        // S-107: ordinary markers and manual review must agree.
         let taggedOut = dir.appendingPathComponent("automatically tagged labels", isDirectory: true)
         try? fm.createDirectory(at: taggedOut, withIntermediateDirectories: true)
-        let savedColours = ItemTypeColourSetting.driverOverride
-        ItemTypeColourSetting.driverOverride = ItemTypeColors(box: .blue, folder: .yellow)
-        defer { ItemTypeColourSetting.driverOverride = savedColours }
         processor.taggingMode = .automatic
         processor.preGroupedBoundaries = [true, true]
         processor.preGroupedTypes = [.box, .folder]
@@ -663,16 +660,11 @@ enum TextLayerTestDriver {
             if case .value(let value) = record.documents.first?.fields?.subjects?.current { return value }
             return nil
         }
-        func colour(_ record: CatalogueRecord) -> String? {
-            if case .value(let value) = record.fileFields.colour?.current { return value }
-            return nil
-        }
-        check("9 S-107 ordinary Process Files records Box / blue and Folder / yellow",
+        check("9 S-107 ordinary Process Files records Box and Folder without colour",
               taggedRecords.map(itemTypeValue) == ["box", "folder"]
                 && taggedRecords.map(subjects) == [["Box"], ["Folder"]]
-                && taggedRecords.map(colour) == ["blue", "yellow"],
-              "types: \(taggedRecords.map(itemTypeValue)), subjects: \(taggedRecords.map(subjects)), "
-                + "colours: \(taggedRecords.map(colour)); \(processor.statusMessage)")
+                && taggedRecords.allSatisfy { $0.fileFields.colour == nil },
+              "types: \(taggedRecords.map(itemTypeValue)), subjects: \(taggedRecords.map(subjects))")
         check("9 fresh, split, merge and retry leave all original bytes intact",
               originals == inputs.map { try? Data(contentsOf: $0) })
     }

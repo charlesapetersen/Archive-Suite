@@ -1,5 +1,4 @@
 import Foundation
-import ProcessorCore
 
 /// Single source of truth for the app's `UserDefaults` / `@AppStorage` key strings.
 ///
@@ -82,24 +81,18 @@ enum DefaultsKeys {
     // Rotation
     static let rotationModeRaw = "rotationModeRaw"
     static let reviewRotation = "reviewRotation"
-    static func rotationReviewMode(_ defaults: UserDefaults = .standard) -> RotationReviewMode {
-        RotationReviewMode(preference: defaults.string(forKey: reviewRotation),
-                           legacyEnabled: defaults.bool(forKey: reviewRotation))
-    }
     static let splitFacingPages = "splitFacingPages"
     static let facingSpreadOrder = "facingSpreadOrder"
 
     // Tagging & segmentation
     static let taggingModeRaw = "taggingModeRaw"
-    /// W40.suite-item-types: the Finder label (1–7; 0 or absent = none) written beside a Box / Folder item.
-    static let itemTypeColourBox = "itemTypeColourBox"
-    static let itemTypeColourFolder = "itemTypeColourFolder"
     /// `SegmentationApproach` rawValue: who proposes the run's boundaries (W36.seg-opt-engine). Absent ⇒ manual.
     static let segmentationApproach = "segmentationApproach"
     /// `ClaudeRoute` rawValue: Claude's windows by API key or by the user's own `claude` plan, asked only when both
     /// exist (W36.seg-opt-subscription). Absent ⇒ API key.
     static let segmentationClaudeRoute = "segmentationClaudeRoute"
     /// `ChatGPTRoute` rawValue: ChatGPT's windows by API key, app sign-in, or Codex CLI. Absent ⇒ API key.
+    static let overrideBreakConnection = "overrideBreakConnection"
     static let segmentationChatGPTRoute = "segmentationChatGPTRoute"
     /// `SegmentationApproach` rawValue of the online approach the 2B on this Mac is checked against
     /// (`SegmentationOptions.partnerApproaches`, W46.seg-review-rule): the user then checks the gaps where the two
@@ -138,7 +131,6 @@ enum DefaultsKeys {
     // Onboarding / key wizard
     static let hasSeenKeyOnboarding = "hasSeenKeyOnboarding"
     static let keychainExplained = "keychainExplained"
-    static let pendingSetupPart = "pendingSetupPart"
     /// The general interview (W46.settings-interviews) has been shown once, answered or skipped.
     static let hasSeenGeneralInterview = "hasSeenGeneralInterview"
     /// W49.proc-settings-redesign-core: Settings › Advanced › "Offer lower-scoring and experimental choices" — the

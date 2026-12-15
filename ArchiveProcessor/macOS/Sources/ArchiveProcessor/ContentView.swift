@@ -29,7 +29,6 @@ struct ContentView: View {
     @AppStorage(DefaultsKeys.hasSeenGeneralInterview) private var hasSeenGeneralInterview = false
     @State private var hasShownFiles = false
     @State private var cloudSyncLocation: CatalogueCloudSyncSheet.Location?
-    @AppStorage(DefaultsKeys.pendingSetupPart) private var pendingSetupPart: FirstLaunchOnboarding.Sheet?
     @State private var onboardingSheet: FirstLaunchOnboarding.Sheet?
 
     @AppStorage(DefaultsKeys.localAgentTool) private var localAgentTool: LocalAgentTool = .claude
@@ -236,17 +235,11 @@ struct ContentView: View {
         }) { sheet in
             switch sheet {
             case .generalInterview:
-                GeneralInterviewView(firstLaunch: true) {
-                    hasSeenGeneralInterview = true
-                    hasSeenKeyOnboarding = true   // Quick Start offers key setup itself
-                    finishSetupPart(sheet)
-                }
-            case .advisor:
                 SettingsAdvisorSheet(target: .general, launch: .firstLaunch) { _ in
-                    finishSetupPart(sheet)
+                    hasSeenGeneralInterview = true
+                    hasSeenKeyOnboarding = true
+                    onboardingSheet = nil
                 }
-            case .features:
-                FeatureChoicesView(firstLaunch: true) { finishSetupPart(sheet) }
             case .keyWizard:
                 ProviderKeyWizard(allowCredentialInteraction: false) {
                     hasSeenKeyOnboarding = true
@@ -338,11 +331,6 @@ struct ContentView: View {
         }
     }
 
-    private func finishSetupPart(_ sheet: FirstLaunchOnboarding.Sheet) {
-        pendingSetupPart = sheet.next
-        onboardingSheet = nil
-    }
-
     private func presentNextOnboardingSheet() {
         var askedByUITest = false
 #if DEBUG
@@ -351,7 +339,6 @@ struct ContentView: View {
         let isHeadless = KeychainHelper.isHeadlessTestMode
         guard let next = firstLaunchOnboarding.takeNextSheet(
             needsGeneralInterview: askedByUITest || (!isHeadless && !hasSeenGeneralInterview),
-            pending: askedByUITest || !isHeadless ? pendingSetupPart : nil,
             needsKeyWizard: !isHeadless && !hasSeenKeyOnboarding
                 && !MacInventory.keyAccounts.contains { KeychainHelper.exists(account: $0.account) }
         ) else { return }

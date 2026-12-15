@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// Shared by Accounts and the document-break chooser. The direct plan uses browser sign-in and
+/// Advanced override for document breaks. The direct plan uses browser sign-in and
 /// shows a welcome after the first sign-in. Codex uses the CLI's own ChatGPT sign-in.
 struct ChatGPTPlanControls: View {
     @Binding var routes: SegmentationRoutes

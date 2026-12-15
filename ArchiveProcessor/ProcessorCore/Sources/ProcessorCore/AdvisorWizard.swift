@@ -11,7 +11,7 @@ public struct AdvisorWizard: Equatable, Sendable {
     }
 
     public enum Step: Int, CaseIterable, Sendable {
-        case material, writing, limits, review
+        case material, limits, review, features
     }
 
     public enum AdvancedTab: String, CaseIterable, Identifiable, Sendable {
@@ -23,12 +23,7 @@ public struct AdvisorWizard: Equatable, Sendable {
     public var advancedTab: AdvancedTab?
     public init() {}
 
-    public static func verticalWarning(verticalText: Bool, usingBuiltInReader: Bool) -> String? {
-        guard verticalText && usingBuiltInReader else { return nil }
-        return "For vertical text, choose Higher Accuracy on this Mac or a Cloud Reader in Quick Start."
-    }
-
-    public var canFinish: Bool { advancedTab != nil || step == .review }
+    public var canFinish: Bool { advancedTab != nil || step == .features }
     public var canGoBack: Bool { advancedTab == nil && step != .material }
 
     public mutating func next() {
@@ -52,6 +47,11 @@ public struct AdvisorWizard: Equatable, Sendable {
         guard digits.allSatisfy(\.isNumber), let value = Int(digits), value > 0,
               value <= Int32.max else { return nil }
         return value
+    }
+
+    public static func hours(_ text: String, locale: Locale = .current) -> Double? {
+        guard let hours = dollars(text, locale: locale), hours > 0, hours <= 8760 else { return nil }
+        return hours
     }
 
     public static func dollars(_ input: String, locale: Locale = .current) -> Double? {

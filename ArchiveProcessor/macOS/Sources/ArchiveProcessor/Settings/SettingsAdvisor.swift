@@ -35,6 +35,7 @@ enum SettingsAdvisor {
         var choices: [String: Choice] = [:]
         /// The batch the figures are for; not stored.
         var pages: Int
+        var budgetEdited = false
     }
 
     /// The solver can still name its main reader when every page in this
@@ -64,15 +65,6 @@ enum SettingsAdvisor {
             guard figure != nil, let reading, reading.routeID != nil, let chart else {
                 alternativeID = nil
                 detail = nil
-                return
-            }
-            // A common free recommendation adds a reader for handwriting. Show
-            // what that buys over using Vision alone on exactly the same pages.
-            if chart.together != nil, let vision = chart.points.first(where: { $0.lead && $0.id == "apple-vision" }),
-               (model.answers.mix["handwritten"] ?? 0) > 0 {
-                let words = SettingsSheetWords(table: model.table, answers: model.answers, resources: model.resources)
-                alternativeID = vision.id
-                detail = "Apple Vision alone skips handwriting and scores " + words.figure("reading", vision.y) + "."
                 return
             }
             let other = reading.alternatives.first { candidate in
@@ -149,19 +141,23 @@ enum SettingsAdvisor {
     /// Write the answers, and the stage choices when `choices` is true, into `layer`.
     ///
     /// An answer left as it was keeps its entry, and so its source: a starting point's, a measurement's, or the general
-    /// interview's "follows your answer" (whose `staysOnMac` the money habit still moves, `GeneralInterviewAnswers`).
-    /// Only a changed value becomes the user's. The general layer's batch ceiling is never written here: it belongs to
-    /// Settings › Processing's spending limit, and "no limit" is a project's or a collection's word only
-    /// (`ResolvedSetting.hasUnlimitedBatchSpending`).
+    /// interview's "follows your answer"). Only a deliberate budget edit changes the general limit.
     static func edit(_ layer: inout SettingsLayer, draft: Draft, choices: Bool = true, now: Date = Date()) {
         let before = layer
         draft.answers.apply(to: &layer, now: now)
         for key in CollectionInterviewAnswers.keys + CollectionInterviewAnswers.mixGroup + [.weights] {
+            if key == .batchCeilingUSD && draft.budgetEdited { continue }
             if let old = before.entries[key.rawValue], layer.entries[key.rawValue]?.value == old.value {
                 layer.entries[key.rawValue] = old
             }
         }
-        if layer.kind == .general { layer.entries[SettingsKey.batchCeilingUSD.rawValue] = before.entries[SettingsKey.batchCeilingUSD.rawValue] }
+        if layer.kind == .general {
+            if !draft.budgetEdited {
+                layer.entries[SettingsKey.batchCeilingUSD.rawValue] = before.entries[SettingsKey.batchCeilingUSD.rawValue]
+            } else if layer.entry(.moneyHabit)?.value.string != MoneyHabit.perMonth.rawValue {
+                layer.set(.moneyHabit, .string(MoneyHabit.perBatch.rawValue), source: .setByUser(now))
+            }
+        }
         guard choices else { return }
         for (stage, choice) in draft.choices {
             let key = SettingsSheetModel.overrideKey(stage)
@@ -325,17 +321,26 @@ enum SettingsAdvisor {
 }
 
 extension KindMeasurement {
-    /// The chosen files and the immediate contents of any chosen folder, for "Measure from files…".
+    /// Walk real subdirectories only. A folder and a file inside it may
+    /// both have been selected in the same open panel.
     static func inputFiles(in urls: [URL]) -> [URL] {
-        let fm = FileManager.default
-        return urls.flatMap { url -> [URL] in
-            var isDir: ObjCBool = false
-            guard fm.fileExists(atPath: url.path, isDirectory: &isDir) else { return [] }
-            guard isDir.boolValue else { return [url] }
-            let children = (try? fm.contentsOfDirectory(at: url, includingPropertiesForKeys: [.isDirectoryKey],
-                                                        options: [.skipsHiddenFiles])) ?? []
-            return children.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == false }
+        var files = Set<URL>()
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .isDirectoryKey]
+        for url in urls {
+            if Task.isCancelled { return [] }
+            guard let info = try? url.resourceValues(forKeys: keys), info.isSymbolicLink != true else { continue }
+            if info.isRegularFile == true { files.insert(url.standardizedFileURL); continue }
+            guard info.isDirectory == true, let enumerator = FileManager.default.enumerator(
+                at: url, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles, .skipsPackageDescendants]
+            ) else { continue }
+            for case let file as URL in enumerator {
+                if Task.isCancelled { return [] }
+                guard let values = try? file.resourceValues(forKeys: keys),
+                      values.isRegularFile == true, values.isSymbolicLink != true else { continue }
+                files.insert(file.standardizedFileURL)
+            }
         }
+        return Array(files)
     }
 }
 
@@ -361,7 +366,12 @@ extension SettingsAdvisor.Draft {
         answers.touch(.mix)
     }
 
+    static func validYear(_ value: String) -> Bool {
+        value.isEmpty || (value.count <= 4 && value.allSatisfy(\.isNumber) && (1...9999).contains(Int(value) ?? 0))
+    }
+
     mutating func setBudget(_ amount: Double) {
+        budgetEdited = true
         answers.batchCeilingUSD = amount
         answers.noBatchCeiling = false
         answers.touch(.batchCeilingUSD)

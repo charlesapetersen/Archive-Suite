@@ -28,7 +28,7 @@ import ArchiveCore
 ///   8. `sourcesSafeToRetire` (W23.h5) withholds exactly those source photos — per PAGE, on top of the
 ///      existing filed gate — so a placeholder-only PDF never costs the operator the original image.
 ///   9. Staging (W3.cap-r1) neither invents a Finder colour from a subject tag nor discards a failed tag
-///      write: the app's own colour decides the label, and an artifact the tagger could not write is
+///      write: an artifact the tagger could not write is
 ///      recorded on the segment so finalize can warn instead of reporting tags that aren't on disk.
 ///  10. `finalize` (W3.cap-r6) reclaims the staging directory only when nothing is left staged — a
 ///      straggler segment that finished processing DURING the move keeps the directory (and is reported),
@@ -766,27 +766,16 @@ enum LiveCaptureRecoveryTestDriver {
         check("no-tagging staging with nothing set writes no tag xattr at all",
               getxattr(noTagBarePDF.path, "com.apple.metadata:_kMDItemUserTags", nil, 0, 0, 0) < 0)
 
-        // (b) The app's OWN colour still lands. A box segment carries Red as an actual Finder label, exactly
-        // once — proving (a) narrowed the colour source rather than disabling colouring altogether.
+        // (b) A box contributes exactly one marker token and no colour.
         let boxSrc = makeJPEG("boxlabel.jpg", in: tagDir)
+        let marker = TagGenerator.markerTags(for: .box)
         let boxSeg = LiveCaptureProcessor._recoveryTestStageSegment(
             sources: [boxSrc], stagingDir: tagDir, model: stubModel,
-            type: .box, baseTags: ["Box", "Red"],
-            catalogueTags: GeneratedTags(subjectTags: ["Box"], colorTag: "Red"), stampUnread: true)
+            type: .box, baseTags: marker.allTags, catalogueTags: marker, stampUnread: true)
         let boxPDF = boxSeg.pdfURLs.first ?? tagDir
-        check("a box segment still gets the Finder RED label from the app's own colour", labelOf(boxPDF) == 6)
-        check("...and \"Red\" appears exactly once in its tags",
-              tagsOf(boxPDF).filter { $0 == "Red" }.count == 1)
-        // W40.suite-item-types: with no colour chosen (the default), a box is its Box token and no label.
-        let plainBoxSrc = makeJPEG("boxlabel-plain.jpg", in: tagDir)
-        let plainBoxSeg = LiveCaptureProcessor._recoveryTestStageSegment(
-            sources: [plainBoxSrc], stagingDir: tagDir, model: stubModel,
-            type: .box, baseTags: ["Box"],
-            catalogueTags: GeneratedTags(subjectTags: ["Box"], colorTag: nil), stampUnread: true)
-        let plainBoxPDF = plainBoxSeg.pdfURLs.first ?? tagDir
-        check("a box with no colour chosen carries its Box token and no Finder label",
-              tagsOf(plainBoxPDF).contains("Box") && labelOf(plainBoxPDF) == 0
-              && DocumentTags.parse(raw: tagsOf(plainBoxPDF), labelNumber: nil).itemType == .box)
+        check("a box carries its Box token and no Finder label",
+              tagsOf(boxPDF).sorted() == ["Box", "Unread"] && labelOf(boxPDF) == 0
+              && DocumentTags.parse(raw: tagsOf(boxPDF), labelNumber: nil).itemType == .box)
 
         // (c) No false positives: a write that succeeded records nothing, and the tags really are on disk.
         check("a successful staging reports no untagged artifact",
@@ -799,7 +788,7 @@ enum LiveCaptureRecoveryTestDriver {
         try? fm.copyItem(at: realOut, to: locked)
         try? fm.setAttributes([.immutable: true], ofItemAtPath: locked.path)
         let lockedVerdict = LiveCaptureProcessor._recoveryTestTagArtifact(
-            ["1948", "Correspondence"], at: locked, appColor: nil, stampUnread: true)
+            ["1948", "Correspondence"], at: locked, stampUnread: true)
         check("a tag write the filesystem refuses is reported FAILED, not swallowed", lockedVerdict == false)
         check("...and the refusal was real — the file carries no tags", tagsOf(locked).isEmpty)
         try? fm.setAttributes([.immutable: false], ofItemAtPath: locked.path)   // so `tmp` can be removed
@@ -813,10 +802,10 @@ enum LiveCaptureRecoveryTestDriver {
         let lockedSeg = LiveCaptureProcessor._recoveryTestStageSegment(
             sources: [lockedSrc], stagingDir: wireTagDir, model: stubModel,
             type: .document, baseTags: ["1948"], catalogueTags: GeneratedTags(), stampUnread: true
-        ) { tags, url, colour, unread in
+        ) { tags, url, unread in
             try? FileManager.default.setAttributes([.immutable: true], ofItemAtPath: url.path)
             defer { try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: url.path) }
-            return LiveCaptureProcessor._recoveryTestTagArtifact(tags, at: url, appColor: colour, stampUnread: unread)
+            return LiveCaptureProcessor._recoveryTestTagArtifact(tags, at: url, stampUnread: unread)
         }
         check("an un-taggable staged artifact is recorded on the segment (the wiring)",
               lockedSeg.pdfCount == 1 && lockedSeg.untaggedOutputs == [lockedOut])

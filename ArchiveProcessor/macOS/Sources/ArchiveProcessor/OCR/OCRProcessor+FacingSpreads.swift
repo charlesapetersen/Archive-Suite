@@ -203,9 +203,7 @@ extension OCRProcessor {
             guard let intake = run.preservationIntake?[original], intake.source.format != .pdf,
                   intake.source.fingerprint.byteCount <= 128 * 1024 * 1024,
                   case .success(let tags, let label) = TagReading.read(original),
-                  DocumentTags.parse(raw: tags, labelNumber: label, colours: ItemTypeColors(
-                    box: ItemTypeColourSetting.colour(for: .box),
-                    folder: ItemTypeColourSetting.colour(for: .folder))).itemType == nil else {
+                  DocumentTags.parse(raw: tags, labelNumber: label).itemType == nil else {
                 logical.append(original)
                 continue
             }

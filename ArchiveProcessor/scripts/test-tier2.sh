@@ -44,6 +44,7 @@ run_case(){
   PROCESSFILES_TESTKEY="$GKEY" \
   PROCESSFILES_TESTIN="$indir" \
   PROCESSFILES_TESTOUT="$out" \
+  PROCESSFILES_TEST_STATE="$out/state" \
   PROCESSFILES_TAGGING="$mode" \
   PROCESSFILES_MAXIMAGES="$max" \
   PROCESSFILES_EXPORTORIGINALS="$export" \
@@ -52,10 +53,8 @@ run_case(){
   local i
   for i in $(seq 1 150); do [ -f "$out/DONE.txt" ] && break; sleep 2; done   # up to ~5 min
   processor_test_stop "$pid" || exit 1
-  # Teardown: remove the pipeline's resume-state so a crash/kill can't leave a stale, paid
-  # "Resume Run" prompt for a later NORMAL launch (the driver also clears it on a clean exit).
-  rm -f "$HOME/Library/Application Support/ArchiveProcessor/pending_run.json" \
-        "$HOME/Library/Application Support/ArchiveProcessor/pending_batch.json" 2>/dev/null
+  # Each case has its own recovery directory under the scratch output. An
+  # interrupted case cannot block the next one or affect a normal launch.
   local marker; marker=$(cat "$out/DONE.txt" 2>/dev/null || echo "(no marker — timed out)")
   say "  driver: $marker"
   local rd; rd=$(ls -d "$out"/run-* 2>/dev/null | head -1)

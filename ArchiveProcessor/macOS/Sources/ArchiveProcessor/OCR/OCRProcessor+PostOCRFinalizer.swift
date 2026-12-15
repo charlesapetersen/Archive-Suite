@@ -292,7 +292,7 @@ extension OCRProcessor {
         await writeClassificationHeaders(runConfig: runConfig)
         guard !Task.isCancelled else { return stop() }
 
-        // Live Capture: layer per-page phone Quality on top now that box/folder Red/Purple is final, and before merge
+        // Live Capture: layer per-page phone Quality on top now that the Box/Folder tokens are final, and before merge
         // folds appliedTags into merged PDFs. The companion wire already carries only canonical Q tokens, with an
         // omitted field for Unrated.
         applyCaptureQualityTags(runConfig: runConfig)

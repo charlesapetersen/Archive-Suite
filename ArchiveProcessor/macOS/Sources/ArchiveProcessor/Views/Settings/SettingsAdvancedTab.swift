@@ -46,6 +46,12 @@ struct SettingsAdvancedTab: View {
     @State private var pickID = ""
     @State private var checkStatus: String?
     @State private var checking = false
+    @AppStorage(DefaultsKeys.outputImageFile) private var outputImageFile = false
+    @AppStorage(DefaultsKeys.exportedImageSizeMB) private var exportedImageSizeMB = 3.0
+    @AppStorage(DefaultsKeys.overrideBreakConnection) private var overrideConnection = false
+    @State private var routes = SegmentationRoutes.none
+    @State private var showConnection = false
+    @State private var inspectSignIn = false
     @State private var confirmReset = false
     @State private var gatewayExpanded = false
     @State private var cliExpanded = false
@@ -60,8 +66,44 @@ struct SettingsAdvancedTab: View {
     private var picks: [LocalModelRoute.Pick] { LocalModelRoute.picks(memoryGB: memoryGB) }
     private var pick: LocalModelRoute.Pick? { picks.first { $0.id == pickID } ?? picks.first }
 
+    private var exportSection: some View {
+        Section("Additional output") {
+            Toggle("Also export a separate JPEG image", isOn: $outputImageFile)
+                .accessibilityIdentifier("ap.settings.outputImageFile")
+                .id(SettingsSearchDestination.jpeg)
+            if outputImageFile {
+                HStack {
+                    Slider(value: $exportedImageSizeMB, in: SizingBounds.imageMB, step: 0.5) { Text("Exported image target") }
+                        .accessibilityIdentifier("ap.settings.exportedImageSize")
+                    Text("\(exportedImageSizeMB.formatted()) MB").monospacedDigit()
+                }
+            }
+        }
+        .disabled(preOCRedInput)
+    }
+
+    private var breakConnection: some View {
+        Section {
+            FormDisclosure(title: "Document break connection", identifier: "ap.settings.breakOverride", isExpanded: $showConnection) {
+                Toggle("Override the reader connection for ChatGPT", isOn: $overrideConnection)
+                    .accessibilityIdentifier("ap.settings.overrideConnection")
+                if overrideConnection {
+                    ChatGPTPlanControls(routes: $routes, canInspectSavedSignIn: inspectSignIn)
+                        .onAppear {
+                            routes.hasOpenAIKey = keyed.contains(.openai)
+                            routes.hasCodexCLI = CodexWindowTransport.binaryPath() != nil
+                            routes.chatGPTRoute = ChatGPTRoute.stored()
+                            inspectSignIn = KeychainHelper.exists(account: KeychainChatGPTCredentialStore.account)
+                        }
+                }
+            }
+        }
+    }
+
     var body: some View {
         Form {
+            exportSection
+            breakConnection
             experimentalSection
             downloadsSection
             endpointsSection
@@ -268,11 +310,11 @@ struct SettingsAdvancedTab: View {
             }
 
             FormDisclosure(title: "Institutional computing & cluster (Slurm / HPC)", identifier: "ap.settings.cluster.disclosure",
-                           help: "Configure Slurm/HPC cluster access, GPUs per job, and model fine-tuning options for the Accuracy & Cost Advisor.",
+                           help: "Configure Slurm/HPC cluster access, GPUs per job, and model fine-tuning options for the Setup Wizard.",
                            isExpanded: $clusterExpanded) {
                 LayeredToggle(key: .cluster) {
                     HelpLabel("I can use a computing cluster (Slurm / HPC)",
-                              help: "Shared university or institutional computers with GPUs that take jobs through a queue (such as Slurm). Enables cluster import controls and cluster options in the Accuracy & Cost Advisor.")
+                              help: "Shared university or institutional computers with GPUs that take jobs through a queue (such as Slurm). Enables cluster import controls and cluster options in the Setup Wizard.")
                 }
                 if scope.resolve(.cluster).value.bool == true {
                     let gpus = max(1, min(16, scope.resolve(.gpusPerJob).value.int ?? 1))

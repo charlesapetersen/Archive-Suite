@@ -199,7 +199,7 @@ struct GeneralInterviewAnswers: Equatable, Sendable {
         case .perMonth:
             put(.monthCeilingUSD, .double(max(0, monthCeilingUSD))); layer.reset(.batchCeilingUSD)
         }
-        put(.hours, .double(max(1, hours)))
+        put(.hours, .double(max(0.01, hours)))
         put(.fineTuning, .string(fineTuning.rawValue))
         put(.downloadsAllowed, .bool(downloadsAllowed))
         put(.keepPreservationCopies, .bool(keepPreservationCopies))
@@ -303,6 +303,19 @@ struct KindMeasurement: Equatable, Sendable {
     /// Spread the sample over pages in filename order, including the interior of multi-page PDFs.
     /// Count pages first so only the selected pages need to be rendered or held in memory.
     static func sample(_ urls: [URL], limit: Int = KindMeasurement.sampleLimit) -> [Page] {
+        scan(urls, limit: limit).sample
+    }
+
+    struct Scan: Sendable {
+        var images = 0
+        var pdfPages = 0
+        var skippedPDFs = 0
+        var sample: [Page] = []
+        var total: Int { images + pdfPages }
+    }
+
+    static func scan(_ urls: [URL], limit: Int = sampleLimit) -> Scan {
+        var result = Scan()
         let sorted = urls.sorted {
             let order = $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent)
             return order == .orderedSame ? $0.path < $1.path : order == .orderedAscending
@@ -310,7 +323,7 @@ struct KindMeasurement: Equatable, Sendable {
         var files: [(url: URL, first: Int, count: Int, isPDF: Bool)] = []
         var totalPages = 0
         for url in sorted {
-            if Task.isCancelled { return [] }
+            if Task.isCancelled { return Scan() }
             let ext = url.pathExtension.lowercased()
             let isPDF = ext == "pdf"
             guard isPDF || imageExtensions.contains(ext) else { continue }
@@ -323,19 +336,21 @@ struct KindMeasurement: Equatable, Sendable {
             } else {
                 count = 1
             }
-            guard count > 0 else { continue }
+            guard count > 0 else { result.skippedPDFs += 1; continue }
+            if isPDF { result.pdfPages += count } else { result.images += count }
             files.append((url, totalPages, count, isPDF))
             totalPages += count
         }
 
         let sampleCount = min(totalPages, max(0, limit))
         var fileIndex = 0
-        return (0..<sampleCount).map { index in
+        result.sample = (0..<sampleCount).map { index in
             let ordinal = index * totalPages / sampleCount
             while ordinal >= files[fileIndex].first + files[fileIndex].count { fileIndex += 1 }
             let file = files[fileIndex]
             return Page(url: file.url, pdfIndex: file.isPDF ? ordinal - file.first : nil)
         }
+        return result
     }
 
     /// The classifier takes about 0.6 s a page on photographs (`kind-classifier.md` §6).
@@ -592,7 +607,7 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
     /// The middle of the period, which decides the public test set a hand or a print is judged on.
     var periodMiddle: Double? {
         switch (periodFrom, periodTo) {
-        case let (a?, b?): return Double(a + b) / 2
+        case let (a?, b?): return (Double(a) + Double(b)) / 2
         case let (a?, nil): return Double(a)
         case let (nil, b?): return Double(b)
         default: return nil
@@ -736,7 +751,7 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
             for key in Self.mixGroup { layer.reset(key) }
         }
         put(.batchCeilingUSD, .double(noBatchCeiling ? SettingsKey.unlimitedBatchCeiling : max(0, batchCeilingUSD)))
-        put(.hours, .double(max(1, hours)))
+        put(.hours, .double(max(0.01, hours)))
         put(.checkingMinutes, .double(max(0, checkingMinutes)))
         if isAnswered(.priorities) {
             let ranked = order.filter { (weights[$0] ?? 0) > 0 }

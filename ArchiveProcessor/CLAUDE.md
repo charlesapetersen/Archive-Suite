@@ -47,9 +47,11 @@ and "recoverable" seem to conflict, ship both — err toward keeping data.
   (`materializeDeferredOutputs`, W49.proc-unified-pipeline-2); a paid batch and a retry after the run write at once.
   Contract: `scripts/test-deferred-output.sh`.
 - **The macOS 27 on-device model** (`OCR/OnDeviceModelClient.swift`, W47.wh-readers-lost-clients) is the second
-  Apple Vision model (`apple-fm-27`), chosen only as the Reader in Settings › Processing or on the Advisor's reading card (lower-scoring, owner call 15); its loop stop
+  Apple Vision model (`apple-fm-27`), also available in Settings › Processing (lower-scoring, owner call 15); its loop stop
   fails a page whose reply starts repeating, as a page at the token cap fails on every client.
-- **Apple Vision** is the Reader a fresh setup starts with (owner, 2026-11-23: the fastest), and a reader already chosen is never replaced by it. Its optional text-only judgement call goes to a **direct** LLM
+- **Fresh setup** prefers an installed local reader, otherwise an offered local reader, with the macOS
+  on-device model as fallback. Leave existing choices alone. Downloads need confirmation.
+  The optional Vision reader’s text-only judgement call goes to a **direct** LLM
   with the extracted text only — no image bytes, image URL, gateway or Local Agent. With judgement and image correction
   off, Vision with No tagging runs offline.
 - **A failed reply is never a transcription:** an OpenRouter 200 with `finish_reason` error, or an in-body provider
@@ -101,7 +103,7 @@ and "recoverable" seem to conflict, ship both — err toward keeping data.
   through review, recovery, and filing. Sent with is folded below the Date field. Unreadable text disables
   Save. The Mac Live Capture card accepts the same historical forms and still keeps ordinary dates at year
   or month precision. The dating route recognizes whole historical datelines within the collection’s configured bounds.
-- **Subjects:** 2–6 per document, general but not too general. Box photos → `Red`; folder photos → `Purple`.
+- **Subjects:** 2–6 per document, general but not too general. Keep Box and Folder as type tags. Leave Finder colours alone.
 - **`Unread`** comes last on PDFs and exported originals in `.automatic`, `.autoDate` and `.human`.
   Pass `TaggingMode.stampsUnread` to the required `MacOSTagger.applyTags(stampUnread:)` argument (W16.cfg6-fu).
 - **No tagging** marks label PDFs with Collection ID. For new runs, the retired copy-source preference reads as

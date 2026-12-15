@@ -96,7 +96,7 @@ final class SettingsAdvisorIntakeTests: XCTestCase {
         XCTAssertEqual(blocker(true, "cascade", ["other", "apple-vision"]), vision)
 
         let notes = caveats(verticalText: true, runsAppleVision: true).joined()
-        XCTAssertTrue(notes.contains("Higher Accuracy on this Mac or a Cloud Reader"))
+        XCTAssertTrue(notes.contains("column order"))
         let switched = caveats(verticalText: true).joined()
         XCTAssertFalse(switched.contains("Apple Vision"))
         XCTAssertFalse(switched.contains("choose"))

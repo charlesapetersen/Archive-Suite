@@ -12,8 +12,7 @@ import ProcessorCore
 /// What has to be true for the warning to be worth anything:
 ///   1. The VERDICT is real — a tag write the filesystem refuses returns `false` (and the file really is
 ///      untagged), while a write that lands returns `true` and the tags are readable back off disk.
-///   2. The seam did not become a new way to guess a colour — the `GeneratedTags` overload keeps a subject
-///      tag that is literally "Red" searchable and label-less, while the app's own colour still lands.
+///   2. Both item-type markers and subjects named after colours stay plain tags.
 ///   3. The RECORD is keyed by the INPUT file (the one name `organizeOutput`'s move + renumber cannot
 ///      invalidate) and self-heals — a later successful re-write clears an earlier failure, so a rotation
 ///      regen or review retry does not leave a warning about work that is now fine.
@@ -23,9 +22,7 @@ import ProcessorCore
 ///   5. The SUMMARY says so — silence when clean, names when not, and it never claims a file is untagged
 ///      and un-embedded in the same breath unless both are true.
 ///   6. `PDFGenerator`'s image-page outcome is really WIRED to the placeholder record (W23.h5-fu).
-///   7. A read-append-rewrite reproduces the label the FRESH write intended (W23.m5-fu) — the two sites
-///      that re-apply tags read back off disk take the colour from the page's classification, so a
-///      subject tag "Red" is never promoted to the box label and a real box/folder never loses one.
+///   7. Quality rewrites and exported JPEGs keep markers and subjects without inventing labels.
 ///   8. A RECLASSIFICATION takes back only what the app added (W23.m5-fu2) — all three review-flow
 ///      re-tag sites drop the OLD classification's words and no others, so a page whose genuine subject
 ///      is "Box"/"Red"/"Folder" keeps it, while a demoted box label really does lose the app's own.
@@ -49,22 +46,11 @@ enum ProcessFilesTagWarningTestDriver {
             NSLog("TAGWARN \(ok ? "PASS" : "FAIL"): \(name)")
         }
 
-        // W40.suite-item-types: with no colour chosen (the default) a box or folder is its token alone.
-        ItemTypeColourSetting.driverOverride = ItemTypeColors.none
-        check("no colour chosen: box and folder labels get no colour",
-              OCRProcessor.authoritativeColor(for: .boxLabel) == nil
-              && OCRProcessor.authoritativeColor(for: .folderLabel) == nil)
-        check("...but keep their item-type token",
+        check("box and folder labels keep their item-type token",
               OCRProcessor.structureTag(for: .boxLabel) == "Box"
               && OCRProcessor.structureTag(for: .folderLabel) == "Folder")
         check("...and a promotion to a box adds the token alone",
               OCRProcessor.reclassifiedTags(["1948"], from: .documentStart, to: .boxLabel) == ["Box", "1948"])
-        check("a colour chosen for a type is any Finder colour, written beside the token",
-              { ItemTypeColourSetting.driverOverride = ItemTypeColors(box: .green)
-                return OCRProcessor.authoritativeColor(for: .boxLabel) == "Green"
-                    && OCRProcessor.authoritativeColor(for: .folderLabel) == nil }())
-        // The rest of this driver proves the label mechanics with the colours the app used to fix.
-        ItemTypeColourSetting.driverOverride = .redBoxPurpleFolder
 
         let tmp = fm.temporaryDirectory.appendingPathComponent("APTagWarn-\(UUID().uuidString)",
                                                                isDirectory: true)
@@ -134,11 +120,9 @@ enum ProcessFilesTagWarningTestDriver {
         check("...and is NOT promoted to a Finder colour label", labelOf(redDoc) == 0)
         let boxPDF = verdictDir.appendingPathComponent("boxlabel.pdf")
         writeOnePagePDF(boxPDF)
-        _ = OCRProcessor.writeOutputTags(GeneratedTags(subjectTags: ["Box"], colorTag: "Red"), to: boxPDF,
-                                         stampUnread: true)
-        check("the app's OWN colour still writes the Finder RED label", labelOf(boxPDF) == 6)
-        check("...and \"Red\" appears exactly once in its tags",
-              tagsOf(boxPDF).filter { $0 == "Red" }.count == 1)
+        _ = OCRProcessor.writeOutputTags(TagGenerator.markerTags(for: .box), to: boxPDF, stampUnread: true)
+        check("the box marker writes a token and no Finder label",
+              tagsOf(boxPDF).sorted() == ["Box", "Unread"] && labelOf(boxPDF) == 0)
 
         // --- 3. The record is keyed by the INPUT file and self-heals. The key matters: `organizeOutput`
         // both MOVES and RENUMBERS every output ("000003 Box 12.pdf"), so an output name or URL recorded
@@ -247,7 +231,7 @@ enum ProcessFilesTagWarningTestDriver {
         writeOnePagePDF(wireOutput)
         try? fm.setAttributes([.immutable: true], ofItemAtPath: wireOutput.path)
         let wired = OCRProcessor()
-        wired.taggingMode = .none            // → the box/folder colour pass runs
+        wired.taggingMode = .none            // → the box/folder marker pass runs
         var boxJob = OCRJob(sourceURL: wireSource)
         boxJob.result = OCRResult(text: "BOX 12", classification: .boxLabel,
                                   errorMessage: nil, errorCode: nil)
@@ -272,7 +256,7 @@ enum ProcessFilesTagWarningTestDriver {
         wired.recordTagWrite(succeeded: false, forSource: wireSource)
         for _ in 0..<2 { wired.applyBoxFolderLabelTags(enableTagging: false) }
         check("repeated label marking keeps copied spelling and occurrences and adds the marker once",
-              tagsOf(wireOutput).sorted() == (copied + ["Box", "Red"]).sorted())
+              tagsOf(wireOutput).sorted() == (copied + ["Box"]).sorted())
         check("successful label marking does not clear a failed source-tag copy",
               wired.untaggedOutputs == ["boxphoto.jpg"])
 
@@ -282,7 +266,7 @@ enum ProcessFilesTagWarningTestDriver {
         for _ in 0..<2 { wired.applyBoxFolderLabelTags(enableTagging: false) }
         let markedTags = tagsOf(wireOutput)
         check("the confirmed collection type takes precedence without losing any copied names",
-              markedTags.sorted() == (conflicting + ["Red"]).sorted()
+              markedTags.sorted() == conflicting.sorted()
               && DocumentTags.parse(raw: markedTags, labelNumber: nil).itemType == .box)
 
         let beforeReview = ["Box", "Red", "Sent With 1983", "Mixed CASE Subject"]
@@ -293,7 +277,7 @@ enum ProcessFilesTagWarningTestDriver {
         wired.applyBoxFolderLabelTags(enableTagging: false)
         let afterReview = tagsOf(wireOutput)
         check("a reclassified label keeps copied type, colour and Sent With tokens",
-              afterReview.sorted() == (beforeReview + ["Folder", "Purple"]).sorted()
+              afterReview.sorted() == (beforeReview + ["Folder"]).sorted()
               && DocumentTags.parse(raw: afterReview, labelNumber: nil).itemType == .folder)
 
         // --- 3c. A step that ATTEMPTS no tag write must not read as a success. `handleOCRResult`
@@ -415,12 +399,7 @@ enum ProcessFilesTagWarningTestDriver {
         check("the end-of-run summary names exactly that file", wiredSuffix.contains("corrupt.jpg")
               && !wiredSuffix.contains("real.jpg"))
 
-        // --- 7. W23.m5-fu — a READ-APPEND-REWRITE reproduces the label the FRESH write intended. ---
-        // Both remaining rewrite sites re-apply an array of tag NAMES read back off the PDF. Detection
-        // over those names stamped Finder label 6 on any document whose subject is literally "Red" —
-        // and the Reader reads a red label as a BOX photo. The other half matters just as much: a
-        // genuine box/folder PDF has to KEEP its label through the rewrite, which is exactly why
-        // "make the colour authoritative" alone (with no colour to pass) is NOT the fix.
+        // --- 7. Quality rewrites and image exports preserve subjects and item-type tokens. ---
         let colourDir = tmp.appendingPathComponent("colour", isDirectory: true)
         try? fm.createDirectory(at: colourDir, withIntermediateDirectories: true)
         /// One processor holding a single job, wired the way the pre-grouped Live Capture path leaves it.
@@ -455,17 +434,14 @@ enum ProcessFilesTagWarningTestDriver {
         let boxSource = colourDir.appendingPathComponent("IMG_7002.jpg")
         let boxLabelPDF = colourDir.appendingPathComponent("box12.pdf")
         writeOnePagePDF(boxLabelPDF)
-        _ = OCRProcessor.writeOutputTags(GeneratedTags(subjectTags: ["Box"], colorTag: "Red"),
+        _ = OCRProcessor.writeOutputTags(TagGenerator.markerTags(for: .box),
                                          to: boxLabelPDF, stampUnread: true)
         let boxCapture = wiredProcessor(source: boxSource, output: boxLabelPDF,
                                         classification: .boxLabel)
         boxCapture.preGroupedQualities = ["Q2"]
         boxCapture.applyCaptureQualityTags()
-        check("a genuine box label KEEPS its red Finder label through that rewrite",
-              labelOf(boxLabelPDF) == 6)
-        check("...with Q2 added and \"Red\" still present exactly once",
-              tagsOf(boxLabelPDF).contains("Q2")
-              && tagsOf(boxLabelPDF).filter { $0 == "Red" }.count == 1)
+        check("a box keeps its type token and gains Q2 without a Finder label",
+              labelOf(boxLabelPDF) == 0 && tagsOf(boxLabelPDF).sorted() == ["Box", "Q2", "Unread"])
 
         // The Mac's internal Q0 clear marker must clear a prior Quality without becoming a Finder tag.
         let clearSource = colourDir.appendingPathComponent("IMG_7005.jpg")
@@ -655,49 +631,34 @@ enum ProcessFilesTagWarningTestDriver {
         let folderSource = makeJPEG("IMG_7004.jpg", in: colourDir)
         let folderPDF = colourDir.appendingPathComponent("page-7004.pdf")
         writeOnePagePDF(folderPDF)
-        _ = OCRProcessor.writeOutputTags(GeneratedTags(subjectTags: ["Folder"], colorTag: "Purple"),
+        _ = OCRProcessor.writeOutputTags(TagGenerator.markerTags(for: .folder),
                                          to: folderPDF, stampUnread: true)
         let folderExporter = wiredProcessor(source: folderSource, output: folderPDF,
                                             classification: .folderLabel)
         folderExporter.exportOriginals = true
         await folderExporter.exportOriginalImages()
         let folderImage = colourDir.appendingPathComponent("page-7004.jpg")
-        check("a folder label's exported image carries the PURPLE label, matching its PDF",
-              labelOf(folderImage) == 3)
-        check("...and its tags match the PDF's", tagsOf(folderImage).contains("Folder"))
-
-        // 7c. The rule itself: the colour comes from the classification, and from nothing else.
-        check("box → Red, folder → Purple, ordinary document → no colour",
-              OCRProcessor.authoritativeColor(for: .boxLabel) == "Red"
-              && OCRProcessor.authoritativeColor(for: .folderLabel) == "Purple"
-              && OCRProcessor.authoritativeColor(for: .documentStart) == nil
-              && OCRProcessor.authoritativeColor(for: .documentContinuation) == nil
-              && OCRProcessor.authoritativeColor(for: nil) == nil)
-        var resultOnlyJob = OCRJob(sourceURL: colourDir.appendingPathComponent("IMG_7005.jpg"))
-        resultOnlyJob.result = OCRResult(text: "BOX 13", classification: .boxLabel,
-                                         errorMessage: nil, errorCode: nil)
-        check("a job carrying its classification only on the OCR result still resolves its colour",
-              OCRProcessor.authoritativeColor(forJob: resultOnlyJob) == "Red")
+        check("a folder marker and its exported image share the Folder token without colour",
+              [folderImage, folderPDF].allSatisfy { labelOf($0) == 0 && tagsOf($0).sorted() == ["Folder", "Unread"] })
 
         // --- 8. W23.m5-fu2 — a RECLASSIFICATION takes back only what the app added. ---
         // The three review flows cleared the way with `removeAll { $0 == "Red" || … || $0 == "Folder" }`,
         // so a document whose genuine SUBJECT is one of those words lost it the moment anyone changed the
         // classification. 8a is the rule in isolation; 8b drives the real production functions.
 
-        // 8a. The pure rule. The structure word is the companion of the colour, and between them they are
-        // the complete set a classification contributes — so they are the complete set it may take back.
+        // 8a. Only one type token is added or removed.
         check("box → \"Box\", folder → \"Folder\", ordinary document → no structure tag",
               OCRProcessor.structureTag(for: .boxLabel) == "Box"
               && OCRProcessor.structureTag(for: .folderLabel) == "Folder"
               && OCRProcessor.structureTag(for: .documentStart) == nil
               && OCRProcessor.structureTag(for: .documentContinuation) == nil
               && OCRProcessor.structureTag(for: nil) == nil)
-        check("demoting a box label drops the words the app added for it",
+        check("demoting a box drops only its marker",
               OCRProcessor.reclassifiedTags(["Box", "1948", "Red"],
-                                            from: .boxLabel, to: .documentStart) == ["1948"])
-        check("...and promoting one adds them back in the FRESH write's shape (subject first, colour last)",
+                                            from: .boxLabel, to: .documentStart) == ["1948", "Red"])
+        check("promoting a document adds the marker first",
               OCRProcessor.reclassifiedTags(["1948"], from: .documentStart, to: .boxLabel)
-              == ["Box", "1948", "Red"])
+              == ["Box", "1948"])
         check("a folder label round-trips through box and back with nothing gained or lost",
               OCRProcessor.reclassifiedTags(
                 OCRProcessor.reclassifiedTags(["Folder", "1948", "Purple"],
@@ -709,19 +670,19 @@ enum ProcessFilesTagWarningTestDriver {
               == ["Box", "1948"])
         check("...and \"Red\" survives being demoted from a folder label",
               OCRProcessor.reclassifiedTags(["Folder", "Red", "Purple"],
-                                            from: .folderLabel, to: .documentStart) == ["Red"])
+                                            from: .folderLabel, to: .documentStart) == ["Red", "Purple"])
         check("a page that is BOTH a box label and about boxes keeps the operator's copy",
               OCRProcessor.reclassifiedTags(["Box", "Box", "1948", "Red"],
-                                            from: .boxLabel, to: .documentStart) == ["Box", "1948"])
+                                            from: .boxLabel, to: .documentStart) == ["Box", "1948", "Red"])
         check("a reclassification between two ordinary kinds takes nothing at all",
               OCRProcessor.reclassifiedTags(["Red", "Purple", "Box", "Folder"],
                                             from: .documentStart, to: .documentContinuation)
               == ["Red", "Purple", "Box", "Folder"])
-        check("an unclassified page promoted to a box gains exactly one Box and one Red",
-              OCRProcessor.reclassifiedTags([], from: nil, to: .boxLabel) == ["Box", "Red"])
+        check("an unclassified page promoted to a box gains exactly one Box",
+              OCRProcessor.reclassifiedTags([], from: nil, to: .boxLabel) == ["Box"])
         check("stripping a word the page never carried is a harmless no-op",
               OCRProcessor.reclassifiedTags(["1948"], from: .boxLabel, to: .folderLabel)
-              == ["Folder", "1948", "Purple"])
+              == ["Folder", "1948"])
 
         // 8b. THE WIRING — all THREE real reclassification sites, against real files on disk. A rule
         // nothing calls is worth nothing, and the sites are the whole point: each one both strips and
@@ -737,7 +698,7 @@ enum ProcessFilesTagWarningTestDriver {
             writeOnePagePDF(output)
             _ = OCRProcessor.writeOutputTags(tags, to: output, stampUnread: true)
             let p = OCRProcessor()
-            p.taggingMode = .automatic        // stampsUnread → a real-tagging rewrite, label written
+            p.taggingMode = .automatic        // stampsUnread → a real-tagging rewrite
             var job = OCRJob(sourceURL: source)
             job.classification = classification
             job.result = OCRResult(text: "", classification: classification,
@@ -762,43 +723,36 @@ enum ProcessFilesTagWarningTestDriver {
 
         // The other direction — a REAL box label demoted must lose the words the app gave it.
         let (demote, _, demotePDF) = reclassProcessor(
-            "box12", tags: GeneratedTags(subjectTags: ["Box"], colorTag: "Red"),
+            "box12", tags: TagGenerator.markerTags(for: .box),
             classification: .boxLabel)
         demote.updateClassification(at: 0, to: .documentStart)
-        check("demoting a real box label DOES take back the app's own \"Box\" and \"Red\"",
-              !tagsOf(demotePDF).contains("Box") && !tagsOf(demotePDF).contains("Red"))
-        check("...and clears its red Finder label", labelOf(demotePDF) == 0)
+        check("demoting a real box removes the marker",
+              !tagsOf(demotePDF).contains("Box") && labelOf(demotePDF) == 0)
 
-        // Promotion onto a page whose SUBJECT collides with the colour word, then straight back again:
-        // the app's copy is the one that comes and goes, the operator's is the one that stays.
+        // Promoting and demoting this page must leave its subject intact.
         let (promote, _, promotePDF) = reclassProcessor(
             "redscare", tags: GeneratedTags(subjectTags: ["Red", "1948"]),
             classification: .documentStart)
         promote.updateClassification(at: 0, to: .boxLabel)
-        check("promoting a \"Red Scare\" page to a box label lands the red label and the Box tag",
-              labelOf(promotePDF) == 6 && tagsOf(promotePDF).contains("Box"))
-        check("...carrying BOTH the app's colour word and the operator's subject tag",
-              tagsOf(promotePDF).filter { $0 == "Red" }.count == 2)
+        check("promoting a page to a box adds the Box token and preserves the original Red subject",
+              labelOf(promotePDF) == 0 && tagsOf(promotePDF).contains("Box")
+              && tagsOf(promotePDF).filter { $0 == "Red" }.count == 1)
         promote.updateClassification(at: 0, to: .documentStart)
         check("...and demoting it again leaves exactly the operator's own tags",
               tagsOf(promotePDF).filter { $0 == "Red" }.count == 1
               && tagsOf(promotePDF).contains("1948") && !tagsOf(promotePDF).contains("Box"))
-        check("...with the label cleared, not left red", labelOf(promotePDF) == 0)
+        check("...with no Finder label", labelOf(promotePDF) == 0)
 
-        // Which classification the strip reads matters as much as what it strips. The OCR pass writes
-        // BOTH `job.classification` and `result.classification`, but a site that set only the result
-        // would leave the strip reading nil — and then a demoted box label would keep the app's own
-        // "Box"/"Red" forever, the very tag-rot this item is about, just in the other direction.
+        // Some pages carry the classification on the OCR result alone.
         let (resultOnly, _, resultOnlyPDF) = reclassProcessor(
-            "box13", tags: GeneratedTags(subjectTags: ["Box"], colorTag: "Red"),
+            "box13", tags: TagGenerator.markerTags(for: .box),
             classification: .boxLabel)
         resultOnly.jobs[0].classification = nil          // classification lives only on the OCR result
         check("a job classified only on its OCR result resolves the same way",
               OCRProcessor.taggedClassification(of: resultOnly.jobs[0]) == .boxLabel)
         resultOnly.updateClassification(at: 0, to: .documentStart)
-        check("...so demoting it still takes back the app's own \"Box\" and \"Red\"",
-              !tagsOf(resultOnlyPDF).contains("Box") && !tagsOf(resultOnlyPDF).contains("Red")
-              && labelOf(resultOnlyPDF) == 0)
+        check("demotion still removes its marker",
+              !tagsOf(resultOnlyPDF).contains("Box") && labelOf(resultOnlyPDF) == 0)
 
         // 8b-ii. `applyReviewEdits` — the collection review. A photo OF a folder, promoted to a box label.
         let (collection, collectionSrc, collectionPDF) = reclassProcessor(
@@ -812,26 +766,25 @@ enum ProcessFilesTagWarningTestDriver {
         collection.applyReviewEdits(files: [collectionSrc], runConfig: nil)
         check("the collection review KEEPS a subject tag that is merely the word \"Folder\"",
               tagsOf(collectionPDF).contains("Folder") && tagsOf(collectionPDF).contains("1948"))
-        check("...while still marking the page a box label, in red",
-              tagsOf(collectionPDF).contains("Box") && labelOf(collectionPDF) == 6)
+        check("...while still marking the page a box label without a colour",
+              DocumentTags.parse(raw: Array(tagsOf(collectionPDF)), labelNumber: 0).itemType == .box && labelOf(collectionPDF) == 0)
         check("...and it really did re-segment the run", collection.collectionSegments.count == 1)
 
         // 8b-iii. `applyDocumentReviewEdits` — the per-collection document review. This site never
         // guarded its re-add with `contains`, so it is the one that could double a word; prove it does
         // not, and that the operator's "Red" is not what the demotion takes.
         let (docReview, docSrc, docPDF) = reclassProcessor(
-            "redmemo", tags: GeneratedTags(subjectTags: ["Red", "Correspondence"], colorTag: "Purple"),
+            "redmemo", tags: GeneratedTags(subjectTags: ["Red", "Purple", "Correspondence"]),
             classification: .folderLabel)
         docReview.jobs[0].appliedTags.insert("Folder", at: 0)   // as the folder-label pass leaves it
-        _ = OCRProcessor.writeOutputTags(docReview.jobs[0].appliedTags, to: docPDF,
-                                         appColor: "Purple", colorIsAuthoritative: true, stampUnread: true)
+        _ = OCRProcessor.writeOutputTags(docReview.jobs[0].appliedTags, to: docPDF, stampUnread: true)
         docReview.documentReviewItems = [
             DocumentReviewItem(fileIndex: 0, fileName: docSrc.lastPathComponent,
                                fileURL: docSrc, classification: .documentStart)
         ]
         docReview.applyDocumentReviewEdits(runConfig: nil)
-        check("the document review takes back the folder label's own \"Folder\" and \"Purple\"",
-              !tagsOf(docPDF).contains("Folder") && !tagsOf(docPDF).contains("Purple"))
+        check("the document review removes only the Folder marker",
+              !tagsOf(docPDF).contains("Folder") && tagsOf(docPDF).contains("Purple"))
         check("...without touching the operator's subject tag \"Red\"",
               tagsOf(docPDF).contains("Red") && tagsOf(docPDF).contains("Correspondence"))
         check("...and that surviving \"Red\" is NOT promoted back to the box label",

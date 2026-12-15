@@ -196,8 +196,7 @@ final class ManualReviewUITests: XCTestCase {
         continueAfterFailure = false
         let review = try ReviewFixture(photos: 3, width: 100, height: 150)
         defer { review.remove() }
-        // Set Blue and Yellow in the app's launch argument domain, without saving preferences.
-        let app = review.launch(["-itemTypeColourBox", "4", "-itemTypeColourFolder", "5"])
+        let app = review.launch()
         defer { app.terminate() }
         review.open(app)
         review.begin(app)
@@ -253,11 +252,11 @@ final class ManualReviewUITests: XCTestCase {
         XCTAssertNil(document["itemType"])
         // These are the ordinary Process Files values checked by TextLayerTestDriver on the same settings.
         continueAfterFailure = true
-        for (name, type, colour) in [("Box 12", "Box", "blue"), ("Folder 7", "Folder", "yellow")] {
+        for (name, type) in [("Box 12", "Box"), ("Folder 7", "Folder")] {
             let record = try fields(for: name)
             XCTAssertEqual((record.document["itemType"] as? [String: Any])?["value"] as? String, type.lowercased())
             XCTAssertEqual((record.document["subjects"] as? [String: Any])?["value"] as? [String], [type], name)
-            XCTAssertEqual((record.file["colour"] as? [String: Any])?["value"] as? String, colour, name)
+            XCTAssertNil(record.file["colour"], name)
         }
     }
 

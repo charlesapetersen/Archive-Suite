@@ -23,7 +23,11 @@ extension ChatGPTWindowRoute {
     }
 
     static func stored(_ defaults: UserDefaults = .standard) -> Self {
-        defaults.string(forKey: DefaultsKeys.segmentationChatGPTRoute).flatMap(Self.init(rawValue:)) ?? .apiKey
+        guard defaults.bool(forKey: DefaultsKeys.overrideBreakConnection) else {
+            return defaults.bool(forKey: DefaultsKeys.useLocalAgent)
+                && defaults.string(forKey: DefaultsKeys.localAgentTool) == LocalAgentTool.codex.rawValue ? .codexCLI : .apiKey
+        }
+        return defaults.string(forKey: DefaultsKeys.segmentationChatGPTRoute).flatMap(Self.init(rawValue:)) ?? .apiKey
     }
 }
 
@@ -58,7 +62,7 @@ struct ChatGPTPlanWindowTransport: WindowTransport {
 
     private static func mapAuth(_ body: () async throws -> String) async throws -> String {
         do { return try await body() } catch ChatGPTAuthError.signInRequired {
-            throw WindowTransportError.fatal("ChatGPT is not signed in. Sign in with ChatGPT in Settings, Segmentation.")
+            throw WindowTransportError.fatal("ChatGPT is not signed in. Sign in with ChatGPT in Settings › Advanced under Document break connection.")
         } catch let e as ChatGPTAuthError {
             throw WindowTransportError.failed(e.description)
         }

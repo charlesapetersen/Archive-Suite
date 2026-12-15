@@ -135,7 +135,14 @@ enum SettingsLayersTestDriver {
         var collection = SettingsLayer(kind: .collection, name: "C")
         collection.set(.batchCeilingUSD, .double(50), source: .setByUser(day))
         var r = SettingsResolver(general: general, project: nil, collection: collection)
-        eq("under the habit none nothing is spent, whatever the collection says", r.ceilingUSD(), 0)
+        eq("a collection can set its own finite limit", r.ceilingUSD(), 50)
+        r.general.set(.moneyHabit, .string(MoneyHabit.none.rawValue), source: .setByUser(day))
+        eq("the explicit amount replaces the general zero", r.ceilingUSD(), 50)
+        r.collection = SettingsLayer(kind: .collection, name: "Sibling")
+        eq("a sibling still inherits zero", r.ceilingUSD(), 0)
+        r.collection?.set(.batchCeilingUSD, .double(5), source: .startingPoint("Example", day))
+        eq("a suggested limit cannot lift zero", r.ceilingUSD(), 0)
+        r.collection = collection
 
         general.set(.moneyHabit, .string(MoneyHabit.perBatch.rawValue), source: .setByUser(day))
         r.general = general

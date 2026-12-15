@@ -13,8 +13,6 @@ struct SettingsAccountsTab: View {
     @State private var localAgentChecking = false
     @State private var showKeyWizard = false
     @State private var showLocalAgentWizard = false
-    @State private var segmentationRoutes = SegmentationRoutes.none
-    @State private var hasSavedChatGPTSignIn = false
 
     private struct APIKeyAccount: Identifiable {
         let id: String
@@ -33,7 +31,6 @@ struct SettingsAccountsTab: View {
         }
         .formStyle(.grouped)
         .onAppear {
-            segmentationRoutes = .none
             refreshCredentialStatus()
         }
         .onChange(of: localAgentConfig) { _, _ in
@@ -48,18 +45,9 @@ struct SettingsAccountsTab: View {
         }
     }
 
-    /// Browsing Accounts and refreshing badges only need item attributes. ChatGPT's account details
-    /// are stored with its tokens and are loaded by the plan controls on request.
     private func refreshCredentialStatus() {
         savedKeyAccounts = Set(Self.keyAccounts.map(\.id).filter { KeychainHelper.exists(account: $0) })
-        segmentationRoutes.hasOpenAIKey = savedKeyAccounts.contains(LLMProvider.openai.rawValue)
-        segmentationRoutes.hasCodexCLI = CodexWindowTransport.binaryPath() != nil
-        segmentationRoutes.chatGPTRoute = ChatGPTRoute.stored()
-        hasSavedChatGPTSignIn = KeychainHelper.exists(account: KeychainChatGPTCredentialStore.account)
-        if !hasSavedChatGPTSignIn {
-            segmentationRoutes.chatGPTAccount = nil
-            segmentationRoutes.chatGPTStale = false
-        }
+
     }
 
     // MARK: Subscriptions
@@ -97,11 +85,7 @@ struct SettingsAccountsTab: View {
             Text("The CLI uses its own sign-in; Archive Processor never asks for its credentials. Its path and model are in Settings › Advanced.")
                 .font(.caption2).foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("ChatGPT for document breaks")
-                    .accessibilityIdentifier("ap.settings.chatGPTPlan")
-                ChatGPTPlanControls(routes: $segmentationRoutes, canInspectSavedSignIn: hasSavedChatGPTSignIn)
-            }
+
         }
     }
 

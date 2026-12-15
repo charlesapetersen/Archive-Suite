@@ -446,7 +446,6 @@ enum ProcessorUITestConfiguration {
         }
         defaults.set(true, forKey: DefaultsKeys.hasSeenKeyOnboarding)
         defaults.set(true, forKey: DefaultsKeys.keychainExplained)
-        defaults.removeObject(forKey: DefaultsKeys.pendingSetupPart)
         defaults.set(!arguments.contains("-APUITestGeneralInterview"), forKey: DefaultsKeys.hasSeenGeneralInterview)
         defaults.set(false, forKey: DefaultsKeys.useGateway)
         defaults.set(false, forKey: DefaultsKeys.useAppleVision)   // a test that chose Vision or a server cannot leak it
@@ -457,6 +456,8 @@ enum ProcessorUITestConfiguration {
         defaults.set("", forKey: DefaultsKeys.localAgentModel)
         if arguments.contains("-APUITestFreshReader") {   // a Mac that never chose a reader or tagging mode
             for key in [DefaultsKeys.useAppleVision, DefaultsKeys.useLocalAgent, DefaultsKeys.useGateway,
+                        DefaultsKeys.overrideBreakConnection, DefaultsKeys.segmentationChatGPTRoute,
+                        DefaultsKeys.outputImageFile, DefaultsKeys.localAIWeightBudget, DefaultsKeys.localAIOmissions,
                         DefaultsKeys.selectedProvider, DefaultsKeys.gatewayManagedModel, DefaultsKeys.taggingModeRaw,
                         DefaultsKeys.visionUseLLMJudgment, DefaultsKeys.ocrPostCorrection,
                         DefaultsKeys.enableCollectionSegmentation, DefaultsKeys.reviewRotation, DefaultsKeys.rotationModeRaw] {

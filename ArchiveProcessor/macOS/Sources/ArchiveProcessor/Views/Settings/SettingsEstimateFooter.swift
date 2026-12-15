@@ -31,7 +31,11 @@ struct SettingsEstimateFooter: View {
     @AppStorage(DefaultsKeys.sendPreviousImage) private var sendPreviousImage: Bool = false
     @AppStorage(DefaultsKeys.segmentationApproach) private var segmentationApproachRaw: String =
         SegmentationApproach.defaultApproach.rawValue
-    @AppStorage(DefaultsKeys.segmentationChatGPTRoute) private var chatGPTRoute: ChatGPTRoute = .apiKey
+    @AppStorage(DefaultsKeys.segmentationChatGPTRoute) private var breakRoute: ChatGPTRoute = .apiKey
+    @AppStorage(DefaultsKeys.overrideBreakConnection) private var overrideConnection = false
+    private var chatGPTRoute: ChatGPTRoute {
+        overrideConnection ? breakRoute : (useLocalAgent && localAgentTool == .codex ? .codexCLI : .apiKey)
+    }
     @AppStorage(OpenRouterListing.defaultsKey) private var openRouterListingData: Data?
     @ObservedObject private var modelStore = ModelSelectionStore.shared
     @ObservedObject private var claudeUsage = ClaudeCLIUsage.shared
@@ -128,7 +132,7 @@ struct SettingsEstimateFooter: View {
                 Button(showDetails ? "Hide details" : "Details") { showDetails.toggle() }
                     .controlSize(.small)
                     .accessibilityIdentifier("ap.settings.estimate.details")
-                Button("Accuracy & Cost Advisor…") { showSheet = true }
+                Button("Setup Wizard…") { showSheet = true }
                     .controlSize(.small)
                     .accessibilityIdentifier("ap.settings.compareRoutes")
             }

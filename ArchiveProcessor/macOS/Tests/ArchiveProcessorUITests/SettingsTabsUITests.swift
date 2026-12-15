@@ -50,7 +50,7 @@ final class SettingsTabsUITests: XCTestCase {
 
     /// The controls each tab must hold, by identifier.
     private static let marks: [String: [String]] = [
-        "Processing": ["ap.settings.scopeDisclosure", "ap.settings.preset.fastFree", "ap.settings.readerPicker",
+        "Processing": ["ap.settings.setupQuestions", "ap.settings.scopeDisclosure", "ap.settings.preset.fastFree", "ap.settings.readerPicker",
                        "ap.settings.taggingMode", "ap.segmentation.picker", "ap.settings.numericDates",
                        "ap.settings.batchMode", "ap.settings.appearance", "ap.settings.costPane", "ap.settings.compareRoutes"],
         "Output": ["ap.settings.pdfFormat", "ap.settings.pdfImageSize", "ap.settings.rotationMode",
@@ -58,7 +58,7 @@ final class SettingsTabsUITests: XCTestCase {
         "Capture": ["ap.settings.liveProcessingMode", "ap.settings.readContainerLabels", "ap.settings.driveRelay"],
         "Models": ["ap.settings.localModels"],
         "Accounts": ["ap.settings.localAgentToolPicker", "ap.settings.guidedKeySetup", "ap.settings.keychainNote"],
-        "Advanced": ["ap.settings.offerExperimental", "ap.settings.postCorrection", "ap.settings.cascadeRoute",
+        "Advanced": ["ap.settings.outputImageFile", "ap.settings.offerExperimental", "ap.settings.postCorrection", "ap.settings.cascadeRoute",
                      "ap.sheet.forms.format", "ap.settings.advanced.resetAll"],
     ]
 
@@ -402,7 +402,51 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertEqual(try keychainSecretReads(), before + ["Gemini"])
     }
 
-    func testAccountsChecksUnreadableChatGPTSignInOnlyOnRequest() throws {
+    func testJPEGAndDocumentBreakOverridesStayInAdvanced() throws {
+        let settings = try XCTUnwrap(launch(["-APUITestFreshReader", "-preOCRedInput", "NO"]))
+        let export = settings.descendants(matching: .any)["ap.settings.outputImageFile"].firstMatch
+        let size = settings.descendants(matching: .any)["ap.settings.exportedImageSize"].firstMatch
+        XCTAssertTrue(app.showSettingsPanel("Output"))
+        XCTAssertFalse(export.exists)
+        XCTAssertFalse(size.exists)
+        XCTAssertFalse(settings.staticTexts["Box Finder colour"].exists)
+        XCTAssertFalse(settings.staticTexts["Folder Finder colour"].exists)
+        for tab in ["Processing", "Accounts"] {
+            XCTAssertTrue(app.showSettingsPanel(tab))
+            XCTAssertFalse(settings.descendants(matching: .any)["ap.segmentation.chatGPTRoute"].firstMatch.exists)
+            XCTAssertFalse(settings.staticTexts["ap.settings.chatGPTPlan"].exists)
+        }
+        XCTAssertTrue(app.showSettingsPanel("Advanced"))
+        try revealControl(export, in: settings)
+        XCTAssertEqual("\(export.value ?? "")", "0")
+        XCTAssertFalse(size.exists)
+        export.click()
+        XCTAssertTrue(size.waitForExistence(timeout: 5))
+        XCTAssertTrue(size.isEnabled)
+        shoot(settings, "advanced-jpeg-export")
+        export.click()
+        XCTAssertTrue(size.waitForNonExistence(timeout: 5))
+        try openBreakConnection(in: settings)
+        XCTAssertTrue(settings.descendants(matching: .any)["ap.segmentation.chatGPTRoute"].firstMatch.exists)
+        settings.descendants(matching: .any)["ap.settings.overrideConnection"].firstMatch.click()
+        XCTAssertFalse(settings.descendants(matching: .any)["ap.segmentation.chatGPTRoute"].firstMatch.exists)
+    }
+
+    private func openBreakConnection(in settings: XCUIElement) throws {
+        if !settings.descendants(matching: .any)["ap.settings.breakOverride"].firstMatch.exists {
+            XCTAssertTrue(app.showSettingsPanel("Advanced"))
+        }
+        let disclosure = settings.descendants(matching: .any)["ap.settings.breakOverride"].firstMatch
+        let toggle = settings.descendants(matching: .any)["ap.settings.overrideConnection"].firstMatch
+        if !toggle.exists {
+            try revealControl(disclosure, in: settings)
+            disclosure.click()
+        }
+        try revealControl(toggle, in: settings)
+        if "\(toggle.value ?? "")" == "0" { toggle.click() }
+    }
+
+    func testAdvancedChecksUnreadableChatGPTSignInOnlyOnRequest() throws {
         app.launchEnvironment["APUITEST_KEYCHAIN_READ_LOG"] = keychainReadLog.path
         guard let settings = launch(["-APUITestStandInKey", "ChatGPTPlanCredentials"]) else { return }
         XCTAssertTrue(app.showSettingsPanel("Processing"))
@@ -421,10 +465,11 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertTrue(error.firstMatch.waitForExistence(timeout: 5), "the placeholder credential cannot be decoded")
         XCTAssertTrue(settings.buttons["Continue with ChatGPT"].firstMatch.exists, "sign-in is offered as a recovery")
         XCTAssertEqual(try keychainSecretReads(), before + ["ChatGPTPlanCredentials"])
-        shoot(settings, "accounts-chatgpt-sign-in-check")
+        shoot(settings, "advanced-chatgpt-sign-in-check")
+        settings.descendants(matching: .any)["ap.settings.overrideConnection"].firstMatch.click()
     }
 
-    func testAccountsOffersCodexForDocumentBreaks() throws {
+    func testAdvancedOffersCodexOverrideForDocumentBreaks() throws {
         let codex = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "fake_messages_codex", withExtension: "sh"))
         let statusFile = scratchRoot.appendingPathComponent("codex-status")
         try "signed-in".write(to: statusFile, atomically: true, encoding: .utf8)
@@ -446,7 +491,7 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertTrue(help.exists)
         XCTAssertTrue((help.value as? String ?? help.label).contains("workspace may block this sign-in"))
         XCTAssertFalse(check.exists)
-        shoot(settings, "accounts-direct-chatgpt-plan")
+        shoot(settings, "advanced-direct-chatgpt-plan")
 
         try chooseChatGPTConnection("Through Codex CLI", in: settings)
         XCTAssertTrue(reuse.waitForExistence(timeout: 5))
@@ -457,16 +502,16 @@ final class SettingsTabsUITests: XCTestCase {
         try revealControl(check, in: settings)
         check.click()
         XCTAssertTrue(waitUntil { status.exists && (status.value as? String ?? status.label) == "Codex CLI is signed in to ChatGPT." })
-        shoot(settings, "accounts-codex-document-breaks")
+        shoot(settings, "advanced-codex-document-breaks")
 
         try "signed-out".write(to: statusFile, atomically: true, encoding: .utf8)
         check.click()
         XCTAssertTrue(waitUntil { status.exists && (status.value as? String ?? status.label).contains("codex login") })
         XCTAssertFalse(browserSignIn.exists)
-        shoot(settings, "accounts-codex-signed-out")
+        shoot(settings, "advanced-codex-signed-out")
 
         XCTAssertTrue(app.showSettingsPanel("Processing"))
-        try revealControl(reuse, in: settings)
+        XCTAssertFalse(reuse.exists)
         XCTAssertFalse(browserSignIn.exists)
         try chooseChatGPTConnection("By API key", in: settings)
         XCTAssertTrue(waitUntil { !reuse.exists })
@@ -474,12 +519,13 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertFalse(check.exists)
         XCTAssertFalse(help.exists)
         XCTAssertFalse(status.exists)
+        settings.descendants(matching: .any)["ap.settings.overrideConnection"].firstMatch.click()
         XCTAssertTrue(app.showSettingsPanel("Accounts"))
         XCTAssertFalse(browserSignIn.exists)
         XCTAssertFalse(check.exists)
     }
 
-    func testAccountsGuidesMissingCodexForDocumentBreaks() throws {
+    func testAdvancedGuidesMissingCodexForDocumentBreaks() throws {
         let missing = scratchRoot.appendingPathComponent("missing-codex")
         let settings = try XCTUnwrap(launch(["-localAgentTool", "codex", "-localAgentBinaryPath", missing.path]))
         XCTAssertTrue(app.showSettingsPanel("Accounts"))
@@ -491,10 +537,12 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertTrue(message.contains("Settings › Advanced"))
         XCTAssertFalse(settings.buttons["ap.segmentation.checkCodexSignIn"].firstMatch.exists)
         XCTAssertFalse(settings.buttons["ap.segmentation.chatGPTSignIn"].firstMatch.exists)
-        shoot(settings, "accounts-codex-missing")
+        shoot(settings, "advanced-codex-missing")
+        settings.descendants(matching: .any)["ap.settings.overrideConnection"].firstMatch.click()
     }
 
     private func chooseChatGPTConnection(_ title: String, in settings: XCUIElement) throws {
+        try openBreakConnection(in: settings)
         let picker = settings.descendants(matching: .any)["ap.segmentation.chatGPTRoute"].firstMatch
         try revealControl(picker, in: settings)
         picker.click()
@@ -542,8 +590,14 @@ final class SettingsTabsUITests: XCTestCase {
             LayoutGuard.waitUntilSettled(settings)
             sizes.insert("\(Int(settings.frame.width))x\(Int(settings.frame.height))")
             if title == "Processing" {
+                // The launch flag respects the privacy switch without turning it on.
+                let privacy = settings.descendants(matching: .any)["ap.settings.staysOnMac"].firstMatch
+                XCTAssertTrue(privacy.isHittable, "the privacy switch starts in view")
+                if "\(privacy.value ?? "")" != "1" { privacy.click() }
                 let banner = settings.staticTexts["ap.settings.readerOffMacGrayed"].firstMatch
-                XCTAssertTrue(banner.isHittable, "the privacy explanation starts in view")
+                guard waitUntil(5, { banner.exists && banner.isHittable }) else {
+                    return XCTFail("The privacy explanation must be visible without scrolling when enabled")
+                }
                 let pixels = try XCTUnwrap(ScreenPixels(XCUIScreen.main.screenshot()))
                 let contrast = try XCTUnwrap(pixels.contrast(under: banner.frame))
                 XCTAssertGreaterThanOrEqual(contrast, 4.5, "privacy explanation contrast in \(appearance) mode")
@@ -907,7 +961,7 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertFalse(batch.isEnabled)
     }
 
-    /// W52.ux-processor-calm visual audit: captures Quick Start, Main Window (with Setup summary & 2-line Cost Estimate),
+    /// W52.ux-processor-calm visual audit: captures Setup Wizard, Main Window (with Setup summary & 2-line Cost Estimate),
     /// Settings (Processing, Accounts, Advanced), and Live Capture (Stage for later) for visual inspection.
     func testCalmUXVisualAudit() throws {
         continueAfterFailure = false
@@ -918,7 +972,7 @@ final class SettingsTabsUITests: XCTestCase {
             colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
         try XCTUnwrap(bitmap.representation(using: .jpeg, properties: [:])).write(to: sampleImage)
 
-        // 1. Quick Start sheet (calm 1-screen 3-choice sheet, zero stacked modals)
+        // 1. Setup Wizard opens in a single sheet
         let state = scratchRoot.appendingPathComponent("state", isDirectory: true)
         try FileManager.default.createDirectory(at: state, withIntermediateDirectories: true)
         app.launchEnvironment["ARCHIVEPROC_TEST_STATE_ROOT"] = state.path
@@ -931,25 +985,17 @@ final class SettingsTabsUITests: XCTestCase {
         app.activate()
         let main = app.windows.containing(.any, identifier: "ap.mode.picker").firstMatch
         XCTAssertTrue(main.waitForExistence(timeout: 10))
-        let quickStartTitle = app.staticTexts["ap.quickStart.title"].firstMatch
-        XCTAssertTrue(quickStartTitle.waitForExistence(timeout: 5), "Quick Start sheet must appear")
-        XCTAssertTrue(app.buttons["ap.quickStart.choice.fastFree"].firstMatch.exists)
-        XCTAssertTrue(app.buttons["ap.quickStart.choice.higherAccuracyMac"].firstMatch.exists)
-        XCTAssertTrue(app.buttons["ap.quickStart.choice.cloudAPI"].firstMatch.exists)
-        XCTAssertTrue(app.descendants(matching: .any)["ap.generalInterview.keepPreservationCopies"].firstMatch.exists)
-        app.buttons["ap.quickStart.choice.fastFree"].firstMatch.click()
+        let wizard = app.descendants(matching: .any)["ap.advisor"].firstMatch
+        XCTAssertTrue(wizard.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["ap.advisor.measure"].firstMatch.exists)
         LayoutGuard.waitUntilSettled(main)
-        shoot(main, "w52-calm-quick-start")
-        app.buttons["ap.generalInterview.save"].firstMatch.click()
-        XCTAssertTrue(quickStartTitle.waitForNonExistence(timeout: 5))
-
-        let advisorSkip = app.buttons["ap.advisor.cancel"].firstMatch
-        XCTAssertTrue(advisorSkip.waitForExistence(timeout: 5))
-        advisorSkip.click()
-        let featuresSkip = app.buttons["ap.features.skip"].firstMatch
-        XCTAssertTrue(featuresSkip.waitForExistence(timeout: 5))
-        featuresSkip.click()
-        XCTAssertTrue(featuresSkip.waitForNonExistence(timeout: 5))
+        shoot(main, "w52-calm-setup-wizard")
+        app.showSetupRecommendations()
+        for id in ["fastFree", "higherAccuracyMac", "subscription", "cloudAPI"] {
+            XCTAssertTrue(app.buttons["ap.quickStart.choice.\(id)"].firstMatch.exists)
+        }
+        app.buttons["ap.advisor.cancel"].firstMatch.click()
+        XCTAssertTrue(wizard.waitForNonExistence(timeout: 5))
 
         // 2. Main Window: Process Files (2-segment mode picker, Setup summary, 2-line Cost Estimate)
         XCTAssertFalse(main.radioButtons["Tools"].exists, "Tools tab must be demoted to menu bar")

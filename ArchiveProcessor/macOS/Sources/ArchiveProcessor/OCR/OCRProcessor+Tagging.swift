@@ -56,12 +56,10 @@ extension OCRProcessor {
     /// no tags to write); `false` only when the primitive threw.
     nonisolated static func writeOutputTags(
         _ tags: [String], to url: URL,
-        appColor: String? = nil, colorIsAuthoritative: Bool = false,
         stampUnread: Bool, preservingCopiedTags: Bool = false
     ) -> Bool {
         do {
-            _ = try MacOSTagger.applyTags(tags, to: url, appColor: appColor,
-                                          colorIsAuthoritative: colorIsAuthoritative,
+            _ = try MacOSTagger.applyTags(tags, to: url,
                                           stampUnread: stampUnread, preservingCopiedTags: preservingCopiedTags)
             return true
         } catch {
@@ -70,52 +68,15 @@ extension OCRProcessor {
             return false
         }
     }
-    /// `GeneratedTags` overload — the app's own colour is authoritative, so a *subject* tag that is
-    /// literally "Red"/"Purple" is never promoted to a Finder label (same guarantee as the primitive).
     nonisolated static func writeOutputTags(
         _ generatedTags: GeneratedTags, to url: URL, stampUnread: Bool
     ) -> Bool {
-        writeOutputTags(generatedTags.allTags, to: url,
-                        appColor: generatedTags.colorTag, colorIsAuthoritative: true,
-                        stampUnread: stampUnread)
-    }
-
-    // MARK: - W23.m5-fu — the colour a rewrite re-applies comes from the CLASSIFICATION, not the text
-
-    /// The one Finder colour the app assigns to a page: Red = box label, Purple = folder label,
-    /// nil = an ordinary document (label cleared).
-    ///
-    /// This is the same rule everything else already follows — `TagGenerator` when it builds a fresh
-    /// `GeneratedTags`, `applyBoxFolderLabelTags` on a label PDF, `performDocumentMerging` on a merged
-    /// PDF, and — since W23.m5-fu2 — the review flows on a reclassification. The two **read-append-rewrite** sites
-    /// (`applyCaptureQualityTags`, `exportOriginalImages`) had no such source: they re-applied an array
-    /// of tag NAMES read back off disk, so `MacOSTagger`'s raw-array colour DETECTION ran over it and a
-    /// document whose subject tag is literally "Red" was promoted to Finder label 6 — which the Reader
-    /// reads as a **box** photo. Deriving the colour here makes a rewrite land exactly the label the
-    /// fresh write intended, which is also why the fix is not simply `colorIsAuthoritative: true` with
-    /// no colour: that would STRIP the label off every genuine box/folder PDF.
-    nonisolated static func authoritativeColor(for classification: DocumentClassification?) -> String? {
-        // W40.suite-item-types: the user's colour for the type, none by default.
-        switch classification {
-        case .boxLabel: return ItemTypeColourSetting.colorTag(for: .box)
-        case .folderLabel: return ItemTypeColourSetting.colorTag(for: .folder)
-        default: return nil            // ordinary document, or not classified → no colour
-        }
-    }
-    /// Same rule, reading whichever field carries the job's classification. Every writer keeps the two
-    /// in sync (`applyPreGroupedClassifications`, the OCR pass and the review flows all set both), and a
-    /// failed re-OCR can blank `result.classification` while the job's own value survives — so coalesce
-    /// rather than trust one field, because falling back to "no colour" strips a real label.
-    nonisolated static func authoritativeColor(forJob job: OCRJob) -> String? {
-        authoritativeColor(for: job.classification ?? job.result?.classification)
+        writeOutputTags(generatedTags.allTags, to: url, stampUnread: stampUnread)
     }
 
     // MARK: - W23.m5-fu2 — a reclassification takes back what the APP added, not every word that looks like it
 
-    /// The subject tag the app itself adds for a structure page: "Box" for a box label, "Folder" for a
-    /// folder label, nil for an ordinary document. The exact companion of `authoritativeColor(for:)` —
-    /// between them they are the *complete* set of tags a classification contributes to a page, and so
-    /// the complete set a **re**-classification is entitled to take away again.
+    /// A classification contributes only the explicit Box or Folder token.
     nonisolated static func structureTag(for classification: DocumentClassification?) -> String? {
         switch classification {
         case .boxLabel: return ItemType.box.tokenName
@@ -124,44 +85,26 @@ extension OCRProcessor {
         }
     }
 
-    /// The classification a page is CURRENTLY tagged for — the value whose words a reclassification is
-    /// entitled to take back. Coalesced for exactly the reason `authoritativeColor(forJob:)` is: every
-    /// writer keeps `job.classification` and `result.classification` in sync, but the strip must not
-    /// read nil off one of them and strand the app's own "Box"/"Red" on a page that is no longer a box.
-    /// Read it BEFORE the site overwrites either field.
+    /// Read before changing either field. A failed retry can leave the classification
+    /// on the job alone, and an imported result can have it only on the result.
     nonisolated static func taggedClassification(of job: OCRJob) -> DocumentClassification? {
         job.classification ?? job.result?.classification
     }
 
-    /// Rewrite one page's tag array for a classification change.
-    ///
-    /// The three review flows used to clear the way with
-    /// `removeAll { $0 == "Red" || $0 == "Purple" || $0 == "Box" || $0 == "Folder" }` — matching the
-    /// literal word, whatever the page had ever been classified as. Dropping the OLD classification's
-    /// words is right; matching on the *word* is not. A document whose genuine SUBJECT is one of those
-    /// words (a photo OF a box, a "Red Scare" memo, a "Folder" of loose prints) lost that subject from
-    /// the file and from `jobs[].appliedTags` the moment anyone reclassified it — tag LOSS, the mirror
-    /// image of W23.m5-fu's misfile.
-    ///
-    /// So: remove ONE occurrence of each word the app added for `old` — a second, genuine copy of the
-    /// same word survives, because macOS persists duplicate tag strings and the vocabulary is a multiset
-    /// (`SPEC/tag-format.md`) — then add exactly one of each word for `new`, in the shape a fresh
-    /// `GeneratedTags` write uses: subject word first, colour last. Adding unconditionally is what keeps
-    /// the round trip stable: one app copy in, one app copy out, so box → folder → box neither piles up
-    /// duplicates nor eats the operator's own tag.
-    ///
-    /// Callers must pair this with `colorIsAuthoritative: true` + `authoritativeColor(for: new)`. Once a
-    /// subject word can survive the strip, raw-array detection would promote a surviving "Red" straight
-    /// back to the box label — the two halves are one fix.
+    /// Remove only the single token contributed by the previous classification.
+    /// Another occurrence may be a genuine subject. Keep all other names verbatim.
     nonisolated static func reclassifiedTags(_ tags: [String],
                                              from old: DocumentClassification?,
                                              to new: DocumentClassification?) -> [String] {
         var out = tags
-        for word in [structureTag(for: old), authoritativeColor(for: old)].compactMap({ $0 }) {
-            if let idx = out.firstIndex(of: word) { out.remove(at: idx) }
+        if let word = structureTag(for: old), let idx = out.lastIndex(of: word) {
+            out.remove(at: idx)
         }
-        if let color = authoritativeColor(for: new) { out.append(color) }
-        if let structure = structureTag(for: new) { out.insert(structure, at: 0) }
+        if let structure = structureTag(for: new) {
+            // The parser takes the last marker. A subject may itself be "Folder" or "Box".
+            let last = out.lastIndex { $0 == "Box" || $0 == "Folder" }
+            out.insert(structure, at: last.map { $0 + 1 } ?? 0)
+        }
         return out
     }
 
@@ -170,26 +113,20 @@ extension OCRProcessor {
     /// the Bool to `recordTagWrite(succeeded:forSource:)` themselves.
     @discardableResult
     func tagOutput(_ tags: [String], at url: URL, source: URL,
-                   appColor: String? = nil, colorIsAuthoritative: Bool = false,
                    stampUnread: Bool) -> Bool {
         // W49.proc-unified-pipeline-2 — an output not written yet takes its tags when it is
         // (`materializeDeferredOutputs`). Each write is the whole list, so the last one held is the file's.
         if deferredOutputs[url] != nil {
-            deferredOutputs[url]?.tags = .init(tags: tags, appColor: appColor,
-                                               colorIsAuthoritative: colorIsAuthoritative, stampUnread: stampUnread)
+            deferredOutputs[url]?.tags = .init(tags: tags, stampUnread: stampUnread)
             return true
         }
-        let ok = Self.writeOutputTags(tags, to: url, appColor: appColor,
-                                      colorIsAuthoritative: colorIsAuthoritative,
-                                      stampUnread: stampUnread)
+        let ok = Self.writeOutputTags(tags, to: url, stampUnread: stampUnread)
         recordTagWrite(succeeded: ok, forSource: source)
         return ok
     }
     @discardableResult
     func tagOutput(_ generatedTags: GeneratedTags, at url: URL, source: URL, stampUnread: Bool) -> Bool {
-        tagOutput(generatedTags.allTags, at: url, source: source,
-                  appColor: generatedTags.colorTag, colorIsAuthoritative: true,
-                  stampUnread: stampUnread)
+        tagOutput(generatedTags.allTags, at: url, source: source, stampUnread: stampUnread)
     }
 
     /// Record (or clear) one input's tag-write verdict. Self-healing by design: a rotation regen or a
@@ -407,7 +344,7 @@ extension OCRProcessor {
             guard let classification = job.result?.classification,
                   let marker = Self.structureTag(for: classification),
                   let outputPDF = outputURLMap[job.sourceURL] else { continue }
-            let tags = GeneratedTags(subjectTags: [marker], colorTag: Self.authoritativeColor(for: classification))
+            let tags = GeneratedTags(subjectTags: [marker])
             if outputSettings.taggingMode == .copySource {
                 let marked = Self.writeOutputTags(tags.allTags, to: outputPDF,
                                                   stampUnread: false, preservingCopiedTags: true)
@@ -444,8 +381,7 @@ extension OCRProcessor {
             let values = TagEditing.dateTokens(for: date)
             guard !values.allSatisfy(tokens.contains) else { continue }
             tokens.append(contentsOf: values)
-            if tagOutput(tokens, at: outputPDF, source: job.sourceURL,
-                         appColor: Self.authoritativeColor(forJob: job), colorIsAuthoritative: true, stampUnread: false) {
+            if tagOutput(tokens, at: outputPDF, source: job.sourceURL, stampUnread: false) {
                 jobs[index].appliedTags.append(contentsOf: values)
             }
         }
@@ -498,15 +434,9 @@ extension OCRProcessor {
             } else if raw != "Q0" {
                 tags.append(raw)
             }
-            // Read-replace-rewrite of whatever the tagging phase already applied — follow the run's
-            // mode so a real-tagging output keeps "Unread" last and its label intact. W23.m5-fu: the
-            // tags are an array read back off DISK, so the colour must come from the page's
-            // classification (as the fresh write's did) — never from detection over those names,
-            // which promoted a subject tag "Red" to the box label.
+            // Use the run’s stamping mode to keep Unread last on real-tagging outputs.
             if !(noTagging && tags == tagsOnDisk) {
-                tagOutput(tags, at: outputPDF, source: jobs[i].sourceURL,
-                          appColor: Self.authoritativeColor(forJob: jobs[i]),
-                          colorIsAuthoritative: true, stampUnread: stampUnread)
+                tagOutput(tags, at: outputPDF, source: jobs[i].sourceURL, stampUnread: stampUnread)
             }
             jobs[i].appliedTags.removeAll { DocumentTags.isRatingToken($0) }
             if raw != "Q0" {
@@ -548,7 +478,7 @@ extension OCRProcessor {
         // exported-image target (independent of the source/camera size).
         var imageMap: [URL: URL] = [:]
         var reservedImagePaths = Set<String>()
-        let work: [(src: URL, img: URL, pdf: URL, rot: Int, source: URL, color: String?)] = jobs.compactMap { job in
+        let work: [(src: URL, img: URL, pdf: URL, rot: Int, source: URL)] = jobs.compactMap { job in
             guard let pdfURL = outputURLMap[job.sourceURL],
                   FileManager.default.fileExists(atPath: job.sourceURL.path) else { return nil }
             // For PDF inputs, export from the converted temp JPEG (the same page image the PDF embeds),
@@ -565,10 +495,8 @@ extension OCRProcessor {
             )
             imageMap[job.sourceURL] = img
             // Snapshot the final (post-review) rotation so the exported .jpg matches the rotated PDF.
-            // W23.m5-fu: snapshot the classification's colour too — the detached worker mirrors tag
-            // NAMES read off the PDF, and only the job knows which colour those names came with.
             return (src: src, img: img, pdf: pdfURL, rot: job.result?.rotationDegrees ?? 0,
-                    source: job.sourceURL, color: Self.authoritativeColor(forJob: job))
+                    source: job.sourceURL)
         }
         guard !work.isEmpty else { return }
         exportedImageMap = imageMap
@@ -598,13 +526,7 @@ extension OCRProcessor {
                     verdicts.append((w.source, false))
                     continue
                 }
-                // W23.m5-fu: the tag NAMES mirror the PDF, but the COLOUR comes from the page's
-                // classification — the same one the PDF's own label was written from. Detecting
-                // "Red"/"Purple" inside the names would stamp the box label onto the image of any
-                // document whose subject happens to be that word.
-                verdicts.append((w.source, Self.writeOutputTags(tags, to: w.img, appColor: w.color,
-                                                                colorIsAuthoritative: true,
-                                                                stampUnread: isStamping)))
+                verdicts.append((w.source, Self.writeOutputTags(tags, to: w.img, stampUnread: isStamping)))
             }
             return verdicts
         }.value
@@ -728,7 +650,7 @@ extension OCRProcessor {
     /// Manual (human-in-the-loop) tagging. Presents each non-box/folder segment sequentially
     /// for the user to enter subject tags (and, in `.human` mode, the date). In `.autoDate`
     /// mode the date is prefetched from the LLM while the user tags, so they never wait on
-    /// the network. Box/folder segments still receive their Red/Purple color tags.
+    /// the network. Box/folder segments still receive their item-type tokens.
     @discardableResult
     func performManualTaggingPhase(
         mode: TaggingMode,
@@ -1579,7 +1501,7 @@ extension OCRProcessor {
         await materializeDeferredOutputs()
         guard !Task.isCancelled else { return false }
 
-        // (d) Rebuild segments from the corrected classifications; apply box/folder color tags.
+        // (d) Rebuild segments from the corrected classifications; apply box/folder tokens.
         rebuildSegments(files: files)
         applyBoxFolderLabelTagsUnconditionally(runConfig: runConfig)
 
@@ -2644,8 +2566,7 @@ extension OCRProcessor {
                 updated = Self.replacingSentWithTokens(in: updated, with: Self.sentWithTokens(for: tags))
                 if updated != current {
                     let wroteTags = tagOutput(updated, at: outputURL, source: source,
-                                              appColor: Self.authoritativeColor(forJob: jobs[j]),
-                                              colorIsAuthoritative: true, stampUnread: outputSettings.stampUnread)
+                                              stampUnread: outputSettings.stampUnread)
                     // The catalogue still holds the settled date when a Finder tag write raises a warning.
                     guard wroteTags || collectionPolicies != nil else { continue }
                     jobs[j].appliedTags = updated
@@ -2767,8 +2688,7 @@ extension OCRProcessor {
 
     /// Merge multi-page document segments into single PDFs.
     /// Each segment with >1 page gets combined. Single-page segments keep their own PDFs.
-    typealias MergedTagWriter = (_ tags: [String], _ url: URL,
-                                 _ appColor: String?, _ colorIsAuthoritative: Bool) throws -> Void
+    typealias MergedTagWriter = (_ tags: [String], _ url: URL) throws -> Void
 
     func performDocumentMerging(
         files: [URL],
@@ -2883,14 +2803,10 @@ extension OCRProcessor {
                             tagsToApply.append(quality)
                         }
                     }
-                    // Derive the authoritative color from the classification so a subject
-                    // tag "Red"/"Purple" isn't promoted to a Finder color label.
-                    let color = Self.authoritativeColor(for: tagged.classification)
                     if let tagWriter {
-                        try tagWriter(tagsToApply, mergedURL, color, true)
+                        try tagWriter(tagsToApply, mergedURL)
                     } else {
                         _ = try MacOSTagger.applyTags(tagsToApply, to: mergedURL,
-                                                     appColor: color, colorIsAuthoritative: true,
                                                      stampUnread: stampUnread)
                     }
                 }

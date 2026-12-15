@@ -4,10 +4,10 @@ import SwiftUI
 extension AdvisorWizard.Step {
     var question: String {
         switch self {
-        case .material: "What kinds of pages do you have?"
-        case .writing: "How are the pages written?"
-        case .limits: "What fits your budget and schedule?"
-        case .review: "Your recommendation"
+        case .material: "Your Materials"
+        case .limits: "Budget, Time & Priority"
+        case .review: "Recommended Setup"
+        case .features: "Features"
         }
     }
 }
@@ -36,10 +36,10 @@ struct AdvisorProgress: View {
 
     private func label(_ item: AdvisorWizard.Step) -> String {
         switch item {
-        case .material: "1  Pages"
-        case .writing: "2  Writing"
-        case .limits: "3  Limits"
-        case .review: "4  Review"
+        case .material: "1  Materials"
+        case .limits: "2  Limits"
+        case .review: "3  Setup"
+        case .features: "4  Features"
         }
     }
 }
@@ -152,7 +152,7 @@ struct AdvisorRecommendation: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("ap.advisor.summary")
+        .accessibilityIdentifier("ap.advisor.estimates")
     }
 
     private func comparison(_ card: SettingsSheetModel.Card) -> some View {

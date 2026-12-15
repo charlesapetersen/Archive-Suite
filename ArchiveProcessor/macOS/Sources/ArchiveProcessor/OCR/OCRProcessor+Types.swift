@@ -91,8 +91,6 @@ enum TableCSVWrite: Codable, Equatable, Sendable {
 struct DeferredOutput: Sendable {
     struct Tags: Sendable {
         let tags: [String]
-        let appColor: String?
-        let colorIsAuthoritative: Bool
         let stampUnread: Bool
     }
     var request: OutputWriteRequest
@@ -264,7 +262,7 @@ struct ManualTagImage: Identifiable {
 // MARK: - Manual Segmentation + Tagging (fully human mode)
 
 /// The kind of a photo in the manual segmentation UI. Box/folder photos are dividers that
-/// receive only a color tag; documents are grouped into tagged segments.
+/// receive only a type token; documents are grouped into tagged segments.
 enum ManualPhotoKind: Hashable { case document, box, folder }
 
 /// One image in the fully-manual segmentation UI. Rotation and kind are user-editable.

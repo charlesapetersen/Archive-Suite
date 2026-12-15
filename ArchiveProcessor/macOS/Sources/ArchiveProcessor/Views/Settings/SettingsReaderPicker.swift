@@ -77,6 +77,21 @@ enum ReaderChoice: Hashable {
         return staysOnMac
     }
 
+    /// Keep a fresh install local without starting a download or changing an existing reader.
+    @MainActor static func prepareFirstRun(_ d: UserDefaults = .standard) {
+        let keys = [DefaultsKeys.useAppleVision, DefaultsKeys.useLocalAgent, DefaultsKeys.useGateway, DefaultsKeys.selectedProvider]
+        guard keys.allSatisfy({ d.object(forKey: $0) == nil }) else { return }
+        if d.object(forKey: DefaultsKeys.taggingModeRaw) == nil {
+            d.set(TaggingMode.none.rawValue, forKey: DefaultsKeys.taggingModeRaw)
+        }
+        let offered = ManagedOCRModel.offered().filter(\.canBeDefaultReader)
+        if let reader = offered.first(where: { ManagedLocalOCR.shared.state($0) == .installed }) ?? offered.first {
+            ReaderChoice.managed(reader).apply(d)
+        } else {
+            ReaderChoice.onDevice.apply(d)
+        }
+    }
+
     /// Write the flags and model for this reader. Apple Vision has nothing to batch, so it turns batch mode off.
     @MainActor func apply(_ d: UserDefaults = .standard, store: ModelSelectionStore = .shared) {
         func flags(vision: Bool, agent: Bool, gateway: Bool) {

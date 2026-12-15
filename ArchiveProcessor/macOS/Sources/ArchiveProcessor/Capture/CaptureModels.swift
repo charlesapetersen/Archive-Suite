@@ -17,8 +17,6 @@ enum CaptureGroupType: String, Codable, CaseIterable {
         }
     }
 
-    /// The Finder colour the user chose for this type, if any (W40.suite-item-types; none by default).
-    var colorTag: String? { itemType.flatMap(ItemTypeColourSetting.colorTag(for:)) }
 
     /// The settled class of a page the phone grouped: a box or folder photo is its label, a document's first
     /// page starts it and the rest continue it. Process Files (`applyPreGroupedClassifications`) and Live

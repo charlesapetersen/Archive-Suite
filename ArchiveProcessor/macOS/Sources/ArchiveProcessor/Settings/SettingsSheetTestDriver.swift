@@ -203,6 +203,10 @@ enum SettingsSheetTestDriver {
         check("3 a Gemini key on a 16 GB Mac: Gemini text beats the Mac 2B beyond 5.0",
               card(sheet("gemini-16gb", general: gem), "segmentation")?.routeID == "gemini3.8-flash-text")
         let paid = sheet("gemini", general: gem)
+        check("The free recommendation never requires a paid API",
+              SetupReader.recommendation(free) != .cloudAPI)
+        check("A local-only answer keeps the suggestion local even with a key",
+              SetupReader.recommendation(paid, localOnly: true) == .higherAccuracyMac)
         // W46.seg-text-tier-default: the text-only window ties the image window for half the price and is the pick; the
         // card says why and what the image window buys, and offers it beside the pick.
         if let s = card(paid, "segmentation") {
@@ -626,7 +630,7 @@ enum SettingsSheetTestDriver {
         check("7 the after-training points render (\(kitInk) dark px)", kitInk > 20_000)
         let dark = renderedInk(SettingsAdvisorPage(model: free, tab: .advisor), saveAs: "free-advisor-dark", dark: true)
         check("7 dark appearance renders (\(dark) light px)", dark > 20_000)
-        checkQuickStart()
+        checkSetup()
         let material = AdvisorMaterialChoices(draft: .constant(.init(answers: CollectionInterviewAnswers(), pages: 1000)))
         check("7 the wizard starts with material choices", renderedInk(material, saveAs: "wizard-material") > 2_000)
         var compared = false
@@ -639,11 +643,7 @@ enum SettingsSheetTestDriver {
             let reading = card(m, "reading")
             check("7 \(name) uses the actual pick's mix score",
                   comparison.figure == reading?.parts.first(where: { $0.id == "all" })?.figure)
-            if let id = comparison.alternativeID, id == "apple-vision",
-               m.ranges.first(where: { $0.id == "reading" })?.together != nil {
-                check("7 split reading compares Vision alone with the combined score",
-                      comparison.detail?.contains("skips handwriting") == true)
-            } else if let id = comparison.alternativeID {
+            if let id = comparison.alternativeID {
                 compared = true
                 check("7 \(name) comparison fits this plan and is not an override or experimental reader",
                       reading?.options.contains { $0.id == id && $0.tier == .standard && $0.blocked == nil } == true
@@ -852,7 +852,7 @@ enum SettingsSheetTestDriver {
               wizard.answers.documentKindShares == ["handwritten": 50, "registers": 50])
         wizard.setBudget(3)
         let freePreview = SettingsAdvisor.resolver(intakeBase, target: target, draft: wizard)
-        check("9 the wizard cannot enable spending", freePreview.ceilingUSD() == 0)
+        check("9 explicit budget replaces a zero default", freePreview.ceilingUSD() == 3)
         let monthly = SettingsResolver(general: layer(.general, [
             (.moneyHabit, .string(MoneyHabit.perMonth.rawValue)), (.monthCeilingUSD, .double(10))]))
         let limited = SettingsAdvisor.resolver(monthly, target: target, draft: wizard)
@@ -1005,51 +1005,70 @@ enum SettingsSheetTestDriver {
         }
     }
 
-    private static func checkQuickStart() {
+    private static func checkSetup() {
         var layer = SettingsLayer(kind: .general, name: "Scratch")
         layer.set(.hours, .double(5), source: .setByUser(Date()))
         let before = layer
-        var draft = QuickStartMaterial(layer)
-        draft.apply(to: &layer)
-        check("Quick Start leaves untouched Advisor answers alone", layer == before)
+        var draft = SettingsAdvisor.draft(.general, base: SettingsResolver(general: layer), pages: 1000)
+        SettingsAdvisor.edit(&layer, draft: draft)
+        check("Setup leaves untouched answers alone", layer == before)
         draft.answers.toggleScript(.japanese)
         draft.answers.verticalText = true
+        draft.answers.touch(.verticalText)
         draft.answers.toggleLanguage("ja")
-        draft.from = "18x8"
-        check("Quick Start rejects an incomplete year", !draft.valid)
-        draft.from = "1868"
-        draft.to = "1912"
-        draft.apply(to: &layer)
+        check("Setup accepts unknown years and rejects invalid ones",
+              SettingsAdvisor.Draft.validYear("") && SettingsAdvisor.Draft.validYear("1868")
+              && !SettingsAdvisor.Draft.validYear("18x8") && !SettingsAdvisor.Draft.validYear("10000"))
+        draft.answers.periodFrom = 1868
+        draft.answers.periodTo = 1912
+        draft.answers.touch(.period)
+        SettingsAdvisor.edit(&layer, draft: draft)
         let resolver = SettingsResolver(general: layer)
         let next = SettingsAdvisor.draft(.general, base: resolver, pages: 1000).answers
-        check("Quick Start supplies the Advisor writing step without replacing limits",
+        check("Setup saves writing without replacing limits",
               next.scriptShares[.japanese] == 100 && next.verticalText && next.periodMiddle == 1890
                 && next.languages == ["ja"] && next.hours == 5)
-        func writing(_ choice: QuickStartChoice?) -> QuickStartWritingView {
-            QuickStartWritingView(material: .constant(draft), choice: choice, offersLocalModels: true)
-        }
-        check("Quick Start gives two concrete routes for vertical pages",
-              writing(.fastFree).warning?.contains("Higher Accuracy on this Mac or a Cloud Reader") == true)
-        for choice in [QuickStartChoice.higherAccuracyMac, .subscription, .cloudAPI] {
-            check("Quick Start warning follows the unsaved switch to \(choice) and back",
-                  writing(choice).warning == nil && writing(.fastFree).warning != nil)
-        }
-        let plan = QuickStartDownloads(profile: next.writingProfile, budgetGB: 8, availableGB: 30,
-                                       softwareGB: 1, sizes: [.qwenVL: 6], installed: [])
-        check("Quick Start describes local models independently of their names",
-              plan.subtitle.contains("Downloads local models") && !plan.subtitle.contains("Qwen"))
+        var limits = SettingsAdvisor.draft(.general, base: resolver, pages: 1000)
+        limits.setBudget(12)
+        limits.answers.hours = 0.5
+        limits.answers.touch(.hours)
+        SettingsAdvisor.edit(&layer, draft: limits)
+        let reopened = SettingsResolver(general: layer)
+        check("Setup saves a general amount and a fractional hour",
+              reopened.batchSpendingCapUSD == 12 && reopened.answers(pages: 1000).hours == 0.5)
+        let domain = "SetupTest-" + UUID().uuidString
+        let scratch = UserDefaults(suiteName: domain)!
+        defer { scratch.removePersistentDomain(forName: domain) }
+        scratch.set(LocalAgentTool.claude.rawValue, forKey: DefaultsKeys.localAgentTool)
+        scratch.set("obsolete", forKey: DefaultsKeys.localAgentModel)
+        scratch.set("obsolete", forKey: DefaultsKeys.localAgentBinaryPath)
+        var features = SetupFeatures(scratch)
+        features.tagging = .automatic
+        features.naming = true
+        features.rotation = .uncertainOnly
+        SetupReader(choice: .subscription, tool: .codex).apply(local: nil, features: features, defaults: scratch)
+        check("Subscription features need no API key and discard the previous tool's settings",
+              ReaderChoice.current(scratch) == .localAgent && SetupFeatures(scratch).tagging == .automatic
+              && SetupFeatures(scratch).naming && SetupFeatures(scratch).rotation == .uncertainOnly
+              && scratch.string(forKey: DefaultsKeys.localAgentModel) == nil
+              && scratch.string(forKey: DefaultsKeys.localAgentBinaryPath) == nil
+              && ChatGPTRoute.stored(scratch) == .codexCLI
+              && SegmentationApproach.stored(scratch) == .openai)
+        SetupReader(choice: .higherAccuracyMac).apply(local: .qwen35_9B, defaults: scratch)
+        check("Switching from Codex to local AI with Skip keeps features and drops cloud grouping",
+              [.local, .manual].contains(SegmentationApproach.stored(scratch))
+              && SetupFeatures(scratch).naming && SetupFeatures(scratch).rotation == .uncertainOnly)
+        check("Local AI keeps features available without a key",
+              ReaderChoice.current(scratch) == .managed(.qwen35_9B) && SetupFeatures(scratch).tagging == .automatic)
         let summary = resolver.advisorSummary
         check("Sidebar uses the effective limits", summary.contains("5 hours") && summary.contains("$0"))
-        let card = WorkflowCard(title: "Accuracy & Cost Advisor", summary: summary,
+        let card = WorkflowCard(title: "Setup Wizard", summary: summary,
                                 symbol: "slider.horizontal.3", identifier: "test") {}
         for dark in [false, true] {
             let suffix = dark ? "dark" : "light"
-            check("Quick Start writing and warning render in \(suffix)",
-                  renderedInk(writing(.fastFree).frame(width: 560),
-                              saveAs: "onboard-writing-\(suffix)", dark: dark, native: true) > 500)
-            check("Quick Start with a different reader renders without a warning in \(suffix)",
-                  renderedInk(writing(.higherAccuracyMac).frame(width: 560),
-                              saveAs: "onboard-switched-\(suffix)", dark: dark, native: true) > 300)
+            check("Feature toggles render in \(suffix)",
+                  renderedInk(FeatureChoicesView(features: .constant(SetupFeatures())).frame(width: 560),
+                              saveAs: "setup-features-\(suffix)", dark: dark, native: true) > 500)
             check("Advisor selected script and share render in \(suffix)",
                   renderedInk(AdvisorScriptChoices(answers: .constant(next)).frame(width: 440),
                               saveAs: "advisor-scripts-\(suffix)", dark: dark, native: true) > 200)

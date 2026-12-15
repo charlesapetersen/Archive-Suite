@@ -75,26 +75,33 @@ private func phaseWrite(scratch: URL) {
     let vocabulary = ProcessorTagVocabulary.shared
     print("── phase: write (Tier-2 — the write path is unchanged by the vocabulary hook)")
 
-    // (1) Real-tagging write. Expectations are copied verbatim from MacOSTaggerParityTests
-    // .testBoxTagging, which predates the hook: if the hook perturbed the write, these differ.
+    // (1) Markers are type tokens. No Finder colour is added.
     let box = makeFile(scratch.appendingPathComponent("box.pdf"))
     do {
-        let result = try MacOSTagger.applyTags(["1962", "Red", "Corr", "Tax"], to: box,
+        let result = try MacOSTagger.applyTags(["1962", "Box", "Corr", "Tax"], to: box,
                                                stampUnread: true)
         let (tags, label) = readBack(box)
         check("real-tagging write puts the same tags on disk as before the hook",
-              multisetEqual(tags, ["Red", "Corr", "Tax", "1962", "Unread"]), "\(tags.sorted())")
-        check("real-tagging write puts the same Finder label on disk as before the hook",
-              label == 6, "label=\(label)")
+              multisetEqual(tags, ["Box", "Corr", "Tax", "1962", "Unread"]), "\(tags.sorted())")
+        check("real-tagging write leaves the box uncoloured",
+              label == 0, "label=\(label)")
         check("the write result reports what is on disk",
-              multisetEqual(result.after, tags) && result.afterLabel == 6,
+              multisetEqual(result.after, tags) && (result.afterLabel ?? 0) == 0,
               "after=\(result.after.sorted()) afterLabel=\(String(describing: result.afterLabel))")
     } catch {
         check("real-tagging write succeeds", false, "\(error)")
     }
 
+    let labelled = makeFile(scratch.appendingPathComponent("labelled.pdf"), label: 3)
+    do {
+        _ = try MacOSTagger.applyTags(["Folder"], to: labelled, stampUnread: true)
+        let result = readBack(labelled)
+        check("retagging keeps the existing Finder label", result.label == 3
+              && result.tags.contains("Folder") && result.tags.contains("Unread"), "\(result)")
+    } catch { check("retagging succeeds", false, "\(error)") }
+
     // (2) Only the subjects reached the vocabulary — from a write whose own output contains a date,
-    // a trailing Unread and the marker colour.
+    // a trailing Unread and the marker token.
     let afterBox = Set(vocabulary.snapshot())
     check("the write's subjects entered the vocabulary", afterBox.isSuperset(of: ["Corr", "Tax"]),
           "\(afterBox.sorted())")
@@ -102,22 +109,20 @@ private func phaseWrite(scratch: URL) {
           !afterBox.contains("Unread"), "\(afterBox.sorted())")
     check("the date token this write stamped is not a subject suggestion",
           !afterBox.contains("1962"), "\(afterBox.sorted())")
-    check("the marker colour this write stamped is not a subject suggestion",
-          !afterBox.contains("Red"), "\(afterBox.sorted())")
+    check("the marker token this write stamped is not a subject suggestion",
+          !afterBox.contains("Box"), "\(afterBox.sorted())")
 
-    // (3) A colour word that is NOT the file's label stays a subject — the Red Scare case, through
-    // the colour-authoritative path that actually produces it (label written as 0).
+    // (3) A colour word remains a subject.
     let scare = makeFile(scratch.appendingPathComponent("scare.pdf"))
     do {
-        _ = try MacOSTagger.applyTags(["Red", "Comm", "1955"], to: scare,
-                                      appColor: nil, colorIsAuthoritative: true, stampUnread: true)
+        _ = try MacOSTagger.applyTags(["Red", "Comm", "1955"], to: scare, stampUnread: true)
         let (tags, label) = readBack(scare)
-        check("colour-authoritative write keeps 'Red' as a text tag and clears the label",
+        check("subject write keeps 'Red' as a text tag without adding a label",
               tags.contains("Red") && label == 0, "tags=\(tags.sorted()) label=\(label)")
         check("…so 'Red' IS suggestable when it is a subject rather than a marker",
               vocabulary.snapshot().contains("Red"), "\(vocabulary.snapshot())")
     } catch {
-        check("colour-authoritative write succeeds", false, "\(error)")
+        check("subject write succeeds", false, "\(error)")
     }
 
     // (4) Copy-source pass-through: verbatim tags, label untouched, and the source's real tags are
@@ -269,7 +274,7 @@ private func phaseHarvest(scratch: URL, root: URL) {
     check("the harvest learned subjects that only exist on disk",
           afterHarvest.isSuperset(of: ["Harvested Subject A", "Harvested Subject B"]),
           "\(afterHarvest.sorted())")
-    check("the harvest did NOT learn the marker colour off a labelled file",
+    check("the harvest did NOT learn the marker token off a labelled file",
           !afterHarvest.contains("Purple"), "\(afterHarvest.sorted())")
     check("the harvest did NOT learn read-state, date or rating tokens",
           afterHarvest.isDisjoint(with: ["Unread", "Read", "1971", "P8", "Q2"]), "\(afterHarvest.sorted())")
@@ -351,11 +356,6 @@ struct TagVocabularyDriver {
         }
         let phase = args[1]
         let scratch = URL(fileURLWithPath: args[2], isDirectory: true)
-        // Since W40.suite-item-types a colour word is the marker only when the user chose that colour for
-        // an item type (none by default). These phases test the marker case, so choose the colours the
-        // Processor used before, in memory, never in the app's defaults.
-        ItemTypeColourSetting.driverOverride = .redBoxPurpleFolder
-
         switch phase {
         case "write":
             phaseWrite(scratch: scratch)

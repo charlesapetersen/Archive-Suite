@@ -96,7 +96,7 @@ enum SettingsTabsTestDriver {
             DefaultsKeys.visionLanguages, DefaultsKeys.visionFastRecognition, DefaultsKeys.visionMinimumConfidence,
             DefaultsKeys.visionCustomVocabulary, DefaultsKeys.ocrCascadeRoute, DefaultsKeys.ocrCascadeOnDisagreement,
             DefaultsKeys.ocrPostCorrection, DefaultsKeys.ocrPageKindRouting, DefaultsKeys.visionPhotoRetry, DefaultsKeys.taggingModeRaw,
-            DefaultsKeys.itemTypeColourBox, DefaultsKeys.itemTypeColourFolder, DefaultsKeys.tagVocabulary,
+            DefaultsKeys.tagVocabulary,
             DefaultsKeys.enableCollectionSegmentation, DefaultsKeys.confirmCollectionIDs, DefaultsKeys.reviewDocumentSegmentation,
             DefaultsKeys.sendPreviousImage, DefaultsKeys.macItemFields, DefaultsKeys.mergeDocuments,
             DefaultsKeys.customOCRPrompt, DefaultsKeys.segmentationApproach, DefaultsKeys.localSegmenterPartner,
@@ -374,7 +374,7 @@ enum SettingsTabsTestDriver {
         case .ownServer, .unavailable:
             check("6h applied where no model can run, Local HD leaves the Reader", ReaderChoice.current(d) == .localAgent)
         }
-        GeneralInterviewView.startWithAppleVision(d)
+        ReaderChoice.prepareFirstRun(d)
         check("6h closing the first-run interview keeps a reader already chosen", ReaderChoice.current(d) != .appleVision)
         check("6h and leaves the user's gateway fields as they were",
               d.string(forKey: DefaultsKeys.gatewayBaseURL) == "https://gateway.example/v1"
@@ -389,6 +389,16 @@ enum SettingsTabsTestDriver {
         let suite = "settings-runconfig-test-\(UUID().uuidString)"
         guard let d = UserDefaults(suiteName: suite) else { return check("7 a scratch defaults domain", false) }
         defer { d.removePersistentDomain(forName: suite) }
+        check("7 a fresh setup exports PDFs only", !ResolvedRunConfig.fromDefaults(d).outputImageFile)
+        d.set(ChatGPTRoute.plan.rawValue, forKey: DefaultsKeys.segmentationChatGPTRoute)
+        d.set(LocalAgentTool.codex.rawValue, forKey: DefaultsKeys.localAgentTool)
+        d.set(true, forKey: DefaultsKeys.useLocalAgent)
+        check("7 document breaks follow the Codex reader", ChatGPTRoute.stored(d) == .codexCLI)
+        d.set(true, forKey: DefaultsKeys.overrideBreakConnection)
+        check("7 explicit Advanced override wins", ChatGPTRoute.stored(d) == .plan)
+        d.set(false, forKey: DefaultsKeys.overrideBreakConnection)
+        d.set(false, forKey: DefaultsKeys.useLocalAgent)
+        check("7 key connection follows the reader", ChatGPTRoute.stored(d) == .apiKey)
         d.set(LLMProvider.anthropic.rawValue, forKey: DefaultsKeys.selectedProvider)
         d.set(TaggingMode.autoDate.rawValue, forKey: DefaultsKeys.taggingModeRaw)
         d.set(SegmentationApproach.gemini.rawValue, forKey: DefaultsKeys.segmentationApproach)
