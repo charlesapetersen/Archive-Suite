@@ -22,7 +22,6 @@ from ocr_panel import PROMPT
 RESULTS = Path(__file__).resolve().parents[3] / 'segbench-results' / 'bench-corpus'
 RUN = corpus.CACHE / 'extension-v1' / 'routes'
 KEY = 'gpt-6.2-sol-low-panel'
-PAGE_COUNT = 40
 WORKERS = 4
 E1_PROMPT = """This is one full page of seventeenth-century English letterpress.
 Transcribe the main printed text in order, including headings, numbered entries and names
@@ -365,7 +364,35 @@ TABLE: no
 TEXT:
 <the transcription>"""
 
-PROMPTS = {'E1': E1_PROMPT, 'E11': E11_PROMPT, 'E16': E16_PROMPT, 'E17': E17_PROMPT, 'L16': L16_PROMPT,
+E2_PROMPT = """This is one full page of historical English letterpress. Transcribe the printed
+text in reading order, including headings, notices, list entries, printed signatures,
+and the imprint. Read each newspaper column from top to bottom before moving to the next.
+For a table, transcribe all printed cells from left to right, completing each row in order.
+Preserve spelling and punctuation. Write the historical long s as ordinary s.
+Join words hyphenated only by a line break. Omit later handwriting, library markings,
+and scan targets. Use [illegible] for unreadable text. Use no Markdown or commentary.
+
+Answer in exactly this form:
+KIND: printed
+TABLE: <yes if the page contains a table, otherwise no>
+TEXT:
+<the transcription>"""
+
+L14_PROMPT = """Transcribe this printed Hawaiian-language page from the Fornander Collection.
+Read the body and section headings in printed order. Omit running titles, page numbers,
+footnotes, printer signatures and digitization marks. Keep spelling and punctuation as printed.
+Join words split by typographic hyphenation within the page. Keep visible fragments of words
+split across pages, including a printed hyphen at the end of the page.
+Use [illegible] for unreadable words. Do not translate, modernize, or add Markdown or commentary.
+
+Answer in exactly this form:
+KIND: printed
+TABLE: no
+TEXT:
+<the transcription>"""
+
+PROMPTS = {'E1': E1_PROMPT, 'E2': E2_PROMPT, 'L14': L14_PROMPT,
+           'E11': E11_PROMPT, 'E16': E16_PROMPT, 'E17': E17_PROMPT, 'L16': L16_PROMPT,
            'L17': L17_PROMPT, 'L19': L19_PROMPT, 'L21': L21_PROMPT, 'L27': L27_PROMPT, 'L34': L34_PROMPT,
            'N10': N10_PROMPT, 'N12': N12_PROMPT, 'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N26': N26_PROMPT,
            'N29': N29_PROMPT, 'N30': N30_PROMPT,
@@ -373,6 +400,8 @@ PROMPTS = {'E1': E1_PROMPT, 'E11': E11_PROMPT, 'E16': E16_PROMPT, 'E17': E17_PRO
            'N35': N35_PROMPT, 'N36': N36_PROMPT, 'N37': N37_PROMPT, 'N38': N38_PROMPT,
            'N39': N39_PROMPT, 'N40': N40_PROMPT, 'N45': N45_PROMPT}
 SETTINGS = {'E1': 'Early modern English main text prompt, low effort',
+            'E2': 'English letterpress notices and reports prompt, low effort',
+            'L14': 'Historical Hawaiian body text prompt, low effort',
             'E11': 'Western Yiddish print prompt, low effort', 'E16': 'Newspaper articles prompt, low effort',
             'E17': 'Historical Swahili body text prompt, low effort',
             'L27': 'Historical Swedish body text and footnotes prompt, low effort',
@@ -408,7 +437,7 @@ def extension_pages(stratum, root=None, manifest=RESULTS / extension.NAME):
     for row in extension.read(manifest, corpus.read_jsonl(RESULTS / 'manifest.jsonl')):
         if row['stratum'] == stratum:
             stem = f"{row['source']}__{row['page_id']}"
-            is_jpeg = stratum in ('E1', 'E3', 'E11', 'E13', 'E16', 'L15', 'L16', 'L19', 'L34',
+            is_jpeg = stratum in ('E1', 'E2', 'E3', 'E5', 'E11', 'E13', 'E16', 'L15', 'L16', 'L19', 'L34',
                                    'N10', 'N14', 'N22', 'N40')
             suffix = '.jpg' if is_jpeg else '.png'
             yield row, root / f'{stem}{suffix}', root / f'{stem}.txt'
@@ -416,8 +445,9 @@ def extension_pages(stratum, root=None, manifest=RESULTS / extension.NAME):
 
 def frozen_pages(stratum, root=None, manifest=RESULTS / extension.NAME):
     rows = list(extension_pages(stratum, root, manifest))
-    if len(rows) != PAGE_COUNT or len({row['page_id'] for row, _, _ in rows}) != PAGE_COUNT:
-        raise SystemExit(f'Expected {PAGE_COUNT} distinct frozen {stratum} pages.')
+    # extension.read already requires the complete reviewed digest for every selected draw.
+    if len(rows) < extension.gt.MIN_PAGES or len({row['page_id'] for row, _, _ in rows}) != len(rows):
+        raise SystemExit(f'Expected a full draw of distinct frozen {stratum} pages.')
     for row, image, truth in rows:
         for path, key in ((image, 'image_sha256'), (truth, 'truth_sha256')):
             if hashlib.sha256(path.read_bytes()).hexdigest() != row[key]:
@@ -444,7 +474,7 @@ async def run(rows, stratum, cache):
                 sol.saved_reply(dest, sol.fingerprint(prompt, job))
             else:
                 pending.append((job, (dest, image)))
-        print(f'{PAGE_COUNT - len(pending)}/{PAGE_COUNT} {stratum} receipts verified.', flush=True)
+        print(f'{len(rows) - len(pending)}/{len(rows)} {stratum} receipts verified.', flush=True)
         if not pending:
             return
         env = sol.subscribe()
@@ -481,7 +511,7 @@ def report(rows, stratum, cache):
     for row, image, truth in rows:
         dest, job = receipt(cache, row, image)
         if not dest.is_file():
-            raise SystemExit(f'Complete the {PAGE_COUNT}-page cache before publishing an aggregate.')
+            raise SystemExit(f'Complete the {len(rows)}-page cache before publishing an aggregate.')
         reply = sol.saved_reply(dest, sol.fingerprint(prompt, job))
         receipts.append(reply)
         if stratum == 'L19':
@@ -513,7 +543,7 @@ def report(rows, stratum, cache):
            'chars_read': sum(page['chars'] for page in scored),
            'truth_chars': sum(row['truth_chars'] for row, _, _ in rows),
            'terms_found': 0, 'terms': 0}
-    speed = {'read': len(receipts), 'failed': PAGE_COUNT - result['ok'], 'median_s': statistics.median(times),
+    speed = {'read': len(receipts), 'failed': len(rows) - result['ok'], 'median_s': statistics.median(times),
              'total_min': round(sum(times) / 60, 1),
              'output_tokens': sum((reply['usage'] or {}).get('output_tokens', 0) for reply in receipts)}
     fields = ('page', 'ok', 'chars', 'nes', 'word_f1', 'terms')

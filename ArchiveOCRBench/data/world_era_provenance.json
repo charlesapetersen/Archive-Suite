@@ -427,6 +427,55 @@
       "place": "Touba, Senegal",
       "precision": "regional_anchor",
       "basis": "Boston University's NEH Ajami catalogue records Touba as the provenance of all five works. The British Library catalogues the mosque poem as EAP334/3/2 and the 1980s public-works poem as EAP334/7/1. GeoNames 2244322 supplies the city coordinates."
+    },
+    "E2": {
+      "lon": -75.1652,
+      "lat": 39.9526,
+      "place": "United States (regional anchor at Philadelphia)",
+      "precision": "regional_anchor",
+      "basis": "Library of Congress Printed Ephemera catalogue and imprint dates. The draw covers several American cities and the pin marks Philadelphia, one of the printing centers."
+    },
+    "E4a": {
+      "lon": 2.3522,
+      "lat": 48.8566,
+      "place": "Paris, France",
+      "precision": "provenance",
+      "basis": "The Sieyès pamphlet (1789) and the Alhaiza novel (1904) both carry Paris imprints."
+    },
+    "E4b": {
+      "lon": 9.19,
+      "lat": 45.4642,
+      "place": "Milan, Italy",
+      "precision": "provenance",
+      "basis": "The Vigoni travel journal carries the Milan imprint of Hoepli (1881)."
+    },
+    "E5": {
+      "lon": 10.5,
+      "lat": 51.3,
+      "place": "German-speaking Europe (Leipzig–Heidelberg & Braunschweig print)",
+      "precision": "regional_anchor",
+      "basis": "A regional anchor for Liebig (Leipzig and Heidelberg, 1878) and Wegener (Braunschweig, 1929)."
+    },
+    "L13": {
+      "lon": -58.383,
+      "lat": -34.6,
+      "place": "Buenos Aires, Argentina",
+      "precision": "provenance",
+      "basis": "The 1893 volume gives Buenos Ayres as the place of publication. The pin uses the Argentine geographic institute's city coordinates as listed by UNGEGN."
+    },
+    "L14": {
+      "lon": -157.85833,
+      "lat": 21.30694,
+      "place": "Honolulu, Hawaiʻi",
+      "precision": "provenance",
+      "basis": "The 1916–1917 first series bears the Honolulu imprint of Bishop Museum Press. GeoNames 5856195 supplies the Honolulu coordinates."
+    },
+    "N23": {
+      "lon": 100.5018,
+      "lat": 13.7563,
+      "place": "Bangkok, Thailand (1923 edition)",
+      "precision": "provenance",
+      "basis": "The source edition's imprint names Bangkok (Phra Nakhon) and the Sophon Phiphat Thanakon Printing House in 2466 BE (1923). The pin marks the publication city of the scanned edition. The diplomatic events recorded in it date to 1850–1851."
     }
   }
 }

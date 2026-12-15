@@ -1,0 +1,309 @@
+{
+ "report": "bench-corpus/ext-e4-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "E4",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Panel prompt, low effort",
+   "pages": 35,
+   "with_text": 35,
+   "nes": 0.9845951413545092,
+   "word_f1": 0.9292567937852834,
+   "chars_read": 48068,
+   "truth_chars": 57283,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 35,
+  "failed": 0,
+  "median_s": 10.894,
+  "total_min": 6.0,
+  "output_tokens": 16723
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "alhaiza-018",
+    "ok": true,
+    "chars": 1118,
+    "nes": 0.9910846953937593,
+    "word_f1": 0.9594594594594594,
+    "terms": 0
+   },
+   {
+    "page": "alhaiza-058",
+    "ok": true,
+    "chars": 1204,
+    "nes": 0.9890335846470185,
+    "word_f1": 0.9572301425661914,
+    "terms": 0
+   },
+   {
+    "page": "alhaiza-079",
+    "ok": true,
+    "chars": 1073,
+    "nes": 0.9930124223602484,
+    "word_f1": 0.9715639810426541,
+    "terms": 0
+   },
+   {
+    "page": "alhaiza-101",
+    "ok": true,
+    "chars": 1084,
+    "nes": 0.9984508133230054,
+    "word_f1": 0.9926650366748166,
+    "terms": 0
+   },
+   {
+    "page": "alhaiza-161",
+    "ok": true,
+    "chars": 1078,
+    "nes": 0.9953632148377125,
+    "word_f1": 0.986046511627907,
+    "terms": 0
+   },
+   {
+    "page": "alhaiza-189",
+    "ok": true,
+    "chars": 1157,
+    "nes": 0.9941262848751835,
+    "word_f1": 0.9702970297029703,
+    "terms": 0
+   },
+   {
+    "page": "alhaiza-219",
+    "ok": true,
+    "chars": 1127,
+    "nes": 0.9933184855233853,
+    "word_f1": 0.9651972157772621,
+    "terms": 0
+   },
+   {
+    "page": "alhaiza-249",
+    "ok": true,
+    "chars": 1110,
+    "nes": 0.9924184988627748,
+    "word_f1": 0.963855421686747,
+    "terms": 0
+   },
+   {
+    "page": "sieyes-004",
+    "ok": true,
+    "chars": 1137,
+    "nes": 0.9528643944887599,
+    "word_f1": 0.7939262472885033,
+    "terms": 0
+   },
+   {
+    "page": "sieyes-008",
+    "ok": true,
+    "chars": 1125,
+    "nes": 0.9545454545454546,
+    "word_f1": 0.7740384615384616,
+    "terms": 0
+   },
+   {
+    "page": "sieyes-012",
+    "ok": true,
+    "chars": 1080,
+    "nes": 0.9657853810264385,
+    "word_f1": 0.8387096774193549,
+    "terms": 0
+   },
+   {
+    "page": "sieyes-015",
+    "ok": true,
+    "chars": 1122,
+    "nes": 0.9659511472982976,
+    "word_f1": 0.8054298642533937,
+    "terms": 0
+   },
+   {
+    "page": "sieyes-018",
+    "ok": true,
+    "chars": 1025,
+    "nes": 0.9652103559870551,
+    "word_f1": 0.8341463414634146,
+    "terms": 0
+   },
+   {
+    "page": "sieyes-021",
+    "ok": true,
+    "chars": 1116,
+    "nes": 0.9490774907749078,
+    "word_f1": 0.7935779816513762,
+    "terms": 0
+   },
+   {
+    "page": "sieyes-024",
+    "ok": true,
+    "chars": 1077,
+    "nes": 0.9525267993874426,
+    "word_f1": 0.8183908045977012,
+    "terms": 0
+   },
+   {
+    "page": "sieyes-027",
+    "ok": true,
+    "chars": 1111,
+    "nes": 0.9658753709198813,
+    "word_f1": 0.8245614035087719,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-004",
+    "ok": true,
+    "chars": 1706,
+    "nes": 0.9917113603120429,
+    "word_f1": 0.9604685212298683,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-008",
+    "ok": true,
+    "chars": 1687,
+    "nes": 0.996084189916789,
+    "word_f1": 0.9830985915492958,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-013",
+    "ok": true,
+    "chars": 1733,
+    "nes": 0.9899232245681382,
+    "word_f1": 0.9464544138929089,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-023",
+    "ok": true,
+    "chars": 1709,
+    "nes": 0.9896805896805897,
+    "word_f1": 0.9503105590062112,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-032",
+    "ok": true,
+    "chars": 350,
+    "nes": 0.9904534606205251,
+    "word_f1": 0.9565217391304348,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-055",
+    "ok": true,
+    "chars": 1434,
+    "nes": 0.989522700814901,
+    "word_f1": 0.9518716577540107,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-067",
+    "ok": true,
+    "chars": 1661,
+    "nes": 0.993006993006993,
+    "word_f1": 0.9689807976366323,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-077",
+    "ok": true,
+    "chars": 1634,
+    "nes": 0.9938587512794268,
+    "word_f1": 0.9716981132075472,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-088",
+    "ok": true,
+    "chars": 1747,
+    "nes": 0.9942363112391931,
+    "word_f1": 0.972972972972973,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-098",
+    "ok": true,
+    "chars": 1728,
+    "nes": 0.9928057553956835,
+    "word_f1": 0.9661016949152542,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-107",
+    "ok": true,
+    "chars": 1616,
+    "nes": 0.9907644946126218,
+    "word_f1": 0.9590288315629742,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-119",
+    "ok": true,
+    "chars": 1656,
+    "nes": 0.9888268156424581,
+    "word_f1": 0.946515397082658,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-133",
+    "ok": true,
+    "chars": 1730,
+    "nes": 0.9903474903474904,
+    "word_f1": 0.9556213017751479,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-147",
+    "ok": true,
+    "chars": 1685,
+    "nes": 0.995047052996533,
+    "word_f1": 0.9774436090225563,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-161",
+    "ok": true,
+    "chars": 1542,
+    "nes": 0.992,
+    "word_f1": 0.9712556732223904,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-175",
+    "ok": true,
+    "chars": 1722,
+    "nes": 0.9879634087626384,
+    "word_f1": 0.944206008583691,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-189",
+    "ok": true,
+    "chars": 1640,
+    "nes": 0.9889112903225806,
+    "word_f1": 0.9513991163475699,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-205",
+    "ok": true,
+    "chars": 1704,
+    "nes": 0.9931237721021611,
+    "word_f1": 0.9681335356600911,
+    "terms": 0
+   },
+   {
+    "page": "vigoni-221",
+    "ok": true,
+    "chars": 1640,
+    "nes": 0.9939178915357324,
+    "word_f1": 0.972809667673716,
+    "terms": 0
+   }
+  ]
+ }
+}

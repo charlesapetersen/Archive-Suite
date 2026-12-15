@@ -118,6 +118,68 @@ The existing `report` step scores cached replies with `ocr_panel_score.score(...
 profile keeps long s and historical ligatures distinct. Extension reports are written to the run directory.
 Publish aggregate scores and a measurement card with each completed route slice.
 
+### Six rebuilt print draws
+
+The [audit](gt-audit.md#batch-1-rebuilt-draws) lists the 32 exclusions. The 208
+retained pages use the same facsimiles as the earlier draws. Select only the
+page IDs in the active manifest. The [offline builder](../../scripts/segbench/corpus/clean_print.py)
+extracts text from publisher files, renders images separately and verifies
+both hashes. Keep the source files in one directory per draw outside Git.
+Use Python with Beautiful Soup, mwparserfromhell 0.7.3 and Pillow 12.1.1,
+Poppler 26.07.0 and DjVuLibre. The Wikisource transcriptions are CC BY-SA 4.0.
+Each row credits the edition and links its revision or published text.
+The facsimiles are public domain. Only metadata and scores are distributed.
+
+- **L13 · Spanish, 35 pages.** The first four 1893 issues of *Revista del Jardín
+  Zoológico de Buenos Ayres* use validated Spanish Wikisource revisions. Save
+  the Commons PDFs linked from the issue records as `I_I.pdf` through `I_IV.pdf`
+  and the revision responses as `pinned-I.json` through `pinned-IV.json`.
+  Keep the published folios and inventory table cells in source order. Render
+  the templates and remove discretionary soft hyphens. Exclude pages with notes.
+- **L14 · Hawaiian, 35 pages.** The first series of the *Fornander Collection*
+  (Honolulu, 1916–1917) uses the [Distributed Proofreaders edition](https://www.gutenberg.org/ebooks/72686).
+  Follow the [edition account](https://blog.pgdp.net/2024/03/01/post-processing-fornander/).
+  Save the manifest's HTML, [PDF](https://archive.org/details/FornanderCollection4)
+  and [leaf index](https://archive.org/download/FornanderCollection4/Fornander_collection_of_Hawaiian_antiqui4_scandata.xml)
+  as `fornander-v1.html`, `fornander.pdf` and `scandata.xml`. Take prose
+  between the Hawaiian column's page markers without moving any letters.
+- **N23 · Thai, 37 pages.** *Record Regarding the American Envoy* (Bangkok,
+  1923) uses proofread Thai Wikisource revisions. Save the [Commons DjVu](https://upload.wikimedia.org/wikipedia/commons/9/9e/Chotmaihet_Rueang_Thut_Amerikan_2466.djvu)
+  as `record.djvu` and the revision response as `pinned-references.json`.
+  Retain the published folios and render Thai list numbering from the template
+  style and start value. Exclude pages with notes.
+- **E2 · English, 39 pages.** American single-sheet prints, 1790–1820, use
+  [Library of Congress American Memory](https://www.loc.gov/collections/broadsides-and-other-printed-ephemera/about-this-collection/)
+  XML. Save `reference_url` and `source_image_url` under the source ID with
+  `.xml` and `.jpg` extensions. Retain the printed body, headings, imprints and
+  table cells in XML order. Omit handwritten material, marginal additions,
+  notes and stamps. [Text conversion](https://cool.culturalheritage.org/byorg/lc/etextw/sess4.html).
+- **E4 · French and Italian, 35 pages.** Validated Wikisource HTML supplies
+  eight pages each of Sieyès (Paris, 1789) and Alhaiza (Paris, 1904) and 19
+  of Vigoni (Milan, 1881). Save each revision as `<page_id>.html` and the
+  Commons originals as `sieyes.djvu`, `alhaiza.djvu` and `vigoni.djvu`.
+  Render running heads and folios only where the revision contains them.
+- **E5 · German, 27 pages.** For Liebig (1878, 14 pages) and Wegener (1929,
+  13 pages), save the Commons rendition from `source_image_url` as
+  `<page_id>.jpg` and the German Wikisource revision's single page object
+  as `<page_id>.wiki.json`. Use the twice-proofread body with inline formatting
+  flattened and citation templates rendered. Omit headers and folios.
+
+For L13, N23 and E5 use each language's MediaWiki API with `action=query`,
+`prop=revisions`, `rvprop=ids|content`, `rvslots=main`, `format=json`,
+`formatversion=2` and `revids` from the permanent links, joined with pipes.
+Run the following with private input and output roots. The second command
+uses already saved reader replies and the new text to regenerate the
+[measurements](ext-clean-print.md).
+
+```bash
+corpus=ArchiveProcessor/scripts/segbench/corpus
+for draw in L13 L14 N23 E2 E4 E5; do
+  python3 "$corpus/clean_print.py" "$draw" "$inputs/$draw" "$stage/$draw"
+done
+"$HOME/Library/Caches/ArchiveSuiteRehearsal/torch-env/bin/python" "$corpus/clean_print_scores.py" "$stage"
+```
+
 ### E1 · English administrative letterpress, 1651–1698
 
 The active draw has 40 long-s pages from four trade pamphlets and a London

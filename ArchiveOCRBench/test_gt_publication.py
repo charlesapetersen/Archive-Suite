@@ -26,3 +26,25 @@ class PublicationTests(unittest.TestCase):
             if item['corpus'] == 'extension':
                 mapped[item.get('parent_stratum') or item['id']] += item['pages']
         self.assertEqual(mapped, expected)
+
+    def test_readmitted_print_scores_cover_the_exact_pages(self):
+        manifest = build.PUBLIC / build.extension_manifest.NAME
+        rows = [json.loads(line) for line in manifest.read_text().splitlines()]
+        other = json.loads((build.PUBLIC / 'ext-clean-print.json').read_text())
+        for sid in ('L13', 'L14', 'N23', 'E2', 'E4', 'E5'):
+            draw = [r for r in rows if r['stratum'] == sid]
+            sol = json.loads((build.PUBLIC / f'ext-{sid.lower()}-gpt-6.2-sol.json').read_text())
+            routes = [(sol['rows'][0], sol['pages']['gpt-6.2-sol-low-panel'])]
+            for summary in other['rows']:
+                if summary['stratum'] == sid:
+                    route = ('hydrogen' if 'Hydrogen' in summary['reader'] else
+                             'vision-named' if 'de-DE' in summary['setting'] else 'vision-auto')
+                    routes.append((summary, other['pages'][f'{sid}/{route}']))
+            for summary, scores in routes:
+                with self.subTest(draw=sid, reader=summary['reader'], setting=summary['setting']):
+                    self.assertEqual(summary['stratum'], sid)
+                    self.assertCountEqual([r['page_id'] for r in draw], [r['page'] for r in scores])
+                    self.assertEqual(summary['truth_chars'], sum(r['truth_chars'] for r in draw))
+                    self.assertEqual(summary['with_text'], sum(r['ok'] for r in scores))
+                    for metric in ('nes', 'word_f1'):
+                        self.assertAlmostEqual(summary[metric], sum(r[metric] for r in scores) / len(draw))

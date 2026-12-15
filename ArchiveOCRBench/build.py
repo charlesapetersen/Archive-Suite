@@ -172,6 +172,7 @@ PUBLIC_APPENDIX_TEMPLATE = HERE / "public" / "appendix-template.html"
 WORLD_ERA_SPLIT_PARENTS = {
     "L2a": "L2", "L2b": "L2", "L3a": "L3",
     "L5a": "L5", "L5b": "L5",
+    "E4a": "E4", "E4b": "E4",
 }
 WORLD_ERA_SPLIT_PAGES = {
     "L2a": 60, "L2b": 20, "L3a": 78,
@@ -2139,6 +2140,8 @@ def world_era_split_id(row):
         return "L3a" if source == "btp" else None
     if parent == "L5":
         return {"castilian": "L5a", "iforal": "L5b"}.get(source)
+    if parent == "E4":
+        return {"fr-wikisource-verified-print": "E4a", "it-wikisource-verified-print": "E4b"}.get(source)
     return parent
 
 
@@ -2333,7 +2336,11 @@ def build_world_era(built: dict) -> dict:
         "N5": ("east_asia", "1900_present", "Modern (36/40)", "Chinese", "Chinese", "Printed books & pages", "frozen_895", ""),
         "N6": ("south_asia", "1750_1900", "1890–1955", "Devanagari", "Hindi / Sanskrit", "Printed books", "frozen_895", ""),
         "E1": ("west_europe_americas", "1500_1750", "1651–1698", "Latin", "English", "Early Modern letterpress (long s)", "extension", "Forty pages from four trade pamphlets and a municipal broadside. Independently keyed references retain long s."),
+        "E2": ("west_europe_americas", "1750_1900", "1790–1820", "Latin", "English", "English letterpress ephemera", "extension", "American trade notices, public circulars and other single-sheet prints from the Library of Congress. American Memory provides the corresponding XML transcriptions."),
         "E3": ("west_europe_americas", "1900_present", "1934–1979", "Latin", "English", "Degraded archival and government typescripts", "extension", "Includes negative-image copies, annotated pages, and government tables and indexes. Reviewed Library of Congress transcriptions are publicly available."),
+        "E4a": ("west_europe_americas", "1750_1900", "1789 / 1904", "Latin", "French", "French print", "extension", "Eight pages each from Sieyès and Alhaiza, printed in Paris. The scores shown cover the full French and Italian draw."),
+        "E4b": ("west_europe_americas", "1750_1900", "1881", "Latin", "Italian", "Italian print", "extension", "Nineteen pages from Vigoni’s travel journal, printed in Milan. The scores shown cover the full French and Italian draw."),
+        "E5": ("west_europe_americas", "1750_1900", "1878–1929", "Latin", "German", "Antiqua book print", "extension", "Liebig and Wegener in two German editions. The validated Wikisource body omits folios and running heads. Readers that include them can lose points."),
         "E10": ("east_asia", "1750_1900", "Historical", "Traditional Han", "Classical Chinese", "Vertical woodblock print", "extension", "Replacement pending. All 40 pages of the retired Qing draw contribute lines to the public CHI-KNOW-PO training split."),
         "E11": ("west_europe_americas", "1500_1750", "1737", "Hebrew (Vaybertaytsh)", "Western Yiddish", "Printed community regulations", "extension", "Forty pages of the Amsterdam Ashkenazi community’s regulations. The YidTakNL reference retains running titles, folio numbers, enlarged section markers and catchwords."),
         "E13": ("east_asia", "1750_1900", "1855 or later", "Japanese", "Japanese", "Kuzushiji earthquake reports", "extension", "One handwritten chronicle. Each scan shows a full opening. References follow the Minna de Honkoku transcription, with ruby readings omitted."),
@@ -2341,6 +2348,8 @@ def build_world_era(built: dict) -> dict:
         "E16": ("se_asia_other", "1900_present", "1960–1965", "Latin", "Indonesian", "Post-independence newspapers", "extension", "Forty full scans from three newspapers. The manual references cover articles and omit ads and captions. Word overlap is the main measure because reference article order can differ from the printed layout."),
         "E17": ("west_europe_americas", "1750_1900", "1870", "Latin", "Swahili", "Printed book", "extension", "Forty Swahili leaves from Bell & Daldy’s 1870 London edition of Swahili Tales. Zanzibari storytellers supplied the tales. The London pin marks the city of publication."),
         "E18": ("west_europe_americas", "1900_present", "1912 (1914 edition)", "Japanese (kanji and kana)", "Japanese", "Printed newspaper dispatches", "extension", "Forty pages of Yosano Hiroshi’s Japanese newspaper dispatches written in Paris in 1912 and collected in the 1914 Tokyo edition of Pari yori. The pin marks the city of composition."),
+        "L13": ("south_america", "1750_1900", "1893", "Latin", "Spanish", "Printed scientific periodical", "extension", "Four Buenos Aires issues contain scientific prose, chemical analyses and zoological inventory tables. The references follow validated Spanish Wikisource revisions."),
+        "L14": ("oceania", "1900_present", "1916–1917", "Latin", "Hawaiian", "Printed prose", "extension", "Hawaiian prose from the first series of the Fornander Collection, printed in Honolulu. The references follow the page divisions published by Distributed Proofreaders."),
         "L15": ("northern_europe", "1500_1750", "1692–1720", "Latin", "Danish", "Handwritten parish register", "extension", "Forty full openings from the Ål parish register in western Jutland, with volunteer transcriptions from the Danish National Archives."),
         "L16": ("mesoamerica", "1500_1750", "Colonial era", "Latin", "Classical Nahuatl", "Handwritten census and land records", "extension", "Forty sides from the Ocotelolco census and a Teotihuacan land and lordship record. The references use the Amoxcalli transcriptions."),
         "L17": ("southern_africa", "1750_1900", "1884–1885", "Latin", "isiXhosa", "Newspaper", "extension", "Forty isiXhosa-led pages of Imvo Zabantsundu, published in Qonce. The reference follows the IsiXhosa Intellectual Traditions Digital Archive edition."),
@@ -2357,6 +2366,7 @@ def build_world_era(built: dict) -> dict:
         "N15": ("west_africa", "1900_present", "20th century (copy undated)", "Arabic (Ajami)", "Hausa", "Handwritten poetry", "extension", "Forty pages of Aliyu Namangi’s Infiraji 4, photographed in full. The manual reference preserves Hausa Ajami letters, vowel marks and Arabic phrases."),
         "N21": ("himalayas_tibetan_plateau", "1900_present", "Historical", "Tibetan (Uchen)", "Tibetan", "Woodblock facsimiles", "extension", "Replacement pending. All 40 pages of the retired Old Zhol draw are in the public ALL-BDRC training split."),
         "N22": ("south_asia", "1900_present", "1923 and 1929", "Gujarati", "Gujarati", "Printed histories of labour and tax resistance", "extension", "Twenty pages each from Mahadevbhai Desai’s accounts of the Ahmedabad mill strike and Bardoli Satyagraha. Validated Gujarati Wikisource body text omits running heads and folios."),
+        "N23": ("se_asia_other", "1900_present", "1923", "Thai", "Thai", "Printed diplomatic records", "extension", "A Bangkok edition of records of the 1850–1851 U.S. mission to Siam. The proofread Thai Wikisource text preserves historical spelling, folios and numbered lists."),
         "N25": ("se_asia_other", "1900_present", "1922 and 1927", "Javanese (Aksara Jawa)", "Javanese", "Printed books", "extension", "Two colonial-era editions with validated Wikisumber references. GPT-6.2 Sol returned Javanese letters on 7 of 40 pages and marked text illegible on every page."),
         "N26": ("mena", "1900_present", "1919", "Coptic", "Sahidic Coptic", "Printed martyrdom account", "extension", "Forty pages of Georgy Sobhy’s Cairo edition of The Martyrdom of Saint Helias. Coptic Scriptorium’s page references preserve column reading order, abbreviations and supralinear marks."),
         "N27": ("mesoamerica", "1500_1750", "Historical", "Latin", "K’iche’", "Colonial Indigenous-language manuscripts", "extension", "Replacement pending. The retired bilingual Popol Wuj draw uses a canonical work with multiple searchable editions."),
@@ -2471,14 +2481,7 @@ def build_world_era(built: dict) -> dict:
                 manifest_row = manifest_pages.get(page)
                 if not manifest_row:
                     continue
-                source = manifest_row.get("source")
-                split_id = None
-                if parent == "L2":
-                    split_id = "L2a" if source == "btp" else "L2b" if source == "bentham" else None
-                elif parent == "L3":
-                    split_id = "L3a" if source == "btp" else None
-                elif parent == "L5":
-                    split_id = {"castilian": "L5a", "iforal": "L5b"}.get(source)
+                split_id = world_era_split_id(manifest_row)
                 try:
                     score = float(row.get("nes"))
                 except (TypeError, ValueError):
@@ -2524,7 +2527,11 @@ def build_world_era(built: dict) -> dict:
         "N5": ["CN", "TW"],
         "N6": ["IN", "NP"],
         "E1": ["GB"],
+        "E2": ["US"],
         "E3": ["US"],
+        "E4a": ["FR"],
+        "E4b": ["IT"],
+        "E5": ["DE"],
         "E10": ["CN"],
         "E11": ["NL"],
         "E13": ["JP"],
@@ -2532,6 +2539,8 @@ def build_world_era(built: dict) -> dict:
         "E16": ["ID"],
         "E17": ["GB"],
         "E18": ["FR"],
+        "L13": ["AR"],
+        "L14": ["US"],
         "L15": ["DK"],
         "L16": ["MX"],
         "L17": ["ZA"],
@@ -2548,6 +2557,7 @@ def build_world_era(built: dict) -> dict:
         "N15": ["NG"],
         "N21": ["CN", "IN"],
         "N22": ["IN"],
+        "N23": ["TH"],
         "N25": ["ID"],
         "N26": ["EG"],
         "N27": ["GT"],
@@ -2608,25 +2618,28 @@ def build_world_era(built: dict) -> dict:
         "L5a": "handwriting", "L5b": "handwriting", "L6": "handwriting", "L7": "handwriting", "L8": "print", "L9": "newspaper",
         "N1": "handwriting", "N2": "handwriting", "N3": "handwriting", "N4": "handwriting",
         "N5": "print", "N6": "print",
-        "E1": "print", "E3": "typescript",
+        "E1": "print", "E2": "print", "E3": "typescript", "E4a": "print", "E4b": "print", "E5": "print",
         "E10": "print", "E11": "print",
         "E13": "handwriting", "E15": "typescript", "E16": "newspaper", "E17": "print",
         "E18": "print",
-        "L15": "handwriting", "L16": "handwriting",
+        "L13": "print", "L14": "print", "L15": "handwriting", "L16": "handwriting",
         "L17": "newspaper", "L19": "handwriting", "L21": "handwriting", "L22": "print",
         "L27": "print", "L34": "handwriting",
         "N10": "print", "N11": "print", "N12": "print", "N13": "handwriting", "N14": "handwriting", "N15": "handwriting",
-        "N21": "print", "N22": "print", "N25": "print", "N26": "print",
+        "N21": "print", "N22": "print", "N23": "print", "N25": "print", "N26": "print",
         "N27": "handwriting", "N28": "handwriting", "N29": "print", "N30": "print", "N31": "print", "N32": "print",
         "N33": "print", "N34": "print", "N35": "handwriting", "N36": "handwriting", "N37": "handwriting",
         "N38": "print", "N39": "print", "N40": "handwriting", "N45": "handwriting", "N48": "handwriting",
     }
 
     frozen_strata = pub.get("strata") or {}
+    split_counts = Counter(world_era_split_id(row) for row in manifest_pages.values())
     items = []
     for sid, (region, era, period_detail, script, languages, kind, corpus, note) in catalogue.items():
         if sid in WORLD_ERA_SPLIT_PAGES:
             pages = WORLD_ERA_SPLIT_PAGES[sid]
+        elif sid in WORLD_ERA_SPLIT_PARENTS:
+            pages = split_counts[sid]
         elif sid in frozen_strata:
             pages = int(frozen_strata[sid].get("pages") or 0)
         elif sid in ext_cov_by_stratum:

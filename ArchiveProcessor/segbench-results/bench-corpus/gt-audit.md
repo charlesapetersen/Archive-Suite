@@ -73,6 +73,38 @@ results for scan-derived page numbers and Shelley footers. These old uses of
 E1 and E2 do not count toward the 705 withdrawn pages. E10, L22, N13, N21,
 N27, N28 and N36 had no active rows and remain outside the results.
 
+## Batch 1 rebuilt draws
+
+On 2026-12-14, six new draws readmit **208 of the original 240 images**.
+The initial withdrawals above remain the historical record. With the later
+40-page L34 addition, the extension now has 1,648 pages in 42 strata.
+Together with the unchanged 895 it covers 2,543 pages. The other 15
+withdrawn draws remain out.
+
+| Draw | Kept | Excluded from the old draw |
+|---|---:|---|
+| L13 Spanish | 35 | Folios 6, 53, 55, 85 and 121 have footnotes whose markers were supplied locally. |
+| L14 Hawaiian | 35 | Pages 301, 323, 427, 467 and 503 touch the five disputed boundaries. Neither side of those boundaries is retained. |
+| N23 Thai | 37 | Pages 18, 19 and 22 contain footnotes. Removing all three avoids supplying numbering or separators. |
+| E2 English | 39 | The American Memory XML leaves a letter uncertain on 1490150a. |
+| E4 French and Italian | 35 | Sieyès 2 had local note markers. Sieyès 9, Alhaiza 37 and 132 and Vigoni 45 had substitutions. |
+| E5 German | 27 | Liebig 17, 88, 108, 128, 137 and 148 and Wegener 53, 77, 113, 130, 157 and 173 had reconstructed word divisions. Wegener 68 had a name change. |
+
+Selection used the original revision and image identifiers and the prior
+extraction rules to identify exclusions before scoring. No scan or reader
+reply supplied text. [Reconstruction instructions](README.md#six-rebuilt-print-draws)
+describe the edition checks, licences and markup handling. All 208 image
+hashes match the original draw. The 181 non-German references reproduced
+their old hashes from the external editions. All 27 German texts changed.
+The builder uses only the Wikisource body, so it supplies neither the page
+number nor the running title. The retained body bytes agree with the old
+body after the first line is removed. Readers that include headers can
+therefore lose points. No page was chosen by its score.
+
+[Offline results](ext-clean-print.md) use matching cached replies. The
+draw minimum applies to E4 as a whole. Paris and Milan are separate map
+locations within that draw.
+
 ## Retained inventory
 
 The [review record](../../scripts/segbench/corpus/gt_review.json) maps each draw

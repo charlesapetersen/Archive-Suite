@@ -104,3 +104,30 @@ class GroundTruthTests(unittest.TestCase):
                 gt.verify_draws(partial)
         with self.assertRaisesRegex(ValueError, 'missing reviewed strata'):
             gt.verify_draws(self.draw, complete=True)
+
+    def test_clean_print_draws_exclude_disputed_pages(self):
+        excluded = {
+            'L13': 'issue-i-006 issue-ii-053 issue-ii-055 issue-iii-085 issue-iv-121',
+            'L14': 'p301 p303 p323 p325 p425 p427 p465 p467 p503 p505',
+            'N23': 'scan-18 scan-19 scan-22',
+            'E2': 'rbpe-1490150a-001',
+            'E4': 'sieyes-002 sieyes-009 alhaiza-037 alhaiza-132 vigoni-045',
+            'E5': ('liebig-017 liebig-088 liebig-108 liebig-128 liebig-137 liebig-148 '
+                   'wegener-053 wegener-068 wegener-077 wegener-113 wegener-130 wegener-157 wegener-173'),
+        }
+        for sid, count in dict(L13=35, L14=35, N23=37, E2=39, E4=35, E5=27).items():
+            with self.subTest(sid=sid):
+                draw = [row for row in self.rows if row['stratum'] == sid]
+                self.assertEqual(len({row['page_id'] for row in draw}), count)
+                self.assertTrue(set(excluded[sid].split()).isdisjoint(row['page_id'] for row in draw))
+                with self.assertRaisesRegex(ValueError, 'reviewed ground truth'):
+                    gt.verify_draws(draw[:-1])
+
+    def test_mixed_draw_rejects_wrong_publisher_even_with_new_digest(self):
+        draw = [row.copy() for row in self.rows if row['stratum'] == 'E4']
+        french = next(row for row in draw if row['language'] == 'French')
+        french['reference_url'] = french['reference_url'].replace('fr.wikisource', 'it.wikisource')
+        reviewed = gt.review_record()
+        reviewed['strata']['E4']['sha256'] = gt.draw_digest(draw)
+        with patch.object(gt, 'review_record', return_value=reviewed), self.assertRaisesRegex(ValueError, 'URL'):
+            gt.verify_draws(draw)

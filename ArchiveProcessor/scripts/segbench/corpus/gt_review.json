@@ -7,12 +7,39 @@
       "host": "raw.githubusercontent.com",
       "sha256": "8058b8ad95c4fed50a1e58be484844d592446cf847baf95aefc7116e86de501e"
     },
+    "E2": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Library of Congress American Memory",
+      "url_field": "reference_url",
+      "host": "tile.loc.gov",
+      "sha256": "1cbf9999fa192d2167ec524a0eb936008e5b143fca34b0f964426e729fce79fd",
+      "review_evidence": "39 single-sheet XML transcriptions, keyed to p001dr and checked by source ID and XML digest."
+    },
     "E3": {
       "gt_origin": "external-human-verified",
       "publisher": "Library of Congress By the People",
       "url_field": "item_url",
       "host": "www.loc.gov",
       "sha256": "2cf1fad5291621e4afa348f5300ca13d17a9ba25e00105868f409470da7843b1"
+    },
+    "E4": {
+      "gt_origin": "external-human-verified",
+      "publisher": "French and Italian Wikisource contributors",
+      "url_field": "reference_url",
+      "hosts_by_source": {
+        "fr-wikisource-verified-print": "fr.wikisource.org",
+        "it-wikisource-verified-print": "it.wikisource.org"
+      },
+      "sha256": "ca0edae1ab1dce1104415f506c661d143a5804d3dd6426a798f6232f93e97f91",
+      "review_evidence": "35 validated revisions, each matched to its permalink, quality level 4 and DjVu leaf."
+    },
+    "E5": {
+      "gt_origin": "external-human-verified",
+      "publisher": "German Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "de.wikisource.org",
+      "sha256": "3d72b188cf080d2763bab86b2abcf3f3b69b7ecb499f6b07e4b263636cfd23ec",
+      "review_evidence": "27 validated level 4 revisions matched by title and revision. Only the transcluded body is scored."
     },
     "E11": {
       "gt_origin": "external-human-verified",
@@ -55,6 +82,22 @@
       "url_field": "reference_url",
       "host": "www.aozora.gr.jp",
       "sha256": "0d93da721e329cdb542e1eba60d977dddd753d101320d9e7a559be533a9f1bcc"
+    },
+    "L13": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Spanish Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "es.wikisource.org",
+      "sha256": "8f685e5d2556b3f412144c72f1ededbed9c563c783e56c09150aa13ce90d4e6d",
+      "review_evidence": "35 level 4 revisions matched to issue, page and published folio. No footnote pages."
+    },
+    "L14": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Distributed Proofreaders via Project Gutenberg",
+      "url_field": "reference_url",
+      "host": "www.gutenberg.org",
+      "sha256": "4049f94ebeefbb465ee08b07d1fd043129f57ea0af3c9d0375e9d867f0658bfe",
+      "review_evidence": "35 complete Hawaiian prose segments from the pinned HTML of book 72686, matched by page markers and Internet Archive leaf index."
     },
     "L15": {
       "gt_origin": "external-human-verified",
@@ -148,6 +191,14 @@
       "url_field": "reference_url",
       "host": "gu.wikisource.org",
       "sha256": "ef062d4d8c3c12b425c3c8937c222eaf5bf0f681abcebec9c94231b0dba98875"
+    },
+    "N23": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Thai Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "th.wikisource.org",
+      "sha256": "67f12e15a0feca3cc8da2190535d040832f39145e3f1cc31f7e46f61e3045d9d",
+      "review_evidence": "37 proofread level 3 revisions matched to the Wikisource page title and DjVu leaf. No footnote pages."
     },
     "N25": {
       "gt_origin": "external-human-verified",
@@ -255,11 +306,13 @@
       "sha256": "59ee6f0379046c8d7374d841917126bfa978d12035ca3ba5db502d7c1686532d"
     }
   },
-  "readme_sha256": "2ba27df58db00641aee3f789fd81c187c6659b6feb7c4ec2586479e69023e472",
+  "readme_sha256": "329cba5f0eb37430cb8fc2a430f2d504cb7ae854b88c15b0a1672c2b1a7d5e7d",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
     "churro_overlap.py": "7c4837abb3f966a4c2ecc199c6ee7fcb07076252dbeb039b6aea319e754e78de",
+    "clean_print.py": "9b92ad44445834eabc0a1cd4461986c1ade0b6219843d6f6ded986083b2604b5",
+    "clean_print_scores.py": "a3a5d5e8e3dea7361700bc48277c32c4da9739f650a70b2dbc0356f31b22bbba",
     "common.py": "42cf87314ee51c3d192f15b971fbbfab7d3d20223fe12f04a58c9624858252c6",
     "dewarp_cluster.py": "a97834e5eb4ca595f23ce51b976967e407e8111b2e2437d01c6f485c2c2385dc",
     "e11_yiddish_print.py": "0532071dbe88cc0d63711c435630bc690ef1a5031d2dcd26fb0de95aaf762090",
@@ -277,7 +330,7 @@
     "farmshare_results.py": "5cc6bf65b3e4ae482211117fda7350efed43d313dc54d7d36f42196a36b2187a",
     "farmshare_truth96.py": "603689029d42442ed0bf96b1cd22ddef0e7027366fcbc00bc682c769b63ae743",
     "ghtree.py": "a8c81e6978cc7422d9391d76015613dfcb9e2674099f1d189203fb87217ad491",
-    "gt_integrity.py": "c5f309b4b19b6a3fcb0c3dab255994600602f6a926e3d27a4d504bc42120e1dd",
+    "gt_integrity.py": "6be33e109a109491ee4084169724abe47e0b60189374d5bb610790d33e810018",
     "l15_danish_parish.py": "977de567034821b6a36ded658b9245f7e9361816f99876639d7c3586338b45dd",
     "l16_florentine_codex.py": "d6bda5563f0e3bb997666439819f545e7fcac057d1f4e10b718c309fcffaaca1",
     "l16_nahua_records.py": "5da4ec90cfffc3c406cceaaeceef84aa86564d89a6767fc44783d5199462a00e",
@@ -316,7 +369,7 @@
     "n40_rasam.py": "a3c8032e8727fd260c68fe4d245a97f39b4ef6fa22da25e23be9aecb2e97abcb",
     "n45_wolof_ajami.py": "e7caa37e0b2dd9c53b7e6157dea404bc89d3bdccd5f7b7287f7d5881062cbab6",
     "n48_wolof_touba.py": "2be71015f55b0e83b9d3b826650c0013eb9dd6f2287bb85813e2d9b3caa70163",
-    "n7_sol.py": "db453d2a3dc287b9ca4505f6e4d413bd177769519bcb0bcc9a697815549c92f8",
+    "n7_sol.py": "933f4e4e97d3e596b5bf3cc7db3dff7f8b367f618551bd411df0f01020abf460",
     "open_sweep_collect.py": "b1a8084aa2744e8ee5e47d83a5f16cb3445b3256655d3d1ed737ff5aafa27ff0",
     "open_sweep_run.py": "ab9210a7b52cabd1384c8437703ee16942e7f1298699555b1aa92668253407d3",
     "open_sweep_setup.py": "f8bbc183a88df1ad5f5ce6a72d567e1d38762722b680a01a75de3926588def1f",
@@ -359,7 +412,7 @@
     "test_farmshare_incremental.py": "aeea9060153ae6a3d07ad05a18ae20ecedffa73ea8cb31c93d8cc9ae8ec04106",
     "test_farmshare_results.py": "45432d8c7632bc21baed98b435582356f240a9cfe63a95353e351fb49bb464bd",
     "test_farmshare_truth96.py": "9b1a019f35316396a341a15264da232ec11f4ec402bf0cdd1c260952adbf4a89",
-    "test_gt_integrity.py": "c5cdade88f92c8bf8cce261af7ccedb36a8e64f7b983d3465f76f8329d4eeb43",
+    "test_gt_integrity.py": "7dffe03943cc4570ffb11e51f4ca8f107a7659a0639b40fc0041a20174f37221",
     "test_layout_photo_cluster.py": "10c2b88b16c4c02492c81f6b7d928b078084d50787d248ea59836186b7c72dae",
     "test_loop_rerun.py": "2e8b42391d4b1b8473f295688550529fd58afbebb268c7acd41c244760a0290a",
     "test_n35_suprasliensis.py": "ff789c818092c8f0f846bfdbfedc8b417cfaa1f36298e69549d5c8bd3e3f9908",

@@ -46,7 +46,9 @@ def verify_draws(rows, *, complete=False):
             raise ValueError(f'{sid}: missing reviewed external human gt_origin')
         for row in group:
             link = urlsplit(row.get(origin['url_field'], ''))
-            if (link.scheme != 'https' or link.netloc != origin['host'] or not link.path.strip('/')
+            # Mixed editions can have a different publisher host for each source.
+            host = origin.get('host') or origin['hosts_by_source'].get(row['source'])
+            if (link.scheme != 'https' or link.netloc != host or not link.path.strip('/')
                     or '.' not in link.netloc or '@' in link.netloc):
                 raise ValueError(f"{sid}:{row['page_id']}: missing published reference URL")
         if draw_digest(group) != origin['sha256']:

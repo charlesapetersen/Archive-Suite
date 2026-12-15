@@ -1,0 +1,245 @@
+{
+ "report": "bench-corpus/ext-e5-gpt-6.2-sol.md",
+ "rows": [
+  {
+   "stratum": "E5",
+   "reader": "GPT-6.2 Sol (Codex subscription)",
+   "setting": "Panel prompt, low effort",
+   "pages": 27,
+   "with_text": 27,
+   "nes": 0.986845516762257,
+   "word_f1": 0.9722532863187611,
+   "chars_read": 65326,
+   "truth_chars": 75305,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "speed": {
+  "read": 27,
+  "failed": 0,
+  "median_s": 12.083,
+  "total_min": 5.6,
+  "output_tokens": 19864
+ },
+ "pages": {
+  "gpt-6.2-sol-low-panel": [
+   {
+    "page": "liebig-008",
+    "ok": true,
+    "chars": 2690,
+    "nes": 0.996814272061166,
+    "word_f1": 0.9854748603351955,
+    "terms": 0
+   },
+   {
+    "page": "liebig-028",
+    "ok": true,
+    "chars": 2711,
+    "nes": 0.9965354330708661,
+    "word_f1": 0.985945945945946,
+    "terms": 0
+   },
+   {
+    "page": "liebig-037",
+    "ok": true,
+    "chars": 2704,
+    "nes": 0.9958990536277602,
+    "word_f1": 0.9827586206896551,
+    "terms": 0
+   },
+   {
+    "page": "liebig-048",
+    "ok": true,
+    "chars": 2691,
+    "nes": 0.992020427705075,
+    "word_f1": 0.9610983981693364,
+    "terms": 0
+   },
+   {
+    "page": "liebig-058",
+    "ok": true,
+    "chars": 2855,
+    "nes": 0.9936917993391409,
+    "word_f1": 0.9702127659574468,
+    "terms": 0
+   },
+   {
+    "page": "liebig-068",
+    "ok": true,
+    "chars": 2820,
+    "nes": 0.9951836243226971,
+    "word_f1": 0.978894472361809,
+    "terms": 0
+   },
+   {
+    "page": "liebig-077",
+    "ok": true,
+    "chars": 2328,
+    "nes": 0.9945494186046512,
+    "word_f1": 0.9774614472123369,
+    "terms": 0
+   },
+   {
+    "page": "liebig-097",
+    "ok": true,
+    "chars": 2747,
+    "nes": 0.9825260576333538,
+    "word_f1": 0.9722772277227723,
+    "terms": 0
+   },
+   {
+    "page": "liebig-117",
+    "ok": true,
+    "chars": 2742,
+    "nes": 0.9921110760492269,
+    "word_f1": 0.9633136094674556,
+    "terms": 0
+   },
+   {
+    "page": "liebig-158",
+    "ok": true,
+    "chars": 2418,
+    "nes": 0.9946313528990695,
+    "word_f1": 0.9786096256684492,
+    "terms": 0
+   },
+   {
+    "page": "liebig-169",
+    "ok": true,
+    "chars": 2426,
+    "nes": 0.9940119760479041,
+    "word_f1": 0.976857490864799,
+    "terms": 0
+   },
+   {
+    "page": "liebig-178",
+    "ok": true,
+    "chars": 2769,
+    "nes": 0.9959851760345892,
+    "word_f1": 0.983957219251337,
+    "terms": 0
+   },
+   {
+    "page": "liebig-189",
+    "ok": true,
+    "chars": 2660,
+    "nes": 0.99617102744097,
+    "word_f1": 0.9862433862433863,
+    "terms": 0
+   },
+   {
+    "page": "liebig-197",
+    "ok": true,
+    "chars": 2791,
+    "nes": 0.9938309685379395,
+    "word_f1": 0.9720670391061452,
+    "terms": 0
+   },
+   {
+    "page": "wegener-003",
+    "ok": true,
+    "chars": 2152,
+    "nes": 0.9804858622062923,
+    "word_f1": 0.9716713881019831,
+    "terms": 0
+   },
+   {
+    "page": "wegener-013",
+    "ok": true,
+    "chars": 2264,
+    "nes": 0.9817073170731707,
+    "word_f1": 0.9789621318373072,
+    "terms": 0
+   },
+   {
+    "page": "wegener-023",
+    "ok": true,
+    "chars": 2146,
+    "nes": 0.9861000794281175,
+    "word_f1": 0.9824086603518268,
+    "terms": 0
+   },
+   {
+    "page": "wegener-039",
+    "ok": true,
+    "chars": 2056,
+    "nes": 0.9798826487845766,
+    "word_f1": 0.9615975422427036,
+    "terms": 0
+   },
+   {
+    "page": "wegener-058",
+    "ok": true,
+    "chars": 2100,
+    "nes": 0.9837596427121397,
+    "word_f1": 0.9818688981868898,
+    "terms": 0
+   },
+   {
+    "page": "wegener-088",
+    "ok": true,
+    "chars": 2170,
+    "nes": 0.9830173775671406,
+    "word_f1": 0.9691011235955056,
+    "terms": 0
+   },
+   {
+    "page": "wegener-093",
+    "ok": true,
+    "chars": 2119,
+    "nes": 0.98272398553636,
+    "word_f1": 0.9658002735978112,
+    "terms": 0
+   },
+   {
+    "page": "wegener-101",
+    "ok": true,
+    "chars": 2195,
+    "nes": 0.9767258382642998,
+    "word_f1": 0.9732142857142857,
+    "terms": 0
+   },
+   {
+    "page": "wegener-123",
+    "ok": true,
+    "chars": 2246,
+    "nes": 0.97121742512641,
+    "word_f1": 0.9428571428571428,
+    "terms": 0
+   },
+   {
+    "page": "wegener-139",
+    "ok": true,
+    "chars": 2097,
+    "nes": 0.9791496320523303,
+    "word_f1": 0.9593023255813954,
+    "terms": 0
+   },
+   {
+    "page": "wegener-148",
+    "ok": true,
+    "chars": 2081,
+    "nes": 0.9781443298969072,
+    "word_f1": 0.9571639586410635,
+    "terms": 0
+   },
+   {
+    "page": "wegener-164",
+    "ok": true,
+    "chars": 2174,
+    "nes": 0.9742165807219357,
+    "word_f1": 0.9737609329446064,
+    "terms": 0
+   },
+   {
+    "page": "wegener-187",
+    "ok": true,
+    "chars": 2174,
+    "nes": 0.9737365698368484,
+    "word_f1": 0.9579579579579579,
+    "terms": 0
+   }
+  ]
+ }
+}
