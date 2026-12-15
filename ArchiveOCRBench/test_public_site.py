@@ -704,6 +704,17 @@ class PublicPageTests(unittest.TestCase):
         self.assertTrue(all(row.get("x") is not None and row.get("y") is not None and row.get("place") for row in world_era["items"]))
         self.assertTrue(all(row.get("medium") and row.get("medium_label") for row in world_era["items"]))
 
+    def test_l22_retirement_clears_coverage_and_score(self):
+        corpus = self.global_public["public_corpus"]
+        item = next(row for row in corpus["world_era"]["items"] if row["id"] == "L22")
+        self.assertEqual((item["pages"], item["status"], item["place_precision"]),
+                         (0, "gap", "planned_anchor"))
+        self.assertIsNone(item["best_cloud"])
+        self.assertIsNone(item["best_local"])
+        self.assertEqual(item["source_links"], [])
+        for key in ("extension_coverage", "extension_scores"):
+            self.assertNotIn("L22", {row["stratum"] for row in corpus[key]})
+
     def test_world_map_deep_zoom_and_hoca_label_budget_are_public(self):
         # Keep the generated page's interaction contract in step with the source template.
         for page in (self.global_html,):
@@ -826,7 +837,7 @@ class PublicPageTests(unittest.TestCase):
         self.assertIn('.we-locus-leader.hover, .we-locus-leader-dot.hover { stroke: var(--orange); stroke-opacity: 1; }', page)
         self.assertNotIn('fill: var(--orange); stroke: var(--orange)', page)
         items = self.global_public["public_corpus"]["world_era"]["items"]
-        self.assertTrue(all(row["source_links"] for row in items))
+        self.assertTrue(all(row["source_links"] for row in items if row["pages"]))
         self.assertTrue(all(link["url"].startswith(("http://", "https://"))
                         for row in items for link in row["source_links"]))
         sample_ids = {row["id"] for row in items if row["has_sample"]}

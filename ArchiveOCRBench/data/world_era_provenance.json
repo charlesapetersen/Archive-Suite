@@ -313,8 +313,8 @@
       "lon": 144.74886,
       "lat": 13.47567,
       "place": "Hagåtña, Guam",
-      "precision": "regional_anchor",
-      "basis": "The Chamorro Bible Project places the translation in Guam. The American Bible Society published it in New York in 1908. GeoNames 4044012 supplies the coordinates for Guam’s capital as a regional anchor."
+      "precision": "planned_anchor",
+      "basis": "Guam is one of the regions sought for Indigenous-language local print or manuscripts. GeoNames 4044012 provides the provisional coordinates."
     },
     "L27": {
       "lon": 24.93545,
