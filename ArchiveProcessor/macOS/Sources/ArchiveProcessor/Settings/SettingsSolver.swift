@@ -12,8 +12,11 @@ struct SettingsResources: Equatable, Sendable {
     var plans: Set<String> = []
     var cluster = false
     var gpusPerJob = 1
+    /// Account-specific estimate from previously measured subscription use.
+    var claudeWeeklyPointsPerUSD: Double?
     /// The user accepts a model download to this Mac.
     var downloadsAllowed = true
+    var installedReaderIDs: Set<String> = []
     /// Model families the user will not send pages to, matched against route ids (`gemini`): a key that reaches a
     /// family through a router (OpenRouter reaches Gemini) is then not a way to it.
     var excludedModelFamilies: Set<String> = []
@@ -44,10 +47,9 @@ enum SettingsPriority: String, CaseIterable, Sendable {
 enum SettingsPreference: String, CaseIterable, Sendable {
     /// The best measured route; a tie under the stage's rule goes to the cheaper, then the faster.
     case bestMeasured
-    /// A point of accuracy is traded for money: a gap under a point is a tie too.
-    case cheapestWithinPoint
-    /// A point of accuracy is traded for time.
-    case fastestWithinPoint
+    /// Keep the stored preference values for existing collections.
+    case lowerCost = "cheapestWithinPoint"
+    case lessTime = "fastestWithinPoint"
 }
 
 /// Whether the user can run the training kit (the general interview).
@@ -68,6 +70,9 @@ struct SettingsAnswers: Sendable {
     var strata: [String: Double] = [:]
     /// The batch's money ceiling in dollars; nil is no ceiling.
     var ceilingUSD: Double?
+    /// Maximum share of the weekly subscription allowance to spend on this batch.
+    var weeklyPlanLimit: Double?
+    var interactiveReadingPrices = false
     var hours: Double = 8
     var preference: SettingsPreference = .bestMeasured
     var priorities: [SettingsPriority] = SettingsPriority.allCases
@@ -214,7 +219,8 @@ struct SettingsSolver {
     // MARK: Solve
 
     func solve() -> SettingsSolution {
-        var state = SolveState(ceiling: answers.ceilingUSD ?? .infinity, hours: answers.hours)
+        var state = SolveState(ceiling: answers.ceilingUSD ?? .infinity, hours: answers.hours,
+                               weeklyPlanLimit: answers.weeklyPlanLimit ?? .infinity)
         let stages = Self.stageOrder
             .filter { answers.stagesToSolve?.contains($0) ?? true }
             .sorted { weight($0) > weight($1) }   // stable: equal weights keep the default order
@@ -266,9 +272,21 @@ struct SettingsSolver {
 
     func access(_ r: SettingsRouteTable.Route) -> Access {
         let n = r.needs
-        return Access(viaPlan: !n.plan.isEmpty && Set(n.plan).isSubset(of: resources.plans),
+        return Access(viaPlan: hasPlan(r) && (answers.weeklyPlanLimit == nil
+                          || (answers.weeklyPlanLimit != 0 && weeklyRate(r) != nil)),
                       viaKey: !Set(n.key).isDisjoint(with: resources.keys),
                       viaCluster: n.cluster && resources.cluster && resources.gpusPerJob >= (n.gpus ?? 1))
+    }
+
+    private func hasPlan(_ r: SettingsRouteTable.Route) -> Bool {
+        !r.needs.plan.isEmpty && Set(r.needs.plan).isSubset(of: resources.plans)
+    }
+
+    private func weeklyRate(_ r: SettingsRouteTable.Route) -> Double? {
+        guard r.needs.plan == ["claude"], let ratio = resources.claudeWeeklyPointsPerUSD,
+              ratio.isFinite, ratio > 0,
+              let price = r.cost?["api_equivalent_usd_1000"]?.double ?? r.listUSDPer1000, price > 0 else { return nil }
+        return ratio * price / 1000
     }
 
     /// Why a route cannot be used, in the sheet's words; empty when it can.
@@ -314,14 +332,21 @@ struct SettingsSolver {
                     ways.append(resources.cluster && resources.gpusPerJob < (n.gpus ?? 1)
                                 ? "\(n.gpus ?? 1) GPUs a job" : "a cluster")
                 }
-                out.append("needs " + ways.joined(separator: ", or "))
+                if hasPlan(r), answers.weeklyPlanLimit != nil {
+                    out.append(answers.weeklyPlanLimit == 0 ? "weekly subscription budget is 0%"
+                               : "no weekly subscription estimate for this route")
+                } else {
+                    out.append("needs " + ways.joined(separator: ", or "))
+                }
             }
         }
         if n.mac {
             if r.id == LocalSegmenter.buildID && !resources.localSegmenterPublished {
                 out.append("weights not published yet")
             }
-            if r.needsDownload && !resources.downloadsAllowed { out.append("needs a download") }
+            if r.needsDownload && !resources.downloadsAllowed && !resources.installedReaderIDs.contains(r.id) {
+                out.append("needs a download")
+            }
             if let peak = r.peakGB, peak > 0, peak + SettingsResources.headroomGB > resources.macMemoryGB {
                 out.append("needs about \(Int((peak + SettingsResources.headroomGB).rounded(.up))) GB of memory ("
                            + "\(Self.num(peak)) GB measured)")
@@ -348,6 +373,8 @@ struct SettingsSolver {
     struct SolveState {
         let ceiling: Double
         let hours: Double
+        var weeklyPlanLimit = Double.infinity
+        var weeklyPoints = 0.0
         var usd = 0.0
         var mac = 0.0
         var net = 0.0
@@ -359,6 +386,10 @@ struct SettingsSolver {
         func adding(_ c: Cand) -> SolveState {
             var s = self
             s.usd += c.usd
+            s.weeklyPoints += c.weeklyPoints
+            if let replaced = c.replacedBucket {
+                s.removeTime(c.replacedHours, from: replaced)
+            }
             switch c.bucket {
             case .mac: s.mac += c.hours
             case .net: s.net += c.hours
@@ -368,9 +399,18 @@ struct SettingsSolver {
             return s
         }
 
+        private mutating func removeTime(_ hours: Double, from bucket: Bucket) {
+            switch bucket {
+            case .mac: mac -= hours
+            case .net: net -= hours
+            case .cluster: cluster -= hours
+            case .none: break
+            }
+        }
+
         func fits(_ c: Cand) -> Bool {
             let s = adding(c)
-            return s.usd <= ceiling + 1e-9 && s.wall <= hours + 1e-9
+            return s.usd <= ceiling + 1e-9 && s.wall <= hours + 1e-9 && s.weeklyPoints <= weeklyPlanLimit + 1e-9
         }
 
         mutating func add(_ c: Cand) { self = adding(c) }
@@ -385,7 +425,11 @@ struct SettingsSolver {
         let hours: Double
         let bucket: Bucket
         let blockers: [String]
+        var weeklyPoints = 0.0
+        var replacedBucket: Bucket?
+        var replacedHours = 0.0
         var id: String { route.id }
+        var knownPace: Bool { route.secondsPerUnit != nil || route.pagesPerHourPerGPUSet != nil }
     }
 
     func usdPer1000(_ r: SettingsRouteTable.Route, stage: String) -> Double {
@@ -397,7 +441,7 @@ struct SettingsSolver {
         if a.viaPlan || a.viaCluster { return 0 }   // a plan's usage and the user's cluster are not money
         // Overnight unlocks batch prices for reading; the segmentation engine sends every window interactively
         // (`SegmentationRow.make`), so its batch figure is not a price the app pays.
-        if stage == "reading", answers.hours >= 24, let batch = r.batchUSDPer1000 { return batch }
+        if stage == "reading", !answers.interactiveReadingPrices, answers.hours >= 24, let batch = r.batchUSDPer1000 { return batch }
         return r.listUSDPer1000 ?? 0
     }
 
@@ -433,14 +477,24 @@ struct SettingsSolver {
         var usd = per * units / 1000
         var h = hours(r, units: units)
         var bucket = bucket(r)
+        var points = access(r).viaPlan ? (weeklyRate(r) ?? 0) * units : 0
+        var replacedBucket: Bucket?
+        var replacedHours = 0.0
         if let base {
             // A part read by its own route instead of the stage's main one gives that route's share back.
             usd -= base.usdPer1000 * baseUnits / 1000
-            if base.bucket == bucket { h -= hours(base.route, units: baseUnits) }
-            if base.id == r.id { usd = 0; h = 0; bucket = .none }
+            if access(base.route).viaPlan { points -= (weeklyRate(base.route) ?? 0) * baseUnits }
+            if base.bucket == bucket {
+                h -= hours(base.route, units: baseUnits)
+            } else {
+                replacedBucket = base.bucket
+                replacedHours = hours(base.route, units: baseUnits)
+            }
+            if base.id == r.id { usd = 0; h = 0; bucket = .none; points = 0 }
         }
         return Cand(route: r, value: value, usdPer1000: per, usd: usd, hours: h, bucket: bucket,
-                    blockers: blockers(r, stage: stage))
+                    blockers: blockers(r, stage: stage), weeklyPoints: points,
+                    replacedBucket: replacedBucket, replacedHours: replacedHours)
     }
 
     // MARK: Choosing
@@ -450,6 +504,7 @@ struct SettingsSolver {
         let best: Cand
         let pool: [Cand]
         let overLimits: Bool
+        var tradeOff = false
     }
 
     /// The best usable candidate within the limits, then the cheaper (or faster) of it and those tied with it.
@@ -457,8 +512,11 @@ struct SettingsSolver {
     /// then the highest figure that no other usable candidate beats (S-256), and the figure alone ranks where no
     /// pair was measured.
     func choose(_ cands: [Cand], _ state: SolveState, tie: (Cand, Cand) -> Bool,
-                beats: ((Cand, Cand) -> Bool)? = nil, prefer: (Cand, Cand) -> Bool) -> Choice? {
-        let feasible = cands.filter { $0.blockers.isEmpty }
+                beats: ((Cand, Cand) -> Bool)? = nil, pairedLoss: ((Cand, Cand) -> Double?)? = nil,
+                qualityScale: Double = 1, prefer: (Cand, Cand) -> Bool) -> Choice? {
+        let feasible = cands.filter {
+            $0.blockers.isEmpty && state.adding($0).weeklyPoints <= state.weeklyPlanLimit + 1e-9
+        }
         let within = feasible.filter { state.fits($0) }
         guard !within.isEmpty else {
             // Nothing fits the ceiling and the hours: the cheapest usable route, then the fastest (the prototype's
@@ -477,20 +535,41 @@ struct SettingsSolver {
         }
         let pool = [best] + within.filter { $0.id != best.id && tie($0, best) }
         let pick = pool.min { prefer($0, $1) }!
-        return Choice(pick: pick, best: best, pool: pool, overLimits: false)
+        guard answers.preference != .bestMeasured else {
+            return Choice(pick: pick, best: best, pool: pool, overLimits: false)
+        }
+        // Compare the actual batch effect. A 50% saving can justify up to 8 quality points;
+        // a 5% saving can justify at most 0.8. The best feasible measured option is the anchor.
+        func resource(_ c: Cand) -> Double {
+            answers.preference == .lessTime ? state.adding(c).wall : state.adding(c).usd
+        }
+        let baseline = resource(pick)
+        let tied = Set(pool.map(\.id))
+        let outsideTies = within.filter { !tied.contains($0.id) && $0.route.family != .manual && $0.id != "none" }
+        var winner = pick
+        var bestTrade = 0.0
+        for candidate in outsideTies where baseline > 0 {
+            if answers.preference == .lessTime && (!candidate.knownPace || !pick.knownPace) { continue }
+            let savings = (baseline - resource(candidate)) / baseline
+            let loss = max(0, pairedLoss?(candidate, best) ?? (best.value - candidate.value)) * qualityScale
+            let trade = 16 * savings - loss
+            if savings >= 0.05 && trade > bestTrade + 1e-9 {
+                bestTrade = trade
+                winner = candidate
+            }
+        }
+        return Choice(pick: winner, best: best, pool: pool, overLimits: false, tradeOff: winner.id != pick.id)
     }
 
     func defaultPrefer(_ a: Cand, _ b: Cand) -> Bool {
-        if answers.preference == .fastestWithinPoint {
+        if answers.preference == .lessTime {
+            if a.knownPace != b.knownPace { return a.knownPace }
             if a.hours != b.hours { return a.hours < b.hours }
             return a.usd < b.usd
         }
         if abs(a.usd - b.usd) > 1e-9 { return a.usd < b.usd }
         return a.hours < b.hours
     }
-
-    /// A gap under a point is a tie too when the user trades a point for money or time.
-    var withinPoint: Double { answers.preference == .bestMeasured ? 0 : 1.0 }
 
     func betterRoutes(_ cands: [Cand], than choice: Choice?, pickValue: Double?, state: SolveState) -> [SettingsBetterRoute] {
         let pool = Set(choice?.pool.map(\.id) ?? [])
@@ -501,6 +580,10 @@ struct SettingsSolver {
             .map { c in
                 if let b = c.blockers.first { return SettingsBetterRoute(id: c.id, figure: c.value, reason: b, isLimit: false) }
                 let after = state.adding(c)
+                if after.weeklyPoints > state.weeklyPlanLimit + 1e-9 {
+                    return SettingsBetterRoute(id: c.id, figure: c.value,
+                                               reason: "above your weekly subscription budget", isLimit: false)
+                }
                 if after.usd > state.ceiling + 1e-9 {
                     let short = c.usd - (state.ceiling - state.usd)
                     return SettingsBetterRoute(id: c.id, figure: c.value,
@@ -512,7 +595,9 @@ struct SettingsSolver {
                                                reason: "allow about \(Self.num(after.wall - state.hours)) more hours",
                                                isLimit: true)
                 }
-                return SettingsBetterRoute(id: c.id, figure: c.value, reason: "ties the pick and costs more or is slower",
+                return SettingsBetterRoute(id: c.id, figure: c.value,
+                                           reason: choice?.tradeOff == true ? "uses more time or money for the accuracy gain"
+                                               : "ties the pick and costs more or is slower",
                                            isLimit: false)
             }
         // A route a limit keeps out comes first: relaxing the limit is the one change that lets it in.
@@ -534,7 +619,7 @@ struct SettingsSolver {
         }
         let b = choice.best
         let why: String
-        if answers.preference == .fastestWithinPoint && p.hours < b.hours {
+        if answers.preference == .lessTime && p.hours < b.hours {
             if p.usd > b.usd + 1e-9 {
                 why = "faster (costs \(Self.money(p.usdPer1000)) against \(Self.money(b.usdPer1000)) per 1,000 \(unit))"
             } else if p.usd < b.usd - 1e-9 {
@@ -551,8 +636,14 @@ struct SettingsSolver {
         } else {
             why = "preferred by the stage's tie order"
         }
+        if choice.tradeOff {
+            let priority = answers.preference == .lessTime ? "Less time" : "Lower cost"
+            let evidence = gap.map { "\($0.citation), \(Self.num(abs($0.delta))) points apart" }
+                ?? "\(metric) \(Self.num(p.value)) against \(Self.num(b.value))"
+            return "\(head) trades accuracy for your \(priority) preference: \(why) compared with \(b.route.name) (\(b.id)). \(evidence)."
+        }
         let evidence = gap.map { g in
-            let tolerance = g.underFloor ? "under the \(Self.num(g.floor)) floor" : "within your one-point preference"
+            let tolerance = "under the \(Self.num(g.floor)) floor"
             return "\(g.citation), \(tolerance)"
         }
             ?? tieText ?? "\(metric) \(Self.num(p.value)) against \(Self.num(b.value))"
@@ -583,10 +674,10 @@ struct SettingsSolver {
 
         func readingTie(_ x: Cand, _ best: Cand, group: String, score: String) -> (Bool, OCRPairMatrix.Gap?) {
             if let g = pairs?.gap("owner96", group, x.id, best.id, score: score) {
-                return (g.underFloor || abs(g.delta) < withinPoint, g)
+                return (g.underFloor, g)
             }
             // No per-page scores: the floor alone ("pair not measured").
-            return (abs(x.value - best.value) < max(Self.readingFloor, withinPoint), nil)
+            return (abs(x.value - best.value) < Self.readingFloor, nil)
         }
         /// S-256: x leads y past the floor on the pages both read, by the pair matrix only (no pair, no verdict).
         func readingBeats(_ x: Cand, _ y: Cand, group: String, score: String) -> Bool {
@@ -607,6 +698,7 @@ struct SettingsSolver {
         let mainCands = singles.compactMap { r in overall(r).map { cand(r, stage: "reading", value: $0, units: pages) } }
         if let ch = choose(mainCands, state, tie: { readingTie($0, $1, group: "all", score: score).0 },
                            beats: { readingBeats($0, $1, group: "all", score: score) },
+                           pairedLoss: { readingTie($0, $1, group: "all", score: score).1.map { -$0.delta } },
                            prefer: defaultPrefer) {
             var chosen = ch
             mainGap = ch.pick.id == ch.best.id ? nil
@@ -626,7 +718,7 @@ struct SettingsSolver {
             // scores, so the floor alone).
             let cc = cascades.compactMap { r in r.figure("overall").map { cand(r, stage: "reading", value: $0, units: pages) } }
                 .filter { $0.blockers.isEmpty && state.fits($0) && $0.value > ch.best.value + Self.readingFloor }
-            if let top = cc.max(by: { $0.value < $1.value }) {
+            if !ch.tradeOff, let top = cc.max(by: { $0.value < $1.value }) {
                 chosen = Choice(pick: top, best: top, pool: [top], overLimits: false)
                 mainGap = nil
                 mainReason = "\(top.route.name) (\(top.id)), a measured cascade, beats the best single route "
@@ -668,12 +760,13 @@ struct SettingsSolver {
                 .compactMap { r in r.figure("hands16").map { cand(r, stage: "reading", value: $0, units: hp, minus: main, baseUnits: hp) } }
             if let ch = choose(hc, state, tie: { readingTie($0, $1, group: "hands16", score: "strict").0 },
                                beats: { readingBeats($0, $1, group: "hands16", score: "strict") },
+                               pairedLoss: { readingTie($0, $1, group: "hands16", score: "strict").1.map { -$0.delta } },
                                prefer: defaultPrefer), !ch.overLimits {
                 var pick = ch.pick
                 var reason: String
                 var gap = pick.id == ch.best.id ? nil : readingTie(pick, ch.best, group: "hands16", score: "strict").1
                 let pub = ch.pool.filter { $0.route.publicStrict("L1-L3") != nil }
-                if ch.pool.count > 1, let lead = pub.max(by: { $0.route.publicStrict("L1-L3")! < $1.route.publicStrict("L1-L3")! }) {
+                if !ch.tradeOff, ch.pool.count > 1, let lead = pub.max(by: { $0.route.publicStrict("L1-L3")! < $1.route.publicStrict("L1-L3")! }) {
                     pick = lead
                     let runner = pub.filter { $0.id != lead.id }.max { $0.route.publicStrict("L1-L3")! < $1.route.publicStrict("L1-L3")! }
                     gap = runner.flatMap { pairs?.gap("public895", "L1-L3", lead.id, $0.id, score: "strict") }
@@ -766,7 +859,7 @@ struct SettingsSolver {
         let cands = stage.routes.filter { !$0.afterTraining }
             .compactMap { r in segmentationFigure(r).map { cand(r, stage: "segmentation", value: $0, units: pages) } }
         guard let ch = choose(cands, state, tie: {
-            abs($0.value - $1.value) < max(withinPoint, Self.segmentationFloor)
+            abs($0.value - $1.value) < Self.segmentationFloor
                 || Self.segmentationPair(stage, $0.route, $1.route)?.tie == true
         }, prefer: { a, b in
             if abs(a.usd - b.usd) > 1e-9 || a.hours != b.hours { return defaultPrefer(a, b) }
@@ -808,7 +901,7 @@ struct SettingsSolver {
                 }
                 return cand(r, stage: "dating", value: v, units: docs)
             }
-            let tie = max(Self.datingTie, withinPoint)
+            let tie = Self.datingTie
             let ch = choose(cands, state, tie: { abs($0.value - $1.value) <= tie + 1e-9 }, prefer: { a, b in
                 // A tie goes to the route whose years carry evidence, then the cheaper, then in-text, then the faster.
                 let ea = a.route.figures["evidence_valid"] != nil, eb = b.route.figures["evidence_valid"] != nil
@@ -868,8 +961,9 @@ struct SettingsSolver {
         // `none` is always there, at 0, so a batch whose limits leave no time for names runs without them.
         let cands = stage.routes.filter { ranked || $0.id == "none" }
             .compactMap { r in (r.figure("sender") ?? (r.id == "none" ? 0 : nil)).map { cand(r, stage: "entities", value: $0, units: docs) } }
-        let tie = max(Self.entitiesTie, withinPoint / 100)
-        guard let ch = choose(cands, state, tie: { abs($0.value - $1.value) <= tie + 1e-9 }, prefer: defaultPrefer)
+        let tie = Self.entitiesTie
+        guard let ch = choose(cands, state, tie: { abs($0.value - $1.value) <= tie + 1e-9 },
+                              qualityScale: 100, prefer: defaultPrefer)
         else {
             let why = ranked ? "no names route can run here" : "names are not ranked, and they are read only when they are"
             return ["correspondence-typed", "correspondence-handwritten", "non-correspondence"].map {

@@ -11,11 +11,11 @@ public struct AdvisorWizard: Equatable, Sendable {
     }
 
     public enum Step: Int, CaseIterable, Sendable {
-        case material, limits, review, features
+        case material, limits, review, connection, features
     }
 
     public enum AdvancedTab: String, CaseIterable, Identifiable, Sendable {
-        case advisor = "Advisor", range = "Range"
+        case batch = "Batch", advisor = "Advisor", range = "Range"
         public var id: String { rawValue }
     }
 
@@ -52,6 +52,11 @@ public struct AdvisorWizard: Equatable, Sendable {
     public static func hours(_ text: String, locale: Locale = .current) -> Double? {
         guard let hours = dollars(text, locale: locale), hours > 0, hours <= 8760 else { return nil }
         return hours
+    }
+
+    public static func subscriptionPercent(_ input: String, locale: Locale = .current) -> Double? {
+        guard let percent = dollars(input, locale: locale), percent <= 100 else { return nil }
+        return percent
     }
 
     public static func dollars(_ input: String, locale: Locale = .current) -> Double? {

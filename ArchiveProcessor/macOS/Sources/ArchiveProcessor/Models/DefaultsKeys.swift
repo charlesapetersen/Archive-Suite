@@ -15,6 +15,7 @@ import Foundation
 /// (`ModelSelectionStore.modelKey(for:)`, i.e. selectedModelId_<provider>) and the per-account key-wizard
 /// prefixes (keyValidated_ / keyOCRTested_ / keySaveFailed_). Keychain account names are not UserDefaults keys.
 enum DefaultsKeys {
+    static let hideSetupWizardCard = "hideSetupWizardCard"
     static let localAIWeightBudget = "localAIWeightBudgetGB"
     static let localAIOmissions = "localAIOmissions"
 

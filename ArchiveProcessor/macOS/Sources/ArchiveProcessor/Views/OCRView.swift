@@ -14,6 +14,7 @@ struct OCRView: View {
     let isActive: Bool
 
     // Persisted via @AppStorage (UserDefaults)
+    @AppStorage(DefaultsKeys.hideSetupWizardCard) private var hideSetupWizardCard = false
     @AppStorage(DefaultsKeys.splitFacingPages) private var splitFacingPages = false
     @AppStorage(DefaultsKeys.facingSpreadOrder) private var facingSpreadOrder: FacingSpread.Order = .leftToRight
     @AppStorage(DefaultsKeys.selectedProvider) private var selectedProvider: LLMProvider = .gemini
@@ -932,11 +933,12 @@ struct OCRView: View {
     private var setupPanel: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                // Keep both cards in the scrolling area. Run controls have their own reserved space.
-                SidebarWorkflowCards(output: outputDirectory, reader: setupReaderSummary) {
-                    collectionInterview = outputDirectory.map { .collection($0) } ?? .general
+                if !hideSetupWizardCard {
+                    SidebarWorkflowCards(output: outputDirectory, reader: setupReaderSummary) {
+                        collectionInterview = outputDirectory.map { .collection($0) } ?? .general
+                    }
+                    .disabled(processor.isProcessing || isInReviewMode || startingMigration)
                 }
-                .disabled(processor.isProcessing || isInReviewMode || startingMigration)
 
                 // Pending batch resume
                 if let info = processor.pendingBatchInfo {

@@ -222,11 +222,13 @@ struct SettingsSheetModel {
     static let cardStages = SettingsSolver.stageOrder
 
     init(table: SettingsRouteTable, pairs: OCRPairMatrix?, resolver: SettingsResolver, macMemoryGB: Double,
-         pages: Int, month: SettingsMonthSpend = .init(), running: Running, claudeBilling: ClaudeCLIBilling) {
+         pages: Int, month: SettingsMonthSpend = .init(), running: Running, claudeBilling: ClaudeCLIBilling,
+         claudeWeeklyPointsPerUSD: Double? = nil) {
         self.table = table
         activeReadingName = running.unavailableModelWarning == nil ? running.readingName : "Reader unavailable"
         var resources = resolver.resources(macMemoryGB: macMemoryGB)
         if claudeBilling != .subscription { resources.plans.remove("claude") }
+        resources.claudeWeeklyPointsPerUSD = claudeWeeklyPointsPerUSD
         let base = resolver.answers(pages: pages, spentThisMonthUSD: month.usd)
         var answers = base
         var custom: [String: String] = [:]
@@ -319,10 +321,11 @@ struct SettingsSheetModel {
         return out + [
             Limit(id: "hours", label: "How long it may run", value: SettingsKey.hours.describe(.double(a.hours)),
                   source: Self.sourceWords(r.resolve(.hours))),
-            Limit(id: "preference", label: "When two choices are close",
-                  value: [.bestMeasured: "the one that scored higher wins (not the cheaper or faster one)",
-                          .cheapestWithinPoint: "the cheaper wins, if within a point",
-                          .fastestWithinPoint: "the faster wins, if within a point"][a.preference] ?? "",
+            Limit(id: "weeklyPlan", label: SettingsKey.weeklyPlanLimit.label,
+                  value: a.weeklyPlanLimit.map { $0.formatted() + "%" } ?? "No limit",
+                  source: Self.sourceWords(r.resolve(.weeklyPlanLimit))),
+            Limit(id: "preference", label: "What to favor",
+                  value: SettingsKey.preference.describe(.string(a.preference.rawValue)),
                   source: Self.sourceWords(r.resolve(.preference))),
             Limit(id: "priorities", label: "What matters most",
                   value: a.priorities.isEmpty ? "nothing ranked"
@@ -350,7 +353,7 @@ struct SettingsSheetModel {
         }
         var out = [
             Total(id: "money", label: "Batch cost", value: words.money(s.usd),
-                  detail: "\(Self.count(a.pages, "page")), at list prices"),
+                  detail: s.usd >= 0.005 ? "Estimated charges for \(Self.count(a.pages, "page"))" : nil),
             Total(id: "time", label: "Machine time", value: words.hours(s.hours),
                   detail: timeNotes.isEmpty ? nil : timeNotes.joined(separator: "\n")),
         ]
@@ -704,7 +707,7 @@ struct SettingsSheetModel {
                     runsNow = "Not switched on yet: Process Files now reads with \(running.readingName). Apply switches it on."
                     apply = .reading(appRoute: ar)
                 } else {
-                    runsNow = "The Processor cannot run this reading program yet; Process Files reads with \(running.readingName)."
+                    runsNow = "Available for comparison only."
                 }
             }
         default: break
@@ -1173,8 +1176,8 @@ struct SettingsSheetWords {
             "nltagger": "Apple's built-in name finder",
             "gliner2.5-base-spans-rule": "GLiNER, a small name finder",
             "manual": "No model: you check every place yourself",
-            "seg-qwen3.5-2b-8bit": "Qwen3.5 2B, trained for this task by the app's makers, on this Mac (no key)",
-            "seg-qwen3.5-2b-bf16-cluster": "Qwen3.5 2B, trained for this task by the app's makers, on a computing cluster",
+            "seg-qwen3.5-2b-8bit": "Qwen3.5 2B document grouping (local)",
+            "seg-qwen3.5-2b-bf16-cluster": "Qwen3.5 2B document grouping (cluster)",
             "seg-qwen3.5-4b-cluster": "Qwen3.5 4B, trained for this task by the app's makers, on a computing cluster",
         ]
         if r.id == "none" { return stage == "dating" ? "No dating" : "No names" }
@@ -1343,6 +1346,10 @@ struct SettingsSheetWords {
             return "Nothing fits both your spending and your time, so the cheapest choice that can run is used."
         }
         if r.contains("a measured cascade") { return "Two readers together, the second taking the pages the first fails, read better than any one alone." }
+        if r.contains("trades accuracy for your") {
+            if r.contains("faster (costs ") { return "Faster with an accuracy trade-off and higher cost." }
+            return r.contains("Less time") ? "Faster with an accuracy trade-off." : "Cheaper with an accuracy trade-off."
+        }
         if r.contains(" ties ") {
             let tail = r.contains("faster and cheaper") ? "faster and cheaper."
                 : r.contains("faster (costs ") ? "faster (though it costs more)."
@@ -1351,9 +1358,6 @@ struct SettingsSheetWords {
                 : r.contains("carry checked evidence") ? "its years come with the words they were read from."
                 : r.contains("better where the year is in the text") ? "it does better where the year is written in the text."
                 : "better on the stage's other measures."
-            if r.contains("within your one-point preference") {
-                return "Within one point of the best choice this collection can use (your one-point preference), and " + tail
-            }
             return (r.contains("better where the year is in the text")
                 ? "Where the year is not written, it ties the best choice this collection can use (within the measurements' margin of error), and "
                 : "As good as the best choice this collection can use, within the measurements' margin of error, and ") + tail
@@ -1371,7 +1375,9 @@ struct SettingsSheetWords {
 
     func per1000(_ x: Double, unit: String) -> String { x == 0 ? "free" : String(format: "$%.2f per 1,000 \(unit)", x) }
 
-    func hours(_ h: Double) -> String {
+    func hours(_ h: Double) -> String { Self.hours(h) }
+
+    static func hours(_ h: Double) -> String {
         if h < 1.0 / 60 { return "under a minute" }
         if h < 1 { return "\(Int((h * 60).rounded())) minutes" }
         let r = (h * 10).rounded() / 10

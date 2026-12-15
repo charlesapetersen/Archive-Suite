@@ -2,6 +2,11 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-15) — Round 4 Setup Wizard recommendations and navigation
+
+- The wizard now labels the page estimate, uses the size of a time or cost saving when weighing accuracy, and accepts a weekly subscription percentage for recommendations. It shows a reading estimate for an available reader and uses Qwen3.5 9B for mixed materials when it is the strongest reader within the chosen limits and storage plan. (accepted: fixed by W50.beta2-proc-wizard-r4-polish)
+- Storage and connections have their own step before Features, where Dates and Tags can be changed independently. Settings › Advanced opens Batch settings, per-stage models and Range charts directly, and can hide the Setup Wizard card in Process Files. (accepted: fixed by W50.beta2-proc-wizard-r4-polish)
+
 ## FIXED (2026-12-14) — Dating required a subject-tagging mode
 
 - Dating is a separate choice in Processing settings and the Setup Wizard. Process Files shows both choices. Existing automatic tagging keeps Dating on. The former automatic-date and manual-subject mode opens as Manual with Dating on. Manual and No tagging keep Dating off when they were saved without automatic dates. (accepted: fixed by W50.beta2-proc-split-dating-from-tagging)

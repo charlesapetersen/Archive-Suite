@@ -991,7 +991,7 @@ final class SettingsTabsUITests: XCTestCase {
         LayoutGuard.waitUntilSettled(main)
         shoot(main, "w52-calm-setup-wizard")
         app.showSetupRecommendations()
-        for id in ["fastFree", "higherAccuracyMac", "subscription", "cloudAPI"] {
+        for id in ["higherAccuracyMac", "subscription", "cloudAPI"] {
             XCTAssertTrue(app.buttons["ap.quickStart.choice.\(id)"].firstMatch.exists)
         }
         app.buttons["ap.advisor.cancel"].firstMatch.click()

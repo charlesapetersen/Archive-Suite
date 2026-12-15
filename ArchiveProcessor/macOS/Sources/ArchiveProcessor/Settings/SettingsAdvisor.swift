@@ -51,35 +51,6 @@ enum SettingsAdvisor {
             && !model.answers.strata.values.contains { $0 > 0 }
     }
 
-    /// A short comparison uses the same per-kind score as the reading card.
-    /// In particular a split reader is not represented by its lead route alone.
-    struct ReadingComparison {
-        let figure: String?
-        let alternativeID: String?
-        let detail: String?
-
-        init(_ model: SettingsSheetModel) {
-            let reading = model.cards.first { $0.id == "reading" }
-            let chart = model.ranges.first { $0.id == "reading" }
-            figure = reading?.parts.first { $0.id == "all" }?.figure
-            guard figure != nil, let reading, reading.routeID != nil, let chart else {
-                alternativeID = nil
-                detail = nil
-                return
-            }
-            let other = reading.alternatives.first { candidate in
-                reading.options.contains { $0.id == candidate.id && $0.tier == .standard && $0.blocked == nil }
-                    && chart.points.contains { $0.id == candidate.id && !$0.picked && $0.choosable && $0.state == .usable }
-            }
-            alternativeID = other?.id
-            if let other, let row = chart.rows.first(where: { $0.id == other.id }) {
-                detail = "For comparison, \(other.name) · \(other.figure) · \(row.batchCost)"
-            } else {
-                detail = nil
-            }
-        }
-    }
-
     /// What Save answers or Apply did, in words when something went wrong.
     struct Outcome {
         var ok: Bool

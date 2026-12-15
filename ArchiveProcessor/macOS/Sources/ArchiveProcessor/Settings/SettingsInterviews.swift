@@ -87,7 +87,7 @@ enum SettingsStartingPoint: String, CaseIterable, Sendable {
     var summary: String {
         switch self {
         case .free: return "Nothing is spent and no page leaves this Mac."
-        case .fewDollars: return "Up to $5 a batch, the cheaper choice when two are within a point, and a long run."
+        case .fewDollars: return "Up to $5 a batch, a preference for lower cost, and a long run."
         case .plan: return "No money; pages may go to the Claude plan you are signed in to."
         case .best: return "The best measured choice for each step, whatever it costs."
         }
@@ -109,7 +109,7 @@ enum SettingsStartingPoint: String, CaseIterable, Sendable {
         case .plan, .best: return 8
         }
     }
-    var preference: SettingsPreference { self == .fewDollars ? .cheapestWithinPoint : .bestMeasured }
+    var preference: SettingsPreference { self == .fewDollars ? .lowerCost : .bestMeasured }
     var staysOnMac: Bool { self == .free }
 }
 
@@ -391,7 +391,7 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
     /// The values the interview may write. The mix and what it was derived from (the strata, the scripts, the period
     /// and the languages) are one group, written together into one layer, so a collection's mix never sits beside a
     /// project's strata, and an emptied answer still overrides the project's.
-    static let keys: [SettingsKey] = [.mix, .period, .languages, .scripts, .batchCeilingUSD, .hours, .checkingMinutes,
+    static let keys: [SettingsKey] = [.mix, .period, .languages, .scripts, .batchCeilingUSD, .weeklyPlanLimit, .hours, .checkingMinutes,
                                       .priorities, .preference, .straightenReadingCopy, .staysOnMac, .noTraining,
                                       .verticalText, .diplomaticSpelling]
     static let mixGroup: [SettingsKey] = [.mix, .strata, .scripts, .period, .languages]
@@ -421,6 +421,7 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
     private var routedScriptTotal: Double { routedScriptShares.values.reduce(0) { $0 + max(0, $1) } }
     var batchCeilingUSD: Double = 0
     var noBatchCeiling = false
+    var weeklyPlanLimit: Double?
     var hours: Double = 8
     var checkingMinutes: Double = 0
     /// What matters most, in order, and each one's weight (0 is not ranked).
@@ -445,6 +446,9 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
         noBatchCeiling = batch.hasUnlimitedBatchSpending
         let inherited = SettingsResolver(general: r.general, project: own?.kind == .project ? nil : r.project)
         batchCeilingUSD = noBatchCeiling ? inherited.batchSpendingCapUSD ?? 0 : batch.value.double ?? 0
+        if let limit = r.resolve(.weeklyPlanLimit).value.double, (0...100).contains(limit) {
+            weeklyPlanLimit = limit
+        }
         hours = r.resolve(.hours).value.double ?? hours
         checkingMinutes = r.resolve(.checkingMinutes).value.double ?? checkingMinutes
         preference = r.resolve(.preference).value.string.flatMap(SettingsPreference.init(rawValue:)) ?? preference
@@ -751,6 +755,7 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
             for key in Self.mixGroup { layer.reset(key) }
         }
         put(.batchCeilingUSD, .double(noBatchCeiling ? SettingsKey.unlimitedBatchCeiling : max(0, batchCeilingUSD)))
+        put(.weeklyPlanLimit, .double(weeklyPlanLimit ?? -1))
         put(.hours, .double(max(0.01, hours)))
         put(.checkingMinutes, .double(max(0, checkingMinutes)))
         if isAnswered(.priorities) {

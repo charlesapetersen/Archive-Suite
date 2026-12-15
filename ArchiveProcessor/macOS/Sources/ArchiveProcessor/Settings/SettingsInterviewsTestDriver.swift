@@ -211,7 +211,7 @@ enum SettingsInterviewsTestDriver {
         var a = GeneralInterviewAnswers()
         a.fill(.fewDollars)
         check("“A few dollars, overnight” fills $5 a batch, the cheaper choice, pages may leave",
-              a.moneyHabit == .perBatch && a.batchCeilingUSD == 5 && a.preference == .cheapestWithinPoint && !a.staysOnMac
+              a.moneyHabit == .perBatch && a.batchCeilingUSD == 5 && a.preference == .lowerCost && !a.staysOnMac
               && a.hours == 30)
         a.touch(.hours)
         a.hours = 12

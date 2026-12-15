@@ -28,6 +28,15 @@ enum ManagedOCRModel: String, CaseIterable, Identifiable, Sendable {
     /// The address a managed gateway carries. Nothing is sent to it: the supervisor gives each request its worker's.
     static let baseURL = "app-managed://this-mac"
 
+    var benchmarkRouteID: String {
+        switch self {
+        case .qwen35_9B: "qwen3.5-9b-mlx4"
+        case .qwen3VL8B: "qwen3-vl-8b-mlx4"
+        case .lightOnOCR3_4B: "lightonocr-3-4b-mlx8"
+        case .ovisOCR3: "ovisocr3-bf16"
+        }
+    }
+
     var pick: LocalModelRoute.Pick {
         switch self {
         case .qwen35_9B: LocalModelRoute.qwen35_9B4

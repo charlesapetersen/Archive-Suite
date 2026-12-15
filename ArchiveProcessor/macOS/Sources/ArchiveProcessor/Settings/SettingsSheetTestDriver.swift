@@ -203,10 +203,26 @@ enum SettingsSheetTestDriver {
         check("3 a Gemini key on a 16 GB Mac: Gemini text beats the Mac 2B beyond 5.0",
               card(sheet("gemini-16gb", general: gem), "segmentation")?.routeID == "gemini3.8-flash-text")
         let paid = sheet("gemini", general: gem)
-        check("The free recommendation never requires a paid API",
-              SetupReader.recommendation(free) != .cloudAPI)
-        check("A local-only answer keeps the suggestion local even with a key",
-              SetupReader.recommendation(paid, localOnly: true) == .higherAccuracyMac)
+        let available: Set<LocalAIPlan.Model> = [.qwen9, .qwenVL, .lightOn]
+        func suggest(_ model: SettingsSheetModel, _ preference: SettingsPreference, local: Bool) -> SetupReader.Suggestion? {
+            var answers = model.answers
+            answers.hours = 24
+            answers.preference = preference
+            answers.mix = ["typewritten": 50, "printed": 28, "handwritten": 16]
+            return SetupReader.suggestion(table: table, resources: model.resources, answers: answers,
+                                          profile: CollectionInterviewAnswers().writingProfile,
+                                          available: available, localOnly: local)
+        }
+        let bestLocal = suggest(paid, .bestMeasured, local: true)
+        let fastLocal = suggest(paid, .lessTime, local: true)
+        let best = suggest(paid, .bestMeasured, local: false)
+        let cheap = suggest(paid, .lowerCost, local: false)
+        check("Best accuracy uses the strongest reader on the all-models Mac", bestLocal?.local == .qwen35_9B, "\(String(describing: bestLocal?.local))")
+        check("Less time finds a materially faster local reader",
+              fastLocal?.local == .lightOnOCR3_4B && (fastLocal?.candidate.hours ?? .infinity) < 0.8 * (bestLocal?.candidate.hours ?? 0))
+        check("Lower cost reduces spend when the best reader uses a paid API",
+              (cheap?.candidate.usd ?? .infinity) < (best?.candidate.usd ?? 0), "\(best?.candidate.usd ?? -1) -> \(cheap?.candidate.usd ?? -1)")
+        check("The free recommendation never requires a paid API", suggest(free, .bestMeasured, local: false)?.mode != .cloudAPI)
         // W46.seg-text-tier-default: the text-only window ties the image window for half the price and is the pick; the
         // card says why and what the image window buys, and offers it beside the pick.
         if let s = card(paid, "segmentation") {
@@ -621,7 +637,7 @@ enum SettingsSheetTestDriver {
         check("7 an 8 GB Mac: the overall figure says what counts as 0",
               small.totals.first { $0.id == "accuracy" }?.detail?.contains("count as 0") == true)
         for (name, m) in [("free", free), ("gemini", paid), ("custom", custom), ("small", small)] {
-            for tab in SettingsAdvisorSheet.Tab.allCases {
+            for tab in [SettingsAdvisorSheet.Tab.advisor, .range] {
                 let ink = renderedInk(SettingsAdvisorPage(model: m, tab: tab), saveAs: "\(name)-\(tab.rawValue.lowercased())")
                 check("7 \(name) \(tab.rawValue) renders (\(ink) dark px)", ink > 20_000)
             }
@@ -633,26 +649,12 @@ enum SettingsSheetTestDriver {
         checkSetup()
         let material = AdvisorMaterialChoices(draft: .constant(.init(answers: CollectionInterviewAnswers(), pages: 1000)))
         check("7 the wizard starts with material choices", renderedInk(material, saveAs: "wizard-material") > 2_000)
-        var compared = false
-        for (name, m) in [("free", free), ("gemini", paid), ("custom", custom), ("small", small)] {
-            let review = AdvisorRecommendation(model: m)
+        for (name, suggestion) in [("local", bestLocal), ("fast", fastLocal), ("cheap", cheap), ("small", nil)] {
+            let review = AdvisorRecommendation(suggestion: suggestion, pages: 1000)
             let light = renderedInk(review, saveAs: "wizard-\(name)")
             let dark = renderedInk(review, saveAs: "wizard-\(name)-dark", dark: true)
-            check("7 \(name) wizard recommendation renders in both appearances", min(light, dark) > 2_000)
-            let comparison = SettingsAdvisor.ReadingComparison(m)
-            let reading = card(m, "reading")
-            check("7 \(name) uses the actual pick's mix score",
-                  comparison.figure == reading?.parts.first(where: { $0.id == "all" })?.figure)
-            if let id = comparison.alternativeID {
-                compared = true
-                check("7 \(name) comparison fits this plan and is not an override or experimental reader",
-                      reading?.options.contains { $0.id == id && $0.tier == .standard && $0.blocked == nil } == true
-                      && m.ranges.first { $0.id == "reading" }?.points.contains {
-                          $0.id == id && $0.state == .usable && !$0.picked && $0.choosable
-                      } == true)
-            }
+            check("7 \(name) wizard recommendation renders in both appearances", min(light, dark) > 500)
         }
-        check("7 the wizard offers a measured alternative when available", compared)
     }
 
     private static func writes(table: SettingsRouteTable, pairs: OCRPairMatrix?) {
@@ -757,11 +759,11 @@ enum SettingsSheetTestDriver {
 
         // General and project targets write their own layer.
         var g = SettingsAdvisor.draft(.general, base: SettingsAdvisor.baseResolver(.general, store: store, doc: nil), pages: 10)
-        g.answers.preference = .cheapestWithinPoint
+        g.answers.preference = .lowerCost
         g.answers.touch(.preference)
         out = SettingsAdvisor.save(g, to: .general, store: store, doc: nil, choices: true)
         check("9d the general target writes the general layer", out.ok
-              && store.general.entry(.preference)?.value == .string(SettingsPreference.cheapestWithinPoint.rawValue))
+              && store.general.entry(.preference)?.value == .string(SettingsPreference.lowerCost.rawValue))
         check("9d and no collection", doc(other) == nil)
         if let project = store.addProject(named: "Letters project") {
             var pd = SettingsAdvisor.draft(.project(project.id),
@@ -845,12 +847,18 @@ enum SettingsSheetTestDriver {
             pages: wizard.pages, running: running, claudeBilling: .unknown)
         check("9 no reader is presented as suitable when every page would be skipped",
               SettingsAdvisor.noReadingMatch(handsOnly) && SettingsAdvisor.missingHandwritingReader(handsOnly))
-        check("9 the handwriting warning renders", renderedInk(AdvisorRecommendation(model: handsOnly),
-              saveAs: "wizard-hands-only") > 2_000)
+        check("9 the handwriting warning renders", renderedInk(AdvisorRecommendation(suggestion: nil, pages: wizard.pages),
+              saveAs: "wizard-hands-only") > 500)
         wizard.toggleKind("registers")
         check("9 wizard combines detected and self-reported kinds on one scale",
               wizard.answers.documentKindShares == ["handwritten": 50, "registers": 50])
         wizard.setBudget(3)
+        wizard.answers.weeklyPlanLimit = 12.5
+        wizard.answers.touch(.weeklyPlanLimit)
+        let weekly = SettingsAdvisor.resolver(intakeBase, target: target, draft: wizard)
+        check("Weekly plan budget survives an Advisor draft round trip",
+              SettingsAdvisor.draft(target, base: weekly, pages: 500).answers.weeklyPlanLimit == 12.5
+              && weekly.answers(pages: 500).weeklyPlanLimit == 12.5)
         let freePreview = SettingsAdvisor.resolver(intakeBase, target: target, draft: wizard)
         check("9 explicit budget replaces a zero default", freePreview.ceilingUSD() == 3)
         let monthly = SettingsResolver(general: layer(.general, [

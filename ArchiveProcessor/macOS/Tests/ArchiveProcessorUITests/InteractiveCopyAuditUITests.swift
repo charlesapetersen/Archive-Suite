@@ -99,13 +99,14 @@ final class InteractiveCopyAuditUITests: XCTestCase {
         edit("ap.advisor.hours", "6")
         click("ap.advisor.next")
         step("ap.advisor.summary", "audit-06-recommended")
-        let choices = ["higherAccuracyMac", "subscription", "cloudAPI", "fastFree"]
+        let choices = ["higherAccuracyMac", "subscription", "cloudAPI"]
             .map { element("ap.quickStart.choice." + $0) }
         XCTAssertTrue(choices.allSatisfy { $0.exists && $0.isEnabled })
         XCTAssertTrue(choices.contains { $0.label.localizedCaseInsensitiveContains("Recommended") },
                       "The recommended mode must have an accessible label")
 
         click("ap.quickStart.choice.higherAccuracyMac")
+        click("ap.advisor.next")
         let slider = element("ap.models.budget")
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
         scrollUntilHittable(slider, in: sheet)
@@ -118,10 +119,13 @@ final class InteractiveCopyAuditUITests: XCTestCase {
         XCTAssertTrue(element("ap.models.folder").exists)
         attachScreenshot("audit-07-local-models")
 
+        click("ap.advisor.back")
         click("ap.quickStart.choice.cloudAPI")
+        click("ap.advisor.next")
         attachScreenshot("audit-08-api")
-        click("ap.quickStart.choice.fastFree")
+        click("ap.advisor.back")
         click("ap.quickStart.choice.subscription")
+        click("ap.advisor.next")
         click("ap.quickStart.subscription")
         XCTAssertTrue(app.menuItems["Gemini CLI"].exists)
         app.menuItems["ChatGPT (Codex CLI)"].click()
@@ -138,17 +142,21 @@ final class InteractiveCopyAuditUITests: XCTestCase {
         step("ap.quickStart.subscription", "audit-12-back-from-advanced")
         click("ap.advisor.next")
         step("ap.features.save", "audit-13-features")
-        click("ap.features.tagging")
+        click("ap.features.grouping")
         XCTAssertEqual(checkboxValue(element("ap.features.grouping")), 1)
+        click("ap.features.tagging")
+        app.menuItems["Suggest with AI"].click()
         for id in ["ap.features.rotation", "ap.features.naming"] where checkboxValue(element(id)) == 0 {
             click(id)
         }
         attachScreenshot("audit-14-chosen-features")
 
-        // Walk all three internal Back transitions before retracing them and finishing.
+        // Walk all four internal Back transitions before retracing them and finishing.
         click("ap.advisor.back")
         step("ap.quickStart.subscription", "audit-15-back-to-setup")
         XCTAssertTrue(renderedText(of: element("ap.quickStart.subscription")).contains("Codex"))
+        click("ap.advisor.back")
+        step("ap.advisor.summary", "audit-15-back-to-recommendation")
         click("ap.advisor.back")
         step("ap.advisor.budget", "audit-16-back-to-limits")
         XCTAssertTrue(renderedText(of: element("ap.advisor.budget")).contains("12"))
@@ -160,8 +168,9 @@ final class InteractiveCopyAuditUITests: XCTestCase {
         XCTAssertTrue(renderedText(of: element("ap.advisor.pages")).contains("120"))
         app.showSetupRecommendations()
         click("ap.advisor.next")
+        click("ap.advisor.next")
         step("ap.features.save", "audit-18-return-to-features")
-        for id in ["grouping", "tagging", "rotation", "naming"] {
+        for id in ["grouping", "rotation", "naming"] {
             XCTAssertEqual(checkboxValue(element("ap.features." + id)), 1, id)
         }
         click("ap.features.save")
@@ -189,9 +198,10 @@ final class InteractiveCopyAuditUITests: XCTestCase {
         app.showSetupRecommendations()
         click("ap.quickStart.choice.subscription")
         click("ap.advisor.next")
+        click("ap.advisor.next")
         step("ap.features.skip", "audit-23-skip-features")
         click("ap.features.grouping")
-        XCTAssertEqual(checkboxValue(element("ap.features.tagging")), 0)
+        XCTAssertFalse(element("ap.features.tagging").exists)
         click("ap.features.skip")
         XCTAssertTrue(wizard.waitForNonExistence(timeout: 8))
         XCTAssertTrue(renderedText(of: element("ap.ocr.taggingMode")).contains("Automatic"))

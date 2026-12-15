@@ -192,7 +192,7 @@ enum SettingsLayersTestDriver {
               && res.gpusPerJob == 1 && res.macMemoryGB == 16 && res.excludedModelFamilies == ["gemini"])
         let a2 = r2.answers(pages: 10)
         check("answers come from the nearest layer; an unknown priority is dropped, minutes are never negative",
-              a2.priorities == [.dates, .reading] && a2.preference == .cheapestWithinPoint
+              a2.priorities == [.dates, .reading] && a2.preference == .lowerCost
               && !a2.staysOnMac && a2.checkingMinutes == 0)
     }
 

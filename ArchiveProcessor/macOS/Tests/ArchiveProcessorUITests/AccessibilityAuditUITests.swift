@@ -100,10 +100,15 @@ final class AccessibilityAuditUITests: XCTestCase {
         guard compare.exists else { return }
         compare.click()
         let advisor = app.sheets.firstMatch
-        for control in ["measure", "hours", "summary", "grouping"] {
+        for control in ["measure", "hours", "summary", "storage", "grouping"] {
+            if control == "storage" { advisor.buttons["ap.quickStart.choice.higherAccuracyMac"].click() }
             if control != "measure" { advisor.buttons["ap.advisor.next"].click() }
-            let id = control == "grouping" ? "ap.features.grouping" : "ap.advisor.\(control)"
-            let item = advisor.descendants(matching: .any)[id]
+            let item: XCUIElement
+            switch control {
+            case "storage": item = advisor.descendants(matching: .any)["ap.models.budget"]
+            case "grouping": item = advisor.descendants(matching: .any)["ap.features.grouping"]
+            default: item = advisor.descendants(matching: .any)["ap.advisor.\(control)"]
+            }
             XCTAssertTrue(item.waitForExistence(timeout: 10))
             LayoutGuard.waitUntilSettled(advisor)
             sweep.audit(advisor, screen: "Setup Wizard, \(control)", exempt: [AccessibilityAudit.groupedFormTextFieldOrphan])

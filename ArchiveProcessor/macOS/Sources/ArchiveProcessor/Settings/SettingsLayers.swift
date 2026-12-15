@@ -208,6 +208,7 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
     static let batchCeilingUSD = SettingsKey(rawValue: "batchCeilingUSD")
     /// Explicit project or collection override. A missing entry inherits, and $0 permits only free choices.
     static let unlimitedBatchCeiling = CollectionSettingsVocabulary.unlimitedBatchCeilingUSD
+    static let weeklyPlanLimit = SettingsKey(rawValue: "weeklyPlanLimitPercent")
     static let hours = SettingsKey(rawValue: "hours")
     static let excludedModelFamilies = SettingsKey(rawValue: "excludedModelFamilies")
     static let mix = SettingsKey(rawValue: "mix")
@@ -268,7 +269,7 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
         .keys, .plans, .cluster, .gpusPerJob, .downloadsAllowed, .moneyHabit, .monthCeilingUSD, .fineTuning, .trainingOff, .keepPreservationCopies,
     ]
     static let anyLayer: [SettingsKey] = [
-        .batchCeilingUSD, .hours, .excludedModelFamilies, .mix, .strata, .period, .languages, .scripts, .verticalText, .diplomaticSpelling,
+        .batchCeilingUSD, .weeklyPlanLimit, .hours, .excludedModelFamilies, .mix, .strata, .period, .languages, .scripts, .verticalText, .diplomaticSpelling,
         .preference, .priorities, .weights, .staysOnMac, .noTraining, .readingFallback, .checkingMinutes, .straightenReadingCopy,
         .placeHandOnImage, .dateLocalImage, .dateImageEveryDocument, .scanNewspapersDocLayoutYOLO, .searchableFor, .lowConfidenceNames,
         .numericDatesDayFirst, .dateYearRange, .dateOldStyleDualYears, .linkPrintedNotes, .linkPrintedNavigation, .exportTablesAsCSV,
@@ -296,6 +297,7 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
         case .monthCeilingUSD: return .double(0)
         case .fineTuning: return .string(FineTuningAnswer.no.rawValue)
         case .batchCeilingUSD: return .double(skipped.ceilingUSD ?? 0)
+        case .weeklyPlanLimit: return .double(-1) // An explicit unlimited value can override an inherited percentage.
         case .hours: return .double(skipped.hours)
         case .mix: return .numbers(skipped.mix)
         case .strata: return .numbers(skipped.strata)
@@ -347,6 +349,7 @@ extension SettingsKey {
         case .fineTuning: return "Training a model on your corrections"
         case .trainingOff: return "Keys and plans that do not train on your pages"
         case .batchCeilingUSD: return "Most to spend on a batch"
+        case .weeklyPlanLimit: return "Percent of weekly LLM subscription budget"
         case .hours: return "How long a batch may run"
         case .excludedModelFamilies: return "Models pages are never sent to"
         case .mix: return "Kinds of document"
@@ -356,7 +359,7 @@ extension SettingsKey {
         case .scripts: return "Scripts"
         case .verticalText: return "Vertical text layout"
         case .diplomaticSpelling: return "Diplomatic spelling matters"
-        case .preference: return "When two choices are close"
+        case .preference: return "What to favor"
         case .priorities: return "What matters most"
         case .weights: return "How much each one counts"
         case .staysOnMac: return "Pages stay on this Mac"
@@ -389,6 +392,7 @@ extension SettingsKey {
             switch self {
             case .batchCeilingUSD: return CollectionSettingsVocabulary.describe(rawValue, .double(d))
             case .monthCeilingUSD: return String(format: "$%.2f", d)
+            case .weeklyPlanLimit: return (0...100).contains(d) ? d.formatted() + "%" : "No limit"
             case .hours: return d == 1 ? "1 hour" : String(format: "%g hours", d)
             case .checkingMinutes: return String(format: "%g minutes", d)
             default: return String(format: "%g", d)
@@ -411,8 +415,8 @@ extension SettingsKey {
             case .preference:
                 switch SettingsPreference(rawValue: s) {
                 case .bestMeasured?: return "The best measured"
-                case .cheapestWithinPoint?: return "The cheaper, within a point"
-                case .fastestWithinPoint?: return "The faster, within a point"
+                case .lowerCost?: return "Lower cost"
+                case .lessTime?: return "Less time"
                 default: return s
                 }
             case .fineTuning:
@@ -605,6 +609,9 @@ struct SettingsResolver: Sendable {
         if let r = a.mix.removeValue(forKey: "registers") { a.mix["forms", default: 0] += r }
         let ceiling = ceilingUSD(spentThisMonthUSD: spentThisMonthUSD)
         a.ceilingUSD = ceiling.isFinite ? ceiling : nil
+        if let limit = resolve(.weeklyPlanLimit).value.double, (0...100).contains(limit) {
+            a.weeklyPlanLimit = limit
+        }
         a.hours = resolve(.hours).value.double ?? a.hours
         a.preference = resolve(.preference).value.string.flatMap(SettingsPreference.init(rawValue:)) ?? .bestMeasured
         a.priorities = (resolve(.priorities).value.strings ?? []).compactMap(SettingsPriority.init(rawValue:))

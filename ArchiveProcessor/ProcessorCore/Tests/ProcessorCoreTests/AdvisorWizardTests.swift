@@ -4,6 +4,7 @@ import XCTest
 
 final class AdvisorWizardTests: XCTestCase {
     func testStandaloneAndSetupUseTheSameOrderedQuestions() {
+        XCTAssertEqual(AdvisorWizard.Step.allCases, [.material, .limits, .review, .connection, .features])
         var flow = AdvisorWizard()
         flow.back()
         for step in AdvisorWizard.Step.allCases {
@@ -59,6 +60,15 @@ final class AdvisorWizardTests: XCTestCase {
         XCTAssertEqual(AdvisorWizard.hours("24"), 24)
         for invalid in ["0", "-1", "1e6", "", "3 hours", "nan"] {
             XCTAssertNil(AdvisorWizard.hours(invalid))
+        }
+    }
+
+    func testSubscriptionBudgetAcceptsOnlyPercentagesFromZeroThroughOneHundred() {
+        XCTAssertEqual(AdvisorWizard.subscriptionPercent("0"), 0)
+        XCTAssertEqual(AdvisorWizard.subscriptionPercent("12,5", locale: Locale(identifier: "fr_FR")), 12.5)
+        XCTAssertEqual(AdvisorWizard.subscriptionPercent("100"), 100)
+        for input in ["", "-1", "100.01", "NaN", "20%"] {
+            XCTAssertNil(AdvisorWizard.subscriptionPercent(input, locale: Locale(identifier: "en_US")))
         }
     }
 

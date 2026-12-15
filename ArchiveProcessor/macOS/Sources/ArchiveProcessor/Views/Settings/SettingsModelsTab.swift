@@ -104,14 +104,8 @@ struct IndividualModelDownloads: View {
     }
 
     private func readerMetrics(_ model: ManagedOCRModel) -> some View {
-        let routeID: String = switch model {
-        case .qwen35_9B: "qwen3.5-9b-mlx4"
-        case .qwen3VL8B: "qwen3-vl-8b-mlx4"
-        case .lightOnOCR3_4B: "lightonocr-3-4b-mlx8"
-        case .ovisOCR3: "ovisocr3-bf16"
-        }
         // W46.model-sweep-photo-layout's 96 staged photographs, with the app's 4,096-token cap.
-        let score = model == .ovisOCR3 ? 92.07 : SettingsRouteTable.bundled?.stage("reading")?.route(routeID)?.strict("overall")
+        let score = model == .ovisOCR3 ? 92.07 : SettingsRouteTable.bundled?.stage("reading")?.route(model.benchmarkRouteID)?.strict("overall")
         return HStack(spacing: 16) {
             readerMetric("Download", systemImage: "arrow.down.circle",
                          value: "\(model.model.downloadGB.formatted(.number.precision(.fractionLength(0...1)))) GB")

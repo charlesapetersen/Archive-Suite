@@ -147,12 +147,12 @@ enum SettingsSolverTestDriver {
               p?.better.contains { $0.id == "syn-a" } == false, "\(p?.better.map(\.id) ?? [])")
         eq("S-256 a pair under the floor leaves the unpaired leader", pick(solve(tied), "reading"), "syn-a")
         eq("S-256 no pair measured: the unpaired figure ranks", pick(solve(nil), "reading"), "syn-a")
-        a.preference = .fastestWithinPoint
+        a.preference = .lessTime
         let fastest = solve(trailing).pick("reading", "all")
-        eq("S-256 the one-point preference can still pick the faster reader", fastest?.route?.id, "syn-a")
+        eq("S-256 the time preference can pick the faster reader", fastest?.route?.id, "syn-a")
         check("S-256 the speed preference is explained against the paired leader",
               fastest?.reason.contains("syn-b") == true
-                && fastest?.reason.contains("within your one-point preference") == true, fastest?.reason ?? "nil")
+                && fastest?.reason.contains("Less time") == true, fastest?.reason ?? "nil")
 
         // S-282: drive the S-256 fast-reader example, a true tie, and a faster-but-more-expensive option through
         // SettingsSheetModel (what SettingsAdvisorSheet renders).
@@ -176,12 +176,12 @@ enum SettingsSolverTestDriver {
             guard let card = m.cards.first(where: { $0.id == "reading" }) else { return nil }
             return (m.solution, card)
         }
-        if let (_, fastCard) = advisorCard(table: table, pairs: trailing, preference: .fastestWithinPoint) {
+        if let (_, fastCard) = advisorCard(table: table, pairs: trailing, preference: .lessTime) {
             eq("S-282 Advisor fast-reader example selects syn-a", fastCard.routeID, "syn-a")
             check("S-282 Advisor fast-reader reason names the speed trade-off, not margin of error",
                   !fastCard.why.lowercased().contains("margin of error")
                     && fastCard.why.lowercased().contains("faster")
-                    && fastCard.why.lowercased().contains("within one point"),
+                    && fastCard.why.lowercased().contains("accuracy trade-off"),
                   fastCard.why)
         } else {
             check("S-282 Advisor fast-reader card builds", false)
@@ -219,25 +219,25 @@ enum SettingsSolverTestDriver {
             } else {
                 check("S-282 true tie card builds", false)
             }
-            if let (sol, costlyCard) = advisorCard(table: costlyTable, pairs: speedGapPairs, preference: .fastestWithinPoint,
+            if let (sol, costlyCard) = advisorCard(table: costlyTable, pairs: speedGapPairs, preference: .lessTime,
                                                    cluster: false, keys: ["openrouter"]) {
                 let solverReason = sol.pick("reading", "all")?.reason ?? ""
                 eq("S-282 faster-but-more-expensive selects syn-fast under fastestWithinPoint", costlyCard.routeID, "syn-fast")
                 check("S-282 solver does not call faster-but-more-expensive option cheaper",
                       !solverReason.lowercased().contains("cheaper")
                         && solverReason.lowercased().contains("faster")
-                        && solverReason.contains("within your one-point preference"),
+                        && solverReason.contains("Less time"),
                       solverReason)
                 check("S-282 Advisor does not call faster-but-more-expensive option cheaper or margin of error",
                       !costlyCard.why.lowercased().contains("cheaper")
                         && !costlyCard.why.lowercased().contains("margin of error")
                         && costlyCard.why.lowercased().contains("faster")
-                        && costlyCard.why.lowercased().contains("within one point"),
+                        && costlyCard.why.lowercased().contains("accuracy trade-off"),
                       costlyCard.why)
             } else {
                 check("S-282 faster-but-more-expensive card builds", false)
             }
-            if let (sol, costlyTieCard) = advisorCard(table: costlyTable, pairs: trueTiePairs, preference: .fastestWithinPoint,
+            if let (sol, costlyTieCard) = advisorCard(table: costlyTable, pairs: trueTiePairs, preference: .lessTime,
                                                       cluster: false, keys: ["openrouter"]) {
                 let solverReason = sol.pick("reading", "all")?.reason ?? ""
                 eq("S-282 true tie with faster-but-more-expensive selects syn-fast under fastestWithinPoint",
@@ -651,17 +651,34 @@ enum SettingsSolverTestDriver {
         eq("D4 keys, no Gemini: segmentation GPT-6.2 Sol, GLM's mean behind beyond the floor",
            pick(solve("D4-keys", noGemini), "segmentation"), "chatgpt-gpt6.2-sol")
 
-        // D5. A Claude plan and a Gemini key, cheapest within a point.
+        // D5. A Claude plan and a Gemini key, lower cost.
         var d5r = claude
         d5r.keys = ["gemini"]
         var cheap = SettingsAnswers()
-        cheap.preference = .cheapestWithinPoint
+        cheap.preference = .lowerCost
         // Claude 88.9 versus text 87.7: +1.2 [-4.8, +7.9] paired, a tie.
         let d5 = solve("D5", d5r, cheap)
         eq("D5 segmentation: Claude ties Gemini text and costs no money", pick(d5, "segmentation"),
            "claude-sonnet5.5")
-        // W41.app-claude-plan-reading: the plan's reading costs no money, so it is the cheapest within a point.
+        // W41.app-claude-plan-reading: the plan's reading costs no money, so it is the lower cost.
         eq("D5 reading: Claude Sonnet 5.5 on the plan", pick(d5, "reading"), "claude-sonnet5.5")
+        var capped = cheap
+        capped.stagesToSolve = ["reading"]
+        capped.onlyRoutes = ["reading": ["claude-sonnet5.5"]]
+        capped.weeklyPlanLimit = 25
+        d5r.claudeWeeklyPointsPerUSD = 1
+        eq("Calibrated Claude estimate fits a 25% weekly budget", pick(solve("D5-weekly-25", d5r, capped), "reading"),
+           "claude-sonnet5.5")
+        capped.weeklyPlanLimit = 10
+        eq("The same pages exceed a 10% weekly budget", pick(solve("D5-weekly-10", d5r, capped), "reading"),
+           "flag: no reader")
+        capped.weeklyPlanLimit = 0
+        eq("A zero weekly budget excludes subscription usage", pick(solve("D5-weekly-zero", d5r, capped), "reading"),
+           "flag: no reader")
+        capped.weeklyPlanLimit = 25
+        d5r.claudeWeeklyPointsPerUSD = nil
+        eq("A plan without an estimate is ineligible when a weekly budget is set",
+           pick(solve("D5-weekly-unknown", d5r, capped), "reading"), "flag: no reader")
         let seg = table.stage("segmentation")!
         let g2 = seg.route("gemini3.8-flash")!, g1 = seg.route("claude-sonnet5.5")!   // the gateway row is bench-only now
         let text = seg.route("gemini3.8-flash-text")!, local = seg.route("seg-qwen3.5-2b-8bit")!

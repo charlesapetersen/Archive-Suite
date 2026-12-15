@@ -86,6 +86,7 @@ struct LocalAISettings: View {
                     summary(plan, inventory)
                 }
             }
+            if inWizard { folderSection(inventory) }
             Section("Include in this download") {
                 ForEach(Feature.allCases, id: \.self) { feature in
                     if feature != .alternatives || enabled.contains(.reading) {
@@ -95,7 +96,7 @@ struct LocalAISettings: View {
                 Text("These choices only plan downloads. Choose your reader and turn features on separately. Lowering the limit keeps existing files.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            folderSection(inventory)
+            if !inWizard { folderSection(inventory) }
         } else {
             Section("Local AI on this Mac") {
                 Text("Downloadable readers and specialized models require Apple silicon.")

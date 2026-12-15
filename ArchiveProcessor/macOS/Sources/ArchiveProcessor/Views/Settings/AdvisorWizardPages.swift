@@ -7,6 +7,7 @@ extension AdvisorWizard.Step {
         case .material: "Your Materials"
         case .limits: "Budget, Time & Priority"
         case .review: "Recommended Setup"
+        case .connection: "Storage & Connections"
         case .features: "Features"
         }
     }
@@ -38,8 +39,9 @@ struct AdvisorProgress: View {
         switch item {
         case .material: "1  Materials"
         case .limits: "2  Limits"
-        case .review: "3  Setup"
-        case .features: "4  Features"
+        case .review: "3  Recommendation"
+        case .connection: "4  Model setup"
+        case .features: "5  Features"
         }
     }
 }
@@ -117,85 +119,30 @@ struct AdvisorMaterialChoices: View {
     }
 }
 
-/// All figures come from the live model. Never compare a reader's list price
-/// per thousand to the cost of the proposed whole job.
+/// The estimate is for the single reader Setup can select. Advanced shows per-stage comparisons.
 struct AdvisorRecommendation: View {
-    let model: SettingsSheetModel
+    let suggestion: SetupReader.Suggestion?
+    let pages: Int
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if let reading = model.cards.first(where: { $0.id == "reading" }) {
-                comparison(reading)
-            }
-            Divider()
-            Text("Estimate for \(SettingsSheetModel.count(model.answers.pages, "page"))").font(.headline)
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 6) {
-                ForEach(model.totals.filter { $0.id != "plan" || $0.value == "In use" }) { total in
-                    GridRow {
-                        Text(total.label)
-                        Text(total.value).fontWeight(.semibold).monospacedDigit()
-                        if let detail = total.detail {
-                            Text(detail).font(.callout).foregroundStyle(.primary.opacity(0.78))
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
+        VStack(alignment: .leading, spacing: 6) {
+            if let suggestion {
+                let c = suggestion.candidate
+                Text(suggestion.local?.pick.displayName ?? c.route.name).font(.headline)
+                Text("Estimated reading for \(SettingsSheetModel.count(pages, "page")) · \(SettingsSolver.money(c.usd)) · \(SettingsSheetWords.hours(c.hours))")
+                if !suggestion.withinLimits {
+                    Text("This reader exceeds your time limit.").font(.callout)
                 }
-            }
-            .accessibilityIdentifier("ap.advisor.totals")
-            SheetDisclosure("Document grouping, dates and names", identifier: "ap.advisor.otherStages") {
-                ForEach(model.cards.filter { $0.id != "reading" }) { card in
-                    Text(card.title).fontWeight(.medium)
-                    Text(card.routeName).fixedSize(horizontal: false, vertical: true)
-                    if let note = card.runsNow, card.apply == nil { Text(note) }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("ap.advisor.estimates")
-    }
-
-    private func comparison(_ card: SettingsSheetModel.Card) -> some View {
-        let comparison = SettingsAdvisor.ReadingComparison(model)
-        return VStack(alignment: .leading, spacing: 8) {
-            if SettingsAdvisor.noReadingMatch(model) {
-                Label("No suitable reader for these pages", systemImage: "exclamationmark.triangle")
-                    .font(.headline)
-                if SettingsAdvisor.missingHandwritingReader(model) {
-                    Text("These pages are handwritten. The current choices would skip all of them. Try a downloaded reader in Settings › Models or a cloud reader in Accounts.")
-                } else {
-                    Text("Review your limits or check the available readers in Advanced.")
-                }
-                Text("Save answers keeps your current reader.").font(.callout)
             } else {
-                Text(card.isCustom ? "Your chosen reader" : "Reading the text").font(.headline)
-                Text(card.routeName).font(.title3.weight(.semibold))
-                if let figure = comparison.figure {
-                    Text("On similar test pages · \(figure) · \(card.cost)")
-                }
-                if let detail = comparison.detail {
-                    Text(detail).font(.callout)
-                }
-                ForEach(card.parts.filter(\.warning)) { part in
-                    if part.id == "handwritten" && SettingsAdvisor.missingHandwritingReader(model) {
-                        Label("Handwritten pages will be skipped. They need a downloaded reader or a cloud reader.",
-                              systemImage: "exclamationmark.triangle")
-                    } else {
-                        Label("\(part.label) — \(part.figure)", systemImage: "exclamationmark.triangle")
-                    }
-                }
-            }
-            if case .readingByPlan = card.apply, let note = card.runsNow {
-                Text(note)
-            } else if let warning = card.apply == nil ? card.runsNow : card.readingWarning {
-                Text(warning)
+                Text("No reader recommendation within your limits").font(.headline)
+                Text("Go back to adjust your limits, or choose a connection to set up.")
             }
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(Color.accentColor.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("ap.advisor.comparison")
+        .padding(12)
+        .background(Color.accentColor.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("ap.advisor.summary")
     }
 }

@@ -7,6 +7,7 @@ import ArchiveCore
 /// switches. Each group says why it is here; any of them in use is named on Settings › Processing.
 struct SettingsAdvancedTab: View {
     @EnvironmentObject private var scope: SettingsScopeModel
+    @AppStorage(DefaultsKeys.hideSetupWizardCard) private var hideSetupWizardCard = false
     @AppStorage(DefaultsKeys.splitFacingPages) private var splitFacingPages = false
     @AppStorage(DefaultsKeys.facingSpreadOrder) private var facingSpreadOrder: FacingSpread.Order = .leftToRight
     @AppStorage(DefaultsKeys.offerExperimentalRoutes) private var offerExperimental = false
@@ -42,6 +43,7 @@ struct SettingsAdvancedTab: View {
     @ObservedObject private var modelStore = ModelSelectionStore.shared
     @State private var keyed: Set<LLMProvider> = []
     @State private var showManageModels = false
+    @State private var processingOptions: AdvisorWizard.AdvancedTab?
     @State private var server: LocalModelRoute.Server = .lmStudio
     @State private var pickID = ""
     @State private var checkStatus: String?
@@ -100,8 +102,25 @@ struct SettingsAdvancedTab: View {
         }
     }
 
+    private var processingSection: some View {
+        Section("Processing options") {
+            Toggle("Hide the Setup Wizard card in Process Files", isOn: $hideSetupWizardCard)
+                .accessibilityIdentifier("ap.settings.hideSetupWizardCard")
+            HStack {
+                Button("Batch settings…") { processingOptions = .batch }
+                    .accessibilityIdentifier("ap.settings.openBatchSettings")
+                Button("Per-stage models…") { processingOptions = .advisor }
+                    .accessibilityIdentifier("ap.settings.openStageModels")
+                Button("Range charts…") { processingOptions = .range }
+                    .accessibilityIdentifier("ap.settings.openRangeCharts")
+            }
+            .buttonStyle(.bordered)
+        }
+    }
+
     var body: some View {
         Form {
+            processingSection
             exportSection
             breakConnection
             experimentalSection
@@ -136,6 +155,13 @@ struct SettingsAdvancedTab: View {
         .onChange(of: standardImageSizeMB) { _, _ in SessionProcessingConfig.normalizeSizingDefaults() }
         .onChange(of: ocrWorkerCount) { _, _ in SessionProcessingConfig.normalizeSizingDefaults() }
         .sheet(isPresented: $showManageModels) { ManageModelsView() }
+        .sheet(item: $processingOptions) { tab in
+            let target = scope.effectiveScope == .collection ? scope.folder.map(SettingsAdvisor.Target.collection) : nil
+            SettingsAdvisorSheet(target: target ?? .general, initialAdvancedTab: tab) { _ in
+                processingOptions = nil
+                scope.reload()
+            }
+        }
         .confirmationDialog("Restore Advanced tuning defaults?", isPresented: $confirmReset) {
             Button("Restore Defaults", role: .destructive) {
                 for g in SettingsAdvanced.groups {

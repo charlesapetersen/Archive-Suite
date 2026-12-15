@@ -48,16 +48,20 @@ struct FeatureChoicesView: View {
         VStack(alignment: .leading, spacing: 18) {
             Text("Choose what happens after reading across all collections. Skip to keep the current feature settings.")
                 .accessibilityIdentifier("ap.features.title")
-            option("Add subject tags", "grouping", isOn: Binding(
+            option("Dates", "dating", isOn: $features.dating,
+                   detail: "Look for each document’s date.")
+            option("Tags", "grouping", isOn: Binding(
                 get: { features.tagging.enablesTagging },
                 set: { features.tagging = $0 ? .human : .none }),
-                detail: "Enter subjects yourself or use AI below.")
-            option("Suggest subject tags with AI", "tagging", isOn: Binding(
-                get: { features.tagging == .automatic },
-                set: { features.tagging = $0 ? .automatic : .human }),
-                detail: "Suggest subjects for each document.")
-            option("Suggest document dates", "dating", isOn: $features.dating,
-                   detail: "Group pages into documents and look for each document’s date.")
+                detail: "Add subject tags to each document.")
+            if features.tagging.enablesTagging {
+                Picker("Subject tags", selection: $features.tagging) {
+                    Text("Enter manually").tag(TaggingMode.human)
+                    Text("Suggest with AI").tag(TaggingMode.automatic)
+                }
+                .accessibilityIdentifier("ap.features.tagging")
+                .padding(.leading, 20)
+            }
             option("Review uncertain rotations", "rotation", isOn: Binding(
                 get: { features.rotation != .off }, set: { features.rotation = $0 ? .uncertainOnly : .off }),
                 detail: features.rotation == .allPages ? "Keep your current review of all pages." : "Pause only for pages the reader could not confidently turn upright.")
@@ -68,7 +72,7 @@ struct FeatureChoicesView: View {
 
     private func option(_ title: String, _ id: String, isOn: Binding<Bool>, detail: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Toggle(title, isOn: isOn).fontWeight(.medium).accessibilityIdentifier("ap.features." + id)
+            Toggle(title, isOn: isOn).toggleStyle(.checkbox).fontWeight(.medium).accessibilityIdentifier("ap.features." + id)
             Text(detail).font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true).padding(.leading, 20)
         }

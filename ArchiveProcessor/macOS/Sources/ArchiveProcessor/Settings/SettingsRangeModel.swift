@@ -209,6 +209,9 @@ extension SettingsSheetModel {
                         + "your most to spend"
                     : "it would cost about \(words.money(c.usd)) for this batch, more than the \(words.money(left ?? 0)) "
                         + "left of your most to spend once the other steps are paid"
+            } else if let cap = a.weeklyPlanLimit, c.weeklyPoints > cap + 1e-9 {
+                state = .outsideLimits
+                why = "estimated weekly subscription usage exceeds your \(cap.formatted())% budget"
             } else if hoursBreak {
                 state = .outsideLimits
                 why = "with it the whole batch would take about \(words.hours(after.wall)), longer than your "
