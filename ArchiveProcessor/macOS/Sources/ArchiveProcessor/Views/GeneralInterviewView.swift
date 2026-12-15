@@ -97,6 +97,7 @@ struct SetupReaderChoices: View {
     let refreshKeys: () -> Void
     @State private var showKeyWizard = false
     @State private var showSubscription = false
+    @State private var installedCLIs: Set<LocalAgentTool>?
     @ObservedObject private var ocr = ManagedLocalOCR.shared
     @AppStorage(DefaultsKeys.localAIWeightBudget) private var budget = 10.0
     @AppStorage(DefaultsKeys.localAIOmissions) private var omissions = LocalAIPlan.Capability.alternatives.rawValue
@@ -125,12 +126,13 @@ struct SetupReaderChoices: View {
                     Text("Gemini CLI").tag(LocalAgentTool.gemini)
                 }
                 .accessibilityIdentifier("ap.quickStart.subscription")
+                Text(subscriptionInstallation)
+                    .font(.callout)
+                    .accessibilityIdentifier("ap.quickStart.subscriptionInstallation")
+                    .task { await detectInstalledCLIs() }
                 Text("Check your sign-in before processing. A tool signed in with an API key can charge per page.")
-                if reader.tool == .codex {
-                    Text("After setup, check your ChatGPT sign-in in Settings › Accounts › Detect & Verify.")
-                } else {
-                    Button("Set up a subscription…") { showSubscription = true }
-                }
+                Button("Set up \(reader.tool.displayName)…") { showSubscription = true }
+                    .accessibilityIdentifier("ap.quickStart.subscriptionSetup")
             case .cloudAPI:
                 Picker("Provider", selection: $reader.provider) {
                     ForEach(LLMProvider.allCases.filter { $0 != .appleVision }, id: \.self) { provider in
@@ -145,12 +147,32 @@ struct SetupReaderChoices: View {
         .sheet(isPresented: $showKeyWizard) {
             ProviderKeyWizard { showKeyWizard = false; refreshKeys() }
         }
-        .sheet(isPresented: $showSubscription) {
+        .sheet(isPresented: $showSubscription, onDismiss: {
+            Task { await detectInstalledCLIs() }
+        }) {
             LocalAgentWizard(specs: LocalAgentSpec.onboardable.filter { $0.tool == reader.tool }) {
                 showSubscription = false
                 refreshKeys()
             }
         }
+    }
+
+    private var subscriptionInstallation: String {
+        guard let installedCLIs else { return "Looking for installed subscription tools…" }
+        let tool = reader.tool
+        return installedCLIs.contains(tool) ? "\(tool.displayName) is installed." : "\(tool.displayName) was not found."
+    }
+
+    private func detectInstalledCLIs() async {
+        let scan = await LocalAgentDiscovery.shared.scan(refresh: true)
+        guard !Task.isCancelled else { return }
+        var installed = scan.installed
+        let defaults = UserDefaults.standard
+        if let tool = LocalAgentTool(rawValue: defaults.string(forKey: DefaultsKeys.localAgentTool) ?? ""),
+           scan.binary(for: tool, override: defaults.string(forKey: DefaultsKeys.localAgentBinaryPath) ?? "") != nil {
+            installed.insert(tool)
+        }
+        installedCLIs = installed
     }
 
     private func card(_ mode: QuickStartChoice, _ name: String, _ detail: String) -> some View {

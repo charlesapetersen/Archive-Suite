@@ -3,6 +3,33 @@ import ProcessorCore
 import XCTest
 
 final class LocalAgentVerificationTests: XCTestCase {
+    func testSubscriptionCLIResolutionSearchesStandardAndAbsoluteLoginPaths() {
+        let home = "/Users/example"
+        let custom = "/custom Node/bin"
+        let paths = [".", "", "relative/bin", custom]
+        let installed = Set(["/opt/homebrew/bin/claude", "\(home)/.npm-global/bin/codex", "\(custom)/gemini"])
+        for (tool, expected) in [
+            (LocalAgentTool.claude, "/opt/homebrew/bin/claude"),
+            (.codex, "\(home)/.npm-global/bin/codex"),
+            (.gemini, "\(custom)/gemini"),
+        ] {
+            XCTAssertEqual(LocalAgentBinary.resolve(name: tool.binaryName, override: "", home: home,
+                                                    searchDirectories: paths, isExecutable: installed.contains), expected)
+        }
+        XCTAssertNil(LocalAgentBinary.resolve(name: "gemini", override: "", home: home,
+                                              searchDirectories: paths) { $0 == "relative/bin/gemini" })
+    }
+
+    func testNpmLauncherCanUseNodeFromLoginPath() {
+        let node = "/custom Node/bin"
+        let env = LocalAgentBinary.environment(["PATH": "/usr/bin"], binary: "/Users/example/.npm-global/bin/gemini",
+            home: "/Users/example", removing: [], searchDirectories: [node, "relative", node])
+        let path = env["PATH"]?.components(separatedBy: ":") ?? []
+        XCTAssertEqual(Array(path.prefix(3)), ["/Users/example/.npm-global/bin", node, "/usr/bin"])
+        XCTAssertEqual(path.filter { $0 == node }.count, 1)
+        XCTAssertFalse(path.contains("relative"))
+    }
+
     func testFinderPathCanFindNodeAndUVWithoutRequiringALoginShell() {
         let home = "/Users/example"
         let environment = LocalAgentBinary.environment(

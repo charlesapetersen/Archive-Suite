@@ -79,7 +79,7 @@ enum LocalAgentTestDriver {
             do {
                 let r = try await client(mode: "notlogged").ocr(imageURL: imageURL)
                 check("ocr(notlogged): errorCode = cli_not_logged_in", r.errorCode == "cli_not_logged_in")
-                check("ocr(notlogged): message guides to sign in", r.errorMessage?.lowercased().contains("signed in") == true)
+                check("ocr(notlogged): message guides to sign in", r.errorMessage?.contains("claude auth login") == true)
             } catch { check("ocr(notlogged) returns a result", false) }
 
             // 5. Non-JSON stdout → bad-response error.
@@ -209,9 +209,8 @@ enum LocalAgentTestDriver {
             let gem = try? await LocalAgentClient(config: LocalAgentConfig(tool: .gemini, binaryPath: fakeCLI), pacing: slow.pacing)
                 .ocr(imageURL: imageURL)
             check("gemini: a limit fails the page, no wait", gem?.errorCode == "cli_rate_limited")
-            check("gemini: the message says the page was not read and promises no wait (S-018)",
-                  gem?.errorMessage?.contains("This page was not read") == true
-                  && gem?.errorMessage?.contains("paces") == false)
+            check("gemini: the page has no text and the message directs the user to retry (S-018)",
+                  gem?.text == nil && gem?.errorMessage?.contains("Retry this page after the reset.") == true)
 
             // 5g. The status line's words, and the caption draws.
             let box = UsageWindowPause()
@@ -239,9 +238,9 @@ enum LocalAgentTestDriver {
                 let r = try await client(mode: "envkeys").ocr(imageURL: imageURL)
                 check("ocr: no inherited API credential reaches claude", r.text?.contains("ENV_KEYS=NONE") == true)
             } catch { check("ocr(envkeys) did not throw", false); note("threw \(error)") }
-            let codexKeys = try? await LocalAgentClient(config: LocalAgentConfig(tool: .codex, binaryPath: fakeCLI))
-                .textCompletion(prompt: "hello")
-            check("the fake CLI sees the variables when nothing strips them", codexKeys?.hasPrefix("ENV_KEYS=ANTHROPIC_API_KEY") == true)
+            let unfiltered = await LocalAgentClient.runAsync(binaryPath: fakeCLI, args: [], stdinText: "hello", timeout: 5)
+            check("the fake CLI sees the variables when nothing strips them",
+                  unfiltered.exitCode == 0 && unfiltered.stdout.contains("ENV_KEYS=ANTHROPIC_API_KEY,ANTHROPIC_AUTH_TOKEN"))
             unsetenv("ANTHROPIC_API_KEY")
             unsetenv("ANTHROPIC_AUTH_TOKEN")
 
@@ -314,6 +313,46 @@ enum LocalAgentTestDriver {
             unsetenv("LOCALAGENT_FAKE_COUNT_DIR")
             unsetenv("LOCALAGENT_FAKE_RESET")
 
+            unsetenv("LOCALAGENT_FAKE_MODE")
+
+            let bin = root.appendingPathComponent("fixture bin", isDirectory: true)
+            try? fm.createDirectory(at: bin, withIntermediateDirectories: true)
+            for tool in [LocalAgentTool.claude, .codex] {
+                try? fm.createSymbolicLink(atPath: bin.appendingPathComponent(tool.binaryName).path,
+                                           withDestinationPath: fakeCLI)
+            }
+            let runtimeBin = root.appendingPathComponent("runtime bin", isDirectory: true)
+            try? fm.createDirectory(at: runtimeBin, withIntermediateDirectories: true)
+            try? fm.createSymbolicLink(atPath: runtimeBin.appendingPathComponent("fixture-node").path,
+                                       withDestinationPath: "/bin/bash")
+            let geminiLauncher = bin.appendingPathComponent("gemini")
+            if let script = try? String(contentsOfFile: fakeCLI, encoding: .utf8) {
+                let launcher = script.replacingOccurrences(of: "#!/bin/bash", with: "#!/usr/bin/env fixture-node")
+                try? launcher.write(to: geminiLauncher, atomically: true, encoding: .utf8)
+                try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: geminiLauncher.path)
+            }
+            let shellConfig = """
+                printf 'Shell startup output\\n'
+                export PATH="$ZDOTDIR/fixture bin:$ZDOTDIR/runtime bin:$PATH"
+                """
+            try? shellConfig.write(to: root.appendingPathComponent(".zshrc"), atomically: true, encoding: .utf8)
+            let path = await LocalAgentDiscovery.readLoginPath(shell: "/bin/zsh", home: root.path,
+                environment: ["HOME": root.path, "ZDOTDIR": root.path, "PATH": "/usr/bin:/bin"])
+            check("login shell: collects the custom PATH despite startup output",
+                  path.contains(bin.path) && path.contains(runtimeBin.path))
+            let scan = LocalAgentDiscovery.Scan(directories: path)
+            for spec in LocalAgentSpec.onboardable {
+                let binary = bin.appendingPathComponent(spec.tool.binaryName).path
+                let config = LocalAgentConfig(tool: spec.tool, binaryPath: binary)
+                let verified = await LocalAgentValidator.detectAndVerify(config: config, scan: scan)
+                check("\(spec.id): guided verification launched the CLI and parsed its answer", verified == .works)
+                let renderer = ImageRenderer(content: LocalAgentStep(spec: spec, installed: .constant(scan.installed)).frame(width: 500))
+                check("\(spec.id): guided setup renders headlessly", (renderer.cgImage?.height ?? 0) > 100)
+            }
+            setenv("LOCALAGENT_FAKE_MODE", "notlogged", 1)
+            let gemini = LocalAgentConfig(tool: .gemini, binaryPath: bin.appendingPathComponent("gemini").path)
+            let signedOut = await LocalAgentValidator.detectAndVerify(config: gemini, scan: scan)
+            check("gemini: structured sign-in failure is actionable", signedOut == .cliNotLoggedIn)
             unsetenv("LOCALAGENT_FAKE_MODE")
 
             // 6. Missing binary → not-found (no spawn, no crash).

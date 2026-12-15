@@ -33,6 +33,33 @@
 #   streamnometer  the same with no rate_limit_event (an older CLI, or an API-key login)          exit 0
 mode="${LOCALAGENT_FAKE_MODE:-ok}"
 
+# Named copies exercise the three guided verification commands.
+case "${0##*/}" in
+  claude|codex|gemini)
+    if [ "${1:-}" = --version ]; then printf '1.0.0\n'; exit 0; fi
+    case "${0##*/}" in
+      gemini)
+        case " $* " in
+          *" --output-format json "*"--prompt "*"PROBE OK"*) ;;
+          *) echo "expected a headless probe" >&2; exit 3 ;;
+        esac
+        if [ "$mode" = notlogged ]; then
+            printf '%s\n' '{"error":{"message":"Please set an Auth method or specify GEMINI_API_KEY"}}'
+            exit 1
+        fi
+        printf '%s\n' '{"response":"PROBE OK"}'
+        exit 0 ;;
+      codex)
+        case " $* " in
+          *" --sandbox read-only "*"--json - "*) ;;
+          *) echo "expected read-only JSON output and stdin prompt" >&2; exit 3 ;;
+        esac
+        grep -q 'PROBE OK' || exit 3
+        printf '%s\n' '{"type":"item.completed","item":{"type":"agent_message","text":"PROBE OK"}}'
+        exit 0 ;;
+    esac ;;
+esac
+
 if [ "${1:-}" = auth ] && [ "${2:-}" = status ]; then
     case "${LOCALAGENT_FAKE_BILLING:-plan}" in
         key) printf '%s\n' '{"loggedIn":true,"authMethod":"api_key","apiProvider":"firstParty","apiKeySource":"/login managed key"}' ;;

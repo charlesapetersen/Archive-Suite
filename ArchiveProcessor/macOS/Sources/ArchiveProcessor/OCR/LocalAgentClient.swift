@@ -7,11 +7,10 @@ import ProcessorCore
 ///
 /// SAFETY / DESIGN:
 /// - Spawns the binary **directly** via `Process` (no shell) → nothing in the prompt or args is ever
-///   shell-interpreted. The prompt travels on **stdin**, never argv (dodges arg-length limits and
-///   shell/quoting hazards, per the plan). The image travels as a temp JPEG whose **absolute path**
+///   shell-interpreted. Reading and text prompts travel on **stdin**. The image travels as a temp JPEG whose **absolute path**
 ///   is referenced in the prompt (the agent reads it with its Read tool).
-/// - The binary is resolved to an **absolute path** from a fixed candidate list (or the operator's
-///   explicit override), never from `$PATH` (no PATH injection).
+/// - The binary is resolved to an **absolute path** from standard install directories and the user's
+///   login PATH, or the operator's explicit override.
 /// - Every call has a hard wall-clock **timeout** (SIGTERM→SIGKILL) and drains stdout/stderr
 ///   concurrently so a chatty child can't deadlock on a full pipe buffer.
 /// - Holds **no API key**. The CLI handles its own sign-in.
@@ -64,8 +63,8 @@ struct LocalAgentClient: Sendable {
 
     func ocr(imageURL: URL, previousText: String? = nil, previousImageURL: URL? = nil,
              customPrompt: String? = nil, imageScale: Double = 1.0) async throws -> OCRResult {
-        // Resolve the binary first (cheap) before doing any image work.
-        guard let binary = Self.resolveBinaryPath(tool: config.tool, override: config.binaryPath) else {
+        let scan = await LocalAgentDiscovery.shared.scan()
+        guard let binary = scan.binary(for: config.tool, override: config.binaryPath) else {
             return Self.failure(code: "cli_not_found",
                                 message: "The \(config.tool.displayName) was not found. Install it and sign in, " +
                                          "or set its path in Settings.")
@@ -99,7 +98,7 @@ struct LocalAgentClient: Sendable {
         let prompt = Self.augmentWithImagePaths(basePrompt, pagePath: pageURL.path, previousPath: prevPath)
 
         let run = await Self.invoke(binary: binary, tool: config.tool, modelOverride: config.modelOverride,
-                                    prompt: prompt, timeout: Self.ocrTimeout, pacing: pacing,
+                                    prompt: prompt, timeout: Self.ocrTimeout, searchDirectories: scan.directories, pacing: pacing,
                                     requiresSubscription: config.requiresSubscription)
 
         switch run {
@@ -119,11 +118,12 @@ struct LocalAgentClient: Sendable {
         // maxTokens is part of the shared seam but has no uniform CLI equivalent, so it is advisory
         // only (the CLIs cap their own output); kept for signature parity with the other clients.
         _ = maxTokens
-        guard let binary = Self.resolveBinaryPath(tool: config.tool, override: config.binaryPath) else {
+        let scan = await LocalAgentDiscovery.shared.scan()
+        guard let binary = scan.binary(for: config.tool, override: config.binaryPath) else {
             throw OCRError.networkError("The \(config.tool.displayName) was not found. Install it and sign in.")
         }
         let run = await Self.invoke(binary: binary, tool: config.tool, modelOverride: config.modelOverride,
-                                    prompt: prompt, timeout: Self.textTimeout, pacing: pacing,
+                                    prompt: prompt, timeout: Self.textTimeout, searchDirectories: scan.directories, pacing: pacing,
                                     requiresSubscription: config.requiresSubscription)
         switch run {
         case .success(let text):
@@ -138,9 +138,10 @@ struct LocalAgentClient: Sendable {
     // MARK: - Validation probe (used by LocalAgentValidator)
 
     /// One tiny prompt-only round-trip through the same path OCR uses, with the already detected binary.
-    func probe(binary: String) async -> LocalAgentVerification {
+    func probe(binary: String, searchDirectories: [String]) async -> LocalAgentVerification {
         let run = await Self.invoke(binary: binary, tool: config.tool, modelOverride: config.modelOverride,
-                                    prompt: Self.probePrompt, timeout: Self.probeTimeout)
+                                    prompt: Self.probePrompt, timeout: Self.probeTimeout,
+                                    searchDirectories: searchDirectories, isProbe: true)
         switch run {
         case .success: return .works
         case .failure(let code, _): return LocalAgentVerification(code: code)
@@ -148,14 +149,13 @@ struct LocalAgentClient: Sendable {
         }
     }
 
-    // MARK: - Binary resolution (absolute path only, never $PATH)
+    // MARK: - Synchronous binary lookup for Settings and transport callers
 
     /// Resolve the CLI to an absolute executable path. A non-empty operator override is authoritative:
     /// returning nil for an invalid override prevents a typo or stale setting from silently launching a
-    /// different installation. Standard locations are searched only when no override was supplied.
+    /// different installation.
     static func resolveBinaryPath(tool: LocalAgentTool, override: String) -> String? {
-        LocalAgentBinary.resolve(name: tool.binaryName, override: override, home: NSHomeDirectory(),
-                                 isExecutable: FileManager.default.isExecutableFile(atPath:))
+        LocalAgentDiscovery.binary(for: tool, override: override)
     }
 
     // MARK: - Invocation
@@ -172,8 +172,8 @@ struct LocalAgentClient: Sendable {
     /// Reading waits for the five-hour meter or a hard plan limit, then retries on the plan. The probe
     /// has no pacing so Settings can report login or CLI errors immediately.
     private static func invoke(binary: String, tool: LocalAgentTool, modelOverride: String?,
-                               prompt: String, timeout: TimeInterval, pacing: UsageWindowPacing? = nil,
-                               requiresSubscription: Bool = false) async -> InvokeOutcome {
+                               prompt: String, timeout: TimeInterval, searchDirectories: [String], pacing: UsageWindowPacing? = nil,
+                               requiresSubscription: Bool = false, isProbe: Bool = false) async -> InvokeOutcome {
         let cancelled = InvokeOutcome.failure(code: "cli_cancelled", message: "The \(tool.displayName) request was cancelled.")
         while true {
             do {
@@ -202,7 +202,8 @@ struct LocalAgentClient: Sendable {
                 continue
             }
             let run = await spawnAndClassify(binary: binary, tool: tool, modelOverride: modelOverride, prompt: prompt,
-                                             timeout: timeout, pacing: planPacing, billing: billing)
+                                             timeout: timeout, searchDirectories: searchDirectories,
+                                             pacing: planPacing, billing: billing, isProbe: isProbe)
             await concurrencyLimiter.release()
 
             guard let pacing = planPacing, case .usageLimited(let reset, _) = run else { return run }
@@ -220,9 +221,12 @@ struct LocalAgentClient: Sendable {
 
     /// The actual spawn + classify, run while holding a `concurrencyLimiter` slot.
     private static func spawnAndClassify(binary: String, tool: LocalAgentTool, modelOverride: String?,
-                                         prompt: String, timeout: TimeInterval, pacing: UsageWindowPacing?,
-                                         billing: ClaudeCLIBilling) async -> InvokeOutcome {
-        let args = tool.arguments(model: modelOverride, claudeSystemPrompt: systemContract)
+                                         prompt: String, timeout: TimeInterval, searchDirectories: [String], pacing: UsageWindowPacing?,
+                                         billing: ClaudeCLIBilling, isProbe: Bool) async -> InvokeOutcome {
+        var args = tool.arguments(model: modelOverride, claudeSystemPrompt: systemContract)
+        // An explicit query guarantees headless mode for the short Gemini sign-in probe.
+        let explicitPrompt = isProbe && tool == .gemini
+        if explicitPrompt { args += ["--prompt", prompt] }
         let paidAttempt: PaidRequests.Attempt?
         do {
             paidAttempt = tool == .claude
@@ -231,9 +235,9 @@ struct LocalAgentClient: Sendable {
         } catch {
             return .failure(code: "cli_admission", message: error.localizedDescription)
         }
-        let cli = await runAsync(binaryPath: binary, args: args, stdinText: prompt, timeout: timeout,
+        let cli = await runAsync(binaryPath: binary, args: args, stdinText: explicitPrompt ? "" : prompt, timeout: timeout,
                                  currentDirectory: FileManager.default.temporaryDirectory,
-                                 unsetEnvironment: tool.inheritedCredentialVariables)
+                                 unsetEnvironment: tool.inheritedCredentialVariables, searchDirectories: searchDirectories)
 
         let stream = tool == .claude ? ClaudeStreamOutput.parse(cli.stdout) : nil
         if let stream {
@@ -549,6 +553,7 @@ struct LocalAgentClient: Sendable {
     static func runAsync(binaryPath: String, args: [String], stdinText: String,
                          timeout: TimeInterval, currentDirectory: URL? = nil,
                          unsetEnvironment: [String] = [], environment: [String: String]? = nil,
+                         searchDirectories: [String] = [],
                          canceller: ProcessCanceller = ProcessCanceller()) async -> CLIRun {
         return await withTaskCancellationHandler {
             await withCheckedContinuation { cont in
@@ -556,7 +561,8 @@ struct LocalAgentClient: Sendable {
                     cont.resume(returning: runProcess(binaryPath: binaryPath, args: args,
                                                       stdinText: stdinText, timeout: timeout,
                                                       currentDirectory: currentDirectory, canceller: canceller,
-                                                      unsetEnvironment: unsetEnvironment, environment: environment))
+                                                      unsetEnvironment: unsetEnvironment, environment: environment,
+                                                      searchDirectories: searchDirectories))
                 }
             }
         } onCancel: {
@@ -574,7 +580,7 @@ struct LocalAgentClient: Sendable {
     static func runProcess(binaryPath: String, args: [String], stdinText: String,
                            timeout: TimeInterval, currentDirectory: URL? = nil,
                            canceller: ProcessCanceller? = nil, unsetEnvironment: [String] = [],
-                           environment: [String: String]? = nil) -> CLIRun {
+                           environment: [String: String]? = nil, searchDirectories: [String] = []) -> CLIRun {
         if canceller?.isCancelled == true {
             return CLIRun(exitCode: -1, stdout: "", stderr: "", timedOut: false, spawnFailed: false, cancelled: true)
         }
@@ -585,7 +591,7 @@ struct LocalAgentClient: Sendable {
         // pages, because prompt w1 says the files are in the current directory. Nil ⇒ inherited, as before.
         if let currentDirectory { proc.currentDirectoryURL = currentDirectory }
         proc.environment = LocalAgentBinary.environment(environment ?? ProcessInfo.processInfo.environment,
-            binary: binaryPath, home: NSHomeDirectory(), removing: unsetEnvironment)
+            binary: binaryPath, home: NSHomeDirectory(), removing: unsetEnvironment, searchDirectories: searchDirectories)
 
         let inPipe = Pipe(), outPipe = Pipe(), errPipe = Pipe()
         proc.standardInput = inPipe

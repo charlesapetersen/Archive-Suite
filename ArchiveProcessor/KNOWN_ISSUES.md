@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-14) — Setup Wizard skipped Codex setup and offered to install existing CLIs
+
+- Setup Wizard and Settings offer guided setup for Claude Code, OpenAI Codex CLI and Gemini CLI. The subscription step checks the login shell and common install folders on open, and guided setup shows Install only when the executable is missing. Gemini verification can use Node from the login shell and runs an explicit headless prompt. Its sheet explains Google sign-in. (accepted: fixed by W50.beta2-proc-cli-wizard-autodetect)
+
 ## FIXED (2026-12-14) — Finishing Setup Wizard left local models at 0 MB installed
 
 - Setup saved the reader without starting its download plan. The final step now confirms the models and destination, checks available space and starts the missing downloads once setup saves. Process Files shows progress and failures alongside the file list. (accepted: fixed by W50.beta2-proc-wizard-downloads-and-progress)

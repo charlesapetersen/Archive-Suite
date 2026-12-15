@@ -727,7 +727,8 @@ final class ProcessorUITests: XCTestCase {
     }
 
     func testLocalAgentSettingsAndFilesShowSubscriptionCostAndGuidedSetup() throws {
-        relaunch(extra: ["-APUITestLocalAgent", "-APUITestSyntheticMultiPagePDF", "-APUITestClaudePlan"])
+        relaunch(extra: ["-APUITestLocalAgent", "-APUITestSyntheticMultiPagePDF", "-APUITestClaudePlan"],
+                 environment: ["APUITestLocalAgentScript": ""])
 
         let filesCost = element("ap.ocr.localAgentCost")
         XCTAssertTrue(waitUntil(10) { self.renderedText(of: filesCost).contains("Included in your subscription") },
@@ -760,11 +761,14 @@ final class ProcessorUITests: XCTestCase {
         guidedSetup.click()
         let wizardToolPicker = element("ap.localAgentWizard.toolPicker")
         XCTAssertTrue(wizardToolPicker.waitForExistence(timeout: 10),
-                      "the Local Agent wizard must expose its Claude/Gemini selector")
-        XCTAssertTrue(wizardToolPicker.label.contains("Claude Code") && wizardToolPicker.label.contains("Gemini CLI"),
-                      "the visible segmented wizard selector must offer both Claude Code and Gemini CLI")
-        XCTAssertTrue(element("ap.localAgentWizard.install").exists,
-                      "the selected Local Agent needs a first-party install link")
+                      "the Local Agent wizard must expose its subscription selector")
+        for name in ["Claude Code", "Gemini CLI", "OpenAI Codex CLI"] {
+            XCTAssertTrue(wizardToolPicker.label.contains(name), name)
+        }
+        XCTAssertTrue(waitUntil {
+            self.renderedText(of: self.element("ap.localAgentWizard.installation")) == "Claude Code is installed."
+        }, "the wizard must recognize the existing CLI path")
+        XCTAssertFalse(element("ap.localAgentWizard.install").exists)
         XCTAssertTrue(element("ap.localAgentWizard.docs").exists,
                       "the selected Local Agent needs its setup documentation link")
         XCTAssertTrue(renderedText(of: element("ap.localAgentWizard.entitlementNote")).contains("Claude Code enabled"),
@@ -1404,6 +1408,93 @@ final class ProcessorUITests: XCTestCase {
         element("ap.features.skip").click()
         XCTAssertTrue(finish.waitForNonExistence(timeout: 5))
         XCTAssertTrue(renderedText(of: element("ap.ocr.taggingMode")).contains("Automatic"))
+    }
+
+    func testSetupWizardDetectsAndVerifiesAllThreeSubscriptionCLIs() throws {
+        relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader"],
+                 environment: try subscriptionCLIFixtureEnvironment())
+        app.showSetupRecommendations()
+        let subscription = element("ap.quickStart.choice.subscription")
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(subscription.waitForExistence(timeout: 8))
+        scrollUntilHittable(subscription, in: sheet)
+        subscription.click()
+        let picker = sheet.popUpButtons["ap.quickStart.subscription"]
+
+        for (menu, name) in [("Claude Code", "Claude Code"), ("ChatGPT (Codex CLI)", "OpenAI Codex CLI"),
+                             ("Gemini CLI", "Gemini CLI")] {
+            let content = sheet.scrollViews.firstMatch
+            for _ in 0..<8 where !content.frame.contains(picker.frame) {
+                content.scroll(byDeltaX: 0, deltaY: -120)
+            }
+            XCTAssertTrue(picker.isHittable)
+            picker.click()
+            XCTAssertTrue(app.menuItems[menu].waitForExistence(timeout: 5))
+            app.menuItems[menu].click()
+            let installation = element("ap.quickStart.subscriptionInstallation")
+            XCTAssertTrue(waitUntil { self.renderedText(of: installation) == "\(name) is installed." })
+            let setup = element("ap.quickStart.subscriptionSetup")
+            for _ in 0..<8 where !content.frame.contains(setup.frame) {
+                content.scroll(byDeltaX: 0, deltaY: -100)
+            }
+            XCTAssertTrue(setup.isHittable, name)
+            setup.click()
+
+            assertInstalledSubscriptionWizard(name)
+            if name == "Gemini CLI" {
+                let googleSignIn = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@",
+                                               "Login with Google", "Login with Google")
+                XCTAssertTrue(app.staticTexts.matching(googleSignIn).firstMatch.exists)
+                let claudeWarning = "If Claude Code uses an API key, it bills that key."
+                XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@",
+                                                                     claudeWarning, claudeWarning)).firstMatch.exists)
+                attachScreenshot("processor-installed-gemini-setup")
+            }
+            let done = element("ap.localAgentWizard.done")
+            done.click()
+            XCTAssertTrue(done.waitForNonExistence(timeout: 5))
+        }
+    }
+
+    func testAccountsGuidedSetupHidesInstallForAllThreeSubscriptionCLIs() throws {
+        relaunch(extra: ["-APUITestLocalAgent"], environment: try subscriptionCLIFixtureEnvironment())
+        openSettings("Accounts")
+        for name in ["Claude Code", "OpenAI Codex CLI", "Gemini CLI"] {
+            let picker = element("ap.settings.localAgentToolPicker")
+            XCTAssertTrue(picker.waitForExistence(timeout: 5))
+            picker.click()
+            XCTAssertTrue(app.menuItems[name].waitForExistence(timeout: 5))
+            app.menuItems[name].click()
+            element("ap.settings.localAgentGuidedSetup").click()
+            assertInstalledSubscriptionWizard(name)
+            let done = element("ap.localAgentWizard.done")
+            done.click()
+            XCTAssertTrue(done.waitForNonExistence(timeout: 5))
+        }
+        relaunch(extra: ["-APUITestLocalAgent"], environment: ["APUITestLocalAgentScript": ""])
+        openSettings("Accounts")
+        element("ap.settings.localAgentGuidedSetup").click()
+        let install = element("ap.localAgentWizard.install")
+        XCTAssertTrue(install.waitForExistence(timeout: 8))
+        XCTAssertTrue(install.label.contains("Install Claude Code"))
+    }
+
+    private func assertInstalledSubscriptionWizard(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let installation = element("ap.localAgentWizard.installation")
+        XCTAssertTrue(waitUntil { self.renderedText(of: installation) == "\(name) is installed." }, name, file: file, line: line)
+        XCTAssertFalse(element("ap.localAgentWizard.install").exists, name, file: file, line: line)
+        let verify = element("ap.localAgentWizard.verify")
+        XCTAssertTrue(verify.isEnabled, name, file: file, line: line)
+        verify.click()
+        let verification = element("ap.localAgentWizard.verification")
+        XCTAssertTrue(waitUntil { self.renderedText(of: verification) == "\(name) is installed and signed in." },
+                      "\(name): \(renderedText(of: verification))", file: file, line: line)
+        XCTAssertFalse(element("ap.localAgentWizard.install").exists, name, file: file, line: line)
+    }
+
+    private func subscriptionCLIFixtureEnvironment() throws -> [String: String] {
+        let script = try XCTUnwrap(Bundle(for: ProcessorUITests.self).url(forResource: "localagent-fake-cli", withExtension: "sh"))
+        return ["APUITestLocalAgentScript": try String(contentsOf: script, encoding: .utf8)]
     }
 
     func testSidebarOpensOneCollectionSetupWizard() throws {

@@ -12,6 +12,26 @@ enum ProcessorUITestConfiguration {
 
     static var isActive: Bool { arguments.contains("-APUITestMode") }
 
+    static let subscriptionCLIFixtures: String? = {
+        guard isActive, let script = ProcessInfo.processInfo.environment["APUITestLocalAgentScript"] else { return nil }
+        // Materialize the stand-ins from inside the app so they can be launched in the test environment.
+        let bin = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ap-subscriptions-\(UUID().uuidString)", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+            if !script.isEmpty {
+                for tool in LocalAgentTool.allCases {
+                    let executable = bin.appendingPathComponent(tool.binaryName)
+                    try script.write(to: executable, atomically: true, encoding: .utf8)
+                    try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: executable.path)
+                }
+            }
+            return bin.path
+        } catch {
+            preconditionFailure("Could not create the scratch subscription CLIs: \(error)")
+        }
+    }()
+
     /// W49.proc-stays-on-mac-gray-cloud: a UI-test launch offers cloud readers with "Keep pages on this Mac" on (its
     /// default), unless `-APUITestKeepPagesOnMac` asks for the grayed menu. Nothing is written; only the menu is affected.
     static var offersOffMacReaders: Bool { isActive && !arguments.contains("-APUITestKeepPagesOnMac") }
