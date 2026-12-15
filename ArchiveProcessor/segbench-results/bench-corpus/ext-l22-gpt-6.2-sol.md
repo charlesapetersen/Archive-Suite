@@ -35,5 +35,9 @@ page-resampling interval of **99.20%–99.47%**. Mean word F1 was
 - **Scope.** These scores cover printed religious prose from a single
   edition. The pinned CHURRO-DS audit found zero confirmed overlaps.
   The model’s wider training exposure is unknown.
+- **Memorization caveat.** The 1908 Chamorro Bible translation is
+  available as searchable digital text. Familiar wording may contribute
+  to the 99.34% NES, so treat this result as edition-specific.
+  [Extension source audit](../../../execution-plans/items/W52.bench-source-memorization-audit.md#full-audit-table).
 
 [Score data](ext-l22-gpt-6.2-sol.json)
