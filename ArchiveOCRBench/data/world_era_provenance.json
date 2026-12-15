@@ -260,6 +260,13 @@
       "precision": "provenance",
       "basis": "The title page of Swahili Tales names Bell & Daldy, York Street, Covent Garden, London, as the publisher of the 1870 edition. Zanzibari storytellers supplied the tales. The pin marks the city of publication."
     },
+    "E18": {
+      "lon": 2.3488,
+      "lat": 48.85341,
+      "place": "Paris, France",
+      "precision": "provenance",
+      "basis": "Yosano Hiroshi wrote these Japanese newspaper dispatches during his 1912 stay in Paris. The sampled pages discuss Paris theatre, aviation, housing and daily life. The map marks the city of composition. Kanao Bun’endō published the collected edition in Tokyo in 1914."
+    },
     "L10": {
       "lon": 21.0122,
       "lat": 52.2297,

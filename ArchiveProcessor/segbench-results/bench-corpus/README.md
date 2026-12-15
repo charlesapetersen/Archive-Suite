@@ -2012,3 +2012,39 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n48_wolof_touba.py \
 GPT-6.2 Sol scoring is pending. The signed-in subscription reached the
 standing 75% weekly cutoff before any image was sent.
 [Pre-freeze audit and scoring checkpoint](../../../execution-plans/items/W52.bench-lang-script-expand.md#n48-touba-wolof-ajami-freeze--2026-12-14).
+
+### E18 — Paris Japanese dispatches (1912)
+
+Forty pages of Japanese newspaper dispatches written by Yosano Hiroshi
+while living in Paris in 1912. He and Akiko Yosano collected their
+reports in *Pari yori* (*From Paris*), published by Kanao Bun’endō in
+Tokyo in 1914. The draw covers printed pages 114–153 of the first
+edition, National Diet Library PID 951380. The Paris pin gives the
+city of composition for the dispatches in the draw.
+[NDL catalogue](https://ndlsearch.ndl.go.jp/books/R100000002-I000000566568) ·
+[Sakai City exhibition record](https://www.city.sakai.lg.jp/shisei/koho/hodo/hodoteikyoshiryo/kakohodo/r7/r706/070617_04.files/0617_04.pdf).
+
+The public-domain scan comes from the NDL via Wikimedia Commons. The
+reference is the Aozora Bunko transcription of that edition, entered by
+Hideo Takeda and proofread by Masatoshi Matsunaga. The benchmark uses
+the body with historical kana and Aozora’s modern kanji forms, omitting
+ruby, running heads, folios and illustration captions. The converter
+decodes Aozora’s annotations for characters outside its original
+encoding and divides each source spread into its two printed leaves.
+Both downloads are pinned by SHA-256. The repository carries provenance
+and checksums, and the image–text pairs live in the local cache.
+[Exact scan file](https://commons.wikimedia.org/wiki/Special:Redirect/page/140746687) ·
+[Exact reference version](https://www.aozora.gr.jp/cards/000320/files/2168_42800.html) ·
+[Aozora reuse terms](https://www.aozora.gr.jp/guide/kijyunn.html).
+
+Save the original Commons PDF as `paris-dispatches.pdf` and the
+Aozora HTML response as `paris-dispatches.html`. With Poppler 26.07.0,
+Pillow 13.0.0 and lxml 6.2.1, rebuild and compare the checksums against
+E18 in the extension manifest.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/e18_paris_dispatches.py \
+  paris-dispatches.pdf paris-dispatches.html /tmp/w52-e18-stage
+```
+
+[Pre-freeze audit and scoring checkpoint](../../../execution-plans/items/W52.bench-lang-script-expand.md#e18-paris-japanese-dispatches--2026-12-14).

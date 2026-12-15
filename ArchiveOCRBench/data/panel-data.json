@@ -39921,6 +39921,14 @@
     "pages": 40
    },
    {
+    "stratum": "E18",
+    "language": "Japanese",
+    "script": "Jpan",
+    "era": "Early 20th century (1912)",
+    "kind": "Printed newspaper dispatches",
+    "pages": 40
+   },
+   {
     "stratum": "E2",
     "language": "English",
     "script": "Latn",
@@ -65724,6 +65732,59 @@
      "sample_image_url": null
     },
     {
+     "id": "E18",
+     "corpus": "extension",
+     "status": "frozen_unscored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1912 (1914 edition)",
+     "script": "Japanese (kanji and kana)",
+     "languages": "Japanese",
+     "kind": "Printed newspaper dispatches",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "FR"
+     ],
+     "place": "Paris, France",
+     "place_precision": "provenance",
+     "place_basis": "Yosano Hiroshi wrote these Japanese newspaper dispatches during his 1912 stay in Paris. The sampled pages discuss Paris theatre, aviation, housing and daily life. The map marks the city of composition. Kanao Bun\u2019end\u014d published the collected edition in Tokyo in 1914.",
+     "lon": 2.3488,
+     "lat": 48.85341,
+     "x": 485.42,
+     "y": 100.74,
+     "best_cloud": null,
+     "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Forty pages of Yosano Hiroshi\u2019s Japanese newspaper dispatches written in Paris in 1912 and collected in the 1914 Tokyo edition of Pari yori. The pin marks the city of composition.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ndlsearch.ndl.go.jp/books/R100000002-I000000566568"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://www.aozora.gr.jp/cards/000320/files/2168_42800.html"
+      }
+     ],
+     "licences": [
+      "Public-domain NDL scan. Aozora Bunko public-domain transcription by Hideo Takeda, proofread by Masatoshi Matsunaga, with reuse under Aozora terms."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "L10",
      "corpus": "extension",
      "status": "scored",
@@ -74093,11 +74154,11 @@
     }
    ],
    "summary": {
-    "captured_strata": 69,
-    "captured_pages": 2930,
+    "captured_strata": 70,
+    "captured_pages": 2970,
     "frozen_pages": 895,
-    "extension_pages": 2040,
-    "total_pages": 2935,
+    "extension_pages": 2080,
+    "total_pages": 2975,
     "open_gaps": 7,
     "local_ready": 16,
     "cloud_leads": 9,
