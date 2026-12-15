@@ -10,9 +10,11 @@ struct GeneralInterviewView: View {
     @ObservedObject private var store = SettingsLayerStore.shared
     @ObservedObject private var managedOCR = ManagedLocalOCR.shared
     @ObservedObject private var itemFields = ManagedItemFieldsText.shared
+    @ObservedObject private var storage = LocalAIStorageStatus.shared
     @State private var material = QuickStartMaterial(SettingsLayerStore.shared.general)
     @State private var tool = LocalAgentTool(rawValue: UserDefaults.standard.string(forKey: DefaultsKeys.localAgentTool) ?? "") ?? .claude
     @State private var availableGB = 0.0
+    @State private var separateVolume = false
     @State private var budgetGB = 8.0
     @State private var answers = GeneralInterviewAnswers(from: SettingsLayerStore.shared.general)
     /// Read once when the sheet opens, not on every redraw.
@@ -32,14 +34,22 @@ struct GeneralInterviewView: View {
                                  claudePath: LocalAgentClient.resolveBinaryPath(tool: .claude, override: override))
     }
 
-    private static func freeSpace() -> Double {
+    private static func freeGB(at location: URL) -> Double {
 #if DEBUG
         if ProcessorUITestConfiguration.standsInManagedDownload { return 30 }
 #endif
-        guard LocalModelStorage.shared.issue == nil else { return 0 }
-        let location = (try? LocalModelStorage.shared.externalRoot()) ?? URL.applicationSupportDirectory
         let values = try? location.resourceValues(forKeys: [.volumeAvailableCapacityKey])
         return Double(values?.volumeAvailableCapacity ?? 0) / 1_000_000_000
+    }
+
+    private func refreshSpace() throws {
+        let location = try LocalModelStorage.shared.externalRoot() ?? URL.applicationSupportDirectory
+        separateVolume = !LocalModelStorage.sharesRuntimeVolume(location)
+        availableGB = Self.freeGB(at: location)
+    }
+
+    private var softwareGB: Double {
+        LocalModelSupervisor.runtimeInstalled ? 0 : ManagedOCRModel.softwareGB
     }
 
     private var plan: QuickStartDownloads {
@@ -60,7 +70,7 @@ struct GeneralInterviewView: View {
             if state == .installed { installed.insert(model) }
         }
         return QuickStartDownloads(profile: material.writing.writingProfile, budgetGB: budgetGB,
-                                   availableGB: availableGB, softwareGB: installed.isEmpty ? ManagedOCRModel.softwareGB : 0,
+                                   availableGB: availableGB, softwareGB: separateVolume || !installed.isEmpty ? 0 : softwareGB,
                                    sizes: sizes, installed: installed)
     }
 
@@ -104,10 +114,18 @@ struct GeneralInterviewView: View {
             guard !readOnce else { return }
             readOnce = true
             inventory = Self.readMac()
-            availableGB = Self.freeSpace()
+            storage.refresh()
+            try? refreshSpace()
             let installed = ManagedOCRModel.offered().contains { $0.canBeDefaultReader && managedOCR.state($0) == .installed }
             budgetGB = installed ? 0 : min(8, sliderMaximum)
             choice = initialChoice()
+        }
+        .onChange(of: storage.issue) { _, issue in
+            // Save may be disabled until a reader fits. Update the slider on reconnect
+            // without waiting for Save or increasing the user's download budget.
+            guard issue == nil else { availableGB = 0; return }
+            try? refreshSpace()
+            budgetGB = min(budgetGB, sliderMaximum)
         }
         .sheet(isPresented: $showKeyWizard) {
             ProviderKeyWizard {
@@ -204,21 +222,27 @@ struct GeneralInterviewView: View {
         return VStack(alignment: .leading, spacing: 5) {
             HStack {
                 Text("Disk space")
-                Slider(value: Binding(get: { budgetGB }, set: {
+                Slider(value: Binding(get: { min(budgetGB, limit) }, set: {
                     budgetGB = ($0 * 10).rounded() / 10
                     userChangedChoice = true
                 }), in: 0...max(1, limit))
                     .disabled(limit < 1)
                     .accessibilityLabel("Disk space in GB")
                     .accessibilityIdentifier("ap.quickStart.disk")
-                Text("\(budgetGB.formatted()) GB").monospacedDigit()
+                Text("\(min(budgetGB, limit).formatted()) GB").monospacedDigit()
                 Text("(\(freeTenthsGB.formatted()) GB free)").foregroundStyle(.secondary)
             }
-            if let issue = LocalModelStorage.shared.issue {
+            if let issue = storage.issue {
                 Text(issue).fixedSize(horizontal: false, vertical: true)
+                Button("Check Again") { storage.refresh() }
             } else if !selection.downloads.isEmpty {
-                Text("Download on save · about \(selection.requiredGB.formatted()) GB including shared software")
+                Text(separateVolume
+                     ? "Download on save · about \(selection.requiredGB.formatted()) GB in the model folder"
+                     : "Download on save · about \(selection.requiredGB.formatted()) GB including shared software")
                     .fontWeight(.medium)
+                if separateVolume && softwareGB > 0 {
+                    Text("Allow another \(softwareGB.formatted()) GB on this Mac for shared software.")
+                }
                 Text(selection.downloads.map(\.label).joined(separator: " · "))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("ap.quickStart.downloads")
@@ -363,12 +387,15 @@ struct GeneralInterviewView: View {
         let shouldApplyReader = appliesReader
         let selection = plan
         if shouldApplyReader && choice == .higherAccuracyMac {
-            if let issue = LocalModelStorage.shared.issue { problem = issue; return }
-            let free = Self.freeSpace()
-            guard selection.reader != nil, free >= selection.requiredGB else {
-                availableGB = free
+            let wasSeparate = separateVolume
+            do { try refreshSpace() } catch { problem = error.localizedDescription; return }
+            guard selection.reader != nil, wasSeparate == separateVolume, availableGB >= selection.requiredGB else {
                 budgetGB = min(budgetGB, sliderMaximum)
                 problem = "Free space changed. Please check the download list again."
+                return
+            }
+            if separateVolume, !selection.downloads.isEmpty, Self.freeGB(at: .applicationSupportDirectory) < softwareGB {
+                problem = "Free up space on this Mac for the shared software."
                 return
             }
         }

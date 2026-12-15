@@ -156,11 +156,12 @@ final class SettingsTabsUITests: XCTestCase {
     func testModelsShowDownloadSpeedAndQualityAtAGlance() throws {
         guard let settings = launch(["-APUITestManagedOCR"]) else { return }
         XCTAssertTrue(app.showSettingsPanel("Models"))
-        let slider = settings.sliders["ap.models.budget"].firstMatch
-        XCTAssertTrue(slider.waitForExistence(timeout: 5))
+        let slider = settings.sliders.firstMatch
+        shoot(settings, "settings-local-ai-default")
+        guard slider.waitForExistence(timeout: 5) else { return XCTFail(settings.debugDescription) }
         XCTAssertFalse(settings.buttons["ap.managedOCR.download.qwen35-9b"].firstMatch.exists)
         let download = settings.buttons["ap.models.download"].firstMatch
-        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.01, dy: 0.5)).click()
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.0, dy: 0.5)).click()
         XCTAssertTrue(waitUntil { !download.isEnabled })
         slider.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).click()
         XCTAssertTrue(waitUntil { download.isEnabled })

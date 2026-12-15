@@ -81,6 +81,7 @@ enum SettingsTabOwnership {
             DefaultsKeys.gatewayBaseURL, DefaultsKeys.gatewayModelID, DefaultsKeys.gatewayDisplayName,
             DefaultsKeys.gatewayInputCost, DefaultsKeys.gatewayOutputCost, DefaultsKeys.gatewayUpstreamProvider,
             DefaultsKeys.gatewayLocalModel, DefaultsKeys.gatewayLocalEscalates,
+            DefaultsKeys.splitFacingPages, DefaultsKeys.facingSpreadOrder,
             SettingsKey.cluster.rawValue, SettingsKey.gpusPerJob.rawValue, SettingsKey.fineTuning.rawValue,
         ])
         return out

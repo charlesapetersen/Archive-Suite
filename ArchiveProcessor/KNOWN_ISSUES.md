@@ -30,9 +30,9 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 
 - An enabled rotation review now defaults to pages whose orientation detection was uncertain. Settings › Output also offers All pages and Off. (accepted: fixed by W50.beta2-proc-rotation-review-default)
 
-## OPEN (2026-12-14) — Facing-page settings
+## FIXED (2026-12-14) — Facing-page settings
 
-- The Advanced tab writes the two facing-page settings. The ownership table at `cbc4b0388` omits them, so the source check in `scripts/test-settings-tabs.sh` fails. (queued: W50.beta2-proc-facing-settings)
+- The Settings ownership table now assigns page splitting and binding order to Advanced, where both controls already live. The source check in `scripts/test-settings-tabs.sh` covers both keys. (accepted: fixed by W50.beta2-proc-facing-settings)
 
 ## FIXED (2026-12-14) — Shared settings labels
 

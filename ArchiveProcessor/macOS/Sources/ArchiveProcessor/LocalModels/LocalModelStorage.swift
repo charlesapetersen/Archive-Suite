@@ -87,6 +87,16 @@ final class LocalModelStorage: @unchecked Sendable {
 
     func weightsRoot() throws -> URL { try externalRoot() ?? runtime }
 
+    /// A custom folder can be on the startup volume. Count software and weights
+    /// together unless we can establish that the volumes are different.
+    static func sharesRuntimeVolume(_ folder: URL) -> Bool {
+        let fm = FileManager.default
+        guard let target = try? fm.attributesOfFileSystem(forPath: folder.path)[.systemNumber] as? NSNumber,
+              let local = try? fm.attributesOfFileSystem(forPath: URL.applicationSupportDirectory.path)[.systemNumber] as? NSNumber
+        else { return true }
+        return target == local
+    }
+
     func externalRoot() throws -> URL? {
         try lock.withLock {
             guard saved != nil else { return nil }

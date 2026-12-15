@@ -53,7 +53,8 @@ struct LocalAISettings: View {
         Form {
             if ManagedGemma.supportedArchitecture {
                 Section("Local AI on this Mac") {
-                    LabeledContent("Space for models") {
+                    HStack {
+                        Text("Space for models").accessibilityIdentifier("ap.settings.localModels")
                         Slider(value: $budget, in: 0...32, step: 0.5)
                             .accessibilityLabel("Model storage in GB")
                             .accessibilityIdentifier("ap.models.budget")
@@ -66,7 +67,6 @@ struct LocalAISettings: View {
                         summary(plan, inventory)
                     }
                 }
-                .accessibilityIdentifier("ap.settings.localModels")
                 Section("Include in this download") {
                     ForEach(Feature.allCases, id: \.self) { feature in
                         if feature != .alternatives || enabled.contains(.reading) {
@@ -99,9 +99,7 @@ struct LocalAISettings: View {
                     }
                     let internalDisk = URL.applicationSupportDirectory
                     let location = storage.folder == nil ? internalDisk : root
-                    let sharedDisk = location.path == internalDisk.path || (try? FileManager.default
-                        .attributesOfFileSystem(forPath: location.path)[.systemNumber] as? NSNumber) ==
-                        (try? FileManager.default.attributesOfFileSystem(forPath: internalDisk.path)[.systemNumber] as? NSNumber)
+                    let sharedDisk = LocalModelStorage.sharesRuntimeVolume(location)
                     let support = softwareMB(approved)
                     if let free = try? internalDisk.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity,
                        free / 1_000_000 < support {
