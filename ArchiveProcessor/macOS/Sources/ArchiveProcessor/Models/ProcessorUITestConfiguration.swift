@@ -350,8 +350,13 @@ enum ProcessorUITestConfiguration {
         processor.progress = 0.7
         _ = processor.beginDrainablePass()
         while processor.isProcessing && !Task.isCancelled {
-            if let stage = try? String(contentsOf: statusFile, encoding: .utf8), stage != processor.statusMessage {
-                processor.statusMessage = stage
+            if let value = try? String(contentsOf: statusFile, encoding: .utf8) {
+                let parts = value.split(separator: "|", maxSplits: 1)
+                if parts.count == 2, let stage = ProcessingStageProgress.Stage(rawValue: String(parts[0])),
+                   let completed = Int(parts[1]) {
+                    let next = ProcessingStageProgress(stage, completed: completed, total: 4)
+                    if processor.stageProgress != next { processor.stageProgress = next }
+                }
             }
             do { try await Task.sleep(for: .milliseconds(50)) } catch { return }
         }
@@ -463,6 +468,7 @@ enum ProcessorUITestConfiguration {
         let defaults = UserDefaults.standard
         if arguments.contains("-APUITestUnsetDocumentReview") {
             defaults.removeObject(forKey: DefaultsKeys.reviewDocumentSegmentation)
+            defaults.removeObject(forKey: DefaultsKeys.reviewAllProposedBoundaries)
         }
         defaults.set(true, forKey: DefaultsKeys.hasSeenKeyOnboarding)
         defaults.set(true, forKey: DefaultsKeys.keychainExplained)

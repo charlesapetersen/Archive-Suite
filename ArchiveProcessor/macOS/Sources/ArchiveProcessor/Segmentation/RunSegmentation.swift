@@ -20,8 +20,8 @@ enum SegmentationPlan: Equatable, Sendable {
     /// `autoDate` or `human` + `manual`: the user segments and tags in the combined window
     /// (`ManualSegmentTagView`), the model filling each date when `autoDate`.
     case manualWindow(autoDate: Bool)
-    /// Any other approach: the window segmenter proposes, the user answers every flagged gap, then skims the
-    /// whole run in the review sheet.
+    /// Any other approach: the window segmenter proposes, the user answers every flagged gap, and a full-batch
+    /// review is available on request.
     case windows(SegmentationApproach)
 
     static func resolve(tagging: TaggingMode, approach: SegmentationApproach,

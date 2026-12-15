@@ -2443,6 +2443,8 @@ extension OCRProcessor {
         let work = jobs.indices.compactMap { classificationHeaderWork(forJobAt: $0) }
         guard !work.isEmpty else { return }
         let columns = Self.pdfGenerationSettings(for: runConfig).textColumns
+        stageProgress = .init(.writingPDFs)
+        defer { stageProgress = nil }
         await PDFGenerator.runWorker {
             for w in work {
                 guard !Task.isCancelled else { return }
@@ -2791,8 +2793,15 @@ extension OCRProcessor {
             }
         }
 
+        stageProgress = .init(.writingPDFs, completed: 0, total: multiPageSegments.count)
+        defer { stageProgress = nil }
         for (segIdx, segment) in multiPageSegments.enumerated() {
             guard !Task.isCancelled else { return }
+            defer {
+                if !Task.isCancelled {
+                    stageProgress = .init(.writingPDFs, completed: segIdx + 1, total: multiPageSegments.count)
+                }
+            }
             // Collect the individual output PDFs for this segment
             let mergeInputs: [CatalogueMergeInput] = segment.pdfURLs.compactMap { intake in
                 outputURLMap[intake].map { CatalogueMergeInput(intake: intake, derivative: $0) }

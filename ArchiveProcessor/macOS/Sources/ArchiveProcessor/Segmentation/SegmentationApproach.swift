@@ -7,9 +7,8 @@ import ProcessorCore
 /// tags (execution-plans/segmentation/04-options-build.md Part 3 §1). The raw values are the approach `id`s
 /// of `segbench-results/options.json`; a test fails if the two drift apart.
 ///
-/// Every approach other than `manual` is a first draft the user reviews: the flagged boundaries are put in
-/// front of the user (W36.seg-opt-review) and the rest stay visible in the review sheet. Nothing is filed
-/// unseen.
+/// Every approach other than `manual` proposes boundaries for the batch. The user checks the flagged
+/// boundaries and can open a full-batch review to inspect the remaining proposals.
 enum SegmentationApproach: String, CaseIterable, Identifiable, Codable, Sendable {
     case manual   // the user segments; nothing is proposed (the app as it was)
     case claude   // Claude Sonnet 5.5 over seven-page windows

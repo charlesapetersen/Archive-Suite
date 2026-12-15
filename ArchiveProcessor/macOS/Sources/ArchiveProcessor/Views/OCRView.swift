@@ -112,6 +112,7 @@ struct OCRView: View {
     }
     private var isPDFOnlyReOCR: Bool { droppedHasMultiPagePDF && !preOCRedInput && !hasMixedReOCR }
     @AppStorage(DefaultsKeys.reviewDocumentSegmentation) private var reviewDocumentSegmentation: Bool = true
+    @AppStorage(DefaultsKeys.reviewAllProposedBoundaries) private var reviewAllProposedBoundaries = false
     @AppStorage(DefaultsKeys.sendPreviousImage) private var sendPreviousImage: Bool = false
     @AppStorage(DefaultsKeys.tagVocabulary) private var tagVocabulary: String = ""
     @AppStorage(DefaultsKeys.customOCRPrompt) private var customOCRPrompt: String = ""
@@ -1744,20 +1745,13 @@ struct OCRView: View {
     }
 
     private var activeRunProgress: some View {
-        let status = processor.drainingPages ? processor.pageDrainMessage : processor.statusMessage
+        let stage = processor.drainingPages ? nil : processor.stageProgress
+        let status = processor.drainingPages ? processor.pageDrainMessage : stage?.label ?? processor.statusMessage
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 6) {
-                    ProgressView(value: processor.progress)
-                        .accessibilityIdentifier("ap.ocr.activeProgress")
-                    // The finalizer changes both the verb and filename for each PDF. Reserve the same
-                    // height throughout so wrapping cannot repeatedly resize the Files scroll view.
-                    Text(status)
-                        .lineLimit(2, reservesSpace: true)
-                        .help(status)
-                        .accessibilityIdentifier("ap.ocr.activeStatus")
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                ProcessingStageMeter(stage: stage, status: status,
+                                     showsProgress: processor.isProcessing && !processor.isWaitingForProcessingReview)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Button(processor.drainingPages ? "Stop Now" : "Cancel") { processor.requestStop() }
                     .buttonStyle(.bordered)
                     .fixedSize()
@@ -2840,6 +2834,12 @@ struct OCRView: View {
 
         let gateway = currentGatewayConfig
         let chatGPTWindowRoute = segmentationChatGPTRoute
+        let reviewWholeRun: Bool
+        if case .windows = segmentationPlan {
+            reviewWholeRun = reviewAllProposedBoundaries
+        } else {
+            reviewWholeRun = reviewDocumentSegmentation
+        }
         startingMigration = isMigrationIntake
         processor.scheduleProcessing {
             defer { startingMigration = false }
@@ -2857,7 +2857,7 @@ struct OCRView: View {
                 enableCollectionSegmentation: useAppleVision && !visionUseLLMJudgment ? false : enableCollectionSegmentation,
                 confirmCollectionIDs: (!useAppleVision || visionUseLLMJudgment) && confirmCollectionIDs && enableCollectionSegmentation,
                 reviewDocumentSegmentation: (!useAppleVision || visionUseLLMJudgment) && reviewDocumentSegmentation && enableCollectionSegmentation,
-                reviewFreshDocumentSegmentation: reviewDocumentSegmentation,
+                reviewFreshDocumentSegmentation: reviewWholeRun,
                 preOCRedInput: preOCRedInput,
                 skipAlreadyProcessed: skipAlreadyProcessed,
                 segmentationContext: context,

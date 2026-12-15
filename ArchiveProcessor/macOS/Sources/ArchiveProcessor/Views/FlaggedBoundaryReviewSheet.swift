@@ -192,6 +192,11 @@ struct FlaggedBoundaryReviewSheet: View {
                 .foregroundStyle(.primary)
                 .accessibilityIdentifier("flaggedReview.answered")
             ReviewUndoButtons(history: history)
+            if processor.windowBoundaryReview?.showsSkim == false {
+                Button("Review All Pages") { processor.confirmFlaggedReview(reviewAllPages: true) }
+                    .disabled(!FlaggedReview.isComplete(items))
+                    .accessibilityIdentifier("flaggedReview.reviewAllPages")
+            }
             Button("Done") { processor.confirmFlaggedReview() }
                 .prominentButtonStyle()
                 .disabled(!FlaggedReview.isComplete(items))

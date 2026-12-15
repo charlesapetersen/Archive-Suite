@@ -831,6 +831,7 @@ enum DeferredOutputContract {
         }
         if let previousTextLayerTest { setenv("TEXTLAYER_TEST", previousTextLayerTest, 1) }
         else { unsetenv("TEXTLAYER_TEST") }
+        await LocalPipelineFlowContract.run(check: check)
         finish(results)
     }
 
@@ -1153,6 +1154,208 @@ enum DeferredOutputContract {
         NSLog("%@", report)
         exit(passed ? 0 : 1)
     }
-}
 
+    @MainActor
+    private enum LocalPipelineFlowContract {
+        static func run(check: (String, Bool, String) -> Void) async {
+            for skim in [false, true] {
+                do {
+                    try await exerciseLocalRun(reviewAllPages: skim)
+                    check(skim ? "a flagged review can open the whole batch" : "local model work is ready before review and Done skips the skim", true, "")
+                } catch {
+                    check("local pipeline with optional skim \(skim)", false, String(describing: error))
+                }
+                await ContainerLabelGemma.forget()
+            }
+        }
+
+        private struct Failure: Error, CustomStringConvertible {
+            let description: String
+        }
+
+        private static func require(_ passed: Bool, _ message: @autoclosure () -> String) throws {
+            guard passed else { throw Failure(description: message()) }
+        }
+
+        private static func exerciseLocalRun(reviewAllPages: Bool) async throws {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("LocalPipeline-NoBackup-\(UUID())")
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: root) }
+
+            let defaults = UserDefaults.standard
+            let defaultsToRestore = [DefaultsKeys.segmentationApproach, DefaultsKeys.readContainerLabels].map {
+                ($0, defaults.object(forKey: $0))
+            }
+            defaults.set(SegmentationApproach.gemini.rawValue, forKey: DefaultsKeys.segmentationApproach)
+            defaults.set(true, forKey: DefaultsKeys.readContainerLabels)
+            let variables = ["BATCHRESUME_TEST", "ARCHIVEPROC_TEST_STATE_ROOT", "NETWORKSESSION_TEST"]
+            let environment = ProcessInfo.processInfo.environment
+            setenv("BATCHRESUME_TEST", "1", 1)
+            setenv("ARCHIVEPROC_TEST_STATE_ROOT", root.path, 1)
+            setenv("NETWORKSESSION_TEST", "1", 1)
+            let originalTransport = NetworkSession.testTransport
+            let originalList = ContainerLabelGemma.listModels
+            let replies = LocalReplies()
+            NetworkSession.testTransport = { try await replies.reply(to: $0) }
+            ContainerLabelGemma.listModels = { _ in ["gemma3:12b"] }
+            await ContainerLabelGemma.forget()
+            defer {
+                NetworkSession.testTransport = originalTransport
+                ContainerLabelGemma.listModels = originalList
+                for (key, value) in defaultsToRestore { defaults.set(value, forKey: key) }
+                for key in variables {
+                    if let value = environment[key] { setenv(key, value, 1) } else { unsetenv(key) }
+                }
+            }
+            guard OCRProcessor.pendingRunURL.deletingLastPathComponent().path == root.path,
+                  NetworkSession.testTransportIsActive else {
+                throw Failure(description: "The test must use scratch journals and its in-process model replies")
+            }
+
+            let output = root.appendingPathComponent("output")
+            try FileManager.default.createDirectory(at: output, withIntermediateDirectories: false)
+            let files = try (1...4).map { index in
+                let url = root.appendingPathComponent("page-\(index).jpg")
+                try require(DeferredOutputContract.makeJPEG(url, shade: Double(index) / 6), "could not create the scratch photo")
+                return url
+            }
+            let processor = OCRProcessor()
+            processor.taggingMode = .human
+            processor.rotationMode = .off
+            processor.mergeDocuments = false
+            processor.windowTransportOverride = replies
+            let gateway = GatewayConfig(baseURL: "http://127.0.0.1:19377/v1", modelID: "local-ocr",
+                                        displayName: "Test reader", localModel: true)
+            var stages: [ProcessingStageProgress] = []
+            let observation = processor.$stageProgress.compactMap { $0 }.sink { stages.append($0) }
+            defer { observation.cancel() }
+
+            let run = Task {
+                await processor.startProcessing(files: files, provider: .openai, model: gateway.asLLMModel(),
+                                                thinkingLevel: nil, apiKey: "", outputDirectory: output,
+                                                batchMode: false, enableTagging: true, datingEnabled: false,
+                                                enableCollectionSegmentation: true, confirmCollectionIDs: true,
+                                                reviewFreshDocumentSegmentation: false, segmentationContext: .init(),
+                                                gatewayConfig: gateway)
+            }
+            defer {
+                if processor.isProcessing || processor.isWaitingForProcessingReview {
+                    run.cancel()
+                    processor.cancel()
+                }
+            }
+            try await waitFor(processor) { processor.awaitingBoxFolderConfirmation }
+            try require(processor.boxFolderConfirmItems.map(\.classification) == [.boxLabel, .folderLabel]
+                        && processor.boxFolderConfirmItems.map(\.fileURL) == Array(files.prefix(2)),
+                        "locally detected box and folder are offered before segmentation")
+            let upfront = await replies.counts
+            try require(upfront.ocr == 4 && upfront.labels == 4 && upfront.names == 1 && upfront.windows > 0,
+                        "before review expected 4 page reads, 4 photo detections, 1 name and at least 1 window, got \(upfront)")
+            try require(processor.outputURLMap.values.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) },
+                        "the outputs are held until the review decisions are settled")
+            try require(processor.stageProgress == nil, "the bar clears while the operator reviews")
+
+            processor.confirmBoxFolderReview()
+            try await waitFor(processor) { processor.awaitingFlaggedReview }
+            try require(processor.flaggedGapItems.map(\.id) == [2], "box and folder photos fix adjacent boundaries")
+            for (index, item) in processor.flaggedGapItems.enumerated() {
+                try require(processor.setFlaggedGapAnswer(.join, for: item, at: index), "saved the flagged answer")
+            }
+            processor.confirmFlaggedReview(reviewAllPages: reviewAllPages)
+            if reviewAllPages {
+                try await waitFor(processor) { processor.awaitingDocumentReview }
+                try require(processor.documentReviewItems.map(\.classification) ==
+                            [.boxLabel, .folderLabel, .documentStart, .documentContinuation],
+                            "the skim starts from the accepted labels and boundary answers")
+                processor.confirmDocumentReview()
+            }
+            try await waitFor(processor) { processor.awaitingManualTagging }
+            try require(!processor.awaitingDocumentReview, "full-batch review is optional")
+            processor.finishManualTagging()
+            try await waitFor(processor) { processor.awaitingCollectionConfirmation }
+            try require(processor.collectionReviewItems.map(\.collectionName) == ["Example Papers"],
+                        "the prefetched collection name is ready")
+            try require(processor.jobs.map(\.classification) == [.boxLabel, .folderLabel, .documentStart, .documentContinuation],
+                        "the accepted classifications survive to collection naming")
+            processor.confirmCollectionReview()
+            try await waitFor(processor) { !processor.isProcessing }
+            await run.value
+            try require(processor.didCompleteRun, processor.statusMessage)
+            let finished = await replies.counts
+            try require(finished == upfront, "the reviewed run reuses its model answers when the inputs agree: \(finished)")
+            try require(processor.jobs.filter { $0.status == .succeeded }.count == files.count, "all sources were filed")
+            try require(files.allSatisfy { source in
+                processor.outputURLMap[source].flatMap { PDFDocument(url: $0) } != nil
+            }, "every source maps to an output PDF that opens")
+            try require(processor.stageProgress == nil, "progress clears at completion")
+            for phase in [ProcessingStageProgress.Stage.readingPages, .detectingLabels, .proposingBoundaries,
+                          .namingCollections, .writingPDFs] {
+                let fractions = stages.filter { $0.stage == phase }.compactMap(\.fraction)
+                try require(fractions.contains(0), "\(phase): \(fractions)")
+                try require(fractions.contains(1), "\(phase): \(fractions)")
+            }
+            let writing = stages.filter { $0.stage == .writingPDFs }.compactMap(\.fraction)
+            try require(writing.contains(1.0 / Double(files.count * 3)), "image preparation advances the PDF bar")
+            try require(writing.contains(2.0 / Double(files.count * 3)), "searchable-text assembly advances the PDF bar")
+        }
+
+        private static func waitFor(_ processor: OCRProcessor, condition: () -> Bool) async throws {
+            let deadline = ContinuousClock.now + .seconds(10)
+            while !condition(), ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            guard condition() else {
+                throw Failure(description: "Expected the pipeline to advance. Status: \(processor.statusMessage)")
+            }
+        }
+    }
+
+    private actor LocalReplies: WindowTransport {
+        struct Counts: Equatable {
+            var ocr = 0
+            var labels = 0
+            var names = 0
+            var windows = 0
+        }
+        private(set) var counts = Counts()
+
+        func reply(to request: URLRequest) throws -> (Data, URLResponse) {
+            guard let body = request.httpBody, let json = try JSONSerialization.jsonObject(with: body) as? [String: Any],
+                  let url = request.url, let response = HTTPURLResponse(url: url, statusCode: 200,
+                                                                        httpVersion: nil, headerFields: nil) else {
+                throw URLError(.badServerResponse)
+            }
+            let model = json["model"] as? String
+            let text: String
+            if model == "gemma3:12b" {
+                let kinds = ["box label", "folder label", "document page", "document page"]
+                guard kinds.indices.contains(counts.labels) else { throw URLError(.cannotParseResponse) }
+                text = """
+                    {"kind":"\(kinds[counts.labels])","collection_title":"Example Papers"}
+                    """
+                counts.labels += 1
+            } else if String(decoding: body, as: UTF8.self).contains("Extract ONLY the collection") {
+                text = "Example Papers"
+                counts.names += 1
+            } else {
+                counts.ocr += 1
+                text = "[document_start]\nExample page \(counts.ocr), Example Papers"
+            }
+            let data = try JSONSerialization.data(withJSONObject: [
+                "choices": [["message": ["content": text], "finish_reason": "stop"]]
+            ])
+            return (data, response)
+        }
+
+        func send(_ request: WindowRequest) async throws -> String {
+            counts.windows += 1
+            let pages = request.pageNumbers.map { ["page": $0, "kind": "document"] as [String: Any] }
+            let boundaries = request.pageNumbers.dropLast().map {
+                ["between": [$0, $0 + 1], "decision": "new", "confidence": 0.5] as [String: Any]
+            }
+            let reply = try JSONSerialization.data(withJSONObject: ["pages": pages, "boundaries": boundaries])
+            return String(decoding: reply, as: UTF8.self)
+        }
+    }
+}
 #endif

@@ -212,17 +212,43 @@ extension OCRProcessor {
 
     }
 
+    /// Collection names depend on the box photos and their text, so boundary and tag edits can reuse them.
+    /// Run the local text calls before opening review. Any newly selected boxes still go through the same stage.
+    func prefetchLocalCollectionNames(_ plan: PostOCRPlan) async {
+        guard plan.runConfig.textGateway?.isLocalModel == true,
+              savedPostOCRProgress.collectionReview == nil else { return }
+        let active = jobs.filter { !removedSourceURLs.contains($0.sourceURL) }
+        let classes = active.map { $0.result?.classification }
+        guard classes.contains(.boxLabel) else { return }
+        _ = await proposeCollections(files: active.map(\.sourceURL), classifications: classes,
+                                     texts: active.map { $0.result?.text ?? "" },
+                                     provider: plan.text.provider, model: plan.text.model,
+                                     thinkingLevel: plan.text.thinkingLevel, apiKey: plan.text.apiKey,
+                                     prefetching: true)
+    }
+
     private func proposeCollections(files: [URL], classifications: [DocumentClassification?], texts: [String],
                                     provider: LLMProvider, model: LLMModel, thinkingLevel: ThinkingLevel?,
-                                    apiKey: String) async -> [CollectionSegment] {
+                                    apiKey: String, prefetching: Bool = false) async -> [CollectionSegment] {
         statusMessage = "Identifying collections from box labels…"
         let saved = savedPostOCRProgress
+        defer { stageProgress = nil }
         return await CollectionSegmenter().segment(
             files: files, classifications: classifications, texts: texts, provider: provider, model: model,
             thinkingLevel: thinkingLevel, apiKey: apiKey, gatewayConfig: currentGateway, localAgent: currentLocalAgent,
-            savedExtractions: saved.collectionExtractions ?? [:], savedClusters: saved.collectionClusters ?? [:],
-            onExtraction: { [weak self] key, name in self?.persistCollectionExtraction(name, key: key, sources: files) },
-            onCluster: { [weak self] key, map in self?.persistCollectionCluster(map, key: key, sources: files) },
+            savedExtractions: (saved.collectionExtractions ?? [:]).merging(upfrontCollectionExtractions) { _, new in new },
+            savedClusters: (saved.collectionClusters ?? [:]).merging(upfrontCollectionClusters) { _, new in new },
+            onExtraction: { [weak self] key, name in
+                if prefetching { self?.upfrontCollectionExtractions[key] = name }
+                self?.persistCollectionExtraction(name, key: key, sources: files)
+            },
+            onCluster: { [weak self] key, map in
+                if prefetching { self?.upfrontCollectionClusters[key] = map }
+                self?.persistCollectionCluster(map, key: key, sources: files)
+            },
+            onProgress: { [weak self] completed, total in
+                self?.stageProgress = .init(.namingCollections, completed: completed, total: total)
+            },
             onStatus: { [weak self] message in self?.statusMessage = message }
         )
     }

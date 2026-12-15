@@ -94,7 +94,7 @@ final class WindowBoundaryReview {
     }
 }
 
-/// The paid replies describe the source images and text. Box and folder choices only
+/// The model replies describe the source images and text. Box and folder choices only
 /// affect which of those replies become boundary proposals.
 private struct RetainedWindowReplies {
     let pages: WindowStagePages
@@ -109,12 +109,12 @@ private struct RetainedWindowReplies {
             return nil
         }
         if candidate.photoKinds == pages.photoKinds { return initialProposals }
-        // Prove the saved replies describe the same model proposals before recombining them for a new label choice.
-        guard OCRProcessor.partialProposals(pages: pages, spec: spec, answered: answered, texts: texts,
-                                            localConnection: localConnection) == initialProposals
-        else { return nil }
-        return OCRProcessor.partialProposals(pages: candidate, spec: spec, answered: answered, texts: texts,
-                                             localConnection: localConnection)
+        // The requests don't contain the labels' kinds. Recombine the replies with the confirmed kinds.
+        // If the operator chose to check everything after a model failure, keep that conservative fallback.
+        let reproducesProposal = OCRProcessor.partialProposals(pages: pages, spec: spec, answered: answered,
+                                                                 texts: texts, localConnection: localConnection) == initialProposals
+        return OCRProcessor.partialProposals(pages: candidate, spec: reproducesProposal ? spec : nil,
+                                             answered: answered, texts: texts, localConnection: localConnection)
     }
 }
 
@@ -150,6 +150,7 @@ extension OCRProcessor {
                                     reviewWholeRun: Bool = true,
                                     keepsLivePostOCRProgress: Bool = false,
                                     reviewRotation: (@MainActor () async -> Void)? = nil,
+                                    startsWithRotation: Bool = false,
                                     reviewTags: (@MainActor (WindowBoundaryReview) async -> RetainedWindowAction)? = nil) async -> WindowStageOutcome {
         segmentationCheckSummary = nil
         // Read once for the whole stage, so the proposals, the review's heading and the skim agree.
@@ -178,24 +179,15 @@ extension OCRProcessor {
             return await reviewRetainedWindow(
                 review, files: files, approach: approach, partner: partner, runConfig: runConfig,
                 outputDirectory: outputDirectory, settings: settings,
-                reviewRotation: reviewRotation, reviewTags: reviewTags)
+                reviewRotation: reviewRotation, startsWithRotation: startsWithRotation, reviewTags: reviewTags)
         }
 
-        // Standalone runs apply the label selection before sending the windows.
-        await showBoxFolderConfirmation(files: files, runConfig: runConfig)
-        guard !Task.isCancelled else { return .stopped }
-        let pages = windowStagePages(files: files)
-        let proposals: [GapProposal]
-        switch await windowProposals(pages: pages, approach: approach, partner: partner) {
-        case .some(let p): proposals = p
-        case .none: return .stopped
-        }
-        guard !Task.isCancelled, !stopIfMonthlyReadDeclined() else { return .stopped }
-
-        // The flagged pass.
-        let rotations = pages.fileIndices.map { jobs[$0].result?.rotationDegrees ?? 0 }
-        let review = WindowBoundaryReview(pages: pages, proposals: proposals,
-                                          baselineResults: pages.fileIndices.map { jobs[$0].result })
+        let candidatePages = windowStagePages(files: files)
+        let review = WindowBoundaryReview(pages: candidatePages, proposals: [],
+                                          baselineResults: candidatePages.fileIndices.map { jobs[$0].result })
+        let savedSkim = savedPostOCRProgress.fullSegmentationReview
+        review.showsSkim = reviewWholeRun || (savedSkim?.filePaths == files.map { $0.standardizedFileURL.path }
+            && savedSkim?.windowTaggingPhase == nil)
         windowBoundaryReview = review
         defer {
             if windowBoundaryReview === review {
@@ -203,6 +195,23 @@ extension OCRProcessor {
                 flaggedGapItems = []
             }
         }
+        guard let replies = await prepareWindowReplies(pages: candidatePages, approach: approach, partner: partner)
+        else { return .stopped }
+        if startsWithRotation { await reviewRotation?() }
+        guard !Task.isCancelled else { return .stopped }
+        await showBoxFolderConfirmation(files: files, runConfig: runConfig)
+        guard !Task.isCancelled else { return .stopped }
+
+        let pages = windowStagePages(files: files)
+        let texts = pages.fileIndices.map { jobs[$0].result?.text ?? "" }
+        guard let proposals = replies.proposals(for: pages, texts: texts) else {
+            stopAfterFrozenReviewMismatch()
+            return .stopped
+        }
+        review.pages = pages
+        review.proposals = proposals
+        review.baselineResults = pages.fileIndices.map { jobs[$0].result }
+        let rotations = review.baselineResults.map { $0?.rotationDegrees ?? 0 }
         flaggedGapItems = FlaggedReview.items(
             proposals: proposals, pages: pages, rotations: rotations,
             prior: savedWindowAnswers)
@@ -218,7 +227,7 @@ extension OCRProcessor {
 
         // Apply every boundary before the optional skim.
         guard applyWindowBoundaryChoices(review) else { return .stopped }
-        if reviewWholeRun {
+        if review.showsSkim {
             reviewCheckedFileIndices = Set(flaggedGapItems.map { pages.fileIndices[$0.id + 1] })
             reviewSkimNote = FlaggedReview.skimNote(approach, partner: partner, options: SegmentationOptionsStore.shared)
             await showFullSegmentationReview(files: files, runConfig: runConfig, showsDocumentClasses: true)
@@ -232,7 +241,7 @@ extension OCRProcessor {
         let items = flaggedGapItems
         // Without the skim, only the gaps a person answered belong in the review record.
         let answered = Set(items.filter { $0.answer != nil }.map(\.id))
-        let reviewedProposals = reviewWholeRun ? proposals : proposals.filter { answered.contains($0.gap) }
+        let reviewedProposals = review.showsSkim ? proposals : proposals.filter { answered.contains($0.gap) }
         if !reviewedProposals.isEmpty {
             let finalAnswers = FlaggedReview.classifications(proposals: proposals, photoKinds: pages.photoKinds,
                                                              answers: items)
@@ -242,6 +251,18 @@ extension OCRProcessor {
         rebuildSegments(files: files)
         segmentationCheckSummary = FlaggedReview.summary(items)
         return .done
+    }
+
+    private func prepareWindowReplies(pages: WindowStagePages, approach: SegmentationApproach,
+                                      partner: SegmentationApproach?) async -> RetainedWindowReplies? {
+        stageProgress = .init(.proposingBoundaries)
+        defer { stageProgress = nil }
+        guard let proposals = await windowProposals(pages: pages, approach: approach, partner: partner),
+              !Task.isCancelled, !stopIfMonthlyReadDeclined() else { return nil }
+        return RetainedWindowReplies(pages: pages, texts: pages.fileIndices.map { jobs[$0].result?.text ?? "" },
+                                     spec: try? SegmentationOptionsStore.shared?.spec(for: approach, partner: partner),
+                                     localConnection: activeLocalWindowConnection, answered: savedWindowReplies,
+                                     initialProposals: proposals)
     }
 
     private func waitForWindowFlags() async -> Bool {
@@ -257,6 +278,7 @@ extension OCRProcessor {
         _ review: WindowBoundaryReview, files: [URL], approach: SegmentationApproach, partner: SegmentationApproach?,
         runConfig: SessionProcessingConfig?, outputDirectory: URL, settings: ResolvedSettingsSnapshot?,
         reviewRotation: (@MainActor () async -> Void)?,
+        startsWithRotation: Bool,
         reviewTags: @MainActor (WindowBoundaryReview) async -> RetainedWindowAction
     ) async -> WindowStageOutcome {
         review.retainedPages = (jobs, removedSourceURLs)
@@ -279,7 +301,15 @@ extension OCRProcessor {
             if phase != .labels { review.answeredProposals = [:] }
             phase = .labels
         }
-        var replies: RetainedWindowReplies?
+        // Reuse the same raw window votes after a label edit or a trip back from tagging.
+        guard let replies = await prepareWindowReplies(pages: windowStagePages(files: files),
+                                                       approach: approach, partner: partner) else { return .stopped }
+        if startsWithRotation {
+            await reviewRotation?()
+            guard !Task.isCancelled else { return .stopped }
+            review.retainedPages = (jobs, removedSourceURLs)
+        }
+        if phase == .skim { review.showsSkim = true }
         var hasDraft = false
         reviewSkimNote = FlaggedReview.skimNote(approach, partner: partner, options: SegmentationOptionsStore.shared)
         while !Task.isCancelled {
@@ -323,22 +353,11 @@ extension OCRProcessor {
             guard installRetainedWindowLabels() else { return .stopped }
             let pages = windowStagePages(files: files)
             let texts = pages.fileIndices.map { jobs[$0].result?.text ?? "" }
-            if let replies {
-                guard let proposals = replies.proposals(for: pages, texts: texts) else {
-                    stopAfterFrozenReviewMismatch()
-                    return .stopped
-                }
-                review.proposals = proposals
-            } else {
-                guard let proposals = await windowProposals(pages: pages, approach: approach, partner: partner),
-                      !Task.isCancelled, !stopIfMonthlyReadDeclined() else { return .stopped }
-                let spec = try? SegmentationOptionsStore.shared?.spec(for: approach, partner: partner)
-                replies = RetainedWindowReplies(pages: pages, texts: texts, spec: spec,
-                                                localConnection: activeLocalWindowConnection,
-                                                answered: savedWindowReplies,
-                                                initialProposals: proposals)
-                review.proposals = proposals
+            guard let proposals = replies.proposals(for: pages, texts: texts) else {
+                stopAfterFrozenReviewMismatch()
+                return .stopped
             }
+            review.proposals = proposals
             review.pages = pages
             review.baselineResults = pages.fileIndices.map { jobs[$0].result }
             refreshRetainedFlaggedGaps(review, approach: approach, partner: partner, fromLabels: fromLabels)
@@ -358,9 +377,9 @@ extension OCRProcessor {
                 hasDraft = true
             }
             if phase == .flags || phase == .skim {
-                guard persistRetainedWindowSelection(opensFlags ? .flags : .skim) else { return .stopped }
                 review.rewind = nil
                 if opensFlags || review.showsSkim {
+                    guard persistRetainedWindowSelection(opensFlags ? .flags : .skim) else { return .stopped }
                     await waitForWindowSkim(runConfig: runConfig, opensFlags: opensFlags)
                 }
                 guard !Task.isCancelled else { return .stopped }
@@ -621,15 +640,17 @@ extension OCRProcessor {
                 answered: prior, title: "Use the billed OpenAI API?", requiredSwitch: .openAI)
         }
 
-        statusMessage = "Proposing boundaries for \(pages.urls.count) pages…"
+        var routeNotes: [String] = []
         if Self.usesPlan(transport), let share = calibration.estimate(notionalUSD: notional) {
-            statusMessage += " (Claude plan: \(share))"
+            routeNotes.append("Claude plan: \(share)")
         }
         // OpenAI requires the app to say when the ChatGPT plan powers the requests (W36.seg-opt-siwc).
-        if Self.usesChatGPTPlan(transport) { statusMessage += " (Using ChatGPT plan)" }
+        if Self.usesChatGPTPlan(transport) { routeNotes.append("Using ChatGPT plan") }
         if (transport as? RoutingWindowTransport)?.routes[.openai] is CodexWindowTransport {
-            statusMessage += " (Using Codex CLI)"
+            routeNotes.append("Using Codex CLI")
         }
+        let routeNote = routeNotes.isEmpty ? nil : routeNotes.joined(separator: " · ")
+        stageProgress = .init(.proposingBoundaries, detail: routeNote)
         // Keep this run's ratio for the next folder, however the windows end (usage.md step 5).
         defer {
             Task {
@@ -667,6 +688,12 @@ extension OCRProcessor {
         }
         guard reserveMonthlySpend(estimatedSpend, for: "document segmentation") else { return nil }
         do {
+            let keys = Set(spec.voters.flatMap { voter in
+                windows.map { WindowKey(voter: voter, pages: pages.urls.count, window: $0,
+                                        localConnection: localConnection) }
+            })
+            stageProgress = .init(.proposingBoundaries, completed: keys.intersection(prior.keys).count,
+                                  total: keys.count, detail: routeNote)
             // A model on this Mac reads one window at a time (one model, one GPU), as the local OCR route reads pages.
             let onThisMac = spec.voters.allSatisfy { $0.provider == .local }
             let result = try await WindowSegmenter(transport: transport, localConnection: localConnection,
@@ -676,7 +703,7 @@ extension OCRProcessor {
                     // Each window as it lands, so a crash mid-run re-asks only the windows in flight. Not after a
                     // Stop: cancel() has already cleared the run, and a late answer must not reach the next one.
                     guard !Task.isCancelled else { return }
-                    await self?.persistWindowSegmentationProgress(windows: answered)
+                    await self?.saveWindowProgress(answered, counting: keys)
                 }
             guard persistWindowSegmentationProgress(windows: result.answered) else { return nil }
             return result.proposals
@@ -699,6 +726,12 @@ extension OCRProcessor {
     }
 
     /// One page for the windows. A pre-OCRed input is a PDF, whose first page is rendered at the long edge.
+    private func saveWindowProgress(_ replies: [WindowKey: WindowAnswer], counting keys: Set<WindowKey>) {
+        guard persistWindowSegmentationProgress(windows: replies) else { return }
+        stageProgress = .init(.proposingBoundaries, completed: keys.intersection(replies.keys).count,
+                              total: keys.count, detail: stageProgress?.detail)
+    }
+
     nonisolated static func windowPage(url: URL, text: String, longEdge: Int) -> PageInput? {
         CloudDrivePolicy.withLocalFile(url) {
             guard url.pathExtension.lowercased() == "pdf" else {
@@ -889,10 +922,18 @@ extension OCRProcessor {
     }
 
     /// Called by the flagged pass's Done (only enabled when every gap is answered).
-    func confirmFlaggedReview() {
+    func confirmFlaggedReview(reviewAllPages: Bool = false) {
         guard awaitingFlaggedReview, FlaggedReview.isComplete(flaggedGapItems) else { return }
+        if reviewAllPages { windowBoundaryReview?.showsSkim = true }
         if documentReviewContinuation != nil {
-            if returnToWindowSkim(), windowBoundaryReview?.showsSkim == false { closeDocumentReview() }
+            if windowBoundaryReview?.showsSkim == false, let review = windowBoundaryReview {
+                guard applyWindowBoundaryChoices(review, updateSkim: true) else { return }
+                review.boundaryPages = (jobs, removedSourceURLs)
+                awaitingFlaggedReview = false
+                closeDocumentReview()
+            } else {
+                _ = returnToWindowSkim()
+            }
             return
         }
         awaitingFlaggedReview = false

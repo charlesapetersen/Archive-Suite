@@ -1111,6 +1111,7 @@ extension OCRProcessor {
             }
             return progress
         }
+        if let windows { windowBoundaryReview?.liveWindows = windows }
         if var run = activePendingRun {
             if let windows { run.segmentationWindows = windows }
             if answers != nil || clearingAnswer != nil { run.segmentationAnswers = revisedAnswers(run.segmentationAnswers) }
@@ -1163,7 +1164,6 @@ extension OCRProcessor {
                 stopAfterReviewSaveFailure()
                 return false
             }
-            if let windows { window.liveWindows = windows }
             if answers != nil || clearingAnswer != nil { window.liveAnswers = revisedAnswers(window.liveAnswers) }
             if let retainedSelection {
                 window.livePostOCRProgress = revisedProgress(progress, selection: retainedSelection)
@@ -2724,7 +2724,11 @@ extension OCRProcessor {
         runConfig: SessionProcessingConfig? = nil
     ) async {
         let pass = beginDrainablePass()
-        defer { endDrainablePass(pass) }   // W49.proc-resume-standard-runs
+        stageProgress = .init(.readingPages, completed: alreadyCompleted, total: totalFiles)
+        defer {
+            stageProgress = nil
+            endDrainablePass(pass)
+        }
         guard !stopForUnavailableOpenRouterModel(provider: provider, model: model) else { return }
         let remaining = indices.count
         let gateway = currentGateway
@@ -2815,6 +2819,7 @@ extension OCRProcessor {
                         return
                     }
                     completed += 1
+                    stageProgress = .init(.readingPages, completed: alreadyCompleted + completed, total: totalFiles)
                     progress = Double(alreadyCompleted + completed) / Double(totalFiles) * 0.7
                     statusMessage = "OCR \(alreadyCompleted + completed)/\(totalFiles) complete (parallel)" + Self.rateLimitSuffix
 
@@ -2901,6 +2906,7 @@ extension OCRProcessor {
                 guard await handleOCRResult(
                     result, index: index, jobID: jobID, url: url, model: model,
                     outputDirectory: outputDirectory, runConfig: runConfig), !Task.isCancelled else { return }
+                stageProgress = .init(.readingPages, completed: alreadyCompleted + attempt + 1, total: totalFiles)
                 progress = Double(alreadyCompleted + attempt + 1) / Double(totalFiles) * 0.7
                 statusMessage = "OCR \(alreadyCompleted + attempt + 1)/\(totalFiles) complete"
             }
@@ -3363,6 +3369,7 @@ extension OCRProcessor {
             statusMessage = "Resume stopped. The interrupted run is still saved."
             return
         }
+        stageProgress = nil
         let unavailableModel = unavailableOpenRouterRunMessage
         pendingWindowGapRecord = nil
         let spendingLimit = monthlyStopMessage
@@ -4357,6 +4364,8 @@ extension OCRProcessor {
                 guard !stopForUnavailableOpenRouterModel(provider: retryConfig.provider, model: retryConfig.model)
                 else { return }
                 let indicesToRetry = failedFileIndices
+                stageProgress = .init(.readingPages, completed: 0, total: indicesToRetry.count)
+                defer { stageProgress = nil }
                 statusMessage = "Retrying \(indicesToRetry.count) files with \(retryConfig.retryBackendDescription)…"
 
                 for (attempt, index) in indicesToRetry.enumerated() {
@@ -4365,6 +4374,7 @@ extension OCRProcessor {
                                        outputDirectory: outputDirectory, runConfig: retryConfig,
                                        usesExplicitBackend: backend != nil)
                     guard !Task.isCancelled, isProcessing, !stopIfMonthlyReadDeclined() else { return }
+                    stageProgress = .init(.readingPages, completed: attempt + 1, total: indicesToRetry.count)
                     progress = Double(attempt + 1) / Double(indicesToRetry.count)
                     statusMessage = "Retried \(attempt + 1)/\(indicesToRetry.count)"
                 }

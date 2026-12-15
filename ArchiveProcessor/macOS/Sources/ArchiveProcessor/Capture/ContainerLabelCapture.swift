@@ -122,7 +122,7 @@ enum ContainerLabelCapture {
     /// reads with Vision + parser alone: no gateway call and no local model.
     /// `modelUnavailable` records an explicit refusal of the label model by the gateway.
     static func readLabel(type: ItemType, text: String, photo: URL, rotation: Int, gateway: GatewayConfig?,
-                          useModel: Bool = true, liveMarker: Bool = false)
+                          useModel: Bool = true, liveMarker: Bool = false, detectedFields: [ContainerField: String]? = nil)
         async -> (fields: ContainerFieldSet, visionText: String, visionAnswered: Bool, gatewayCalled: Bool,
                   dollars: Double, modelAnswered: Bool, modelUnavailable: Bool, fallback: Fallback?) {
         let visionReader = PageReaders.visionReader(rotationDegrees: rotation)
@@ -138,7 +138,11 @@ enum ContainerLabelCapture {
         if !useModel {
             // Vision + parser alone.
         } else if gateway == nil || gateway?.isLocalModel == true {
-            model = await ContainerLabelGemma.read(photo: photo, rotation: rotation, gateway: gateway)
+            if let detectedFields {
+                model = detectedFields
+            } else {
+                model = await ContainerLabelGemma.read(photo: photo, rotation: rotation, gateway: gateway)
+            }
             modelReader = ContainerLabelReader.localModelReader
         } else if let gateway, let jpeg = ImageEncoding.uprightJPEG(url: photo, rotationDegrees: rotation, longEdge: imageLongSide) {
             let content: [[String: Any]] = [

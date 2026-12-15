@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-15) — Local box and folder photos reached review without identification
+
+- Process Files runs using a local model with collection identification enabled now use Gemma 3 12B, when available, to propose box and folder types before segmentation review. Confirmed labels reuse their readings. Document boundary proposals are ready when the label review opens, and Done on flagged boundaries continues without a second review by default. Review All Pages opens the full batch when needed. (accepted: fixed by W50.beta2-proc-local-box-folder-and-pipeline-flow)
+
 ## FIXED (2026-12-15) — Round 4 OCR retry and flagged-page recovery
 
 - OCR Failures now offers the original route and the other installed or configured readers available to the run. A new choice applies only to the failed files. During the reading pass a failed row shows the actual failure and directs the user to OCR Failures. The flagged-page banner and Inspect sheet open Improve OCR for the filed PDF and preselect the page when the output layout identifies it. (accepted: fixed by W50.beta2-proc-retry-backend-and-improve-ocr)

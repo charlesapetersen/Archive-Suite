@@ -154,6 +154,7 @@ targets:
       - path: Sources/ArchiveProcessor/OCR/PDFToImageConverter.swift
       - path: Sources/ArchiveProcessor/OCR/ImageEncoding.swift
       - path: Sources/ArchiveProcessor/Settings/SettingsAdvisorIntake.swift
+      - path: Sources/ArchiveProcessor/Views/ProcessingStageMeter.swift
       - path: ../ProcessorCore/Tests/ProcessorCoreTests
       - path: Tests/ArchiveProcessorTests/Fixtures
         type: folder

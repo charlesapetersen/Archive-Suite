@@ -71,15 +71,15 @@ final class LayoutGuardUITests: XCTestCase {
         let scroll = window.scrollViews["ap.files.scroll"]
         let cancel = window.buttons["ap.ocr.cancelRun"]
         let progress = window.descendants(matching: .any)["ap.ocr.activeProgress"].firstMatch
-        func show(_ message: String) throws {
-            try message.write(to: stageFile, atomically: true, encoding: .utf8)
+        func show(_ message: String, completed: Int) throws {
+            try "\(message)|\(completed)".write(to: stageFile, atomically: true, encoding: .utf8)
             XCTAssertTrue(status.waitForExistence(timeout: 8), window.debugDescription)
             let predicate = NSPredicate(format: "label == %@ OR value == %@", message, message)
             let stage = XCTNSPredicateExpectation(predicate: predicate, object: status)
             XCTAssertEqual(XCTWaiter.wait(for: [stage], timeout: 8), .completed, window.debugDescription)
         }
 
-        try show("Writing PDF 1 of 2 · page.jpg")
+        try show("Reading pages…", completed: 1)
         let filesFrame = scroll.frame
         XCTAssertFalse(filesFrame.isEmpty, scroll.debugDescription)
         XCTAssertEqual(cancel.label, "Cancel")
@@ -87,13 +87,21 @@ final class LayoutGuardUITests: XCTestCase {
         XCTAssertGreaterThan(cancel.frame.minX, progress.frame.minX, "Cancel belongs beside the progress bar")
         XCTAssertLessThan(abs(cancel.frame.midY - status.frame.midY), 26)
 
-        for pass in 0..<2 {
-            try show("Building searchable text for PDF 2 of 2 · Box 214 Folder 37 — Memorandum for the President from the Director of the Office of Management and Budget.jpg")
-            XCTAssertEqual(scroll.frame, filesFrame, "a long searchable-text stage must not move the Files viewport")
-            if pass == 0 { try capture(window, "searchable-text-minimum-window") }
-            try show("Writing PDF 2 of 2 · page.jpg")
-            XCTAssertEqual(scroll.frame, filesFrame)
+        func fraction() -> Double? {
+            if let number = progress.value as? NSNumber { return number.doubleValue }
+            guard let text = progress.value as? String else { return nil }
+            if text.hasSuffix("%"), let percent = Double(text.dropLast()) { return percent / 100 }
+            return Double(text)
         }
+        XCTAssertEqual(fraction(), 0.25)
+        for stage in ["Identifying box and folder photos…", "Proposing document boundaries…",
+                      "Identifying collection names…", "Reading box and folder labels…",
+                      "Writing PDFs and searchable text…"] {
+            try show(stage, completed: 2)
+            XCTAssertEqual(scroll.frame, filesFrame, "A stage change keeps the Files viewport still")
+            XCTAssertEqual(fraction(), 0.5)
+        }
+        try capture(window, "searchable-text-minimum-window")
 
         cancel.click()
         XCTAssertEqual(cancel.label, "Stop Now")

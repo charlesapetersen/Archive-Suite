@@ -308,7 +308,7 @@ final class MessageJourneyUITests: XCTestCase {
             // macOS Vision cannot recognize text in this guest. Substitute only its OCR response so the
             // intake, Settings, Advisor, filing, PDF generation and inspection use the shipping controls.
             launchScratchRoute(visionReplies: "flagged-ocr")
-            let settings = chooseAppearanceAndVision(mode)
+            let settings = chooseAppearance(mode)
             let identify = element("ap.settings.identifyCollections")
             reveal(identify, in: settings.scrollViews.firstMatch)
             if String(describing: identify.value ?? "") != "1" { identify.click() }
@@ -368,15 +368,11 @@ final class MessageJourneyUITests: XCTestCase {
 
             let started = Date()
             saveLabels.click()
-            let writing = text("of \(names.count) · ")
-            XCTAssertTrue(writing.waitForExistence(timeout: 30), "PDF progress should identify the file being written")
+            let writing = text("Writing PDFs and searchable text…")
+            XCTAssertTrue(writing.waitForExistence(timeout: 30), "The PDF stage should show live progress")
             XCTAssertTrue(writing.isHittable, "PDF progress should appear above the scrolling file list")
-            let snapshot = try writing.snapshot()
-            let progress = [snapshot.label, snapshot.value as? String ?? ""].joined(separator: " ")
-            XCTAssertTrue(progress.contains("of \(names.count) · "), progress)
-            XCTAssertTrue(["Preparing image for PDF ", "Building searchable text for PDF ", "Writing PDF "]
-                .contains { progress.contains($0) }, progress)
-            XCTAssertTrue(names.contains { progress.contains("\($0).jpg") }, progress)
+            XCTAssertTrue(element("ap.ocr.activeProgress").exists)
+            let progress = writing.label
             shot("\(slug)-writing")
             waitForDone(succeeded: names.count)
             print("[user-route] \(slug) completed in \(Date().timeIntervalSince(started)) s. Observed \(progress).")
@@ -466,7 +462,14 @@ final class MessageJourneyUITests: XCTestCase {
         app.launchArguments = UITestLaunch.deterministicWindowState + [
             "-APUITestMode", "-APUITestOutputDirectory", output,
             "-preOCRedInput", "NO", "-mergeDocuments", "NO", "-reviewRotation", "NO", "-outputImageFile", "NO",
-        ] + (visionReplies == nil ? [] : ["-APUITestCollectionInterview"])
+            "-datingEnabled", "NO",
+        ]
+        if visionReplies != nil {
+            app.launchArguments += [
+                "-APUITestCollectionInterview", "-useAppleVision", "YES",
+                "-visionUseLLMJudgment", "NO", "-taggingModeRaw", "none",
+            ]
+        }
         app.launchEnvironment = [
             "ARCHIVEPROC_HEADLESS": "1",
             "ARCHIVEPROC_TEST_STATE_ROOT": root.appendingPathComponent("state").path,
@@ -502,7 +505,7 @@ final class MessageJourneyUITests: XCTestCase {
         reveal(useNoTagging, in: scroll)
         let explanation = element("ap.ocr.reOCRExplanation")
         XCTAssertTrue(explanation.exists)
-        XCTAssertTrue([explanation.label, explanation.value as? String ?? ""].contains { $0.contains("only transcribes") },
+        XCTAssertTrue([explanation.label, explanation.value as? String ?? ""].contains("Automatic subject tags need a text model."),
                       "Process Files should show the conflict from Settings")
         useNoTagging.click()
         XCTAssertTrue(useNoTagging.waitForNonExistence(timeout: 5))

@@ -95,6 +95,10 @@ and "recoverable" seem to conflict, ship both — err toward keeping data.
   a change to what is written updates that SPEC and the Reader together (Tier-2).
 - **Segmentation** is inferred: a box photo → new box, a folder photo → new folder; document heuristics in
   REFERENCE.md §Document Segmentation.
+  With collection identification on, a local Process Files run detects and reads box and folder labels before
+  review when the label model is available. Window proposals run before label confirmation and are recombined
+  after label edits. Done accepts the flagged answers. Review All Pages or the separate Processing preference
+  opens the full-batch skim.
 - **Date tags (most important):** year `1968` or decade `1970s` (a decade only typed by hand; the LLM never emits it; written verbatim);
   month `MM Month`. Date undetermined: estimate the year from surrounding documents, **never estimate the month**,
   always add `Date Uncertain`.

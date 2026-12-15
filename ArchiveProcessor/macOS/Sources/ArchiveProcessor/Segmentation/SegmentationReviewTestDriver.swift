@@ -180,9 +180,6 @@ enum SegmentationReviewTestDriver {
 
         let limited = FakeTransport(verdicts: [:], failWith: .usageLimit(reset: nil, message: "fixture limit"))
         let stopped = startBatchResume(transport: limited, staleGrouping: Array(repeating: true, count: urls.count))
-        if await waitFor({ stopped.processor.awaitingBoxFolderConfirmation }) {
-            stopped.processor.confirmBoxFolderReview()
-        }
         let canStop = await waitFor { stopped.processor.windowStopPrompt?.canResumeLater == true }
         check("26 a resumed paid batch opens its saved segmenter and offers Stop at a usage limit", canStop)
         check("26 Resume preserves the recorded output and uses its private tree working copy",
@@ -998,7 +995,8 @@ enum SegmentationReviewTestDriver {
                                                                outputDirectory: dir, settings: reviewSettings)
         }
 
-        check("5 box/folder confirmation first", await waitFor { p.awaitingBoxFolderConfirmation })
+        check("5 the window replies are ready before box/folder confirmation", await waitFor { p.awaitingBoxFolderConfirmation }
+              && fake.calls.count == 3 && saved.last?.segmentationWindows?.count == 3)
         eq("5 the folder photo is confirmed", p.boxFolderConfirmItems.map(\.fileIndex), [0])
         p.confirmBoxFolderReview()
         check("5 the flagged pass opens", await waitFor { p.awaitingFlaggedReview })
@@ -1110,11 +1108,12 @@ enum SegmentationReviewTestDriver {
         let limitedOutcome = Box<WindowStageOutcome>()
         Task { limitedOutcome.value = await u.runWindowSegmentationStage(files: urls, approach: .claude, runConfig: nil,
                                                     outputDirectory: dir, settings: nil) }
-        if await waitFor({ u.awaitingBoxFolderConfirmation }) { u.confirmBoxFolderReview() }
         check("7 the limit asks", await waitFor { u.windowStopPrompt != nil })
         check("7 the message says why", u.windowStopPrompt?.message.contains("usage limit") == true)
         check("7 no manifest: not resumable", u.windowStopPrompt?.canResumeLater == false)
         u.answerWindowStop(.checkMyself)
+        check("7 continuing to manual checks opens label confirmation", await waitFor { u.awaitingBoxFolderConfirmation })
+        u.confirmBoxFolderReview()
         check("7 the flagged pass opens", await waitFor { u.awaitingFlaggedReview })
         eq("7 every document gap is flagged", u.flaggedGapItems.map(\.id), [1, 2, 3, 4])
         eq("7 at confidence 0", Set(u.flaggedGapItems.map(\.confidence)), [0])
@@ -1132,7 +1131,6 @@ enum SegmentationReviewTestDriver {
         let stopped = Box<WindowStageOutcome>()
         Task { stopped.value = await s2.runWindowSegmentationStage(files: urls, approach: .claude, runConfig: nil,
                                                     outputDirectory: dir, settings: nil) }
-        if await waitFor({ s2.awaitingBoxFolderConfirmation }) { s2.confirmBoxFolderReview() }
         check("7b the limit asks, resumable", await waitFor { s2.windowStopPrompt?.canResumeLater == true })
         s2.answerWindowStop(.stop)
         check("7b stop ends the stage", await waitFor { stopped.value == .stopped })
@@ -1155,13 +1153,13 @@ enum SegmentationReviewTestDriver {
             killed.value = await k.runWindowSegmentationStage(files: urls, approach: .claude, runConfig: nil,
                                                     outputDirectory: dir, settings: nil)
         }
-        if await waitFor({ k.awaitingBoxFolderConfirmation }) { k.confirmBoxFolderReview() }
         check("8 all three windows sent", await waitFor { hanging.calls.count == 3 })
         check("8 the answered window is saved before the run ends",
               await waitFor { crashBox.value?.segmentationWindows?.count == 1 })
         eq("8 it is the window that answered", crashBox.value?.segmentationWindows?.keys.map { [$0.start, $0.end] },
            [[0, 4]])
-        check("8 the run is still in the windows", killed.value == nil && !k.awaitingFlaggedReview)
+        check("8 the run is still in the windows with no review open",
+              killed.value == nil && !k.awaitingBoxFolderConfirmation && !k.awaitingFlaggedReview)
         stage.cancel()
         check("8 the killed stage ends", await waitFor { killed.value == .stopped })
 

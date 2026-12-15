@@ -17,6 +17,9 @@ extension OCRProcessor {
     /// a declined monthly read, a refused stage); the caller then returns without filing.
     func runPostOCRStages(_ plan: PostOCRPlan) async -> Bool {
         pendingWindowGapRecord = nil
+        detectedContainerLabels = [:]
+        upfrontCollectionExtractions = [:]
+        upfrontCollectionClusters = [:]
         let files = plan.files
         let runConfig = plan.runConfig
         let mode = lateRunOutputSettings(for: runConfig).taggingMode
@@ -28,6 +31,13 @@ extension OCRProcessor {
         let segPlan = segmentationPlan(tagging: mode, runConfig: runConfig)
         let migration = catalogueRun?.migration
         let preGrouped = migration != nil || (plan.phoneGroupsApply && preGroupedBoundaries.count == files.count && !files.isEmpty)
+        if !preGrouped, !preOCRed, plan.enableCollectionSegmentation,
+           runConfig.localAgent == nil, let gateway = runConfig.gateway, gateway.isLocalModel {
+            await detectLocalContainerLabels(files: files, gateway: gateway)
+            guard !Task.isCancelled else { return stop() }
+            await prefetchLocalCollectionNames(plan)
+            guard !Task.isCancelled, !stopIfMonthlyReadDeclined() else { return stop() }
+        }
         let combinedWindow = tagging && (mode == .autoDate || mode == .human)
             && segPlan.combinedWindow(tagging: mode, preGrouped: preGrouped, datingEnabled: dating) != nil
         let reviewPerPage = (segPlan == .perPageReview || segPlan == .noTagging)
@@ -118,7 +128,9 @@ extension OCRProcessor {
             guard await reviewPagesAndCollectionNames(plan, review: pageReview,
                                                       startsRotationReview: startsRotationReview) else { return stop() }
         }
-        if startsRotationReview && !reviewsHeldPagesThroughAutomatic && !reviewsThroughCollection {
+        let rotatesInsideWindowStage: Bool
+        if case .windows = segPlan { rotatesInsideWindowStage = !preGrouped } else { rotatesInsideWindowStage = false }
+        if startsRotationReview && !rotatesInsideWindowStage && !reviewsHeldPagesThroughAutomatic && !reviewsThroughCollection {
             await showRotationReview(files: files, runConfig: runConfig,
                                      followedBySegmentation: reviewRotationAndSegments)
             guard !Task.isCancelled else { return stop() }
@@ -155,7 +167,9 @@ extension OCRProcessor {
                                                    settings: plan.settings,
                                                    reviewWholeRun: plan.reviewWholeRun,
                                                    keepsLivePostOCRProgress: retainWindowTagging && preOCRedPreparedDraft,
-                                                   reviewRotation: rotationReview != nil ? reviewWindowRotation : nil,
+                                                   reviewRotation: startsRotationReview || rotationReview != nil
+                                                       ? reviewWindowRotation : nil,
+                                                   startsWithRotation: startsRotationReview,
                                                    reviewTags: retainWindowTagging ? reviewTags : nil) == .done else {
                 return stop()
             }
@@ -496,10 +510,18 @@ extension OCRProcessor {
     /// File the run (`finishCatalogueRun`), read its container labels, and say how it went. The one end of every
     /// Process Files route.
     func completeRun(_ c: RunCompletion) async {
+        defer {
+            detectedContainerLabels = [:]
+            upfrontCollectionExtractions = [:]
+            upfrontCollectionClusters = [:]
+            stageProgress = nil
+        }
+        stageProgress = c.preOCRed ? nil : .init(.writingPDFs)
         guard let organizedMoves = await finishCatalogueRun(organizing: c.enableCollectionSegmentation,
                                                             preOCRed: c.preOCRed,
                                                             exportingImages: c.exportingImages,
                                                             stampsUnread: c.stampsUnread) else { return }
+        stageProgress = nil
         if let request = pendingWindowGapRecord {
             pendingWindowGapRecord = nil
             Task.detached(priority: .utility) { ReviewCorrections.recordGaps(request) }
@@ -513,7 +535,7 @@ extension OCRProcessor {
         }
         writeLogFile(outputDirectory: c.outputDirectory)
         isProcessing = false
-        progress = 1.0   // fill the bar on completion (later phases don't drive the 0.7→1.0 band)
+        progress = 1.0   // completion summary
         let succeeded = jobs.filter { $0.status == .succeeded }.count
         recordRunHistory(succeeded: succeeded)
         statusMessage = runDoneMessage(succeeded: succeeded, failed: failedFiles.count)
@@ -590,6 +612,11 @@ extension OCRProcessor {
         let wanted = Set(work.map(\.output))
         for url in deferredOutputs.keys where !wanted.contains(url) { deferredOutputs[url] = nil }
         guard !work.isEmpty else { return }
+        // Each PDF prepares its image, assembles searchable text and writes the file.
+        let stepsPerPDF = 3
+        let totalSteps = work.count * stepsPerPDF
+        stageProgress = .init(.writingPDFs, completed: 0, total: totalSteps)
+        defer { stageProgress = nil }
         // For known multi-page outputs, resolve the note references once the segment is assembled.
         let mergeFiles = Set(outputMergeSegments(files: jobs.map(\.sourceURL),
                                                   mergeDocuments: lateRunOutputSettings(for: nil).mergeDocuments)
@@ -598,6 +625,12 @@ extension OCRProcessor {
         // spend much longer waiting for Vision's neural-engine work than a single request at a time.
         for (index, entry) in work.enumerated() {
             guard !Task.isCancelled else { break }
+            let completedBeforePDF = index * stepsPerPDF
+            defer {
+                if !Task.isCancelled {
+                    stageProgress = .init(.writingPDFs, completed: completedBeforePDF + stepsPerPDF, total: totalSteps)
+                }
+            }
             guard let held = deferredOutputs[entry.output], let job = jobs.first(where: { $0.id == entry.jobID }),
                   job.status != .removed, outputURLMap[job.sourceURL] == entry.output else { continue }
             // Use the held reading and the rotation and class the reviews settled, as each write starts.
@@ -619,8 +652,12 @@ extension OCRProcessor {
             for await stage in stages {
                 guard !Task.isCancelled, deferredOutputs[request.outputURL]?.generation == held.generation else { break }
                 switch stage {
-                case .buildingSearchableText: statusMessage = "Building searchable text for \(file)"
-                case .writingFile: statusMessage = "Writing \(file)"
+                case .buildingSearchableText:
+                    stageProgress = .init(.writingPDFs, completed: completedBeforePDF + 1, total: totalSteps)
+                    statusMessage = "Building searchable text for \(file)"
+                case .writingFile:
+                    stageProgress = .init(.writingPDFs, completed: completedBeforePDF + 2, total: totalSteps)
+                    statusMessage = "Writing \(file)"
                 }
             }
             let written = await write

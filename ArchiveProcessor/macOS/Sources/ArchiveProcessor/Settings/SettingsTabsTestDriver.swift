@@ -99,6 +99,7 @@ enum SettingsTabsTestDriver {
             DefaultsKeys.ocrPostCorrection, DefaultsKeys.ocrPageKindRouting, DefaultsKeys.visionPhotoRetry, DefaultsKeys.taggingModeRaw,
             DefaultsKeys.tagVocabulary,
             DefaultsKeys.enableCollectionSegmentation, DefaultsKeys.confirmCollectionIDs, DefaultsKeys.reviewDocumentSegmentation,
+            DefaultsKeys.reviewAllProposedBoundaries,
             DefaultsKeys.sendPreviousImage, DefaultsKeys.macItemFields, DefaultsKeys.mergeDocuments,
             DefaultsKeys.customOCRPrompt, DefaultsKeys.segmentationApproach, DefaultsKeys.localSegmenterPartner,
             DefaultsKeys.localSegmenterBaseURL, DefaultsKeys.localSegmenterModelID, DefaultsKeys.rotationModeRaw,

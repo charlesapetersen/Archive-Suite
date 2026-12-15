@@ -103,6 +103,8 @@ extension OCRProcessor {
         let total = files.count
         let runOutputSettings = lateRunOutputSettings(for: runConfig)
         statusMessage = "Extracting text from \(total) PDFs…"
+        stageProgress = .init(.readingPages, completed: 0, total: total)
+        defer { stageProgress = nil }
 
         // Step 1: Extract text from PDFs (no API calls)
         for (index, url) in files.enumerated() {
@@ -144,6 +146,7 @@ extension OCRProcessor {
                 clearFileFailure(for: url)
             }
 
+            stageProgress = .init(.readingPages, completed: index + 1, total: total)
             progress = Double(index + 1) / Double(total) * 0.3
             statusMessage = "Extracted text \(index + 1)/\(total)"
         }
@@ -158,6 +161,7 @@ extension OCRProcessor {
 
         if needsClassification && !unclassifiedIndices.isEmpty {
             statusMessage = "Classifying \(unclassifiedIndices.count) documents…"
+            stageProgress = .init(.classifyingPages, completed: 0, total: unclassifiedIndices.count)
             var previousText: String? = nil
 
             for (attempt, index) in unclassifiedIndices.enumerated() {
@@ -182,12 +186,14 @@ extension OCRProcessor {
                 // Use this file's text as context for the next
                 previousText = String(text.suffix(500))
 
+                stageProgress = .init(.classifyingPages, completed: attempt + 1, total: unclassifiedIndices.count)
                 progress = 0.3 + Double(attempt + 1) / Double(unclassifiedIndices.count) * 0.2
                 statusMessage = "Classified \(attempt + 1)/\(unclassifiedIndices.count)"
             }
         }
 
         guard !Task.isCancelled, !stopIfMonthlyReadDeclined() else { return }
+        stageProgress = nil
         progress = 0.5
 
         // Reviews, segmentation, tagging (or the source tags copied) and collection segmentation: the shared stages
@@ -266,6 +272,7 @@ extension OCRProcessor {
     ) async {
         let total = files.count
         guard total > 0 else { return }
+        defer { stageProgress = nil }
         // Validate the entire mapping before a PDF is written. A filtered subset's enumerated
         // position is not its slot in `jobs`; using it would report or overwrite the wrong file.
         let indices = files.map(\.jobIndex)
@@ -350,6 +357,7 @@ extension OCRProcessor {
                 }
             }
             jobs[index].status = .processing
+            stageProgress = .init(.readingPages)
             statusMessage = "Rendering \(pdfURL.lastPathComponent)…"
 
             // 1. Render every page to a temp JPEG (splitting genuine 2-up facing spreads into single
@@ -434,6 +442,7 @@ extension OCRProcessor {
                     cleanupTempFiles()
                     return
                 }
+                stageProgress = .init(.readingPages, completed: p, total: pageImages.count)
                 statusMessage = "OCR \(pdfURL.lastPathComponent) — page \(p + 1)/\(pageImages.count)…"
                 let result: OCRResult
                 let pageKey = Self.mixedPDFPageKey(index: index, page: p)
@@ -502,6 +511,7 @@ extension OCRProcessor {
                 cleanupTempFiles(); return
             }
 
+            stageProgress = .init(.writingPDFs)
             // 3+4. Build a per-page (image + text) PDF for each page, then merge them into ONE
             //    alternating output PDF — off the main actor (CPU-heavy; matches the standard path's
             //    M3 detach). mergeDocumentPDFs interleaves each source's [image, text] pages, so the
@@ -643,6 +653,7 @@ extension OCRProcessor {
                 }
             }
             progress = Double(ordinal + 1) / Double(total)
+            stageProgress = nil
             statusMessage = "Processed \(ordinal + 1)/\(total) PDF\(total == 1 ? "" : "s")…"
         }
         cleanupTempFiles()
@@ -1083,6 +1094,8 @@ extension OCRProcessor {
         batchPollInterrupted = false
         // Segmentation can resume from materialized OCR even after the provider's results expire.
         if activePendingBatch?.resultsCollected == true { return }
+        stageProgress = .init(.readingPages)
+        defer { stageProgress = nil }
         var consumedChunkIds = Set(activePendingBatch?.consumedChunkIds ?? [])
         // How many times a chunk has come back terminal-but-empty, and the chunks already given up on
         // (W16.bat1-fu). Poll-session state, deliberately not journaled: the give-up is terminal within
@@ -1117,11 +1130,13 @@ extension OCRProcessor {
                 case .anthropic:
                     let client = AnthropicBatchClient(apiKey: apiKey, model: model, thinkingLevel: thinkingLevel)
                     let status = try await client.checkStatus(batchId: batchId)
+                    stageProgress = .init(.readingPages, completed: status.completed, total: status.total)
                     progress = Double(status.completed) / Double(max(1, status.total)) * 0.7
                     statusMessage = "Batch processing… \(status.completed)/\(status.total) complete"
 
                     if status.isComplete {
                         if let url = status.resultsURL {
+                            stageProgress = .init(.writingPDFs)
                             statusMessage = "Retrieving batch results…"
                             let results = try await client.retrieveResults(resultsURL: url, jobID: batchId,
                                                                              confirmedNoCharge: status.confirmedNoCharge)
@@ -1141,11 +1156,13 @@ extension OCRProcessor {
                 case .mistral:
                     let client = MistralBatchClient(apiKey: apiKey, model: model)
                     let status = try await client.checkStatus(batchId: batchId)
+                    stageProgress = .init(.readingPages, completed: status.completedRequests, total: status.totalRequests)
                     progress = Double(status.completedRequests) / Double(max(1, status.totalRequests)) * 0.7
                     statusMessage = "Batch processing… \(status.completedRequests)/\(status.totalRequests) complete"
 
                     if status.isTerminal {
                         if let fileId = status.outputFileId {
+                            stageProgress = .init(.writingPDFs)
                             statusMessage = "Retrieving batch results…"
                             let results = try await client.retrieveResults(outputFileId: fileId, jobID: batchId,
                                                                              confirmedNoCharge: status.confirmedNoCharge)
@@ -1455,6 +1472,9 @@ extension OCRProcessor {
                     jobs.indices.contains(index) ? jobs[index].id : nil, result)
         }
         guard !entries.isEmpty else { return true }
+        stageProgress = .init(.writingPDFs, completed: 0, total: entries.count)
+        defer { stageProgress = Task.isCancelled ? nil : .init(.readingPages) }
+        var completed = 0
 
         // M4 perf fix: detect rotation concurrently (bounded) instead of serially.
         // handleOCRResult runs back on MainActor (serialized) for state updates;
@@ -1573,6 +1593,12 @@ extension OCRProcessor {
                 // No job at that index when the chunk was parsed — the same verdict the bounds guard inside
                 // `handleOCRResult` gives today, reached one frame earlier. A second read cut short by Stop is
                 // not persisted either (W41.app-ocr-default-fu1).
+                defer {
+                    if !Task.isCancelled {
+                        completed += 1
+                        stageProgress = .init(.writingPDFs, completed: completed, total: entries.count)
+                    }
+                }
                 guard let jobID, !abandoned else {
                     allPersisted = false
                     if monthlyStopMessage != nil { continue }
@@ -1616,7 +1642,11 @@ extension OCRProcessor {
         runConfig: SessionProcessingConfig? = nil
     ) async {
         let pass = beginDrainablePass()
-        defer { endDrainablePass(pass) }   // W49.proc-resume-standard-runs
+        stageProgress = .init(.readingPages, completed: 0, total: fileURLs.count)
+        defer {
+            stageProgress = nil
+            endDrainablePass(pass)
+        }
         guard !stopForUnavailableOpenRouterModel(provider: provider, model: model) else { return }
         if segmentationContext.previousTextCharCount == 0 {
             // No dependency on prior OCR text — can run in parallel
@@ -1744,6 +1774,7 @@ extension OCRProcessor {
             previousText = result.text
             previousImageURL = url
 
+            stageProgress = .init(.readingPages, completed: index + 1, total: total)
             progress = Double(index + 1) / Double(total) * 0.7
             statusMessage = "OCR \(index + 1)/\(total) complete"
         }
@@ -1853,6 +1884,7 @@ extension OCRProcessor {
                 }
 
                 completed += 1
+                stageProgress = .init(.readingPages, completed: completed, total: total)
                 progress = Double(completed) / Double(total) * 0.7
                 statusMessage = "OCR \(completed)/\(total) complete (parallel)" + Self.rateLimitSuffix
 
@@ -2526,6 +2558,8 @@ extension OCRProcessor {
         try? await Task.sleep(for: .seconds(10))
         guard !Task.isCancelled else { return }
 
+        stageProgress = .init(.readingPages, completed: 0, total: retrySlots.count)
+        defer { stageProgress = nil }
         for (attempt, slot) in retrySlots.enumerated() {
             guard !Task.isCancelled,
                   !stopForUnavailableOpenRouterModel(provider: provider, model: model) else { return }
@@ -2577,6 +2611,7 @@ extension OCRProcessor {
             guard await handleOCRResult(
                 result, index: index, jobID: slot.jobID, url: url, model: model,
                 outputDirectory: outputDirectory, runConfig: runConfig) else { return }
+            stageProgress = .init(.readingPages, completed: attempt + 1, total: retrySlots.count)
         }
     }
     /// Run a single OCR call at a given image scale for resolution testing. Public so the UI can call it.

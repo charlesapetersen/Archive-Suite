@@ -133,6 +133,8 @@ struct CollectionReviewProposal: Codable, Hashable, Sendable {
 }
 
 struct PostOCRResumeProgress: Codable, Sendable {
+    /// Local photo-kind and label readings from before any segmentation edits, bound to this run's sources.
+    var detectedContainerLabels: [String: ContainerLabelGemma.Detection]? = nil
     /// Extracted raw collection name per box label, keyed by `OCRProcessor.collectionExtractionKey`.
     var collectionExtractions: [String: String]? = nil
     /// Canonical clustering map for a sorted set of raw collection names, keyed by `OCRProcessor.collectionClusterKey`.
@@ -153,7 +155,8 @@ struct PostOCRResumeProgress: Codable, Sendable {
     var collectionReview: SavedCollectionReview? = nil
 
     var isEmpty: Bool {
-        (collectionExtractions?.isEmpty ?? true)
+        detectedContainerLabels == nil
+            && (collectionExtractions?.isEmpty ?? true)
             && (collectionClusters?.isEmpty ?? true)
             && (autoDatePrefetches?.isEmpty ?? true)
             && fullSegmentationReview == nil

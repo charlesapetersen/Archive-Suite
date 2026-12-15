@@ -21,6 +21,12 @@ class OCRProcessor: ObservableObject {
     /// W49.proc-run-queue-verify: what the processor contributes to the queue's advance decision. A run waiting on a
     /// sheet has `isProcessing` false (manual tagging and segmentation set it so, S-080), so each wait holds the queue
     /// as final review does; an interrupted run or pending batch holds it as it holds Start (S-079).
+    var isWaitingForProcessingReview: Bool {
+        awaitingFinalReview || awaitingManualTagging || awaitingManualSegTag || awaitingDocumentReview
+            || awaitingFlaggedReview || awaitingRetryDecision || awaitingCollectionConfirmation
+            || awaitingBoxFolderConfirmation || windowStopPrompt != nil || planCheckPrompt != nil
+    }
+
     var runQueueConditions: ProcessingRunQueue.AdvanceConditions {
         ProcessingRunQueue.AdvanceConditions(
             runActive: isProcessing,
@@ -77,6 +83,10 @@ class OCRProcessor: ObservableObject {
             }
         }
     }
+    @Published var stageProgress: ProcessingStageProgress?
+    var detectedContainerLabels: [String: ContainerLabelGemma.Detection] = [:]
+    var upfrontCollectionExtractions: [String: String] = [:]
+    var upfrontCollectionClusters: [String: [String: String]] = [:]
     @Published var statusMessage = ""
     /// A new run replaces the jobs. A standalone retry keeps their IDs and can update its warning.
     @Published var completedRunFirstJobID: OCRJob.ID?

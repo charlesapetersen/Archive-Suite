@@ -22,6 +22,7 @@ struct SettingsProcessingTab: View {
     @AppStorage(DefaultsKeys.visionPhotoRetry) private var visionPhotoRetry = false
     @AppStorage(DefaultsKeys.taggingModeRaw) private var taggingModeRaw = TaggingMode.automatic.rawValue
     @AppStorage(DefaultsKeys.reviewDocumentSegmentation) private var reviewDocumentSegmentation = true
+    @AppStorage(DefaultsKeys.reviewAllProposedBoundaries) private var reviewAllProposedBoundaries = false
     @AppStorage(DefaultsKeys.mergeDocuments) private var mergeDocuments = false
     @AppStorage(DefaultsKeys.enableCollectionSegmentation) private var enableCollectionSegmentation = false
     @AppStorage(DefaultsKeys.confirmCollectionIDs) private var confirmCollectionIDs = false
@@ -337,6 +338,11 @@ struct SettingsProcessingTab: View {
         }
     }
 
+    private var fullSegmentationReview: Binding<Bool> {
+        if case .windows = segmentationPlan { return $reviewAllProposedBoundaries }
+        return $reviewDocumentSegmentation
+    }
+
     // MARK: Documents
 
     @ViewBuilder private var documentsSection: some View {
@@ -350,8 +356,8 @@ struct SettingsProcessingTab: View {
             .accessibilityIdentifier("ap.settings.taggingMode")
             .id(SettingsSearchDestination.tagging)
             SegmentationChooserView(pageCount: 1000, routes: $segmentationRoutes)
-            Toggle(isOn: $reviewDocumentSegmentation) {
-                HelpLabel("Review document breaks before filing", help: "Pause before tagging to review how the pages were grouped into documents. Rotation, flagged boundary checks, and box and folder confirmation have their own rules.")
+            Toggle(isOn: fullSegmentationReview) {
+                HelpLabel("Review document breaks before filing", help: "For proposed boundaries, open a full-batch review after any flagged boundaries are checked. You can also choose Review All Pages while checking flags.")
             }
             .disabled(!segmentationPlan.reviewShowsDocumentClasses)
             .accessibilityIdentifier("ap.settings.reviewSegmentation")

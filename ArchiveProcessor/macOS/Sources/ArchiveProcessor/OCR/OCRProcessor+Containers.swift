@@ -6,6 +6,53 @@ import ArchiveCore
 /// proposals (source `label`) for the operator to confirm in Archive Reader. Process Files has no card to confirm
 /// them on during the run.
 extension OCRProcessor {
+    func detectLocalContainerLabels(files: [URL], gateway: GatewayConfig) async {
+        guard jobs.map(\.sourceURL) == files else { return }
+        let saved = savedPostOCRProgress
+        if let detections = saved.detectedContainerLabels {
+            detectedContainerLabels = detections
+        } else {
+            // An older resume may already have decisions tied to its original classifications.
+            guard ContainerLabelCapture.enabled, saved.fullSegmentationReview == nil, saved.boxFolderConfirmation == nil,
+                  saved.manualTagging == nil, saved.manualSegmentAndTag == nil, saved.collectionReview == nil,
+                  saved.automaticReview == nil, savedWindowAnswers.isEmpty, savedWindowReplies.isEmpty else { return }
+            let candidates = jobs.filter { $0.status == .succeeded && $0.result != nil }
+            guard !candidates.isEmpty else { return }
+            stageProgress = .init(.detectingLabels, completed: 0, total: candidates.count)
+            defer { stageProgress = nil }
+            guard await ContainerLabelGemma.prepare(gateway: gateway), !Task.isCancelled else { return }
+
+            let readPhotos = { [self] in
+                for (index, job) in candidates.enumerated() {
+                    guard !Task.isCancelled else { return }
+                    let photo = pdfToImageMap[job.sourceURL] ?? job.sourceURL
+                    let reading = await ContainerLabelGemma.detect(photo: photo,
+                                                                  rotation: job.result?.rotationDegrees ?? 0,
+                                                                  gateway: gateway)
+                    guard !Task.isCancelled else { return }
+                    detectedContainerLabels[job.sourceURL.standardizedFileURL.path] = reading
+                    stageProgress = .init(.detectingLabels, completed: index + 1, total: candidates.count)
+                }
+            }
+            if await ContainerLabelGemma.find(gateway: gateway) != nil {
+                await readPhotos()
+            } else {
+                // Keep the app-managed model loaded for the entire pass.
+                _ = try? await LocalModelSupervisor.serving.withStage(ManagedGemma.model, readPhotos)
+            }
+            guard !Task.isCancelled else { return }
+            mutatePostOCRProgress(sources: files) { $0.detectedContainerLabels = detectedContainerLabels }
+        }
+
+        for index in jobs.indices {
+            let key = jobs[index].sourceURL.standardizedFileURL.path
+            guard jobs[index].status == .succeeded, let result = jobs[index].result,
+                  let kind = detectedContainerLabels[key]?.classification else { continue }
+            jobs[index].classification = kind
+            jobs[index].result = result.with(classification: kind, rotationDegrees: result.rotationDegrees)
+        }
+    }
+
     /// Call once the run's outputs are in their final place. `moves` is what collection organisation moved
     /// (`CollectionSegmenter.organizeOutput`), empty when it did not run. Writes only for an output this run wrote
     /// inside `outputDirectory` (never a source: the pre-OCRed route's outputs are its inputs, so it reads no labels).
@@ -58,14 +105,10 @@ extension OCRProcessor {
             monthlyStopMessage = nil
             return "The monthly spending limit left box and folder labels unread."
         }
-        // W47.ct-capture-gemma: with Gemma on this Mac the read takes about 13 s a label, so the line says how long.
-        var pace = ""
+        statusMessage = "Reading box and folder labels…"
+        stageProgress = .init(.readingLabels, completed: 0, total: labels.count)
+        defer { stageProgress = nil }
         let useQwenBoxFallback = await ContainerLabelCapture.usesQwenBoxFallback(gateway: gateway)
-        if gateway == nil || gateway?.isLocalModel == true, await ContainerLabelGemma.prepare(gateway: gateway) {
-            let minutes = Int((Double(labels.count) * ContainerLabelGemma.secondsPerLabel / 60).rounded(.up))
-            pace = " with Gemma 3 12B on this Mac, about \(minutes) min"
-        }
-        statusMessage = "Reading \(labels.count) box and folder label\(labels.count == 1 ? "" : "s")\(pace)…"
         var markers: [ContainerLabelCapture.FiledMarker] = []
         var calls = 0
         var successfulReads = 0
@@ -80,9 +123,14 @@ extension OCRProcessor {
         let readLabels = { [self] () async -> Void in
             for label in labels {
                 guard !Task.isCancelled else { cancelled = true; return }
+                let detection = detectedContainerLabels[label.source.standardizedFileURL.path]
+                let expected: DocumentClassification = label.type == .box ? .boxLabel : .folderLabel
+                let cachedFields = detection.flatMap {
+                    $0.classification == expected && $0.rotation == label.rotation ? $0.fields : nil
+                }
                 let r = await ContainerLabelCapture.readLabel(type: label.type, text: label.text, photo: label.source,
                                                               rotation: label.rotation, gateway: gateway,
-                                                              liveMarker: label.isPhoneMarker)
+                                                              liveMarker: label.isPhoneMarker, detectedFields: cachedFields)
                 guard !Task.isCancelled else {
                     if r.gatewayCalled { dollars += r.dollars; calls += 1 }
                     cancelled = true
@@ -104,6 +152,7 @@ extension OCRProcessor {
                 markers.append(ContainerLabelCapture.FiledMarker(folder: label.output.deletingLastPathComponent(),
                                                                  fileName: label.output.lastPathComponent, type: label.type,
                                                                  fields: r.fields, text: label.text, startedByUser: false))
+                stageProgress = .init(.readingLabels, completed: markers.count, total: labels.count)
             }
         }
         // W49.proc-local-model-supervisor: on this Mac the labels are one stage, so the label reader stays loaded
@@ -120,6 +169,7 @@ extension OCRProcessor {
                 guard label.type == .box, markers[index].fields[.container] == nil else { return nil }
                 return .init(index: index, source: label.source, rotation: label.rotation)
             }
+            if !missingBoxes.isEmpty { stageProgress = .init(.readingLabels) }
             let recovered = await ContainerLabelCapture.readMissingBoxNumbers(missingBoxes)
             guard !Task.isCancelled else { return nil }
             for (index, number) in recovered {

@@ -32,6 +32,7 @@ class CollectionSegmenter {
         savedClusters: [String: [String: String]] = [:],
         onExtraction: ((String, String) -> Void)? = nil,
         onCluster: ((String, [String: String]) -> Void)? = nil,
+        onProgress: ((Int, Int) -> Void)? = nil,
         onStatus: @escaping (String) -> Void
     ) async -> [CollectionSegment] {
         guard !files.isEmpty else { return [] }
@@ -54,7 +55,11 @@ class CollectionSegmenter {
 
         onStatus("Extracting collection names from \(boxIndices.count) box images…")
 
+        // Leave a step for grouping the extracted names, which can require one more model call.
+        let total = boxIndices.count + 1
+        onProgress?(0, total)
         for (attempt, idx) in boxIndices.enumerated() {
+            guard !Task.isCancelled else { return [] }
             let text = idx < texts.count ? texts[idx] : ""
             let key = OCRProcessor.collectionExtractionKey(text: text, provider: provider, model: model)
             let name: String
@@ -69,7 +74,9 @@ class CollectionSegmenter {
                 name = extracted.name
                 if extracted.answered { onExtraction?(key, name) }
             }
+            guard !Task.isCancelled else { return [] }
             boxNames[idx] = name
+            onProgress?(attempt + 1, total)
             onStatus("Identified collection \(attempt + 1)/\(boxIndices.count): \(name)")
         }
 
@@ -124,6 +131,8 @@ class CollectionSegmenter {
             collectionFiles[assignment.collection]!.append(assignment.url)
         }
 
+        guard !Task.isCancelled else { return [] }
+        onProgress?(total, total)
         return collectionOrder.map { name in
             CollectionSegment(collectionName: name, fileURLs: collectionFiles[name] ?? [])
         }

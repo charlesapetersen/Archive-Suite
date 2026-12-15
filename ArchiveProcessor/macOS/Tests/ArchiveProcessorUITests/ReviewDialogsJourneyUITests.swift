@@ -607,7 +607,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         try original.write(to: pdf)
         XCTAssertTrue(PDFDocument(url: pdf)?.string?.contains(page.string) == true)
         let segmentation = windowSegmentation
-            ? ["-segmentationApproach", "gemini", "-APUITestStandInSegmentation", "-APUITestStandInKey", "Gemini"]
+            ? ["-segmentationApproach", "gemini", "-reviewAllProposedBoundaries", "YES", "-APUITestStandInSegmentation", "-APUITestStandInKey", "Gemini"]
             : ["-segmentationApproach", "manual"]
         let out = try launch(name, [
             "-taggingModeRaw", "automatic",
@@ -802,6 +802,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let name = "manual-tagging-undo"
         let out = try launch(name, [
             "-taggingModeRaw", "human", "-segmentationApproach", "gemini",
+            "-reviewAllProposedBoundaries", "YES",
             "-rotationModeRaw", "off", "-reviewRotation", "NO",
             "-APUITestStandInKey", "Gemini", "-APUITestStandInSegmentation"
         ])
@@ -854,6 +855,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let name = "historical-date-filing"
         let out = try launch(name, [
             "-taggingModeRaw", "human", "-segmentationApproach", "gemini",
+            "-reviewAllProposedBoundaries", "YES",
             "-rotationModeRaw", "off", "-reviewRotation", "NO",
             "-APUITestStandInKey", "Gemini", "-APUITestStandInSegmentation"
         ])
@@ -917,6 +919,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let name = "manual-collection-undo"
         let out = try launch(name, [
             "-taggingModeRaw", "human", "-segmentationApproach", "gemini",
+            "-reviewAllProposedBoundaries", "YES",
             "-rotationModeRaw", "off", "-reviewRotation", "NO", "-outputImageFile", "NO",
             "-APUITestStandInKey", "Gemini", "-APUITestStandInSegmentation"
         ], collectionID: true)
@@ -993,7 +996,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let name = "window-label-rotation-resume"
         let settings = [
             "-taggingModeRaw", "automatic", "-segmentationApproach", "gemini",
-            "-rotationModeRaw", "localVision", "-reviewRotation", "allPages", "-reviewDocumentSegmentation", "NO",
+            "-rotationModeRaw", "localVision", "-reviewRotation", "allPages", "-reviewAllProposedBoundaries", "NO",
             "-APUITestStandInSegmentation", "-APUITestStandInKey", "Gemini"
         ]
         let out = try launch(name, settings, classificationCycle: true)
@@ -1038,7 +1041,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let name = "window-rotation-undo"
         let settings = [
             "-taggingModeRaw", "automatic", "-segmentationApproach", "gemini",
-            "-rotationModeRaw", "localVision", "-reviewRotation", "allPages", "-reviewDocumentSegmentation", "NO",
+            "-rotationModeRaw", "localVision", "-reviewRotation", "allPages", "-reviewAllProposedBoundaries", "NO",
             "-APUITestStandInFlaggedWindow", "-APUITestStandInKey", "Gemini"
         ]
         let out = try launch(name, settings)
@@ -1094,7 +1097,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let name = "window-manual-rotation"
         let out = try launch(name, [
             "-taggingModeRaw", "human", "-segmentationApproach", "gemini",
-            "-rotationModeRaw", "localVision", "-reviewRotation", "allPages", "-reviewDocumentSegmentation", "NO",
+            "-rotationModeRaw", "localVision", "-reviewRotation", "allPages", "-reviewAllProposedBoundaries", "NO",
             "-APUITestStandInSegmentation", "-APUITestStandInKey", "Gemini"
         ])
         clickStart()
@@ -1225,7 +1228,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let name = "window-auto-date-rotation"
         let out = try launch(name, [
             "-taggingModeRaw", "autoDate", "-segmentationApproach", "gemini",
-            "-rotationModeRaw", "localVision", "-reviewRotation", "allPages", "-reviewDocumentSegmentation", "NO",
+            "-rotationModeRaw", "localVision", "-reviewRotation", "allPages", "-reviewAllProposedBoundaries", "NO",
             "-APUITestStandInSegmentation", "-APUITestStandInKey", "Gemini"
         ], datedOCR: true)
         clickStart()
@@ -1295,7 +1298,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let name = "window-auto-date-unfinished"
         let settings = [
             "-taggingModeRaw", "autoDate", "-segmentationApproach", "gemini",
-            "-rotationModeRaw", "localVision", "-reviewRotation", "allPages", "-reviewDocumentSegmentation", "NO",
+            "-rotationModeRaw", "localVision", "-reviewRotation", "allPages", "-reviewAllProposedBoundaries", "NO",
             "-APUITestStandInSegmentation", "-APUITestStandInKey", "Gemini"
         ]
         let out = try launch(name, settings, collectionID: true, datedOCR: true)
@@ -1350,7 +1353,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let name = "window-manual-split-redo"
         let out = try launch(name, [
             "-taggingModeRaw", "human", "-segmentationApproach", "gemini",
-            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "YES",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewAllProposedBoundaries", "YES",
             "-APUITestStandInSegmentation", "-APUITestStandInKey", "Gemini"
         ])
         clickStart()
@@ -1418,7 +1421,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let name = "window-label-undo"
         let settings = [
             "-taggingModeRaw", "automatic", "-segmentationApproach", "gemini",
-            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "YES",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewAllProposedBoundaries", "YES",
             "-APUITestStandInKey", "Gemini", "-APUITestStandInSegmentation"
         ]
         _ = try launch(name, settings, classificationCycle: true)
@@ -1520,7 +1523,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let name = "window-flag-undo-no-skim"
         let out = try launch(name, [
             "-taggingModeRaw", "automatic", "-segmentationApproach", "gemini",
-            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "NO",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewAllProposedBoundaries", "NO",
             "-APUITestStandInFlaggedWindow", "-APUITestStandInKey", "Gemini"
         ])
         clickStart()
@@ -1548,7 +1551,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let name = "window-manual-resume"
         let settings = [
             "-taggingModeRaw", "human", "-segmentationApproach", "gemini",
-            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "YES",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewAllProposedBoundaries", "YES",
             "-APUITestStandInKey", "Gemini", "-APUITestStandInSegmentation"
         ]
         _ = try launch(name, settings)
@@ -1920,7 +1923,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
     private func paidBatchUndoRestoresPreparedPageAcrossResume(windowSegmentation: Bool = false) throws {
         let name = "s035-paid"
         let segmentation = windowSegmentation
-            ? ["-segmentationApproach", "gemini", "-APUITestStandInSegmentation", "-APUITestPaidWindow"]
+            ? ["-segmentationApproach", "gemini", "-reviewAllProposedBoundaries", "YES", "-APUITestStandInSegmentation", "-APUITestPaidWindow"]
             : ["-segmentationApproach", "manual"]
         let args = [
             "-APUITestPaidBatch", "-taggingModeRaw", "automatic",
@@ -2046,6 +2049,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         name = "s186-manual"
         out = try launch(name, [
             "-taggingModeRaw", "human", "-segmentationApproach", "gemini",
+            "-reviewAllProposedBoundaries", "YES",
             "-rotationModeRaw", "off", "-reviewRotation", "NO",
             "-APUITestStandInKey", "Gemini", "-APUITestStandInSegmentation"
         ])
@@ -2288,7 +2292,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let name = "window-skim-undo"
         let out = try launch(name, [
             "-taggingModeRaw", "automatic", "-segmentationApproach", "gemini",
-            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "YES",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewAllProposedBoundaries", "NO",
             "-APUITestStandInFlaggedWindow", "-APUITestStandInKey", "Gemini"
         ])
         clickStart()
@@ -2296,7 +2300,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let answered = flagged.staticTexts["flaggedReview.answered"]
         XCTAssertEqual(text(of: answered), "0 of 1 answered")
         flagged.buttons["flaggedReview.split"].click()
-        flagged.buttons["flaggedReview.done"].click()
+        flagged.buttons["flaggedReview.reviewAllPages"].click()
 
         let skim = reviewWindow("Document Segmentation Review", timeout: 30)
         skim.buttons["ap.review.undo"].click()
