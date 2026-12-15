@@ -4306,10 +4306,10 @@ extension OCRProcessor {
                 stampsUnread: runOutputSettings.stampUnread, incrementalSkipped: incrementalSkipped))
         }
     }
-    /// Called by UI when the operator chooses to replay the failed files on the run's locked backend.
-    func retryFailedFiles() {
+    /// Called by the OCR Failures sheet with the selected reader, if it differs from the original route.
+    func retryFailedFiles(using backend: OCRRetryBackend? = nil) {
         awaitingRetryDecision = false
-        retryContinuation?.resume(returning: .retry)
+        retryContinuation?.resume(returning: .retry(backend))
         retryContinuation = nil
     }
     /// Called by UI when user chooses to continue without retrying.
@@ -4348,11 +4348,12 @@ extension OCRProcessor {
             switch action {
             case .continueWithout:
                 return
-            case .retry:
-                guard let retryConfig = runConfigForRetry(runConfig) else {
+            case .retry(let backend):
+                guard let original = runConfigForRetry(runConfig) else {
                     statusMessage = "Cannot retry: the original run configuration is unavailable."
                     return
                 }
+                let retryConfig = backend.map { $0.applying(to: original) } ?? original
                 guard !stopForUnavailableOpenRouterModel(provider: retryConfig.provider, model: retryConfig.model)
                 else { return }
                 let indicesToRetry = failedFileIndices
@@ -4361,7 +4362,8 @@ extension OCRProcessor {
                 for (attempt, index) in indicesToRetry.enumerated() {
                     guard !Task.isCancelled else { return }
                     _ = await retryOne(index: index, imageURL: imageURLs[index],
-                                       outputDirectory: outputDirectory, runConfig: retryConfig)
+                                       outputDirectory: outputDirectory, runConfig: retryConfig,
+                                       usesExplicitBackend: backend != nil)
                     guard !Task.isCancelled, isProcessing, !stopIfMonthlyReadDeclined() else { return }
                     progress = Double(attempt + 1) / Double(indicesToRetry.count)
                     statusMessage = "Retried \(attempt + 1)/\(indicesToRetry.count)"
@@ -4391,7 +4393,8 @@ extension OCRProcessor {
     /// (`handleOCRResult` already updates `jobs[index].status` and prunes/appends `failedFiles`).
     @discardableResult
     func retryOne(index: Int, imageURL: URL? = nil, outputDirectory: URL,
-                  rotation: Int? = nil, runConfig: SessionProcessingConfig? = nil) async -> Bool {
+                  rotation: Int? = nil, runConfig: SessionProcessingConfig? = nil,
+                  usesExplicitBackend: Bool = false) async -> Bool {
         guard jobs.indices.contains(index), let effectiveRunConfig = runConfigForRetry(runConfig) else {
             return false
         }
@@ -4445,7 +4448,9 @@ extension OCRProcessor {
             defer {
                 if imageURL == nil, ocrURL != source { try? FileManager.default.removeItem(at: ocrURL) }
             }
-            guard reserveMonthlyImage(ocrURL, runConfig: effectiveRunConfig, retry: true) else { return false }
+            // The request ledger prices the selected route. The preliminary estimate belongs to the original run.
+            guard usesExplicitBackend || reserveMonthlyImage(ocrURL, runConfig: effectiveRunConfig, retry: true)
+            else { return false }
             let previousStatus = jobs[index].status
             jobs[index].status = .processing
             // W16.bat10 — the row this retry is FOR. `ocrURL` cannot stand in for it: for a pre-OCRed PDF (or a
@@ -4455,16 +4460,21 @@ extension OCRProcessor {
             let ocrRun = Self.ocrCallValues(for: effectiveRunConfig)
             let scanDetector = NewspaperDetector.scans(activeResolvedSettings?.values)
             let newspaperSpend = activeRunHistory?.newspaperSpend
-            let postCorrection = newspaperSpend == nil ? nil : activePostCorrection
+            let postCorrection = newspaperSpend == nil || usesExplicitBackend ? nil : activePostCorrection
             var result = await Self.performOCRCall(
                 imageURL: ocrURL, provider: effectiveRunConfig.provider, model: effectiveRunConfig.model,
                 thinkingLevel: effectiveRunConfig.thinkingLevel, apiKey: effectiveRunConfig.apiKey,
-                previousText: nil, previousImageURL: nil, gatewayConfig: effectiveRunConfig.gateway,
+                previousText: nil, previousImageURL: nil,
+                customPrompt: usesExplicitBackend ? effectiveRunConfig.customOCRPrompt : nil,
+                imageScale: usesExplicitBackend ? effectiveRunConfig.imageScale : 1,
+                gatewayConfig: effectiveRunConfig.gateway,
                 localAgent: effectiveRunConfig.localAgent, rotationMode: ocrRun.rotationMode, fixedOrientation: fixedOrientation,
                 standardImageMB: ocrRun.standardImageMB,
                 // W41.app-institutional-compute: no import here. A Retry (or Rotate & re-run) is the user asking for a fresh
                 // read, and an imported page matches its institutional-computing text again by its bytes (Tier-2 review).
-                visionSettings: ocrRun.visionSettings, cascade: ocrRun.cascade, readers: ocrRun.readers, imported: nil, newspaperSpend: newspaperSpend,
+                visionSettings: ocrRun.visionSettings, cascade: ocrRun.cascade,
+                refusalFallback: !usesExplicitBackend, readers: ocrRun.readers, imported: nil,
+                newspaperSpend: usesExplicitBackend ? nil : newspaperSpend,
                 scanDetector: scanDetector, postCorrection: postCorrection)
             guard !Task.isCancelled, lease != nil, lease === catalogueRunLease else { return false }
             if result.errorCode == OpenRouterRoute.unavailableModelCode, !Task.isCancelled {

@@ -42,16 +42,18 @@ final class ReOCRDialogModel {
     /// Reader selection covers the whole dialog. Each file's requests use its own collection's switch.
     private let trainingProtectedFiles: Set<URL>
     private let selectedPairs: [URL: [Int]]
+    private let textPages: [URL: [Int]]
     private let scanDetectors: [URL: NewspaperDetector]
     /// The files whose collection turned on placing handwritten text on the image (off by default, owner 2026-11-24).
     private let placeHandFiles: Set<URL>
 
     /// `selectedPairs` keeps, for a file the Reader named pairs for, only those pairs (0-based); a pair past the end of
     /// the file is ignored.
-    init(selectedPairs: [URL: [Int]] = [:], table: SettingsRouteTable, pairs: OCRPairMatrix?,
+    init(selectedPairs: [URL: [Int]] = [:], textPages: [URL: [Int]] = [:], table: SettingsRouteTable, pairs: OCRPairMatrix?,
          resources: SettingsResources, staysOnMac: Bool, trainingProtectedFiles: Set<URL> = [],
          scanDetectors: [URL: NewspaperDetector] = [:], placeHandFiles: Set<URL> = []) {
         self.selectedPairs = selectedPairs
+        self.textPages = textPages
         self.table = table
         self.pairs = pairs
         self.resources = resources
@@ -64,7 +66,7 @@ final class ReOCRDialogModel {
     func loadFiles(_ urls: [URL], progress: (Int) -> Void = { _ in }) async {
         for (index, url) in urls.enumerated() {
             guard !Task.isCancelled else { return }
-            let (file, choices) = await Self.readFile(url, selectedPairs: selectedPairs[url],
+            let (file, choices) = await Self.readFile(url, selectedPairs: selectedPairs[url], textPages: textPages[url],
                                                      scanDetector: scanDetectors[url] ?? .ppDocLayoutV3)
             guard !Task.isCancelled else { return }
             files.append(file)
@@ -78,7 +80,7 @@ final class ReOCRDialogModel {
     func refresh(fileID: String, keepKindsIfUnchanged: Bool = false) async {
         guard let index = files.firstIndex(where: { $0.id == fileID }) else { return }
         let old = files[index]
-        let (file, choices) = await Self.readFile(old.url, selectedPairs: selectedPairs[old.url],
+        let (file, choices) = await Self.readFile(old.url, selectedPairs: selectedPairs[old.url], textPages: textPages[old.url],
                                                  scanDetector: old.scanDetector)
         if keepKindsIfUnchanged, file.eligibility == old.eligibility { return }
         files[index] = file
@@ -89,14 +91,16 @@ final class ReOCRDialogModel {
 
     /// PDFKit objects and the original bytes stay in this worker. Only value snapshots cross to the UI.
     @concurrent
-    private static func readFile(_ url: URL, selectedPairs: [Int]?, scanDetector: NewspaperDetector) async
+    private static func readFile(_ url: URL, selectedPairs: [Int]?, textPages: [Int]?, scanDetector: NewspaperDetector) async
         -> (FileEntry, [ReOCRPageChoice]) {
         let data = CloudDrivePolicy.withLocalFile(url) { try? Data(contentsOf: url) } ?? Data()
         let eligibility = ReOCRPairs.validate(data)
         let file = FileEntry(id: url.path, url: url, eligibility: eligibility, scanDetector: scanDetector)
         let found = (try? eligibility.get()) ?? []
         let targets: [ReOCRPairs.Pair]
-        if let selectedPairs {
+        if let textPages {
+            targets = found.filter { textPages.contains($0.textIndex) }
+        } else if let selectedPairs {
             let wanted = Set(selectedPairs)
             let numbered = ImproveOCRPageLayout.numbered(found)
             targets = numbered.enumerated().compactMap { wanted.contains($0.offset) ? $0.element : nil }

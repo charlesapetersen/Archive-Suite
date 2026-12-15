@@ -1170,6 +1170,11 @@ struct GatewayConfig: Codable, Equatable {
                              managedRoot: URL = LocalModelSupervisor.defaultRoot) -> GatewayConfig? {
         guard d.bool(forKey: DefaultsKeys.useGateway) else { return nil }
         if let m = ManagedOCRModel.stored(d) { return managed(m, d, root: managedRoot) }
+        return customFromDefaults(d)
+    }
+
+    /// The saved external gateway is available independently of the current Reader selection.
+    static func customFromDefaults(_ d: UserDefaults = .standard) -> GatewayConfig? {
         let baseURL = normalizedBaseURL(d.string(forKey: DefaultsKeys.gatewayBaseURL) ?? "")
         let modelID = d.string(forKey: DefaultsKeys.gatewayModelID) ?? ""
         guard !baseURL.isEmpty, !modelID.isEmpty else { return nil }

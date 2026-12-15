@@ -177,6 +177,7 @@ struct OCRView: View {
     @State private var collectionInterview: SettingsAdvisor.Target?
     /// W44 Improve OCR: the files the dialog is open for.
     @State private var improveOCR: ImproveOCRSelection?
+    @State private var improveAfterInspection: FlaggedOCRPage?
     @State private var improveOCRMessage: String?
 
     @Environment(\.openSettings) private var openSettings
@@ -848,13 +849,23 @@ struct OCRView: View {
                 onCancel: { fileRotationRetryTarget = nil })
         }
         // Per-item "view text" from the Files pane inline disclosure.
-        .sheet(item: $fileTextViewerTarget) { target in
+        .sheet(item: $fileTextViewerTarget, onDismiss: {
+            guard let page = improveAfterInspection else { return }
+            improveAfterInspection = nil
+            openImproveOCR(for: page)
+        }) { target in
             let job = processor.jobs.first { $0.id == target.id }
             FileTextViewerSheet(
                 text: job?.result?.text,
                 errorMessage: job?.result?.errorMessage,
                 flaggedPage: target.flaggedPage,
                 isRebuiltPDF: job.map { processor.reOCRSourceURLs.contains($0.sourceURL) } ?? false,
+                onImproveOCR: target.flaggedPage.map { page in
+                    {
+                        improveAfterInspection = page
+                        fileTextViewerTarget = nil
+                    }
+                },
                 onDismiss: { fileTextViewerTarget = nil })
         }
         // Rotation/segmentation review + Segment & Tag open as real, movable, resizable windows filling
@@ -1778,12 +1789,12 @@ struct OCRView: View {
             let sourcesByName = Dictionary(grouping: displayedSources, by: \.lastPathComponent)
             if pages.count == 1 {
                 Text("This page may have read poorly.")
-                Text("Why flagged: low reading confidence or disagreement with a quick check. Click Inspect to compare against the scan, or use Processing ▸ Improve OCR on Flagged Files… to re-read with a stronger model.")
+                Text("The reading had low confidence or disagreed with a second check.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("ap.ocr.flaggedRemediation")
-                inspectFlaggedPage(page, qualified: (sourcesByName[page.sourceURL.lastPathComponent]?.count ?? 0) > 1)
+                flaggedPageActions(page, qualified: (sourcesByName[page.sourceURL.lastPathComponent]?.count ?? 0) > 1)
             } else {
                 let expanded = expandedFlaggedRunID == processor.completedRunFirstJobID
                 Button {
@@ -1794,7 +1805,7 @@ struct OCRView: View {
                 }
                 .accessibilityValue(expanded ? "Expanded" : "Collapsed")
                 .accessibilityIdentifier("ap.ocr.flaggedPages")
-                Text("Why flagged: low reading confidence or disagreement with a quick check. Inspect any page below, or use Processing ▸ Improve OCR on Flagged Files… to re-read them.")
+                Text("These readings had low confidence or disagreed with a second check.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1802,21 +1813,54 @@ struct OCRView: View {
                 if expanded {
                     ForEach(pages) { page in
                         let qualified = (sourcesByName[page.sourceURL.lastPathComponent]?.count ?? 0) > 1
-                        inspectFlaggedPage(page, qualified: qualified)
+                        flaggedPageActions(page, qualified: qualified)
                     }
                 }
             }
         }
     }
 
-    private func inspectFlaggedPage(_ page: FlaggedOCRPage, qualified: Bool) -> some View {
-        Button {
-            fileTextViewerTarget = FileTextViewerTarget(id: page.jobID, flaggedPage: page)
-        } label: {
-            Text("Inspect \(page.name(qualified: qualified))")
-                .multilineTextAlignment(.leading)
+    private func flaggedPageActions(_ page: FlaggedOCRPage, qualified: Bool) -> some View {
+        HStack {
+            Button {
+                fileTextViewerTarget = FileTextViewerTarget(id: page.jobID, flaggedPage: page)
+            } label: {
+                Text("Inspect \(page.name(qualified: qualified))")
+                    .multilineTextAlignment(.leading)
+            }
+            .accessibilityIdentifier("ap.ocr.inspectFlaggedPage")
+
+            Button("Improve OCR…") { openImproveOCR(for: page) }
+                .accessibilityIdentifier("ap.ocr.improveFlaggedPage")
         }
-        .accessibilityIdentifier("ap.ocr.inspectFlaggedPage")
+    }
+
+    private func openImproveOCR(for page: FlaggedOCRPage) {
+        guard !processor.isProcessing, improveOCR == nil else { return }
+        guard let pdf = processor.outputURLMap[page.sourceURL], FileManager.default.fileExists(atPath: pdf.path) else {
+            improveOCRMessage = "The filed PDF for this page could not be found."
+            return
+        }
+        let sources = processor.completedOCRSourcesByPDF[pdf] ?? []
+        let ordinal: Int?
+        if sources == [page.sourceURL] {
+            ordinal = (page.number ?? 1) - 1
+        } else if sources.allSatisfy({ $0.pathExtension.lowercased() != "pdf" }) {
+            ordinal = sources.firstIndex(of: page.sourceURL)
+        } else {
+            ordinal = nil
+        }
+        Task {
+            let pairs = await PDFGenerator.runWorker(priority: .utility) {
+                PDFDocument(url: pdf).flatMap { ImproveOCRPageLayout.targets(in: $0) }
+            }
+            guard !processor.isProcessing, improveOCR == nil, processor.outputURLMap[page.sourceURL] == pdf else { return }
+            let textIndex = ordinal.flatMap { index in pairs.flatMap { $0.indices.contains(index) ? $0[index].textIndex : nil } }
+            // A merged document can preselect a photo only when every source accounts for exactly one reading page.
+            let canTarget = sources.count == 1 || pairs?.count == sources.count
+            improveOCR = ImproveOCRSelection(files: [pdf],
+                textPages: canTarget ? (textIndex.map { [pdf: [$0]] } ?? [:]) : [:])
+        }
     }
 
     private var dropZone: some View {
@@ -1902,6 +1946,7 @@ struct OCRView: View {
                             showTags: processor.awaitingFinalReview,
                             isFocused: isInReviewMode ? index == reviewFocusedIndex : fileSelection.contains(url),
                             isReOCRSource: processor.reOCRSourceURLs.contains(url) || !pair.isEmpty,
+                            isReadingFiles: processor.isProcessing && !isInReviewMode,
                             actions: ItemActionHandler { action, id in performFileAction(action, on: id) },
                             isExpanded: expandedFileID == itemID,
                             presetClassification: capturePreGroupedClassification(at: index)
@@ -2135,6 +2180,7 @@ struct OCRView: View {
         }
         switch action {
         case .retry:
+            guard !processor.isProcessing || isInReviewMode else { return }
             guard let outDir = outputDirectory else { return }
             // Prevent re-entrant retries while this job is already being OCR'd.
             guard processor.jobs[jobIndex].status != .processing else { return }
@@ -2143,6 +2189,7 @@ struct OCRView: View {
                     index: jobIndex, outputDirectory: outDir)
             }
         case .changeRotation:
+            guard !processor.isProcessing || isInReviewMode else { return }
             fileRotationRetryTarget = FileRotationRetryTarget(jobIndex: jobIndex)
         case .viewText:
             fileTextViewerTarget = FileTextViewerTarget(id: processor.jobs[jobIndex].id)

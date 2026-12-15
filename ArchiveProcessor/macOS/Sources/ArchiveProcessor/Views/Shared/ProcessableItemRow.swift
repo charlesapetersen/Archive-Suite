@@ -77,6 +77,8 @@ struct ProcessableItemRow: View {
     /// when false, up to two applied tags render inline after the classification capsule.
     var showTagsList: Bool = false
     let actions: ProcessableItemActions
+    var isReadingFiles = false
+    var canRetryFile = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -143,16 +145,20 @@ struct ProcessableItemRow: View {
             }
 
             // Wrap the reason so it stays legible in a narrow panel. The status icon marks the failed item.
-            if case .failed(let kind) = item.state, let msg = failureText {
+            if case .failed = item.state, let msg = failureText {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(msg)
                         .font(.caption2).foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("ap.files.failureReason")
-                    Text(Self.remediationHint(for: kind, errorCode: item.errorCode, errorMessage: item.errorMessage))
-                        .font(.caption2).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("ap.files.remediationHint")
+                    if let hint = Self.remediationHint(errorCode: item.errorCode, errorMessage: item.errorMessage,
+                                                      whileProcessing: isReadingFiles, canRetryFile: canRetryFile) {
+                        Text(hint)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("ap.files.remediationHint")
+                    }
                 }
                 .padding(.leading, 22)
             } else if case .succeededNoText = item.state {
@@ -236,27 +242,21 @@ struct ProcessableItemRow: View {
     }
 
     /// Plain-English remediation note explaining why a file was skipped or failed and what to do next (W52.ux-processor-calm).
-    static func remediationHint(for kind: FailureKind, errorCode: String?, errorMessage: String? = nil) -> String {
+    static func remediationHint(errorCode: String?, errorMessage: String? = nil,
+                                whileProcessing: Bool = false, canRetryFile: Bool = false) -> String? {
         // W50.rc-proc-vertical-cjk-warning: a vertical page Vision could not read names the readers that can.
         if errorMessage == VerticalScript.message { return VerticalScript.failureHint }
         switch errorCode {
         case "not_a_pdf_in_reocr_run":
             return "Why skipped: “PDFs that already have text” is on in Settings › Advanced, which only accepts PDFs. Turn it off to read image files."
         case "pdf_render_failed":
-            return "Why failed: the PDF page could not be rendered as an image. Check whether the file opens in Preview, then click this row to retry."
+            return "Why failed: the PDF page could not be rendered as an image. Check whether the file opens in Preview."
         case "pdf_write_failed", "pdf_output_missing":
-            return "Why failed: the output PDF could not be saved. Check free disk space and folder permissions, then click this row to retry."
+            return "Why failed: the output PDF could not be saved. Check free disk space and folder permissions."
         default:
             break
         }
-        switch kind {
-        case .ocrEmpty:
-            return "Why flagged: the reader returned no text (blank, dark, or sideways scan). Click this row to rotate and re-run."
-        case .noOutput, .incompleteOutput:
-            return "Why skipped: no usable PDF was written. Click this row to retry or view details."
-        case .provider:
-            return OCRFailurePresentation.providerRemediationHint(errorCode: errorCode, errorMessage: errorMessage)
-        }
+        return OCRFailurePresentation.retryHint(whileProcessing: whileProcessing, canRetryFile: canRetryFile)
     }
 
     private var isFailed: Bool {

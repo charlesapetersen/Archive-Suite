@@ -235,7 +235,9 @@ extension OCRProcessor {
         pendingMixedPDFInfo = nil
         let files = run.files ?? []
         let moves = Dictionary(uniqueKeysWithValues: files.map { ($0.workingPDF, $0.destination) })
+        completedOCRSourcesByPDF = [:]
         for file in files {
+            completedOCRSourcesByPDF[file.destination] = file.sources
             for source in file.sources { outputURLMap[source] = file.destination }
         }
         catalogueFilingWarning = unfiled.isEmpty ? "" : " Optional exports were kept in \(run.workingRoot.path)."

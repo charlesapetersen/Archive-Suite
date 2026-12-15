@@ -2,6 +2,11 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-15) — Round 4 OCR retry and flagged-page recovery
+
+- OCR Failures now offers the original route and the other installed or configured readers available to the run. A new choice applies only to the failed files. During the reading pass a failed row shows the actual failure and directs the user to OCR Failures. The flagged-page banner and Inspect sheet open Improve OCR for the filed PDF and preselect the page when the output layout identifies it. (accepted: fixed by W50.beta2-proc-retry-backend-and-improve-ocr)
+- LightOnOCR-3 4B can end immediately with zero text. With the pinned 8-bit model and mlx-vlm 0.7.4, a generated page at 48–128 pixels on the long edge stopped after one token. The same page at 2,048 pixels returned the text, and an empty image still stopped after one token at full size. The app and benchmark rendered the same image-only prompt with a 4,096-token cap. The app now tries the full reader resolution once when a reduced image yields an empty answer and names the failure if it persists. The five Round 4 LBJ inputs were not identified in the available run records, so their individual cause and recovery remain unverified. (accepted: measured reproduction and fixed handling in W50.beta2-proc-retry-backend-and-improve-ocr)
+
 ## FIXED (2026-12-15) — Round 4 Setup Wizard recommendations and navigation
 
 - The wizard now labels the page estimate, uses the size of a time or cost saving when weighing accuracy, and accepts a weekly subscription percentage for recommendations. It shows a reading estimate for an available reader and uses Qwen3.5 9B for mixed materials when it is the strongest reader within the chosen limits and storage plan. (accepted: fixed by W50.beta2-proc-wizard-r4-polish)

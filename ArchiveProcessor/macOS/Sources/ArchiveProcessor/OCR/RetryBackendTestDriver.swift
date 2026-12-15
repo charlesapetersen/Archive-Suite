@@ -128,6 +128,21 @@ enum RetryBackendTestDriver {
         check("gateway retry PDF provenance names the locked gateway",
               gatewayPDFText.contains("Locked gateway"))
 
+        // The sheet's alternate reader must replace the route for this retry without altering the run snapshot.
+        await recorder.clear()
+        let chosen = OCRRetryBackend(id: "scratch-direct", name: "Direct Gemini", group: .api,
+                                     provider: .gemini, model: model, apiKey: "explicit-direct-key")
+        if let original = gateway.activeRunConfig {
+            _ = await gateway.retryOne(index: 0, outputDirectory: output, runConfig: chosen.applying(to: original),
+                                       usesExplicitBackend: true)
+        }
+        let changedRequest = await recorder.last()
+        check("choosing a direct reader after a gateway failure changes the request route and output provenance",
+              changedRequest?.url?.host == "generativelanguage.googleapis.com"
+                  && gateway.jobs.first?.result?.text?.contains("DIRECT-RETRY-TOKEN") == true
+                  && !generatedPDFText(from: gateway, for: image).contains("Locked gateway")
+                  && gateway.activeRunConfig?.gateway?.displayName == "Locked gateway")
+
         // Local Agent retry: the fake CLI emits FAKE-CLI-OCR-TOKEN. If the old direct fallback returns, the
         // injected HTTP transport emits DIRECT-RETRY-TOKEN instead, making this a real route assertion.
         await recorder.clear()

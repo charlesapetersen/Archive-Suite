@@ -14,6 +14,7 @@ struct FileRowView: View {
     var showTags: Bool = false
     var isFocused: Bool = false
     var isReOCRSource: Bool = false
+    var isReadingFiles = false
     /// Per-item actions (populated for the Files disclosure); empty by default so the row stays compact.
     var actions: ProcessableItemActions = ItemActionHandler { _, _ in }
     var isExpanded: Bool = false
@@ -41,7 +42,8 @@ struct FileRowView: View {
 
     var body: some View {
         ProcessableItemRow(item: fileItem, badgeStyle: .icon, isExpanded: isExpanded,
-                           isFocused: isFocused, showTagsList: showTags, actions: actions)
+                           isFocused: isFocused, showTagsList: showTags, actions: actions,
+                           isReadingFiles: isReadingFiles, canRetryFile: !isReOCRSource && job?.status == .failed)
     }
 
     /// Build the normalized read model from this row's inputs.
@@ -49,15 +51,15 @@ struct FileRowView: View {
         let cls = job?.classification ?? presetClassification
         let shownClass = (cls != nil && shows(cls!)) ? cls : nil
         return FileItem(url: url, job: job, shownClassification: shownClass,
-                        availableActions: isExpanded ? Self.filesActions(for: job, isReOCRSource: isReOCRSource) : [])
+                        availableActions: isExpanded ? Self.filesActions(for: job, isReOCRSource: isReOCRSource, isReadingFiles: isReadingFiles) : [])
     }
 
     /// Actions a Files row offers. Retry/rotation only make sense for a failed OCR; every row can
     /// view text / reclassify during review.
-    static func filesActions(for job: OCRJob?, isReOCRSource: Bool = false) -> [ItemAction] {
+    static func filesActions(for job: OCRJob?, isReOCRSource: Bool = false, isReadingFiles: Bool = false) -> [ItemAction] {
         if isReOCRSource { return job?.result?.text != nil ? [.viewText] : [] }
         var acts: [ItemAction] = []
-        if job?.status == .failed {
+        if job?.status == .failed && !isReadingFiles {
             acts.append(contentsOf: [.retry, .changeRotation])
         }
         // viewText/reclassify only make sense when an OCR job exists for this row.
@@ -136,6 +138,7 @@ struct FileTextViewerSheet: View {
     let errorMessage: String?
     var flaggedPage: FlaggedOCRPage? = nil
     var isRebuiltPDF = false
+    var onImproveOCR: (() -> Void)? = nil
     let onDismiss: () -> Void
 
     var body: some View {
@@ -168,6 +171,10 @@ struct FileTextViewerSheet: View {
                 }
             }
             HStack {
+                if let onImproveOCR {
+                    Button("Improve OCR…", action: onImproveOCR)
+                        .accessibilityIdentifier("ap.ocr.improveInspectedPage")
+                }
                 Spacer()
                 Button("Done") { onDismiss() }
                     .prominentButtonStyle()

@@ -67,6 +67,10 @@ struct LocalAgentConfig: Codable, Equatable, Sendable {
     /// uses for its required URL/model) would wrongly silently fall back to a metered path the user didn't pick.
     static func fromDefaults(_ d: UserDefaults = .standard) -> LocalAgentConfig? {
         guard d.bool(forKey: DefaultsKeys.useLocalAgent) else { return nil }
+        return configured(d)
+    }
+
+    static func configured(_ d: UserDefaults = .standard) -> LocalAgentConfig {
         let tool = LocalAgentTool(rawValue: d.string(forKey: DefaultsKeys.localAgentTool) ?? "") ?? .claude
         let binaryPath = d.string(forKey: DefaultsKeys.localAgentBinaryPath) ?? ""
         let model = d.string(forKey: DefaultsKeys.localAgentModel) ?? ""

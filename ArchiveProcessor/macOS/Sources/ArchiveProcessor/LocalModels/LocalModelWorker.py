@@ -164,13 +164,16 @@ def serve(secret):
                         self.event({"choices": [{"index": 0, "delta": {"content": part.text}, "finish_reason": None}]})
                     parts.append(part.text)
                 finish = "length" if tokens >= max_tokens else "stop"
+                answer = "".join(parts)
+                usage = {"completion_tokens": tokens}
                 if stream:
-                    self.event({"choices": [{"index": 0, "delta": {}, "finish_reason": finish}]})
+                    self.event({"choices": [{"index": 0, "delta": {}, "finish_reason": finish}], "usage": usage})
                     self.wfile.write(b"data: [DONE]\n\n")
                     self.wfile.flush()
                     return
                 body = json.dumps({"choices": [{"index": 0, "finish_reason": finish,
-                                                "message": {"role": "assistant", "content": "".join(parts)}}]}).encode()
+                                                "message": {"role": "assistant", "content": answer}}],
+                                   "usage": usage}).encode()
                 started = True
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")

@@ -24,8 +24,7 @@ public enum OCRFailurePresentation {
     public static func retrySummary(failedCount: Int) -> String {
         let count = max(0, failedCount)
         let noun = count == 1 ? "file" : "files"
-        let pronoun = count == 1 ? "it" : "them"
-        return "\(count) \(noun) failed to produce OCR text. Retry reuses the run's original backend, or continue without \(pronoun)."
+        return "\(count) \(noun) failed to produce OCR text. Choose a reader for the retry, or continue without retrying."
     }
 
     /// Singular/plural primary action button title for the OCR Failures sheet.
@@ -42,14 +41,10 @@ public enum OCRFailurePresentation {
         return "\(count) \(noun) failed OCR. Review and retry or continue."
     }
 
-    /// Plain-English remediation note for provider/reader errors.
-    /// On-device Apple Vision failures never mention API keys or `Settings › Accounts`.
-    public static func providerRemediationHint(errorCode: String?, errorMessage: String?) -> String {
-        let isAppleVision = (errorCode?.hasPrefix("vision_") == true)
-            || (errorMessage?.hasPrefix("Apple Vision") == true)
-        if isAppleVision {
-            return "Why failed: Apple Vision returned an error. Click this row to retry, adjust rotation, or switch to Fast recognition in Settings › Advanced."
-        }
-        return "Why failed: the reader returned an error. Click this row to retry, adjust rotation, or check your key in Settings › Accounts."
+    /// The Files pane already displays the reader's actual error on the line above this hint.
+    public static func retryHint(whileProcessing: Bool, canRetryFile: Bool) -> String? {
+        if whileProcessing { return "Review failed files in OCR Failures after the reading pass." }
+        if canRetryFile { return "Open this row to retry the file or adjust its rotation." }
+        return nil
     }
 }

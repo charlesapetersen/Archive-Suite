@@ -34,6 +34,7 @@ struct ImproveOCRSelection: Identifiable {
     let files: [URL]
     /// Pairs the Reader chose, by file (0-based); a file not here offers all its pairs.
     var pairs: [URL: [Int]] = [:]
+    var textPages: [URL: [Int]] = [:]
     /// Warning from Find Flagged Files (e.g. unreadable catalogue records, unreadable folders, truncation; S-072).
     var finderWarning: String? = nil
 }
@@ -59,6 +60,7 @@ final class ImproveOCRController: ObservableObject {
     private var loadProblem: String?
     let files: [URL]
     private let selectedPairs: [URL: [Int]]
+    private let textPages: [URL: [Int]]
     private let connection: ReOCRSupportConnection
 
     /// `<Processor Application Support>/ImproveOCR`, where kept versions and journals live.
@@ -87,10 +89,11 @@ final class ImproveOCRController: ObservableObject {
         return ReOCRSupportConnection(defaults: .standard)
     }
 
-    init(files: [URL], pairs selectedPairs: [URL: [Int]] = [:]) {
+    init(files: [URL], pairs selectedPairs: [URL: [Int]] = [:], textPages: [URL: [Int]] = [:]) {
         var seen = Set<String>()
         self.files = files.filter { seen.insert($0.standardizedFileURL.path).inserted }
         self.selectedPairs = selectedPairs
+        self.textPages = textPages
         let conn = Self.connection()
         connection = conn
         support = Result { try conn.resolve() }.mapError { ($0 as? ReOCRSupportConnection.Problem) ?? .unavailable("\($0)") }
@@ -110,7 +113,7 @@ final class ImproveOCRController: ObservableObject {
         }
         root = prepared.root
         if root == nil { rootProblem = "these files are not inside one archive folder with a suite root marker" }
-        let model = ReOCRDialogModel(selectedPairs: selectedPairs, table: prepared.table, pairs: prepared.pairs,
+        let model = ReOCRDialogModel(selectedPairs: selectedPairs, textPages: textPages, table: prepared.table, pairs: prepared.pairs,
                                      resources: prepared.resources, staysOnMac: prepared.switches.staysOnMac,
                                      trainingProtectedFiles: prepared.switches.trainingProtectedFiles,
                                      scanDetectors: prepared.switches.scanDetectors,
@@ -400,7 +403,7 @@ struct ImproveOCRHooks: ViewModifier {
                 requestTask?.cancel()
             }
             .sheet(item: $selection, onDismiss: { requestTask?.cancel() }) {
-                ImproveOCRView(files: $0.files, pairs: $0.pairs, finderWarning: $0.finderWarning)
+                ImproveOCRView(files: $0.files, pairs: $0.pairs, textPages: $0.textPages, finderWarning: $0.finderWarning)
             }
             .onReceive(NotificationCenter.default.publisher(for: .improveOCRHistoryRequested)) { _ in
                 guard canShowDialog else { return }
@@ -637,8 +640,8 @@ struct ImproveOCRView: View {
     @Environment(\.dismiss) private var dismiss
     private let finderWarning: String?
 
-    init(files: [URL], pairs: [URL: [Int]] = [:], finderWarning: String? = nil) {
-        _controller = StateObject(wrappedValue: ImproveOCRController(files: files, pairs: pairs))
+    init(files: [URL], pairs: [URL: [Int]] = [:], textPages: [URL: [Int]] = [:], finderWarning: String? = nil) {
+        _controller = StateObject(wrappedValue: ImproveOCRController(files: files, pairs: pairs, textPages: textPages))
         self.finderWarning = finderWarning
     }
 

@@ -998,6 +998,35 @@ enum LocalModelsTestDriver {
         _ = try? await OpenAICompatibleClient.gateway(remote).ocr(imageURL: image)
         check("6 a remote gateway is not streamed", wire.requests.first.flatMap(jsonBody)?["stream"] == nil)
 
+        var lightOn = local
+        lightOn.modelID = ManagedOCRModel.lightOnOCR3_4B.rawValue
+        let lightOnClient = OpenAICompatibleClient.gateway(lightOn)
+        let empty = events([""])
+        wire.reset(["local-mac": empty])
+        r = try? await lightOnClient.ocr(imageURL: image)
+        check("LightOnOCR empty stop is a failed page with a next step and one request at full size",
+              r?.text == nil && r?.errorCode == OCRFailureCode.unparsable
+                  && r?.errorMessage?.contains("try another reader") == true && wire.requests.count == 1)
+        wire.reset(["local-mac": empty], queued: [empty, events(["[document_start]\nA literal transcription"])])
+        r = try? await lightOnClient.ocr(imageURL: image, imageScale: 0.5)
+        check("LightOnOCR recovers an empty result by reading the higher-resolution image exactly once",
+              r?.text == "[document_start]\nA literal transcription" && r?.classification == nil
+                  && wire.requests.count == 2)
+        let uploads = wire.requests.compactMap { request -> String? in
+            let message = (jsonBody(request)?["messages"] as? [[String: Any]])?.first
+            let parts = message?["content"] as? [[String: Any]]
+            return (parts?.first?["image_url"] as? [String: String])?["url"]
+        }
+        check("LightOnOCR's retry actually sends different pixels", uploads.count == 2 && uploads[0] != uploads[1])
+        wire.reset(["local-mac": empty])
+        r = try? await lightOnClient.ocr(imageURL: image, imageScale: 0.5)
+        check("LightOnOCR's repeated empty result says that a larger image was tried",
+              r?.text == nil && r?.errorCode == OCRFailureCode.unparsable
+                  && r?.errorMessage?.contains("full reader resolution") == true && wire.requests.count == 2)
+        wire.reset(["local-mac": events([""], finish: "length")])
+        r = try? await lightOnClient.ocr(imageURL: image)
+        eq("LightOnOCR empty reply at the cap still reports length", r?.errorCode, OCRFailureCode.cutOff)
+
         // A runaway: 600 pieces of one sentence (about 22,000 characters, past the cap), then text that must not be read.
         let sentence = "the committee met again on Tuesday. "
         let runaway = events(["[document_start]\nDear Sir,\n"] + Array(repeating: sentence, count: 600) + ["LATE-TEXT"],

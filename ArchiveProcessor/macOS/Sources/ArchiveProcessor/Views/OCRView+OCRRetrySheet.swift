@@ -3,11 +3,16 @@ import SwiftUI
 
 // MARK: - OCR Retry Sheet
 
-/// The end-of-run retry decision deliberately has no provider/model/key controls. A retry reproduces the
-/// backend the run actually used, including a gateway or Local Agent CLI, so its route, authentication and
-/// cost cannot silently differ from the failed call.
 struct OCRRetrySheet: View {
     @ObservedObject var processor: OCRProcessor
+    @State private var backends: [OCRRetryBackend] = []
+    @State private var selectedID: String?
+
+    private var originalReader: String {
+        processor.activeRunConfig?.gateway?.managedOCR?.model.name ?? processor.retryBackendDescription
+    }
+
+    private var selectedBackend: OCRRetryBackend? { backends.first { $0.id == selectedID } }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -61,12 +66,27 @@ struct OCRRetrySheet: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Retry backend")
-                    .font(.headline)
-                Label("Uses the same backend: \(processor.retryBackendDescription)", systemImage: "lock.fill")
-                    .font(.caption)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Picker("Retry backend", selection: $selectedID) {
+                    Text("Original reader · \(originalReader)").tag(nil as String?)
+                    ForEach(OCRRetryBackend.Group.allCases, id: \.self) { group in
+                        let choices = backends.filter { $0.group == group }
+                        if !choices.isEmpty {
+                            Section(group.rawValue) {
+                                ForEach(choices) { backend in
+                                    Text(backend.name).tag(Optional(backend.id))
+                                }
+                            }
+                        }
+                    }
+                }
+                .accessibilityIdentifier("ap.ocr.retryBackend")
+                if let selectedBackend, selectedBackend.group != .local {
+                    Text(selectedBackend.group == .api
+                         ? "Sends these pages to the selected service. API charges may apply."
+                         : "Sends these pages using your subscription sign-in.")
+                        .font(.caption)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
@@ -89,7 +109,7 @@ struct OCRRetrySheet: View {
                 Spacer()
 
                 Button(OCRFailurePresentation.retryButtonTitle(failedCount: processor.failedFileIndices.count)) {
-                    processor.retryFailedFiles()
+                    processor.retryFailedFiles(using: selectedBackend)
                 }
                 .prominentButtonStyle()
             }
@@ -97,5 +117,12 @@ struct OCRRetrySheet: View {
         }
         .frame(minWidth: 550, idealWidth: 650, minHeight: 400, idealHeight: 500)
         .interactiveDismissDisabled()
+        .onAppear {
+            let keepPages = processor.activeResolvedSettings?.values[SettingsKey.staysOnMac.rawValue]
+            backends = OCRRetryBackend.available(
+                original: processor.activeRunConfig,
+                staysOnMac: keepPages?.layer != nil && keepPages?.value.bool == true,
+                hasMonthlyLimit: processor.paidRequestScope?.limit != nil)
+        }
     }
 }

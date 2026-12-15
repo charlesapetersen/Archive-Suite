@@ -269,7 +269,9 @@ enum LocalModelRoute {
         private(set) var content = ""
         /// Reasoning a server streams in its own field (`reasoning_content`, `reasoning`), kept only to catch a loop in it.
         private var reasoning = ""
+        var hasReasoning: Bool { !reasoning.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         private(set) var finish: String?
+        private(set) var completionTokens: Int?
         /// Whether the closing `data: [DONE]` came. With no finish reason either, the reply ended early (the server
         /// stopped or unloaded the model) and is not a transcription.
         private(set) var sawDone = false
@@ -304,6 +306,9 @@ enum LocalModelRoute {
                 error = (failure["message"] as? String) ?? "The local server failed while answering"
             } else if let failure = json["error"] as? String {
                 error = failure
+            }
+            if let usage = json["usage"] as? [String: Any] {
+                completionTokens = usage["completion_tokens"] as? Int ?? completionTokens
             }
             guard let choice = (json["choices"] as? [[String: Any]])?.first else { return true }
             let delta = choice["delta"] as? [String: Any]
@@ -369,6 +374,16 @@ enum LocalModelRoute {
                     + " (a second reading could not be made: \(error.localizedDescription))",
                   errorCode: first.errorCode)
     }
+
+    static let emptyReply = OCRResult(
+        text: nil, classification: nil,
+        errorMessage: "The local reader finished without returning any text. Check the scan in Preview or try another reader.",
+        errorCode: OCRFailureCode.unparsable)
+
+    static let reasoningOnlyReply = OCRResult(
+        text: nil, classification: nil,
+        errorMessage: "The local reader returned reasoning without a transcription. Try another reader.",
+        errorCode: OCRFailureCode.unparsable)
 
     static let endedEarlyReply = OCRResult(
         text: nil, classification: nil,

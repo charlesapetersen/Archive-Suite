@@ -172,6 +172,12 @@ enum ManagedLocalOCRContract {
             check("4 an installed model makes a gateway", false)
             return out
         }
+        try? await s.install(ManagedOCRModel.ovisOCR3.model) { _ in }
+        let retryOptions = OCRRetryBackend.available(original: nil, staysOnMac: true, hasMonthlyLimit: false,
+                                                     defaults: d, managedRoot: root)
+        let installedRetries = Set(retryOptions.compactMap { $0.gateway?.managedOCR })
+        check("OCR Failures offers every installed reader, including the one that can't be a default Reader",
+              installedRetries == [m, .ovisOCR3] && retryOptions.allSatisfy { $0.group == .local })
         let page = scratch.appending(path: "page.jpg")
         let image = NSImage(size: NSSize(width: 64, height: 64))
         image.lockFocus(); NSColor.white.setFill(); NSRect(x: 0, y: 0, width: 64, height: 64).fill(); image.unlockFocus()

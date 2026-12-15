@@ -84,7 +84,27 @@ struct OpenAICompatibleClient: Sendable {
         applyOpenRouterRoute(&body)
 
         // A model on this Mac streams its reply, so a loop is stopped as it starts (W41.app-local-models-fu1).
-        if localModel { return try await readLocally(body) }
+        if localModel {
+            let first = try await readLocally(body)
+            // LightOnOCR can stop before producing any text when small lettering disappears in a reduced upload.
+            // Try the same image at the reader's full input size once, retaining its measured image-only prompt.
+            guard localPick?.plainOCRPrompt == true, first.errorMessage == LocalModelRoute.emptyReply.errorMessage,
+                  imageScale < 1, let full = ImageEncoding.loadImageAsJPEG(url: imageURL, maxDimension: maxDim),
+                  full != jpegData else { return first }
+            contentParts[0]["image_url"] = imageField(full.base64EncodedString())
+            body["messages"] = [["role": "user", "content": contentParts]]
+            do {
+                let second = try await streamLocally(body)
+                guard second.text == nil else { return second }
+                let reason = second.errorMessage ?? "The reader returned no text."
+                return OCRResult(text: nil, classification: nil,
+                                 errorMessage: "The smaller image yielded no text. At full reader resolution: \(reason)",
+                                 errorCode: second.errorCode ?? first.errorCode)
+            } catch {
+                if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled { throw error }
+                return LocalModelRoute.afterFailedSecondReading(first: first, error: error)
+            }
+        }
 
         let first = try await ocrCompletion(body: body)
         guard supportsNewspaperLoopReread, Self.shouldReread(first) else { return first }
@@ -184,11 +204,14 @@ struct OpenAICompatibleClient: Sendable {
                                                                     detail: message) ?? message ?? "Provider error",
                                  errorCode: Self.openRouterRetryCode(code))
             }
-            // A reply cut at the token limit before any content (`content: null`) is a cut-off, not unparsable.
-            if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-               let choices = json["choices"] as? [[String: Any]],
-               choices.first?["finish_reason"] as? String == "length" {
-                return OCRResult.cutOff
+            if choice?["finish_reason"] as? String == "length" { return OCRResult.cutOff }
+            if localModel, let message = choice?["message"] as? [String: Any],
+               choice?["finish_reason"] as? String == "stop" {
+                let reasoning = message["reasoning_content"] as? String ?? message["reasoning"] as? String
+                if let reasoning, !reasoning.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    return LocalModelRoute.reasoningOnlyReply
+                }
+                if message["content"] is NSNull { return LocalModelRoute.emptyReply }
             }
             return OCRResult(text: nil, classification: nil, errorMessage: "Malformed response", errorCode: OCRFailureCode.unparsable)
         }
@@ -216,15 +239,21 @@ struct OpenAICompatibleClient: Sendable {
                              errorMessage: "The reply repeated itself; the page was not read",
                              errorCode: OCRFailureCode.cutOff)
         }
-        let literal = localModel && LocalModelRoute.pick(forModelID: modelID)?.literalOCRPrompt != nil
+        if localModel && rawContent.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return LocalModelRoute.emptyReply
+        }
+        let pick = localModel ? LocalModelRoute.pick(forModelID: modelID) : nil
+        let literal = pick?.literalOCRPrompt != nil || pick?.plainOCRPrompt == true
         let clean = content.trimmingCharacters(in: .whitespacesAndNewlines)
         let (classification, rotationDegrees, ocrText): (DocumentClassification?, Int, String?) = literal
             ? (nil, 0, clean.isEmpty ? nil : clean)
             : OCRPrompt.parseResponse(content)
-        // A local reply that was all reasoning (`<think>` only, closed or not) answered nothing: unparsable, so it can
-        // escalate. An unclosed block survives the strip, and the lenient parser would keep it as the page's text.
-        if localModel, ocrText == nil || content.contains("<think>") {
-            return OCRResult(text: nil, classification: nil, errorMessage: "The local model's reply held no transcription",
+        if localModel, content.contains("<think>") || clean.isEmpty {
+            return LocalModelRoute.reasoningOnlyReply
+        }
+        if localModel, ocrText == nil {
+            return OCRResult(text: nil, classification: nil,
+                             errorMessage: "The reader returned page labels without a transcription. Try another reader.",
                              errorCode: OCRFailureCode.unparsable)
         }
         // W40.fix-processor-non-reading-reply: an OpenRouter or OpenAI reply with no classification tag is not a
@@ -326,7 +355,13 @@ struct OpenAICompatibleClient: Sendable {
             return OCRResult(text: nil, classification: nil, errorMessage: error, errorCode: "500")
         }
         if !reply.isComplete { return LocalModelRoute.endedEarlyReply }
-        return completedReply(reply.content, finish: reply.finish)
+        if reply.finish != "length", reply.content.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           reply.hasReasoning { return LocalModelRoute.reasoningOnlyReply }
+        let result = completedReply(reply.content, finish: reply.finish)
+        if result.errorMessage == LocalModelRoute.emptyReply.errorMessage, let tokens = reply.completionTokens {
+            NSLog("[OCR] %@ returned no text (%d completion tokens)", modelID, tokens)
+        }
+        return result
     }
 
     func textCompletion(prompt: String, maxTokens: Int = 512) async throws -> String {

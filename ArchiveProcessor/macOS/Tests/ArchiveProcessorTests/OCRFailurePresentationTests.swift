@@ -27,38 +27,23 @@ final class OCRFailurePresentationTests: XCTestCase {
         XCTAssertEqual(message, "Apple Vision could not read this image: The image dimensions are unsupported.")
     }
 
-    func testAppleVisionRemediationHintOmitsAccountsAndKeySuggestion() {
-        let byCode = OCRFailurePresentation.providerRemediationHint(
-            errorCode: "vision_request_failed",
-            errorMessage: "Something failed"
-        )
-        XCTAssertFalse(byCode.contains("Settings › Accounts"))
-        XCTAssertFalse(byCode.contains("key"))
-        XCTAssertTrue(byCode.contains("Apple Vision"))
-
-        let byMessage = OCRFailurePresentation.providerRemediationHint(
-            errorCode: nil,
-            errorMessage: "Apple Vision could not read this image on this Mac."
-        )
-        XCTAssertFalse(byMessage.contains("Settings › Accounts"))
-        XCTAssertFalse(byMessage.contains("key"))
-
-        let cloud = OCRFailurePresentation.providerRemediationHint(
-            errorCode: "http_401",
-            errorMessage: "Unauthorized"
-        )
-        XCTAssertTrue(cloud.contains("Settings › Accounts"))
-        XCTAssertTrue(cloud.contains("key"))
+    func testFailedFileGuidanceFollowsWhenRetryIsAvailable() {
+        let running = OCRFailurePresentation.retryHint(whileProcessing: true, canRetryFile: true)
+        XCTAssertEqual(running, "Review failed files in OCR Failures after the reading pass.")
+        XCTAssertEqual(running, OCRFailurePresentation.retryHint(whileProcessing: true, canRetryFile: false))
+        XCTAssertEqual(OCRFailurePresentation.retryHint(whileProcessing: false, canRetryFile: true),
+                       "Open this row to retry the file or adjust its rotation.")
+        XCTAssertNil(OCRFailurePresentation.retryHint(whileProcessing: false, canRetryFile: false))
     }
 
     func testSingularAndPluralCopyForRetrySheetAndStatus() {
         XCTAssertEqual(
             OCRFailurePresentation.retrySummary(failedCount: 1),
-            "1 file failed to produce OCR text. Retry reuses the run's original backend, or continue without it."
+            "1 file failed to produce OCR text. Choose a reader for the retry, or continue without retrying."
         )
         XCTAssertEqual(
             OCRFailurePresentation.retrySummary(failedCount: 3),
-            "3 files failed to produce OCR text. Retry reuses the run's original backend, or continue without them."
+            "3 files failed to produce OCR text. Choose a reader for the retry, or continue without retrying."
         )
         XCTAssertEqual(OCRFailurePresentation.retryButtonTitle(failedCount: 1), "Retry 1 File")
         XCTAssertEqual(OCRFailurePresentation.retryButtonTitle(failedCount: 2), "Retry 2 Files")

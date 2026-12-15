@@ -19,9 +19,11 @@ enum MessageJourneyFixture {
         let root = output.deletingLastPathComponent().resolvingSymlinksInPath()
         let prefix = "archive-messages-"
         let scratch = root.deletingLastPathComponent().path
+        let systemTemp = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().path
+        let runnerTemp = scratch.hasSuffix("/Library/Containers/com.archivelabapp.processor.uitests.xctrunner/Data/tmp")
         guard root.lastPathComponent.hasPrefix(prefix),
               UUID(uuidString: String(root.lastPathComponent.dropFirst(prefix.count))) != nil,
-              scratch.hasSuffix("/Library/Containers/com.archiveprocessor.uitests.xctrunner/Data/tmp") else {
+              runnerTemp || scratch == systemTemp else {
             preconditionFailure("Message journey journals must be in the test runner's scratch directory")
         }
         let state = root.appendingPathComponent("state", isDirectory: true)
@@ -86,7 +88,7 @@ enum MessageJourneyFixture {
         guard let mode else { throw URLError(.unsupportedURL) }
         let host = mode == "custom-gateway" ? "example.invalid" : "api.openai.com"
         guard let output = ProcessorUITestConfiguration.outputDirectory,
-              let url = request.url, url.host == host else {
+              let url = request.url, url.host == host || (mode == "retry-reader" && url.host == "127.0.0.1") else {
             throw URLError(.unsupportedURL)
         }
         if mode == "key", request.httpMethod == "GET", url.path == "/v1/models" {
@@ -123,6 +125,21 @@ enum MessageJourneyFixture {
             status = 400
             let orientation = width < height ? "portrait" : "landscape"
             payload = ["error": ["message": "Scratch refusal for the \(orientation) page"]]
+        } else if mode == "retry-reader", url.host == "127.0.0.1" {
+            guard let imagePart = messages.compactMap({ $0["content"] as? [[String: Any]] })
+                    .flatMap({ $0 }).first(where: { $0["type"] as? String == "image_url" }),
+                  let dataURL = (imagePart["image_url"] as? [String: String])?["url"],
+                  let encoded = dataURL.split(separator: ",", maxSplits: 1).last,
+                  let data = Data(base64Encoded: String(encoded)),
+                  let source = CGImageSourceCreateWithData(data as CFData, nil),
+                  let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [String: Any],
+                  let width = props[kCGImagePropertyPixelWidth as String] as? Int
+            else { throw URLError(.cannotDecodeContentData) }
+            status = 200
+            // Leave the first failure visible during the second read.
+            if width > 320 { Thread.sleep(forTimeInterval: 6) }
+            payload = ["choices": [["message": ["content": width > 320 ? "Second scratch page." : ""],
+                                    "finish_reason": "stop"]]]
         } else if rotation && mode == "rotation-fail" {
             status = 500
             payload = ["error": ["message": "Scratch refusal \(id)"]]

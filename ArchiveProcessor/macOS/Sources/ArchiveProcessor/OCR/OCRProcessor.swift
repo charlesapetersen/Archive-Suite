@@ -355,7 +355,7 @@ class OCRProcessor: ObservableObject {
 
     /// Retry dialog state
     enum RetryAction {
-        case retry
+        case retry(OCRRetryBackend?)
         case continueWithout
     }
     @Published var failedFileIndices: [Int] = []
@@ -364,6 +364,8 @@ class OCRProcessor: ObservableObject {
 
     /// Maps source image URL → output PDF URL (for tagging the output, not the source)
     var outputURLMap: [URL: URL] = [:]
+    /// Source order in each filed PDF, used to preselect a photo in Improve OCR.
+    var completedOCRSourcesByPDF: [URL: [URL]] = [:]
     /// Position evidence for the current run's component PDFs, keyed by the written derivative.
     var outputNoteScans: [URL: PDFNoteLinkWriter.Scan] = [:]
     var regeneratedOutputsAwaitingNoteLinks: [URL: URL] = [:]  // source → generated PDF

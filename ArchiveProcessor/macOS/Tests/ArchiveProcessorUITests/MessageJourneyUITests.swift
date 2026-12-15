@@ -614,6 +614,20 @@ final class MessageJourneyUITests: XCTestCase {
         XCTAssertTrue(preview.waitForExistence(timeout: 10), sheet.debugDescription)
         XCTAssertGreaterThan(preview.frame.width, preview.frame.height)
         shot("processor-flagged-ocr-pdf-page")
+        element("ap.ocr.improveInspectedPage").click()
+        let dialog = element("ap.reocr.dialog")
+        XCTAssertTrue(dialog.waitForExistence(timeout: 12), app.debugDescription)
+        XCTAssertTrue(dialog.staticTexts["1 page"].waitForExistence(timeout: 10), dialog.debugDescription)
+        shot("processor-improve-from-inspect")
+        dialog.buttons["Close"].click()
+        XCTAssertTrue(dialog.waitForNonExistence(timeout: 10))
+
+        let improve = element("ap.ocr.improveFlaggedPage")
+        reveal(improve, in: app.scrollViews.containing(.button, identifier: "ap.ocr.improveFlaggedPage").firstMatch)
+        improve.click()
+        XCTAssertTrue(dialog.waitForExistence(timeout: 10))
+        XCTAssertTrue(dialog.staticTexts["1 page"].waitForExistence(timeout: 10), dialog.debugDescription)
+        shot("processor-improve-from-banner")
     }
 
     private func assertVisionEstimateBeforeStart() {
@@ -623,6 +637,44 @@ final class MessageJourneyUITests: XCTestCase {
         XCTAssertFalse(element("ap.ocr.segmentationCost").exists)
         XCTAssertFalse(element("ap.ocr.newspaperAllowance").exists)
         XCTAssertFalse(text("Newspaper layout allowance").exists)
+    }
+
+    func testCanRetryEmptyLocalReadingWithAnotherBackend() throws {
+        try prepare()
+        try makePhoto("in/01-empty.jpg")
+        try makePhoto("in/02-readable.jpg", width: 420)
+        let lightOn = "prithivMLmods/LightOnOCR-3-4B-MLX/8bit"
+        launch("retry-reader", extra: [
+            "-useGateway", "YES", "-gatewayBaseURL", "http://127.0.0.1:8080/v1",
+            "-gatewayManagedModel", "", "-gatewayModelID", lightOn,
+            "-gatewayDisplayName", "LightOnOCR-3 4B", "-gatewayLocalModel", "YES",
+            "-APUITestStandInKey", "OpenAI"
+        ])
+        start()
+        let guidance = text("Review failed files in OCR Failures after the reading pass.")
+        XCTAssertTrue(guidance.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["OCR Failures"].exists)
+        XCTAssertFalse(text("check your key").exists)
+        shot("processor-empty-local-reading")
+
+        let sheet = app.sheets.firstMatch
+        XCTAssertTrue(sheet.staticTexts["OCR Failures"].waitForExistence(timeout: 15))
+        XCTAssertTrue(text("finished without returning any text").exists)
+        let picker = element("ap.ocr.retryBackend")
+        XCTAssertTrue(picker.exists && picker.isEnabled)
+        picker.click()
+        let alternate = picker.menuItems["OpenAI · GPT-5.4 mini"]
+        XCTAssertTrue(alternate.waitForExistence(timeout: 5), app.debugDescription)
+        alternate.click()
+        XCTAssertTrue(text("API charges may apply").exists)
+        shot("processor-retry-reader")
+        sheet.buttons["Retry 1 File"].click()
+        waitForDone(succeeded: 2)
+        let records = try calls()
+        XCTAssertEqual(records.filter { ($0["model"] as? String) == lightOn }.count, 2)
+        XCTAssertEqual(records.filter { ($0["url"] as? String)?.contains("api.openai.com") == true }.count, 1)
+        let pdf = try XCTUnwrap(PDFDocument(url: root.appendingPathComponent("out/01-empty.pdf")))
+        XCTAssertTrue(pdf.string?.contains("A synthetic archival page.") == true)
     }
 
     func testCancelOCRFailuresStopsRunAndOffersResume() throws {
