@@ -98,6 +98,15 @@
       "host": "sv.wikisource.org",
       "sha256": "db8506a9b6445a6b9c5243cf3b3d188e730a7878bdce510095f9e1d707c47d58"
     },
+    "L34": {
+      "gt_origin": "external-human-verified",
+      "publisher": "State Library of New South Wales, Rediscovering Indigenous Languages",
+      "url_field": "item_url",
+      "host": "fromthepage.com",
+      "sha256": "695742d492199ba640f2a9a19b2e99b974e6fae67765d843c1c4e19407635710",
+      "review_evidence": "Publisher marks all 40 pages Complete. Each published IIIF transcription annotation lists at least two individual contributors and links the matching manuscript canvas.",
+      "publisher_work": "https://archival.sl.nsw.gov.au/Details/archive/110367926"
+    },
     "N10": {
       "gt_origin": "external-human-verified",
       "publisher": "Center for Language Engineering DUTI",
@@ -246,7 +255,7 @@
       "sha256": "59ee6f0379046c8d7374d841917126bfa978d12035ca3ba5db502d7c1686532d"
     }
   },
-  "readme_sha256": "2459d6bc91ad72c8c749fdc3f84f51de377ca23e220a9fa79085c17b8be9606b",
+  "readme_sha256": "2ba27df58db00641aee3f789fd81c187c6659b6feb7c4ec2586479e69023e472",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -276,6 +285,7 @@
     "l19_livingstone_diary.py": "5bb9c17c976084e22b879889fbede47770134d636375e91d162b7d2f2ef7155f",
     "l21_hassall_letterbook.py": "7d8ea82ed9d2f5ae5650f09b881a359f0d0e3c7549afaa82b6cfa92b905f745a",
     "l27_nordiska_essayer.py": "5118e4bbc5799329e0664522d64b4b63a7ad262d9e288452efb7f4a14946d3f2",
+    "l34_gunther_wordlist.py": "89d12cd1f253ea75fada28205844c543803c2f62485b933f34b4f0a37fb9a480",
     "layout_photo_cluster.py": "2e8538aab7e31bd9ffccdfa6ed3e456ba91f8d2f49a63d046462c6d2a642d9e5",
     "logprob_cluster.py": "e59450ebb7c1dc4c4ac8ebcd765399b31551cfc6cf245b448aae0e6b5bcc3062",
     "logprob_setup.py": "34835093333357a9f52042ce78c12013a39f88c695699b18257a96ee86da563e",
@@ -306,7 +316,7 @@
     "n40_rasam.py": "a3c8032e8727fd260c68fe4d245a97f39b4ef6fa22da25e23be9aecb2e97abcb",
     "n45_wolof_ajami.py": "e7caa37e0b2dd9c53b7e6157dea404bc89d3bdccd5f7b7287f7d5881062cbab6",
     "n48_wolof_touba.py": "2be71015f55b0e83b9d3b826650c0013eb9dd6f2287bb85813e2d9b3caa70163",
-    "n7_sol.py": "a60bab3972166674b173ea43608d902c84068d8a97ab555d9f48df2d1d1368ca",
+    "n7_sol.py": "db453d2a3dc287b9ca4505f6e4d413bd177769519bcb0bcc9a697815549c92f8",
     "open_sweep_collect.py": "b1a8084aa2744e8ee5e47d83a5f16cb3445b3256655d3d1ed737ff5aafa27ff0",
     "open_sweep_run.py": "ab9210a7b52cabd1384c8437703ee16942e7f1298699555b1aa92668253407d3",
     "open_sweep_setup.py": "f8bbc183a88df1ad5f5ce6a72d567e1d38762722b680a01a75de3926588def1f",

@@ -23321,3 +23321,7 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W52.bench-gt-integrity-guardrail — Exclude locally authored and amended OCR references** · §OCR bench corpus (lane: bench) · Completed 2026-12-14 (this commit).
   Withdrew 705 extension pages across 21 draws and their scores, superseding earlier results. All 35 remaining draws have 40 pages each. Added source, builder, README and publication checks and rule 5 of the pre-freeze gate. [Complete audit](ArchiveProcessor/segbench-results/bench-corpus/gt-audit.md). No model calls or paid runs.
   <!-- /W52.bench-gt-integrity-guardrail -->
+
+- [x] **W52.bench-lang-script-expand-20261214-l34 — Freeze Wiradjuri vocabulary from Wellington Valley [S]** · §OCR bench corpus (lane: bench) · SHIPPED 2026-12-14 (this commit).
+  Added 40 State Library of New South Wales manuscript pages with independently published human transcriptions, bringing the extension to 1,440 pages. All five admission checks passed. ArchiveOCRBench rebuilt and passed freshness, 51 site tests and 722 corpus, ground-truth, benchmark and OCR tests. Tracker sync passed. GPT-6.2 Sol scoring is open at 79% weekly Codex usage against the 75% cutoff. Zero Gemini calls, OCR calls, paid API spend, Colab compute units and Mac-heavy-lock acquisitions. [Source audit and scoring checkpoint](execution-plans/items/W52.bench-lang-script-expand.md#l34-wiradjuri-vocabulary-freeze--2026-12-14).
+  <!-- /W52.bench-lang-script-expand-20261214-l34 -->

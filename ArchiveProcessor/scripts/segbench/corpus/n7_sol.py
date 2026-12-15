@@ -86,6 +86,19 @@ KIND: handwritten
 TABLE: no
 TEXT:
 <the transcription>"""
+L34_PROMPT = """Transcribe this page of a historical Wiradjuri vocabulary with English glosses.
+Read the table from top to bottom, giving the left cell before the right cell in each row.
+Keep words and their glosses together. Include any headings and notes in their page order.
+Omit folio numbers and marks from the binding or adjacent leaf. Preserve historical spellings,
+diacritics and punctuation. Mark unreadable words [illegible] and indicate crossed-out writing
+in brackets when the words cannot be read. Do not translate, modernize, or summarize.
+Use no Markdown or commentary.
+
+Answer in exactly this form:
+KIND: handwritten
+TABLE: yes
+TEXT:
+<the transcription>"""
 L27_PROMPT = """This is a full page from a Swedish-language book printed in Helsinki in 1923.
 Transcribe the main text in reading order, including headings, quotations and verse. Put footnotes
 after the body. Omit folios, printer signatures, decorative rules and footnote markers.
@@ -353,7 +366,7 @@ TEXT:
 <the transcription>"""
 
 PROMPTS = {'E1': E1_PROMPT, 'E11': E11_PROMPT, 'E16': E16_PROMPT, 'E17': E17_PROMPT, 'L16': L16_PROMPT,
-           'L17': L17_PROMPT, 'L19': L19_PROMPT, 'L21': L21_PROMPT, 'L27': L27_PROMPT,
+           'L17': L17_PROMPT, 'L19': L19_PROMPT, 'L21': L21_PROMPT, 'L27': L27_PROMPT, 'L34': L34_PROMPT,
            'N10': N10_PROMPT, 'N12': N12_PROMPT, 'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N26': N26_PROMPT,
            'N29': N29_PROMPT, 'N30': N30_PROMPT,
            'N31': N31_PROMPT, 'N32': N32_PROMPT, 'N33': N33_PROMPT, 'N34': N34_PROMPT,
@@ -367,6 +380,7 @@ SETTINGS = {'E1': 'Early modern English main text prompt, low effort',
             'L17': 'isiXhosa newspaper column prompt, low effort',
             'L19': 'Handwritten diary overtext prompt, low effort',
             'L21': 'Australian handwritten letterbook prompt, low effort',
+            'L34': 'Handwritten Wiradjuri vocabulary table prompt, low effort',
             'N10': 'Historical Urdu Nastaliq main text prompt, low effort',
             'N12': 'Historical Vietnamese survey column prompt, low effort',
             'N14': 'Ge’ez manuscript prompt, low effort',
@@ -394,7 +408,8 @@ def extension_pages(stratum, root=None, manifest=RESULTS / extension.NAME):
     for row in extension.read(manifest, corpus.read_jsonl(RESULTS / 'manifest.jsonl')):
         if row['stratum'] == stratum:
             stem = f"{row['source']}__{row['page_id']}"
-            is_jpeg = stratum in ('E1', 'E3', 'E11', 'E13', 'E16', 'L15', 'L16', 'L19', 'N10', 'N14', 'N22', 'N40')
+            is_jpeg = stratum in ('E1', 'E3', 'E11', 'E13', 'E16', 'L15', 'L16', 'L19', 'L34',
+                                   'N10', 'N14', 'N22', 'N40')
             suffix = '.jpg' if is_jpeg else '.png'
             yield row, root / f'{stem}{suffix}', root / f'{stem}.txt'
 

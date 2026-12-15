@@ -1362,6 +1362,25 @@ python3 "$corpus/l17_imvo_newspaper.py" \
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l17-qonce-isixhosa-newspaper-freeze--2026-12-14) ·
 [Sol measurement card](ext-l17-gpt-6.2-sol.md).
 
+### L34 — Handwritten Wiradjuri vocabulary from Wellington Valley, 1837–1840
+
+Forty full leaf sides from *A collection of Words and Phrases of the Wirradhurrei Dialect Commenced 1837*. The draw takes the first 40 pages with a published transcription table in the range 145–188 of [James Günther’s B 505 manuscript](https://archival.sl.nsw.gov.au/Details/archive/110367926). The catalogue records the manuscript as out of copyright. Credit the Mitchell Library, State Library of New South Wales, the [Rediscovering Indigenous Languages volunteers](https://fromthepage.com/statelibrarynsw/rediscovering-indigenous-languages), and the Wiradjuri speakers whose language the manuscript documents. [FromThePage terms](https://content.fromthepage.com/terms-of-service/) carry the original work’s rights to contributed transcriptions.
+
+The publisher marks each selected page complete, and its IIIF transcription annotations list at least two individual contributors on every page. The reference follows the published table row by row, retaining Wiradjuri forms, English glosses and editorial marks. The extraction renders the publisher’s table and line breaks as whitespace and skips the separate page label. The scans and reference text stay in the benchmark cache. The manifest records links and digests for both.
+
+Restore the pairs for an eligible Sol session by passing a scratch directory to the builder. It retrieves the published pages and verifies both hashes.
+
+```sh
+corpus=ArchiveProcessor/scripts/segbench/corpus
+python3 "$corpus/l34_gunther_wordlist.py" \
+  ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl "$scratch/pages"
+# Run when the signed-in subscription is below the weekly reserve cutoff.
+python3 "$corpus/n7_sol.py" run --stratum L34 --stage-root "$scratch"
+python3 "$corpus/n7_sol.py" report --stratum L34 --stage-root "$scratch"
+```
+
+[Source, admission audit and scoring checkpoint](../../../execution-plans/items/W52.bench-lang-script-expand.md#l34-wiradjuri-vocabulary-freeze--2026-12-14).
+
 ### L21 — Handwritten correspondence from colonial New South Wales, 1827–1832
 
 Forty full leaf sides from 20 openings of [James Hassall’s letterbook, Series 12](https://transcripts.sl.nsw.gov.au/section/series-12-james-hassall-letter-book-1827-1846-1862-1870).
