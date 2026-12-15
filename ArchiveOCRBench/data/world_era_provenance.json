@@ -144,9 +144,9 @@
     "E1": {
       "lon": -0.1276,
       "lat": 51.5074,
-      "place": "London (1623 First Folio)",
+      "place": "London (seventeenth-century trade pamphlets)",
       "precision": "provenance",
-      "basis": "Bodleian First Folio, Arch. G c.7; 40 pages from the 1623 London letterpress imprint"
+      "basis": "Internet Archive and EEBO-TCP; 40 pages from four trade pamphlets and a municipal broadside printed in London between 1651 and 1698"
     },
     "E2a": {
       "lon": -0.1276,

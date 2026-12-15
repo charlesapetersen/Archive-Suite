@@ -21,6 +21,20 @@ from ocr_panel import PROMPT
 KEY = 'gpt-6.2-sol-low-panel'
 PAGE_COUNT = 40
 WORKERS = 4
+E1_PROMPT = """This is one full page of seventeenth-century English letterpress.
+Transcribe the main printed text in order, including headings, numbered entries and names
+signed in print.
+Preserve printed spelling, casing, punctuation and long s (ſ), distinct from f.
+Rejoin words split by line wrapping within this page and retain fragments at page edges.
+Omit running heads, page numbers, marginal notes, catchwords, printer signatures and imprints.
+If a sliver of another leaf appears beside the main page, omit it.
+Use [illegible] for unreadable text. Do not translate, modernise, or summarize.
+
+Answer in exactly this form:
+KIND: printed
+TABLE: no
+TEXT:
+<the transcription>"""
 L17_PROMPT = """This is a page from a historical isiXhosa newspaper. Read the text in the newspaper
 columns from left to right, completing each column from top to bottom before moving to the next.
 Include headlines, notices, and advertisements in the columns, and insert a blank line between columns.
@@ -320,13 +334,14 @@ KIND: handwritten
 TABLE: no
 TEXT:
 <the transcription>"""
-PROMPTS = {'E11': E11_PROMPT, 'E16': E16_PROMPT, 'E17': E17_PROMPT, 'L14': L14_PROMPT, 'L16': L16_PROMPT,
+PROMPTS = {'E1': E1_PROMPT, 'E11': E11_PROMPT, 'E16': E16_PROMPT, 'E17': E17_PROMPT, 'L14': L14_PROMPT, 'L16': L16_PROMPT,
            'L17': L17_PROMPT, 'L19': L19_PROMPT, 'L21': L21_PROMPT, 'L27': L27_PROMPT,
            'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N26': N26_PROMPT, 'N29': N29_PROMPT, 'N30': N30_PROMPT,
            'N31': N31_PROMPT, 'N32': N32_PROMPT, 'N33': N33_PROMPT, 'N34': N34_PROMPT,
            'N35': N35_PROMPT, 'N36': N36_PROMPT, 'N37': N37_PROMPT, 'N38': N38_PROMPT,
            'N39': N39_PROMPT, 'N40': N40_PROMPT, 'N45': N45_PROMPT}
-SETTINGS = {'E11': 'Western Yiddish print prompt, low effort', 'E16': 'Newspaper articles prompt, low effort',
+SETTINGS = {'E1': 'Early modern English main text prompt, low effort',
+            'E11': 'Western Yiddish print prompt, low effort', 'E16': 'Newspaper articles prompt, low effort',
             'E17': 'Historical Swahili body text prompt, low effort',
             'L27': 'Historical Swedish body text and footnotes prompt, low effort',
             'L14': 'Historical Hawaiian body text prompt, low effort',
@@ -354,9 +369,9 @@ ETHIOPIC_PUNCTUATION = re.compile(r'[\u1360-\u1368]+')
 ETHIOPIC_LINE_WRAP = re.compile(r'(?<=[\u1200-\u135a])[^\S\n]*\n[^\S\n]*(?=[\u1200-\u135a])')
 
 
-def extension_pages(stratum, root=None):
+def extension_pages(stratum, root=None, manifest=RESULTS / extension.NAME):
     root = root if root is not None else extension.kept_root() / stratum
-    for row in corpus.read_jsonl(RESULTS / extension.NAME):
+    for row in corpus.read_jsonl(manifest):
         if row['stratum'] == stratum:
             stem = f"{row['source']}__{row['page_id']}"
             is_jpeg = stratum in ('E1', 'E2', 'E3', 'E5', 'E10', 'E11', 'E13', 'E16', 'L15', 'L16', 'L19',
@@ -367,8 +382,8 @@ def extension_pages(stratum, root=None):
             yield row, root / f'{stem}{suffix}', root / f'{stem}.txt'
 
 
-def frozen_pages(stratum, root=None):
-    rows = list(pages() if stratum == 'N7' else extension_pages(stratum, root))
+def frozen_pages(stratum, root=None, manifest=RESULTS / extension.NAME):
+    rows = list(pages() if stratum == 'N7' else extension_pages(stratum, root, manifest))
     if len(rows) != PAGE_COUNT or len({row['page_id'] for row, _, _ in rows}) != PAGE_COUNT:
         raise SystemExit(f'Expected {PAGE_COUNT} distinct frozen {stratum} pages.')
     for row, image, truth in rows:
@@ -447,9 +462,6 @@ def report(rows, stratum, cache):
         joined = ''.join(text.split())
         page = row['page_id']
         reference = truth.read_text()
-        # The Bodleian edition transcribes long s as ordinary s. Keep f distinct.
-        if stratum == 'E1':
-            reference, text = reference.replace('ſ', 's'), text.replace('ſ', 's')
         metrics = score.score(reference, text, 'extension-v1')
         if stratum == 'N14':
             # Ethiopic word separators can replace whitespace, and a written line can split a word.
@@ -464,8 +476,6 @@ def report(rows, stratum, cache):
     result = score.aggregate(scored)
     times = [reply['seconds'] for reply in receipts]
     setting = SETTINGS.get(stratum, 'Panel prompt, low effort')
-    if stratum == 'E1':
-        setting += ', long s scored as s'
     row = {'stratum': stratum, 'reader': 'GPT-6.2 Sol (Codex subscription)',
            'setting': setting, 'pages': result['n'], 'with_text': result['ok'],
            'nes': result['nes'], 'word_f1': result['word_f1'],

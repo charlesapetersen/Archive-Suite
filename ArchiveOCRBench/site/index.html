@@ -40772,7 +40772,7 @@ true,
 "stratum":"E1",
 "language":"English",
 "script":"Latn",
-"era":"Early Modern (1623)",
+"era":"Early Modern (1651\u20131698)",
 "kind":"Letterpress print (long s)",
 "pages":40
 },
@@ -41549,13 +41549,13 @@ true,
 {
 "stratum":"E1",
 "reader":"GPT-6.2 Sol (Codex subscription)",
-"setting":"Panel prompt, low effort, long s scored as s",
+"setting":"Early modern English main text prompt, low effort",
 "pages":40,
 "with_text":40,
-"nes":0.9953608365532636,
-"word_f1":0.9897645906765515,
-"chars_read":167455,
-"truth_chars":205324,
+"nes":0.998459380436806,
+"word_f1":0.9958370399088249,
+"chars_read":76988,
+"truth_chars":93873,
 "terms_found":0,
 "terms":0
 },
@@ -42366,27 +42366,6 @@ true,
 "terms":0
 },
 {
-"stratum":"E1",
-"reader":"Apple Vision",
-"setting":"Automatic language (macOS 27.2.1)",
-"pages":40,
-"with_text":40,
-"nes":0.6620556962333941,
-"word_f1":0.81577829857127,
-"chars_read":166486,
-"truth_chars":205324,
-"terms_found":0,
-"terms":0,
-"nes_ci95":[
-0.5819431858762061,
-0.7391035168171913
-],
-"word_f1_ci95":[
-0.8083728267340572,
-0.8224454278688376
-]
-},
-{
 "stratum":"E2",
 "reader":"Apple Vision",
 "setting":"Automatic language (macOS 27.2.1)",
@@ -42787,29 +42766,6 @@ true,
 }
 },
 {
-"stratum":"E1",
-"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
-"setting":"Whole scan, panel prompt, long s scored as s",
-"pages":40,
-"with_text":33,
-"nes":0.8196213083330223,
-"nes_answered":0.9934803737369967,
-"word_f1":0.8176836082079865,
-"cer":0.18039123476792773,
-"nes_ci95":[
-0.6953883465436245,
-0.9198600759597773
-],
-"chars_read":136359,
-"truth_chars":205324,
-"terms_found":0,
-"terms":0,
-"status_counts":{
-"ok":33,
-"copyright_refusal":7
-}
-},
-{
 "stratum":"E2",
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "setting":"Whole scan, panel prompt",
@@ -42877,26 +42833,6 @@ true,
 ]
 },
 {
-"stratum":"E1",
-"reader":"LightOnOCR-3 4B (Colab L4)",
-"setting":"Whole page, image only, greedy; E1 long s folded",
-"pages":40,
-"with_text":40,
-"nes":0.9879887871563735,
-"word_f1":0.9675356310127811,
-"chars_read":166756,
-"truth_chars":205324,
-"terms_found":0,
-"terms":0,
-"status_counts":{
-"ok":40
-},
-"nes_ci95":[
-0.9863666963953794,
-0.9894932371409827
-]
-},
-{
 "stratum":"E2",
 "reader":"LightOnOCR-3 4B (Colab L4)",
 "setting":"Whole page, image only, greedy",
@@ -42956,26 +42892,6 @@ true,
 "nes_ci95":[
 0.5059745993183378,
 0.7217617248507876
-]
-},
-{
-"stratum":"E1",
-"reader":"OvisOCR3 (Colab L4)",
-"setting":"Whole page, native plain OCR prompt, greedy; E1 long s folded",
-"pages":40,
-"with_text":40,
-"nes":0.9676033303663344,
-"word_f1":0.8706574182728104,
-"chars_read":166997,
-"truth_chars":205324,
-"terms_found":0,
-"terms":0,
-"status_counts":{
-"ok":40
-},
-"nes_ci95":[
-0.9663036315058103,
-0.9689091591597498
 ]
 },
 {
@@ -63311,7 +63227,7 @@ true,
 "region_label":"Western Europe & Americas",
 "era":"1500_1750",
 "era_label":"1500\u20131750 (Early Modern)",
-"period_detail":"1623",
+"period_detail":"1651\u20131698",
 "script":"Latin",
 "languages":"English",
 "kind":"Early Modern letterpress (long s)",
@@ -63321,230 +63237,220 @@ true,
 "countries":[
 "GB"
 ],
-"place":"London (1623 First Folio)",
+"place":"London (seventeenth-century trade pamphlets)",
 "place_precision":"provenance",
-"place_basis":"Bodleian First Folio, Arch. G c.7; 40 pages from the 1623 London letterpress imprint",
+"place_basis":"Internet Archive and EEBO-TCP; 40 pages from four trade pamphlets and a municipal broadside printed in London between 1651 and 1698",
 "lon":-0.1276,
 "lat":51.5074,
 "x":479.71,
 "y":92.9,
 "best_cloud":{
-"nes":99.54,
+"nes":99.85,
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
 "parent_stratum":null
 },
-"best_local":{
-"nes":98.8,
-"reader":"LightOnOCR-3 4B (Colab L4)",
-"scope":"stratum",
-"parent_stratum":null
-},
+"best_local":null,
 "score_scope":"stratum",
 "score_details":{
 "cloud":[
 {
-"nes":99.54,
+"nes":99.85,
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
 "parent_stratum":null
-},
-{
-"nes":81.96,
-"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
-"scope":"stratum",
-"parent_stratum":null
 }
 ],
-"local":[
-{
-"nes":66.21,
-"reader":"Apple Vision",
-"scope":"stratum",
-"parent_stratum":null
-},
-{
-"nes":98.8,
-"reader":"LightOnOCR-3 4B (Colab L4)",
-"scope":"stratum",
-"parent_stratum":null
-},
-{
-"nes":96.76,
-"reader":"OvisOCR3 (Colab L4)",
-"scope":"stratum",
-"parent_stratum":null
-}
-]
+"local":[]
 },
 "parent_stratum":null,
-"cloud_local_gap":0.74,
-"verdict":"local_ready",
-"note":"",
+"cloud_local_gap":null,
+"verdict":"awaiting_local",
+"note":"Forty pages from four trade pamphlets and a municipal broadside. Independently keyed references retain long s. The 1623 First Folio now has a separate recall diagnostic.",
 "source_links":[
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/165"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_trade-revived-or-a-way-_bland-john_1659/page/n23"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/textcreationpartnership/A28355/bbbe59b049fca3d63e68525f5456b29cfed8fe8b/A28355.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/166"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_trade-revived-or-a-way-_bland-john_1659/page/n24"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/167"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_trade-revived-or-a-way-_bland-john_1659/page/n31"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/168"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_trade-revived-or-a-way-_bland-john_1659/page/n39"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/169"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_trade-revived-or-a-way-_bland-john_1659/page/n41"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/170"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_trade-revived-or-a-way-_bland-john_1659/page/n43"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/171"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_trade-revived-or-a-way-_bland-john_1659/page/n44"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/172"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_trade-revived-or-a-way-_bland-john_1659/page/n45"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/173"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_trade-revived-or-a-way-_bland-john_1659/page/n46"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/174"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_trade-revived-or-a-way-_bland-john_1659/page/n47"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/175"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_trade-revived-or-a-way-_bland-john_1659/page/n48"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/176"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_trade-revived-or-a-way-_bland-john_1659/page/n50"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/177"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_trade-revived-or-a-way-_bland-john_1659/page/n52"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/178"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_trade-revived-or-a-way-_bland-john_1659/page/n53"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/744"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_trade-revived-or-a-way-_bland-john_1659/page/n54"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/745"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_trade-revived-or-a-way-_bland-john_1659/page/n55"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/746"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_trade-revived-or-a-way-_bland-john_1659/page/n59"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/748"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_trade-revived-or-a-way-_bland-john_1659/page/n60"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/749"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_by-the-commissioners-for_london-commissioners-of_1671/page/n0"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/textcreationpartnership/A48974/8f4f4298ee89ec6503b5f0f646344b735d454cd7/A48974.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/750"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_humble-proposalls-to-the_potter-william_1651/page/n6"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/textcreationpartnership/A55526/80c7157f0493791e7f2c6fb23fb4d7d9aadae48f/A55526.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/751"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_humble-proposalls-to-the_potter-william_1651/page/n7"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/753"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_humble-proposalls-to-the_potter-william_1651/page/n8"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/754"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_humble-proposalls-to-the_potter-william_1651/page/n9"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/755"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_humble-proposalls-to-the_potter-william_1651/page/n10"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/758"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_humble-proposalls-to-the_potter-william_1651/page/n11"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/760"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_humble-proposalls-to-the_potter-william_1651/page/n12"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/766"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_humble-proposalls-to-the_potter-william_1651/page/n13"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/768"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_humble-proposalls-to-the_potter-william_1651/page/n14"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/769"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_humble-proposalls-to-the_potter-william_1651/page/n15"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/771"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_humble-proposalls-to-the_potter-william_1651/page/n16"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/772"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_reasons-of-the-decay-of-_1691/page/n3"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/textcreationpartnership/A58271/47940bc2558e4fe79d7238fe5b350e0a354d7fb4/A58271.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/774"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_reasons-of-the-decay-of-_1691/page/n4"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/776"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_reasons-of-the-decay-of-_1691/page/n5"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/777"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_reasons-of-the-decay-of-_1691/page/n6"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/779"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_reasons-of-the-decay-of-_1691/page/n7"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/783"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_reasons-of-the-decay-of-_1691/page/n13"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/786"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_reasons-of-the-decay-of-_1691/page/n14"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/788"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_considerations-on-the-tr_t-d_1698/page/n0"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/textcreationpartnership/A95508/006275db76ebab66fdc8066db4be319ae893ddf3/A95508.xml"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/790"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_considerations-on-the-tr_t-d_1698/page/n1"
 },
 {
 "label":"Original archive / source \u2197",
-"url":"https://firstfolio.bodleian.ox.ac.uk/text/791"
+"url":"https://archive.org/details/bim_early-english-books-1641-1700_considerations-on-the-tr_t-d_1698/page/n2"
 }
 ],
 "licences":[
-"Images and TEI from Bodleian Libraries, University of Oxford, digital facsimile of the Bodleian First Folio, Arch. G c.7 (1623), CC BY 3.0 Unported"
+"Public domain letterpress facsimile (Internet Archive); EEBO-TCP keyboarded text CC0 1.0."
 ],
 "has_sample":false,
 "sample_url":null,
@@ -75678,10 +75584,10 @@ true,
 "extension_pages":2240,
 "total_pages":3135,
 "open_gaps":1,
-"local_ready":20,
+"local_ready":19,
 "cloud_leads":12,
 "both_struggle":19,
-"awaiting_local":24
+"awaiting_local":25
 }
 }
 },

@@ -230,6 +230,14 @@ class PublicPageTests(unittest.TestCase):
             sum(row["status"] == "gap" for row in world_era["items"]),
         )
         self.assertTrue(any(row["corpus"] == "extension" and row["pages"] > 0 for row in world_era["items"]))
+        e1 = next(row for row in world_era["items"] if row["id"] == "E1")
+        self.assertEqual((e1["pages"], e1["era"], e1["medium"]), (40, "1500_1750", "print"))
+        self.assertIn("trade pamphlets", e1["place"])
+        e1_sol, = (row for row in self.global_public["public_corpus"]["extension_scores"]
+                   if row["stratum"] == "E1")
+        self.assertEqual(e1_sol["pages"], 40)
+        self.assertIn("GPT-6.2 Sol", e1_sol["reader"])
+        self.assertIsNone(e1["best_local"])
         popol_wuj = next(row for row in world_era["items"] if row["id"] == "N27")
         self.assertEqual((popol_wuj["pages"], popol_wuj["corpus"], popol_wuj["region"], popol_wuj["era"],
                           popol_wuj["medium"], popol_wuj["countries"]),

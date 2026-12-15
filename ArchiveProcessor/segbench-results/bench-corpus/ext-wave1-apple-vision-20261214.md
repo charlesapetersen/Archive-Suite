@@ -1,5 +1,9 @@
 # Apple Vision (macOS 27.2.1) across 19 frozen extension strata (760 pages)
 
+The First Folio measurements in this report now belong to the
+[recall diagnostic](recall-diagnostic/ext-e1-gpt-6.2-sol.md). Active E1 uses
+the [replacement draw](ext-e1-gpt-6.2-sol.md).
+
 December 14, 2026 PT · Native macOS Vision sweep (`ext-wave1-apple-vision`) · `W52.bench-lang-script-expand`
 
 **Verdict.** Native macOS **Apple Vision** (`VNRecognizeTextRequest` revision 3, `.accurate`, language correction on, `automaticallyDetectsLanguage = true`, `$0` API spend, `0 CU`) finishes all **760 of 760** frozen scans across 19 locally-verified extension strata in **3.5 min** (209.1 s total; 0.12–0.25 s/page on standard scans) and separates cleanly into four intake-wizard regimes:

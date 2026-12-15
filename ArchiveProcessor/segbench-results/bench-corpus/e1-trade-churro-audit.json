@@ -1,0 +1,92 @@
+{
+  "dataset": "stanford-oval/churro-dataset",
+  "revision": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "replacement_selection_sha256": "2d33192820effc4a51d7906eceb8ad5b5a3af67fb9fa004258741299cbe29295",
+  "reference_method": "NFKC, casefold, ASCII alphanumeric tokens, distinct exact eight-token sequences",
+  "source_inventory": {
+    "shards": 107,
+    "records": 99491,
+    "datasets": 155,
+    "source_id_matches": []
+  },
+  "english_primary_text": {
+    "splits": {
+      "dev": 60,
+      "test": 60,
+      "train": 5823
+    },
+    "identifier_matches": [],
+    "passage_candidates": []
+  },
+  "held_out_english_print_images": {
+    "dev": 30,
+    "test": 30,
+    "comparisons": 2400,
+    "candidates": []
+  },
+  "within_e1_images": {
+    "comparisons": 780,
+    "candidates": [
+      [
+        [
+          "a28355-pdf047",
+          "a28355-pdf051"
+        ],
+        [
+          "borderline",
+          4,
+          101,
+          0.696
+        ]
+      ],
+      [
+        [
+          "a58271-pdf005",
+          "a58271-pdf007"
+        ],
+        [
+          "borderline",
+          6,
+          61,
+          0.8459
+        ]
+      ],
+      [
+        [
+          "a58271-pdf006",
+          "a58271-pdf008"
+        ],
+        [
+          "borderline",
+          4,
+          64,
+          0.7812
+        ]
+      ],
+      [
+        [
+          "a58271-pdf006",
+          "a58271-pdf014"
+        ],
+        [
+          "borderline",
+          6,
+          78,
+          0.8255
+        ]
+      ],
+      [
+        [
+          "a58271-pdf008",
+          "a58271-pdf014"
+        ],
+        [
+          "borderline",
+          4,
+          66,
+          0.8138
+        ]
+      ]
+    ]
+  }
+}

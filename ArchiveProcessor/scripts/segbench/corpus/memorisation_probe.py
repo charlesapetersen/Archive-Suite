@@ -23,11 +23,12 @@ import time
 from PIL import Image, ImageChops, ImageDraw
 from rapidfuzz.distance import Levenshtein
 
-from n7_sol import KEY, PROMPT, RUN, frozen_pages, receipt, sol
+from n7_sol import KEY, PROMPT, RESULTS, RUN, frozen_pages, receipt, sol
 from model_sweep_chatgpt import Codex, CollectionStopped
 from ocr_panel_score import LONG_S_AND_LIGATURES, nes, normal, score
 
 CACHE = RUN / 'e1-e2-memorisation-v1'
+FIRST_FOLIO_MANIFEST = RESULTS / 'recall-diagnostic' / 'manifest-e1-first-folio.jsonl'
 ARMS = ('no-image', 'masked')
 GROUPS = {
     'E1': (("A Midsummer Night's Dream", 2), ('Hamlet', 3), ('Macbeth', 3)),
@@ -63,7 +64,8 @@ def locator_words(text):
 
 def sampled_pages():
     for stratum, groups in GROUPS.items():
-        pool = frozen_pages(stratum)
+        pool = (frozen_pages(stratum, manifest=FIRST_FOLIO_MANIFEST)
+                if stratum == 'E1' else frozen_pages(stratum))
         for title, count in groups:
             group = sorted((p for p in pool if title in p[0]['collection']), key=lambda p: p[0]['page_id'])
             expected = 20 if stratum == 'E2' else 12 if title == 'Macbeth' else 14

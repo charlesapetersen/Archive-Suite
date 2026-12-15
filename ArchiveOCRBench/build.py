@@ -1180,7 +1180,8 @@ def public(family_rerun):
                 extension_manifest.read(PUBLIC / extension_manifest.NAME, manifest)),
             # W52.bench-lang-script-expand: one summary row per reader and setting on an extension stratum.
             "extension_scores": [row for f in sorted(PUBLIC.glob("ext-*.json"))
-                                 for row in json.loads(f.read_text())["rows"]],
+                                 for row in json.loads(f.read_text())["rows"]
+                                 if row.get("eligibility") != "recall-diagnostic"],
             "specialists": specialists, "open_sweep": open_sweep(num, family_rerun), "churro_overlap": churro_ov,
             "inkling_pilot": json.loads(inkling.read_text())["summary"] if inkling.exists() else None,
             "colab_model_sweep_pilot": json.loads(colab.read_text())["summary"] if colab.exists() else None,
@@ -2330,7 +2331,7 @@ def build_world_era(built: dict) -> dict:
         "N4": ("mena", "pre1500", "1207–1482", "Hebrew", "Hebrew", "Medieval book hands", "frozen_895", "Reference omits marginalia and vowel points; second score without marks is fairer."),
         "N5": ("east_asia", "1900_present", "Modern (36/40)", "Chinese", "Chinese", "Printed books & pages", "frozen_895", ""),
         "N6": ("south_asia", "1750_1900", "1890–1955", "Devanagari", "Hindi / Sanskrit", "Printed books", "frozen_895", ""),
-        "E1": ("west_europe_americas", "1500_1750", "1623", "Latin", "English", "Early Modern letterpress (long s)", "extension", ""),
+        "E1": ("west_europe_americas", "1500_1750", "1651–1698", "Latin", "English", "Early Modern letterpress (long s)", "extension", "Forty pages from four trade pamphlets and a municipal broadside. Independently keyed references retain long s. The 1623 First Folio now has a separate recall diagnostic."),
         "E2a": ("west_europe_americas", "1750_1900", "1818", "Latin", "English", "English print", "extension", "Shelley, London 1818; score inherited from parent stratum E2 unless an exact page-level route is available."),
         "E2b": ("west_europe_americas", "1750_1900", "1792", "Latin", "English", "English print", "extension", "Wollstonecraft, Boston 1792; score inherited from parent stratum E2 unless an exact page-level route is available."),
         "E3": ("west_europe_americas", "1900_present", "1934–1979", "Latin", "English", "Degraded archival and government typescripts", "extension", "Includes negative-image copies, annotated pages, and government tables and indexes. Reviewed Library of Congress transcriptions are publicly available."),

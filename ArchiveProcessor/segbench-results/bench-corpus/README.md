@@ -111,9 +111,31 @@ The existing `report` step scores cached replies with `ocr_panel_score.score(...
 profile keeps long s and historical ligatures distinct. Extension reports are written to the run directory.
 Publish aggregate scores and a measurement card with each completed route slice.
 
-### E1 · Bodleian First Folio
+### E1 · English administrative letterpress, 1651–1698
 
-E1 contains 40 single pages from the 1623 Bodleian First Folio (Arch. G c.7). The JPEGs and
+The active draw has 40 long-s pages from four trade pamphlets and a London
+municipal broadside. The Internet Archive supplied the microfilm scans and
+EEBO-TCP supplied the independently keyed CC0 transcriptions. The references
+retain literal long s and cover the main printed text.
+[Source and pairing audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e1-administrative-letterpress-replacement--2026-12-14) ·
+[Measurement card](ext-e1-gpt-6.2-sol.md).
+
+Save each required Internet Archive PDF and pinned EEBO-TCP XML under its TCP
+identifier, such as `A28355.pdf` and `A28355.xml`. The PDF is available from
+the manifest's `edition_url`. The exact XML is at `reference_url`. The
+reconstruction checks both source hashes and uses Poppler to reproduce the
+full-frame 1,800-pixel JPEGs and their UTF-8 references in a scratch directory.
+The route runner checks the rebuilt images and references against the active
+manifest.
+
+```bash
+python3 ArchiveProcessor/scripts/segbench/corpus/e1_trade_print.py "$e1_inputs" "$e1_stage"
+python3 ArchiveProcessor/scripts/segbench/corpus/n7_sol.py run --stratum E1 --stage-root "$e1_stage"
+```
+
+#### Recall diagnostic · Bodleian First Folio
+
+The retired E1 draw contains 40 single pages from the 1623 Bodleian First Folio (Arch. G c.7). The JPEGs and
 published diplomatic TEI are released by Bodleian Libraries, University of Oxford, under
 [CC BY 3.0 Unported](https://creativecommons.org/licenses/by/3.0/). Kept JPEGs and UTF-8
 references are in `~/Library/Caches/ArchiveSuiteRehearsal/bench-corpus/extension-v1/kept/E1/`.
@@ -122,7 +144,7 @@ The [freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.m
 records the sample, the long-s scoring convention and the CHURRO-DS overlap check.
 [Bodleian First Folio project licence and citation](https://firstfolio.bodleian.ox.ac.uk/about.html#licence).
 
-To reconstruct E1, save the [pinned TEI ZIP](https://codeload.github.com/pipwillcox/BodleianFirstFolio/zip/c6bb37ad87609ebf303043e342f99f3f1fb4f01b)
+To reconstruct the First Folio diagnostic, save the [pinned TEI ZIP](https://codeload.github.com/pipwillcox/BodleianFirstFolio/zip/c6bb37ad87609ebf303043e342f99f3f1fb4f01b)
 as `folio.zip`. In the same directory, save the Bodleian's JPEG ZIPs for
 [*Hamlet*](https://firstfolio.bodleian.ox.ac.uk/download/jpegs/F-ham.zip),
 [*Macbeth*](https://firstfolio.bodleian.ox.ac.uk/download/jpegs/F-mac.zip) and
@@ -134,8 +156,10 @@ the original JPEGs, the derived references and `draw.jsonl` to a local cache dir
 python3 ArchiveProcessor/scripts/segbench/corpus/e1_first_folio.py "$e1_inputs" "$e1_derived"
 ```
 
-Combine the E1 draw with the draw rows for the other frozen strata before running
-`sample.py keep-extension`. It verifies all kept image and truth bytes against the frozen manifest.
+The [diagnostic snapshot](recall-diagnostic/manifest-e1-first-folio.jsonl)
+records the checksums for those 40 pages. The [historical result](recall-diagnostic/ext-e1-gpt-6.2-sol.md)
+and [recall probe](ext-e1-e2-memorisation-probe.md) retain the original E1
+records.
 
 ### E2 · English letterpress books, 1792 and 1818
 

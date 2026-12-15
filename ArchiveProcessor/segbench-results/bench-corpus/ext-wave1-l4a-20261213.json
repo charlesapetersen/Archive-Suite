@@ -22,6 +22,7 @@
     },
     {
       "stratum": "E1",
+      "eligibility": "recall-diagnostic",
       "reader": "LightOnOCR-3 4B (Colab L4)",
       "setting": "Whole page, image only, greedy; E1 long s folded",
       "pages": 40,
@@ -104,6 +105,7 @@
     },
     {
       "stratum": "E1",
+      "eligibility": "recall-diagnostic",
       "reader": "OvisOCR3 (Colab L4)",
       "setting": "Whole page, native plain OCR prompt, greedy; E1 long s folded",
       "pages": 40,

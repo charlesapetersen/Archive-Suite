@@ -1,5 +1,9 @@
 # Gemini 4 Hydrogen Low on the frozen Wave 1 extension
 
+The First Folio measurements in this report now belong to the
+[recall diagnostic](recall-diagnostic/ext-e1-gpt-6.2-sol.md). Active E1 uses
+the [replacement draw](ext-e1-gpt-6.2-sol.md).
+
 December 13, 2026 PT · W52.bench-lang-script-expand-20261213-wave1-hydrogen
 
 Gemini 4 Hydrogen Low completed all **160** frozen scan requests, with parseable text on **148/160**. The Google subscription run used $0 API spend, 0 Colab compute units and no Mac-heavy lock.
