@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-15) — Improve OCR could report a full disk with space available
+
+- The macOS guest reported zero available for important writes even though the filesystem reported 18.7 GB free. Improve OCR now checks the filesystem's ordinary free-space reading when that estimate is zero. The existing minimum-space and verified-copy checks still apply before replacing a PDF. (accepted: fixed by W50.beta2-proc-dogfood-build-r4)
+
 ## FIXED (2026-12-15) — Local box and folder photos reached review without identification
 
 - Process Files runs using a local model with collection identification enabled now use Gemma 3 12B, when available, to propose box and folder types before segmentation review. Confirmed labels reuse their readings. Document boundary proposals are ready when the label review opens, and Done on flagged boundaries continues without a second review by default. Review All Pages opens the full batch when needed. (accepted: fixed by W50.beta2-proc-local-box-folder-and-pipeline-flow)

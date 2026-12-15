@@ -509,8 +509,15 @@ struct ReOCRFileWriter {
         while !FileManager.default.fileExists(atPath: probe.path), probe.pathComponents.count > 1 {
             probe.deleteLastPathComponent()
         }
-        return (try? Self.fresh(probe).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
+        let volume = Self.fresh(probe)
+        let important = (try? volume.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
             .volumeAvailableCapacityForImportantUsage
+        // macOS can report zero when its purgeable-space service cannot validate this volume.
+        guard important == 0,
+              let free = try? volume.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity else {
+            return important
+        }
+        return Int64(free)
     }
 
     // MARK: Metadata

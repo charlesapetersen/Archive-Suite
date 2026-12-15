@@ -971,6 +971,14 @@ final class ProcessorUITests: XCTestCase {
         }
     }
 
+    private func revealWizardControl(_ target: XCUIElement, in scroll: XCUIElement) {
+        // Accessibility can report a control as hittable when the fixed footer covers it.
+        for _ in 0..<8 where !scroll.frame.contains(target.frame) {
+            scroll.scroll(byDeltaX: 0, deltaY: target.frame.minY < scroll.frame.minY ? 140 : -140)
+        }
+        XCTAssertTrue(target.isHittable && scroll.frame.contains(target.frame), target.debugDescription)
+    }
+
     /// Chooses a reader in the Processing tab's Reader menu by the backend it stands for (W49.proc-settings-redesign-core:
     /// one menu replaced the backend, provider and model pickers). "Direct API" is Gemini's first model.
     private func chooseBackend(_ title: String, in settings: XCUIElement) {
@@ -1310,13 +1318,6 @@ final class ProcessorUITests: XCTestCase {
         let back = element("ap.advisor.back")
         let scroll = sheet.scrollViews.firstMatch
         func summary() -> String { renderedText(of: strip) }
-        func reveal(_ target: XCUIElement) {
-            // Accessibility can report a control as hittable when the fixed footer covers it.
-            for _ in 0..<8 where !scroll.frame.contains(target.frame) {
-                scroll.scroll(byDeltaX: 0, deltaY: target.frame.minY < scroll.frame.minY ? 140 : -140)
-            }
-            XCTAssertTrue(target.isHittable && scroll.frame.contains(target.frame), target.debugDescription)
-        }
         func edit(_ field: XCUIElement, _ value: String) {
             field.click()
             field.typeKey("a", modifierFlags: .command)
@@ -1345,10 +1346,10 @@ final class ProcessorUITests: XCTestCase {
         let beforeLanguage = summary()
         XCTAssertNotEqual(beforeLanguage, initial)
         let startYear = sheet.textFields["Start year"]
-        reveal(startYear)
+        revealWizardControl(startYear, in: scroll)
         edit(startYear, "1700")
         let languagePicker = element("ap.advisor.language")
-        reveal(languagePicker)
+        revealWizardControl(languagePicker, in: scroll)
         languagePicker.click()
         let languageSearch = element("ap.advisor.language.search")
         XCTAssertTrue(languageSearch.waitForExistence(timeout: 5))
@@ -1356,13 +1357,13 @@ final class ProcessorUITests: XCTestCase {
         element("ap.advisor.language.de").click()
         element("ap.advisor.language.done").click()
         XCTAssertTrue(waitUntil { summary() != beforeLanguage }, summary())
-        reveal(startYear)
+        revealWizardControl(startYear, in: scroll)
         edit(startYear, "")
         XCTAssertTrue(waitUntil { summary() == beforeLanguage })
 
         let beforeScript = summary()
         let scriptPicker = element("ap.advisor.script")
-        reveal(scriptPicker)
+        revealWizardControl(scriptPicker, in: scroll)
         scriptPicker.click()
         let scriptSearch = element("ap.advisor.script.search")
         XCTAssertTrue(scriptSearch.waitForExistence(timeout: 5))
@@ -1372,7 +1373,7 @@ final class ProcessorUITests: XCTestCase {
         arabic.click()
         element("ap.advisor.script.done").click()
         XCTAssertTrue(waitUntil { summary() != beforeScript }, summary())
-        reveal(scriptPicker)
+        revealWizardControl(scriptPicker, in: scroll)
         scriptPicker.click()
         XCTAssertTrue(scriptSearch.waitForExistence(timeout: 5))
         edit(scriptSearch, "Arabic")
@@ -1380,7 +1381,7 @@ final class ProcessorUITests: XCTestCase {
         arabic.click()
         element("ap.advisor.script.done").click()
         let typed = element("ap.advisor.kind.typewritten")
-        reveal(typed)
+        revealWizardControl(typed, in: scroll)
         typed.click()
         checkStep(pages, screenshot: "1-materials")
 
@@ -1400,7 +1401,7 @@ final class ProcessorUITests: XCTestCase {
         next.click()
         let slider = element("ap.models.budget")
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
-        reveal(slider)
+        revealWizardControl(slider, in: scroll)
         slider.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).click()
         XCTAssertTrue(waitUntil { summary().contains("No reader matches") })
         slider.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).click()
@@ -1412,7 +1413,7 @@ final class ProcessorUITests: XCTestCase {
         let dating = element("ap.features.dating")
         checkStep(dating, screenshot: "5-features")
         XCTAssertEqual(summary(), atFullStorage)
-        reveal(dating)
+        revealWizardControl(dating, in: scroll)
         dating.click()
         XCTAssertEqual(summary(), atFullStorage, "Dating does not change the reading estimate")
         back.click()
@@ -1575,13 +1576,8 @@ final class ProcessorUITests: XCTestCase {
         let sheet = app.sheets.firstMatch
         let picker = sheet.popUpButtons["ap.quickStart.subscription"]
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
-        // The picker can report hittable with its centre still behind the fixed wizard footer.
         let content = sheet.scrollViews.firstMatch
-        for _ in 0..<8 where !content.frame.contains(picker.frame) {
-            content.scroll(byDeltaX: 0, deltaY: -120)
-        }
-        XCTAssertTrue(waitUntil { content.frame.contains(picker.frame) && picker.isHittable },
-                      "The subscription picker must be fully visible above the wizard footer")
+        revealWizardControl(picker, in: content)
         picker.click()
         XCTAssertTrue(app.menuItems["Gemini CLI"].waitForExistence(timeout: 5),
                       "The subscription menu must open and offer Gemini CLI")
@@ -1594,20 +1590,24 @@ final class ProcessorUITests: XCTestCase {
         let tagging = app.sheets.firstMatch.popUpButtons["ap.features.tagging"]
         let grouping = element("ap.features.grouping")
         XCTAssertEqual(checkboxValue(grouping), 0)
+        revealWizardControl(grouping, in: content)
         grouping.click()
         XCTAssertTrue(tagging.waitForExistence(timeout: 5))
+        revealWizardControl(tagging, in: content)
         tagging.click()
         app.menuItems["Suggest with AI"].click()
         XCTAssertEqual(checkboxValue(grouping), 1)
         let dating = element("ap.features.dating")
         XCTAssertEqual(checkboxValue(dating), 0)
-        scrollUntilHittable(dating, in: app.sheets.firstMatch)
+        revealWizardControl(dating, in: content)
         dating.click()
         XCTAssertTrue(renderedText(of: tagging).contains("Suggest with AI"))
         let rotation = element("ap.features.rotation")
         let naming = element("ap.features.naming")
-        if checkboxValue(rotation) == 0 { rotation.click() }
-        if checkboxValue(naming) == 0 { naming.click() }
+        for option in [rotation, naming] where checkboxValue(option) == 0 {
+            revealWizardControl(option, in: content)
+            option.click()
+        }
         attachScreenshot("processor-onboarding-features")
         finish.click()
         XCTAssertTrue(finish.waitForNonExistence(timeout: 5))
@@ -1629,6 +1629,7 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(finish.waitForExistence(timeout: 5))
         for option in [grouping, dating, rotation, naming] { XCTAssertEqual(checkboxValue(option), 1) }
         XCTAssertTrue(renderedText(of: tagging).contains("Suggest with AI"))
+        revealWizardControl(grouping, in: content)
         grouping.click()
         XCTAssertFalse(tagging.exists)
         XCTAssertEqual(checkboxValue(dating), 1)
