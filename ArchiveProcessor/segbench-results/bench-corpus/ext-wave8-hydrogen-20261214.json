@@ -2,30 +2,6 @@
   "report": "bench-corpus/ext-wave8-hydrogen-20261214.md",
   "rows": [
     {
-      "stratum": "L13",
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
-      "setting": "Whole scan, panel prompt",
-      "pages": 40,
-      "with_text": 39,
-      "nes": 0.9501845963120346,
-      "nes_answered": 0.974548303909779,
-      "word_f1": 0.9260323500613044,
-      "cer": 0.05002623814567564,
-      "nes_ci95": [
-        0.8970789916768601,
-        0.9795079900945283
-      ],
-      "chars_read": 64449,
-      "truth_chars": 78510,
-      "terms_found": 0,
-      "terms": 0,
-      "target_script_pages": 39,
-      "status_counts": {
-        "ok": 39,
-        "punctuation_only": 1
-      }
-    },
-    {
       "stratum": "L15",
       "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
       "setting": "Whole scan, panel prompt",
@@ -73,14 +49,6 @@
     }
   ],
   "baselines": {
-    "L13": {
-      "GPT-6.2 Sol (Codex subscription)": {
-        "n": 40,
-        "ok": 40,
-        "nes": 0.9752508771166358,
-        "word_f1": 0.949452914276631
-      }
-    },
     "L15": {
       "GPT-6.2 Sol (Codex subscription)": {
         "n": 40,
@@ -99,15 +67,6 @@
     }
   },
   "hydrogen_minus_baseline_nes": {
-    "L13": {
-      "GPT-6.2 Sol (Codex subscription)": {
-        "n": 40,
-        "delta": -0.025066280804601337,
-        "p": 0.0968903109689031,
-        "lo": -0.07424712741109227,
-        "hi": -1.8594790810130825e-05
-      }
-    },
     "L15": {
       "GPT-6.2 Sol (Codex subscription)": {
         "n": 40,
@@ -127,28 +86,10 @@
       }
     }
   },
-  "layout_groups": {
-    "L13": {
-      "Scientific periodical prose": {
-        "pages": 32,
-        "nes": {
-          "Gemini 4 Hydrogen (Low, Antigravity subscription)": 0.9501386286365805,
-          "GPT-6.2 Sol (Codex subscription)": 0.981487020472878
-        }
-      },
-      "Scientific periodical with tables": {
-        "pages": 8,
-        "nes": {
-          "Gemini 4 Hydrogen (Low, Antigravity subscription)": 0.9503684670138508,
-          "GPT-6.2 Sol (Codex subscription)": 0.9503063036916674
-        }
-      }
-    }
-  },
+  "layout_groups": {},
   "model": "gemini-4-hydrogen-low",
   "route": "agy-subscription",
-  "selected_pages": 120,
-  "selected_manifest_sha256": "eec188f2a90b0443186bb2e581f69e45e9373aef1154554cb1fe2d040eb013ee",
+  "selected_pages": 80,
   "scoring": {
     "prompt_sha256": "2ab7ab039a6e42db6734ad7c7e5a168a60856d3bfb27e02f6c2bef08137aee8d",
     "profile": "extension-v1",
@@ -161,25 +102,5 @@
     "api_usd": 0,
     "colab_cu": 0,
     "mac_heavy_lock": false
-  },
-  "collection": {
-    "ocr_requests": 121,
-    "workers": 3,
-    "transport_retries": 0,
-    "image_read_retries": 1,
-    "final_collection_after_pilot_s": 820.5,
-    "median_request_s": 13.06,
-    "sum_successful_request_s": 1645.874,
-    "peak_observed_weekly_used": 0.6146680414676666,
-    "quota_checks": 42,
-    "output_tokens": 184322,
-    "quota_start": {
-      "weekly": 0.40174180269241333,
-      "5h": 0.784258246421814
-    },
-    "quota_end": {
-      "weekly": 0.3898410201072693,
-      "5h": 0.7391070127487183
-    }
   }
 }

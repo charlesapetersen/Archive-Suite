@@ -270,20 +270,29 @@ def cmd_freeze():
 
 
 def cmd_freeze_extension(draw_path):
-    rows = C.read_jsonl(draw_path)
-    for row in rows:
+    E.gt.verify_sources()
+    dest = RESULTS / E.NAME
+    previous = {(r['source'], r['page_id']): r for r in C.read_jsonl(dest)} if dest.exists() else {}
+    frozen = []
+    for row in C.read_jsonl(draw_path):
+        # Carry forward exact reviewed records, including source-specific pins.
+        # Never accept a new pair on the strength of self-reported hashes.
+        if row == previous.get((row['source'], row['page_id'])):
+            frozen.append(row)
+            continue
         truth = Path(row['truth']).read_bytes()
         text = truth.decode('utf-8')
         if not text.strip():
             raise ValueError(f"{row['source']}:{row['page_id']}: empty truth")
         image = Path(row['image'])
         row.update(image_sha256=C.sha256(image), truth_sha256=hashlib.sha256(truth).hexdigest(), truth_chars=len(text))
-    dest = RESULTS / E.NAME
-    frozen = manifest_rows(rows, [*MANIFEST_FIELDS, 'language'])
-    for row, source in zip(frozen, rows, strict=True):
-        row.update({field: source[field] for field in E.OPTIONAL_PROVENANCE if field in source})
-    frozen.sort(key=lambda r: (r['stratum'], r['source'], r['page_id']))
-    freeze_rows(dest, E.validate(frozen, C.read_jsonl(RESULTS / 'manifest.jsonl')))
+        record, = manifest_rows([row], [*MANIFEST_FIELDS, 'language'])
+        record.update({field: row[field] for field in E.OPTIONAL_PROVENANCE if field in row})
+        frozen.append(record)
+    order = {key: i for i, key in enumerate(previous)}
+    frozen.sort(key=lambda r: (order.get((r['source'], r['page_id']), len(order)),
+                               r['stratum'], r['source'], r['page_id']))
+    freeze_rows(dest, E.validate(frozen, C.read_jsonl(RESULTS / 'manifest.jsonl'), complete=True))
     print(f'{len(frozen)} pages frozen in {dest}')
 
 

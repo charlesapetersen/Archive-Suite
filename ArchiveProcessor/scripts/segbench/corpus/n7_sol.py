@@ -9,15 +9,18 @@ import json
 from pathlib import Path
 import re
 import statistics
+import sys
 import time
 
-from n7_vision import RESULTS, RUN, TERMS, pages
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import common as corpus
 import extension_manifest as extension
 import ocr_subscription_gpt as sol
 from model_sweep_chatgpt import Codex, CollectionStopped
 from ocr_panel import PROMPT
 
+RESULTS = Path(__file__).resolve().parents[3] / 'segbench-results' / 'bench-corpus'
+RUN = corpus.CACHE / 'extension-v1' / 'routes'
 KEY = 'gpt-6.2-sol-low-panel'
 PAGE_COUNT = 40
 WORKERS = 4
@@ -33,19 +36,6 @@ Use [illegible] for unreadable text. Do not translate, modernise, or summarize.
 Answer in exactly this form:
 KIND: printed
 TABLE: no
-TEXT:
-<the transcription>"""
-E2_PROMPT = """This is one full page of historical English letterpress. Transcribe the printed
-text in reading order, including headings, notices, list entries, printed signatures,
-and the imprint. Read each newspaper column from top to bottom before moving to the next.
-For a table, transcribe all printed cells from left to right, completing each row in order.
-Preserve spelling and punctuation. Write the historical long s as ordinary s.
-Join words hyphenated only by a line break. Omit later handwriting, library markings,
-and scan targets. Use [illegible] for unreadable text. Use no Markdown or commentary.
-
-Answer in exactly this form:
-KIND: printed
-TABLE: <yes if the page contains a table, otherwise no>
 TEXT:
 <the transcription>"""
 N10_PROMPT = """Transcribe the main text of this historical Urdu page in Nastaliq.
@@ -325,18 +315,6 @@ KIND: printed
 TABLE: no
 TEXT:
 <the transcription>"""
-L14_PROMPT = """Transcribe this printed Hawaiian-language page from the Fornander Collection.
-Read the body and section headings in printed order. Omit running titles, page numbers,
-footnotes, printer signatures and digitization marks. Keep spelling and punctuation as printed.
-Join words split by typographic hyphenation within the page. Keep visible fragments of words
-split across pages, including a printed hyphen at the end of the page.
-Use [illegible] for unreadable words. Do not translate, modernize, or add Markdown or commentary.
-
-Answer in exactly this form:
-KIND: printed
-TABLE: no
-TEXT:
-<the transcription>"""
 N40_PROMPT = """Transcribe the main handwritten column of this Maghrebi Arabic manuscript page.
 Read each line from right to left, in top-to-bottom order. Preserve historical spelling, written
 numerals, punctuation, and visible vowel marks. Include headings and verse inside the main column.
@@ -374,7 +352,7 @@ TABLE: no
 TEXT:
 <the transcription>"""
 
-PROMPTS = {'E1': E1_PROMPT, 'E2': E2_PROMPT, 'E11': E11_PROMPT, 'E16': E16_PROMPT, 'E17': E17_PROMPT, 'L14': L14_PROMPT, 'L16': L16_PROMPT,
+PROMPTS = {'E1': E1_PROMPT, 'E11': E11_PROMPT, 'E16': E16_PROMPT, 'E17': E17_PROMPT, 'L16': L16_PROMPT,
            'L17': L17_PROMPT, 'L19': L19_PROMPT, 'L21': L21_PROMPT, 'L27': L27_PROMPT,
            'N10': N10_PROMPT, 'N12': N12_PROMPT, 'N14': N14_PROMPT, 'N22': N22_PROMPT, 'N26': N26_PROMPT,
            'N29': N29_PROMPT, 'N30': N30_PROMPT,
@@ -382,11 +360,9 @@ PROMPTS = {'E1': E1_PROMPT, 'E2': E2_PROMPT, 'E11': E11_PROMPT, 'E16': E16_PROMP
            'N35': N35_PROMPT, 'N36': N36_PROMPT, 'N37': N37_PROMPT, 'N38': N38_PROMPT,
            'N39': N39_PROMPT, 'N40': N40_PROMPT, 'N45': N45_PROMPT}
 SETTINGS = {'E1': 'Early modern English main text prompt, low effort',
-            'E2': 'English letterpress notices and reports prompt, low effort',
             'E11': 'Western Yiddish print prompt, low effort', 'E16': 'Newspaper articles prompt, low effort',
             'E17': 'Historical Swahili body text prompt, low effort',
             'L27': 'Historical Swedish body text and footnotes prompt, low effort',
-            'L14': 'Historical Hawaiian body text prompt, low effort',
             'L16': 'Nahuatl census and land records prompt, low effort',
             'L17': 'isiXhosa newspaper column prompt, low effort',
             'L19': 'Handwritten diary overtext prompt, low effort',
@@ -415,19 +391,16 @@ ETHIOPIC_LINE_WRAP = re.compile(r'(?<=[\u1200-\u135a])[^\S\n]*\n[^\S\n]*(?=[\u12
 
 def extension_pages(stratum, root=None, manifest=RESULTS / extension.NAME):
     root = root if root is not None else extension.kept_root() / stratum
-    for row in corpus.read_jsonl(manifest):
+    for row in extension.read(manifest, corpus.read_jsonl(RESULTS / 'manifest.jsonl')):
         if row['stratum'] == stratum:
             stem = f"{row['source']}__{row['page_id']}"
-            is_jpeg = stratum in ('E1', 'E2', 'E3', 'E5', 'E10', 'E11', 'E13', 'E16', 'L15', 'L16', 'L19',
-                                  'N10', 'N13', 'N14', 'N22', 'N27', 'N28', 'N36', 'N40') or (
-                stratum == 'N8' and row['page_id'] == 'farman-001'
-            )
+            is_jpeg = stratum in ('E1', 'E3', 'E11', 'E13', 'E16', 'L15', 'L16', 'L19', 'N10', 'N14', 'N22', 'N40')
             suffix = '.jpg' if is_jpeg else '.png'
             yield row, root / f'{stem}{suffix}', root / f'{stem}.txt'
 
 
 def frozen_pages(stratum, root=None, manifest=RESULTS / extension.NAME):
-    rows = list(pages() if stratum == 'N7' else extension_pages(stratum, root, manifest))
+    rows = list(extension_pages(stratum, root, manifest))
     if len(rows) != PAGE_COUNT or len({row['page_id'] for row, _, _ in rows}) != PAGE_COUNT:
         raise SystemExit(f'Expected {PAGE_COUNT} distinct frozen {stratum} pages.')
     for row, image, truth in rows:
@@ -489,7 +462,6 @@ def report(rows, stratum, cache):
 
     stem = f'ext-{stratum.lower()}-gpt-6.2-sol'
     prompt = PROMPTS.get(stratum, PROMPT)
-    terms = TERMS if stratum == 'N7' else ()
     scored, receipts = [], []
     for row, image, truth in rows:
         dest, job = receipt(cache, row, image)
@@ -506,9 +478,6 @@ def report(rows, stratum, cache):
         joined = ''.join(text.split())
         page = row['page_id']
         reference = truth.read_text()
-        if stratum == 'E2':
-            # American Memory transcribes long s as ordinary s.
-            reference, text = (value.replace('ſ', 's') for value in (reference, text))
         metrics = score.score(reference, text, 'extension-v1')
         if stratum == 'N14':
             # Ethiopic word separators can replace whitespace, and a written line can split a word.
@@ -518,7 +487,7 @@ def report(rows, stratum, cache):
             for field in ('word_f1', 'words', 'hyp_words', 'missed', 'added'):
                 metrics[field] = word_metrics[field]
         scored.append({'page': page, 'ok': bool(text), 'chars': len(joined),
-                       'terms': sum(term in joined for target, term in terms if target == page),
+                       'terms': 0,
                        **metrics})
     result = score.aggregate(scored)
     times = [reply['seconds'] for reply in receipts]
@@ -528,7 +497,7 @@ def report(rows, stratum, cache):
            'nes': result['nes'], 'word_f1': result['word_f1'],
            'chars_read': sum(page['chars'] for page in scored),
            'truth_chars': sum(row['truth_chars'] for row, _, _ in rows),
-           'terms_found': sum(page['terms'] for page in scored), 'terms': len(terms)}
+           'terms_found': 0, 'terms': 0}
     speed = {'read': len(receipts), 'failed': PAGE_COUNT - result['ok'], 'median_s': statistics.median(times),
              'total_min': round(sum(times) / 60, 1),
              'output_tokens': sum((reply['usage'] or {}).get('output_tokens', 0) for reply in receipts)}
@@ -543,18 +512,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=('run', 'report'))
     parser.add_argument('--stratum',
-                        choices=('E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10', 'E11', 'E12', 'E13', 'E15', 'E16', 'E17',
-                                 'L10', 'L13', 'L14', 'L15', 'L16', 'L17', 'L19', 'L21', 'L27',
-                                 'N7', 'N8', 'N9', 'N10', 'N11', 'N12', 'N13', 'N14', 'N15', 'N16', 'N20', 'N21',
-                                 'N22', 'N23', 'N25', 'N26', 'N27', 'N28', 'N29', 'N30', 'N31', 'N32', 'N33', 'N34',
-                                 'N35', 'N36', 'N37', 'N38', 'N39', 'N40', 'N45'),
-                        default='N7')
+                        required=True, choices=sorted(extension.gt.review_record()['strata']))
     parser.add_argument('--stage-root', type=Path, help='Use pages/ and receipts/ in a scratch directory.')
     args = parser.parse_args()
     if sol.MODEL != 'gpt-6.2-sol' or sol.EFFORT != 'low':
         raise SystemExit('This runner requires exact gpt-6.2-sol with low effort.')
-    if args.stage_root and args.stratum == 'N7':
-        parser.error('--stage-root requires an extension stratum other than N7')
     rows = frozen_pages(args.stratum, args.stage_root / 'pages' if args.stage_root else None)
     cache = args.stage_root / 'receipts' if args.stage_root else RUN / KEY / args.stratum
     try:

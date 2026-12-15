@@ -11,6 +11,8 @@ import unicodedata
 
 from PIL import Image
 
+import gt_integrity as gt
+
 
 SOURCE = 'nls-steere-zanzibar-tales'
 PDF = 'https://deriv.nls.uk/dcn23/8212/82127602.23.pdf'
@@ -54,11 +56,11 @@ def proofread_body(wikitext):
     return ' '.join(body.split()), int(header[1])
 
 
-def freeze(pdf, references, stage):
+def freeze(pdf, revision_file, stage):
     with pdf.open('rb') as stream:
         if file_digest(stream, 'sha256').hexdigest() != PDF_SHA:
             raise ValueError('NLS scan differs from the pinned PDF.')
-    revisions = json.loads(references.read_text(encoding='utf-8'))['query']['pages']
+    revisions = json.loads(revision_file.read_text(encoding='utf-8'))['query']['pages']
     selected = {}
     for item in revisions:
         title = re.fullmatch(re.escape(TITLE) + r'/(\d+)', item['title'])
@@ -106,6 +108,7 @@ def freeze(pdf, references, stage):
             publish_image=False, licence_permits_images=True, width=width, height=height,
             image_sha256=sha256(image).hexdigest(), truth_sha256=sha256(truth).hexdigest(), truth_chars=len(body))
         rows.append(row)
+    gt.verify_draws(rows)
     (stage / 'source-pairs.jsonl').write_text(''.join(
         json.dumps(row, ensure_ascii=False, sort_keys=True) + '\n' for row in rows), encoding='utf-8')
 
@@ -113,7 +116,7 @@ def freeze(pdf, references, stage):
 if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('pdf', type=Path)
-    parser.add_argument('references', type=Path, help='MediaWiki query response containing pinned page revisions.')
+    parser.add_argument('revision_file', type=Path, help='MediaWiki query response containing pinned page revisions.')
     parser.add_argument('stage', type=Path)
     args = parser.parse_args()
-    freeze(args.pdf, args.references, args.stage)
+    freeze(args.pdf, args.revision_file, args.stage)

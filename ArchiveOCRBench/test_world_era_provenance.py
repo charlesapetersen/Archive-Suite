@@ -63,8 +63,7 @@ class WorldEraProvenance(unittest.TestCase):
                     self.assertNotEqual(self.registry[item["id"]]["precision"], "planned_anchor")
 
     def test_composite_strata_are_split_into_audited_loci(self):
-        expected = {"L2a": 60, "L2b": 20, "L3a": 78, "L5a": 51, "L5b": 26,
-                    "E4a": 20, "E4b": 20}
+        expected = {"L2a": 60, "L2b": 20, "L3a": 78, "L5a": 51, "L5b": 26}
         items = {row["id"]: row for row in self.world_era["items"]}
         self.assertEqual({sid: items[sid]["pages"] for sid in expected}, expected)
         self.assertNotIn("L2", items)

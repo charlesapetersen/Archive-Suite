@@ -11,6 +11,8 @@ from urllib.parse import quote
 
 from PIL import Image
 
+import gt_integrity as gt
+
 REVISION = "20446f29e9b0ac0bff98e00a6e5a121391cc2038"
 PROJECT = "clekics/diachronic-urdu-corpus"
 RAW = f"https://raw.githubusercontent.com/{PROJECT}/{REVISION}"
@@ -45,13 +47,17 @@ def get_asset(path, cache):
     return local.read_bytes()
 
 
-def prepare_pair(book, page, cache, output):
+def prepare_pair(book, page, cache, output, pins):
     decade, title, kind, _ = BOOKS[book]
     name = f"B{book}_{page}"
     image_path = f"dataset/images/Decade {decade}/{name}.jpg"
     reference_path = f"dataset/text/Decade {decade}/{name}.txt"
     raw_image = get_asset(image_path, cache)
     raw_reference = get_asset(reference_path, cache)
+    approved = pins[(book, page)]
+    if (sha256(raw_reference).hexdigest() != approved["source_reference_sha256"]
+            or sha256(raw_image).hexdigest() != approved["image_sha256"]):
+        raise ValueError(f"Unverified DUTI pair for {name}")
     body = " ".join(unicodedata.normalize("NFC", raw_reference.decode("utf-8-sig")).split())
     if len(body) < 500:
         raise ValueError(f"Unexpectedly short reference for {name}")
@@ -85,7 +91,9 @@ def prepare_pair(book, page, cache, output):
     return row
 
 
-def freeze(stage, expected=None):
+def freeze(stage, expected):
+    gt.verify_draws(expected)
+    pins = {(int(r["source_book"][1:]), r["source_page"]): r for r in expected}
     cache, output = stage / "candidates", stage / "pages"
     for directory in (cache, output):
         directory.mkdir(parents=True, exist_ok=True)
@@ -93,8 +101,8 @@ def freeze(stage, expected=None):
     if len(selection) != COUNT or len(set(selection)) != COUNT:
         raise ValueError(f"Expected {COUNT} distinct selected leaves")
     with ThreadPoolExecutor(max_workers=8) as pool:
-        rows = list(pool.map(lambda pair: prepare_pair(*pair, cache, output), selection))
-    if expected is not None and rows != expected:
+        rows = list(pool.map(lambda pair: prepare_pair(*pair, cache, output, pins), selection))
+    if rows != expected:
         raise ValueError("Reconstructed pairs differ from the frozen N10 manifest")
     (stage / "source-pairs.jsonl").write_text(
         "".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in rows),

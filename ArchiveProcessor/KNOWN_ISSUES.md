@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-14) — OCR scores included locally edited reference text
+
+- Withdrew 21 draws and their scores. Freezing and publication now require independently published human text, approved page hashes and at least 20 extension pages per stratum. See the [audit](segbench-results/bench-corpus/gt-audit.md). (accepted: fixed by W52.bench-gt-integrity-guardrail)
+
 ## FIXED (2026-12-14) — Release audit rejected the permission to reopen the local model folder
 
 - The audit now requires the app-scoped bookmark permission added in `9de4eac19` for external model storage. It still rejects any additional or missing permissions. (accepted: fixed by W50.beta2-proc-dogfood-build-r3)

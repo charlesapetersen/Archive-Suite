@@ -2,29 +2,6 @@
   "report": "bench-corpus/ext-wave6-hydrogen-20261214.md",
   "rows": [
     {
-      "stratum": "N20",
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
-      "setting": "Whole scan, panel prompt",
-      "pages": 40,
-      "with_text": 40,
-      "nes": 0.5869872748963845,
-      "nes_answered": 0.5869872748963845,
-      "word_f1": 0.77721480151771,
-      "cer": 0.44925503797828736,
-      "nes_ci95": [
-        0.5022795959675246,
-        0.6734165912406956
-      ],
-      "chars_read": 41704,
-      "truth_chars": 45579,
-      "terms_found": 0,
-      "terms": 0,
-      "target_script_pages": 40,
-      "status_counts": {
-        "ok": 40
-      }
-    },
-    {
       "stratum": "E13",
       "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
       "setting": "Whole scan, panel prompt",
@@ -43,30 +20,6 @@
       "terms_found": 0,
       "terms": 0,
       "target_script_pages": 40,
-      "status_counts": {
-        "ok": 40
-      }
-    },
-    {
-      "stratum": "N21",
-      "eligibility": "recall-diagnostic",
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
-      "setting": "Whole scan, panel prompt",
-      "pages": 40,
-      "with_text": 40,
-      "nes": 0.8714198332859219,
-      "nes_answered": 0.8714198332859219,
-      "word_f1": 0.39198492537393836,
-      "cer": 0.1298137716159906,
-      "nes_ci95": [
-        0.8164486742210483,
-        0.907462067675497
-      ],
-      "chars_read": 44582,
-      "truth_chars": 47143,
-      "terms_found": 0,
-      "terms": 0,
-      "target_script_pages": 39,
       "status_counts": {
         "ok": 40
       }
@@ -98,28 +51,12 @@
     }
   ],
   "baselines": {
-    "N20": {
-      "GPT-6.2 Sol (Codex subscription)": {
-        "n": 40,
-        "ok": 40,
-        "nes": 0.6043950234786323,
-        "word_f1": 0.7687462570212533
-      }
-    },
     "E13": {
       "GPT-6.2 Sol (Codex subscription)": {
         "n": 40,
         "ok": 40,
         "nes": 0.5305646179373711,
         "word_f1": 0.7524531144942023
-      }
-    },
-    "N21": {
-      "GPT-6.2 Sol (Codex subscription)": {
-        "n": 40,
-        "ok": 40,
-        "nes": 0.24173156166243376,
-        "word_f1": 0.04849362297354152
       }
     },
     "E15": {
@@ -132,15 +69,6 @@
     }
   },
   "hydrogen_minus_baseline_nes": {
-    "N20": {
-      "GPT-6.2 Sol (Codex subscription)": {
-        "n": 40,
-        "delta": -0.017407748582247792,
-        "p": 0.3434656534346565,
-        "lo": -0.050225083095333224,
-        "hi": 0.01838798404218521
-      }
-    },
     "E13": {
       "GPT-6.2 Sol (Codex subscription)": {
         "n": 40,
@@ -148,15 +76,6 @@
         "p": 9.999000099990002e-05,
         "lo": -0.1966722000908488,
         "hi": -0.09307562565151438
-      }
-    },
-    "N21": {
-      "GPT-6.2 Sol (Codex subscription)": {
-        "n": 40,
-        "delta": 0.6296882716234882,
-        "p": 9.999000099990002e-05,
-        "lo": 0.5714308482730994,
-        "hi": 0.6794069886202755
       }
     },
     "E15": {
@@ -170,22 +89,6 @@
     }
   },
   "layout_groups": {
-    "N20": {
-      "vocabulary": {
-        "pages": 20,
-        "nes": {
-          "Gemini 4 Hydrogen (Low, Antigravity subscription)": 0.8407808231090101,
-          "GPT-6.2 Sol (Codex subscription)": 0.8921952299539441
-        }
-      },
-      "dialogue": {
-        "pages": 20,
-        "nes": {
-          "Gemini 4 Hydrogen (Low, Antigravity subscription)": 0.3331937266837588,
-          "GPT-6.2 Sol (Codex subscription)": 0.3165948170033205
-        }
-      }
-    },
     "E15": {
       "tables and contents": {
         "pages": 9,
@@ -205,8 +108,7 @@
   },
   "model": "gemini-4-hydrogen-low",
   "route": "agy-subscription",
-  "selected_pages": 160,
-  "selected_manifest_sha256": "9bbc89d2829ed1c4aa50fe05e80a47473ea132d88aa266d57a515e1259524692",
+  "selected_pages": 80,
   "scoring": {
     "prompt_sha256": "2ab7ab039a6e42db6734ad7c7e5a168a60856d3bfb27e02f6c2bef08137aee8d",
     "profile": "extension-v1",
@@ -219,24 +121,5 @@
     "api_usd": 0,
     "colab_cu": 0,
     "mac_heavy_lock": false
-  },
-  "collection": {
-    "ocr_requests": 160,
-    "workers": 3,
-    "transport_retries": 0,
-    "final_collection_after_pilot_s": 978.7,
-    "median_request_s": 12.784,
-    "sum_successful_request_s": 2139.183,
-    "peak_observed_weekly_used": 0.5821517109870911,
-    "quota_checks": 55,
-    "output_tokens": 246318,
-    "quota_start": {
-      "weekly": 0.42978420853614807,
-      "5h": 0.8896838426589966
-    },
-    "quota_end": {
-      "weekly": 0.41784828901290894,
-      "5h": 0.850280225276947
-    }
   }
 }

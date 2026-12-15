@@ -75,11 +75,18 @@ separate. W43.sweep prices all deferred runs and obtains the owner's approval fi
 
 ## Version 1 extension (W52)
 
+**Admission requires independent, published, human-verified text.** Target 40 full
+pages per stratum, with a minimum of 20. Use only deterministic extraction from a
+pinned edition. Do not fill gaps or change readings. Skip a source without that evidence.
+See the [audit and admission procedure](gt-audit.md) and the
+[review record](../../scripts/segbench/corpus/gt_review.json) for each
+`gt_origin`, publisher, reference link field and approved draw digest.
+
 `manifest-ext-v1.jsonl` records later strata alongside the frozen 895. ArchiveOCRBench counts these pages in
 its extension coverage table by stratum, language, script, period and document type. The accuracy tables
 continue to use their original samples.
 
-For each new stratum, keep the image and UTF-8 transcription in the bench cache and record the licence
+For each new stratum, keep verified working copies of the image and UTF-8 transcription and record the licence
 for both. For open-license datasets borrowed from external benchmarks, use the published image–reference
 pairs and document their transcription conventions and known training use. Verify the SHA-256 hashes of
 both cached files. Each work or edition belongs to one stratum and map location. The extension validator
@@ -89,7 +96,7 @@ comparisons for the CHURRO-DS images it can access.
 
 Supply a JSONL draw with the existing `sample.py` metadata (`source`, `collection`, `page_id`, `stratum`,
 `item_url`, `licence`, `convention`, `contamination`, `publish_image`, `script`, `era`, `kind`, `over_cap`),
-plus `language` and the local `image` and `truth` paths. Supply `work_url` or `edition_url` for a bibliographic
+plus `language`, the published `reference_url` and the derived `image` and `truth` paths. Supply `work_url` or `edition_url` for a bibliographic
 record when the item URL identifies only a single page. Use a language name, an ISO 15924 script code and a
 plain-language period and document type. Include the earlier frozen draw rows when extending the manifest.
 The `publish_image` input records whether the licence permits image publication. The bench manifest always
@@ -133,58 +140,6 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e1_trade_print.py "$e1_inputs" 
 python3 ArchiveProcessor/scripts/segbench/corpus/n7_sol.py run --stratum E1 --stage-root "$e1_stage"
 ```
 
-#### Recall diagnostic · Bodleian First Folio
-
-The retired E1 draw contains 40 single pages from the 1623 Bodleian First Folio (Arch. G c.7). The JPEGs and
-published diplomatic TEI are released by Bodleian Libraries, University of Oxford, under
-[CC BY 3.0 Unported](https://creativecommons.org/licenses/by/3.0/). Kept JPEGs and UTF-8
-references are in `~/Library/Caches/ArchiveSuiteRehearsal/bench-corpus/extension-v1/kept/E1/`.
-Original TEI and licence notices are under `extension-v1/sources/E1/` in the same cache.
-The [freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e1-first-folio-freeze--2026-12-13)
-records the sample, the long-s scoring convention and the CHURRO-DS overlap check.
-[Bodleian First Folio project licence and citation](https://firstfolio.bodleian.ox.ac.uk/about.html#licence).
-
-To reconstruct the First Folio diagnostic, save the [pinned TEI ZIP](https://codeload.github.com/pipwillcox/BodleianFirstFolio/zip/c6bb37ad87609ebf303043e342f99f3f1fb4f01b)
-as `folio.zip`. In the same directory, save the Bodleian's JPEG ZIPs for
-[*Hamlet*](https://firstfolio.bodleian.ox.ac.uk/download/jpegs/F-ham.zip),
-[*Macbeth*](https://firstfolio.bodleian.ox.ac.uk/download/jpegs/F-mac.zip) and
-[*A Midsummer Night’s Dream*](https://firstfolio.bodleian.ox.ac.uk/download/jpegs/F-mnd.zip)
-with their original filenames. The reconstruction verifies the source ZIP hashes and writes
-the original JPEGs, the derived references and `draw.jsonl` to a local cache directory.
-
-```bash
-python3 ArchiveProcessor/scripts/segbench/corpus/e1_first_folio.py "$e1_inputs" "$e1_derived"
-```
-
-The [diagnostic snapshot](recall-diagnostic/manifest-e1-first-folio.jsonl)
-records the checksums for those 40 pages. The [historical result](recall-diagnostic/ext-e1-gpt-6.2-sol.md)
-and [recall probe](ext-e1-e2-memorisation-probe.md) retain the original E1
-records.
-
-### E2 · English letterpress ephemera, 1790–1820
-
-E2 contains one full image each from 40 distinct American broadsides and
-other single-sheet prints. The Library of Congress supplies the facsimiles
-and matching American Memory transcriptions. The reference retains printed
-headings, imprints and table cells. It uses ordinary s for long s and omits
-handwriting and library marks. [Freeze and rights record](../../../execution-plans/items/W52.bench-lang-script-expand.md#e2-letterpress-ephemera-replacement--2026-12-14) ·
-[Pinned CHURRO-DS audit](e2-loc-churro-audit.json) · [Measurement card](ext-e2-gpt-6.2-sol.md).
-
-The reconstruction downloads the original JPEG and item XML from the URLs
-in the active manifest. It validates their hashes and the derived UTF-8
-reference hashes and writes the pairs into the scratch stage.
-
-```bash
-python3 ArchiveProcessor/scripts/segbench/corpus/e2_loc_letterpress.py \
-  ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl "$e2_stage"
-```
-
-The 1792 Wollstonecraft and 1818 Shelley pages are preserved in the
-[diagnostic manifest](recall-diagnostic/manifest-e2-english-classics.jsonl).
-For the retired draw's source cache and reconstruction, follow its
-[original freeze](../../../execution-plans/items/W52.bench-lang-script-expand.md#e2-english-letterpress-freeze--2026-12-13)
-and [measurement card](recall-diagnostic/ext-e2-gpt-6.2-sol.md).
-
 ### E3 · Degraded English typescripts, 1934–1979
 
 E3 contains 11 Archive of American Folk-Song pages and 29 Law Library of Congress
@@ -217,223 +172,6 @@ pairs are under `bench-corpus/extension-v1/kept/E3`.
 | [2022482299.zip](https://tile.loc.gov/storage-services/master/gdc/gdcdatasets/2022482299/2022482299.zip) | `d7044d9802c7c341cb3543d4b5ccfdbe064ecb3d2896bf7472a195a1e1f47be9` |
 | [2023446314.zip](https://tile.loc.gov/storage-services/master/gdc/gdcdatasets/2023446314/2023446314.zip) | `308aaec4743af46a06e2f1f6391f924542420d33cdae4fd98c132afaa479be77` |
 
-### E4 · French and Italian print, 1789–1904
-
-E4 contains 20 French pages from a 1789 political pamphlet and a 1904 novel, and 20 Italian
-pages from an 1881 travel journal. Commons marks the facsimiles public domain. Each reference
-uses a pinned Wikisource page revision validated by two contributors. Credit the Wikisource
-contributors under CC BY-SA 4.0. The [E4 freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e4-french-and-italian-print-freeze--2026-12-13)
-records the page draw, source credits, reference conventions and overlap checks.
-
-The full-leaf PNG and UTF-8 pairs are under `bench-corpus/extension-v1/kept/E4/` in
-`~/Library/Caches/ArchiveSuiteRehearsal/`. The source DjVu files, validated revision HTML,
-Commons rights records and audit receipts are under `bench-corpus/extension-v1/sources/E4/`.
-To reconstruct the source cache, download the originals linked on the three Commons file
-records and save them as `sieyes.djvu`, `vigoni.djvu` and `alhaiza.djvu`. Save each E4
-manifest row's `item_url` as `<page_id>.html`. The script checks the three source hashes
-and verifies each pinned revision, leaf number and validation status. Run with DjVuLibre's
-`ddjvu` on PATH, Pillow 12.1.1 and Beautiful Soup 4.14.3.
-
-```bash
-python3 ArchiveProcessor/scripts/segbench/corpus/e4_wikisource_print.py "$e4_inputs" "$e4_derived"
-```
-
-Combine the E4 draw with the other frozen draw rows before running `sample.py keep-extension`
-to verify the reconstructed assets against the manifest hashes.
-
-### E5 · German Antiqua print, 1878 and 1929
-
-E5 contains 20 pages each from the sixth edition of Liebig’s *Chemische Briefe* (1878) and
-the fourth edition of Wegener’s *Die Entstehung der Kontinente und Ozeane* (1929). Commons
-marks the scans public domain. Each page has a pinned German Wikisource revision with
-two-proofreader validation. Credit the Wikisource contributors under CC BY-SA 4.0.
-[E5 freeze audit and source links](../../../execution-plans/items/W52.bench-lang-script-expand.md#e5-german-antiqua-freeze--2026-12-13).
-
-The JPEG and UTF-8 pairs are under `bench-corpus/extension-v1/kept/E5/` in
-`~/Library/Caches/ArchiveSuiteRehearsal/`. The Commons renditions, revision receipts and
-overlap audits are under `bench-corpus/extension-v1/sources/E5/`.
-
-To reconstruct E5, use the Commons filenames and the page-to-revision map in
-[`e5_wikisource_german.py`](../../scripts/segbench/corpus/e5_wikisource_german.py).
-Save the original Wikimedia thumbnail response (960 pixels wide for Liebig, 500 for Wegener)
-as `<page_id>.jpg`, for example `liebig-008.jpg`. The cached
-`commons-rights-and-image-audit.json` lists the exact rendition URLs and hashes.
-Fetch each revision using the German Wikisource API with
-`action=query&prop=revisions&rvprop=ids|content&rvslots=main&formatversion=2&revids=<revision>`.
-Save the returned page object with its `title` and single `revisions` entry as
-`<page_id>.wiki.json`. With mwparserfromhell 0.7.3, run
-
-```bash
-python3 ArchiveProcessor/scripts/segbench/corpus/e5_wikisource_german.py "$e5_inputs" "$e5_derived"
-```
-
-Combine the E5 draw with the other frozen draw rows before running `sample.py keep-extension`
-to verify the reconstructed pairs against both manifest hashes.
-
-### E6 · Arabic printed books, 1915 and 1926
-
-E6 contains 20 pages each from Muṣṭafā Badawī Shītī's *Iṣlāḥ niẓām al-naqd fī Miṣr* (1915) and
-ʿĀdil Zuʿaytir's Arabic translation of Gustave Le Bon's *al-Ārāʾ wa-al-muʿtaqadāt* (1926).
-Wikimedia Commons marks both facsimiles as public domain. Arabic Wikisource contributors supplied the
-validated, CC BY-SA 4.0 transcriptions. Each manifest row links to the exact transcription revision.
-[E6 freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e6-arabic-print-freeze--2026-12-13).
-
-The PNGs and UTF-8 references are under `bench-corpus/extension-v1/kept/E6/` in
-`~/Library/Caches/ArchiveSuiteRehearsal/`. Source PDFs, pinned revisions, rights and audit receipts
-are under `bench-corpus/extension-v1/sources/E6/` in the same cache.
-
-To reconstruct E6, use the Commons file links in the freeze audit to save the original facsimiles
-as `money.pdf` and `opinions.pdf`. Save each E6 row's permanent Wikisource Page as
-`<page_id>.html`. A rendered MediaWiki API revision object containing `title` and a single
-`revisions` entry with `revid` and `content` also works as `<page_id>.revision.json`.
-With Beautiful Soup 4 and Poppler 26.07.0, run:
-
-```bash
-python3 ArchiveProcessor/scripts/segbench/corpus/e6_wikisource_arabic.py "$e6_inputs" "$e6_derived"
-```
-
-Combine the E6 draw with the other frozen draw rows before running `sample.py keep-extension` to
-verify the reconstructed assets against the manifest hashes.
-
-### E7 · Pre-reform Russian print, 1893 and 1908
-
-E7 contains 32 pages from Vsevolod Solovyov's *Sovremennaya zhritsa Izidy* (1893) and eight
-from Georgy Sedov's *Pravo zhenshchin na more* (1908). Commons marks the facsimiles public domain.
-Every row links to a validated CC BY-SA 4.0 Russian Wikisource revision.
-[E7 freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e7-russian-print-freeze--2026-12-13).
-
-The PNGs and UTF-8 references are under `bench-corpus/extension-v1/kept/E7/` in
-`~/Library/Caches/ArchiveSuiteRehearsal/`. The original PDFs, pinned wikitext and audit receipts
-are under `bench-corpus/extension-v1/sources/E7/` in the same cache.
-
-To reconstruct E7, save the original Commons facsimiles linked in the audit as `isis.pdf` and
-`sea.pdf`. Use the revision IDs from the manifest's permanent links with the Russian Wikisource
-MediaWiki API (`action=query&prop=revisions&rvprop=ids|content&rvslots=main&formatversion=2`,
-with `revids`). Save each returned page object with its `title` and single `revisions` entry as
-`<page_id>.wiki.json`. With mwparserfromhell 0.7.3 and Poppler 26.07.0, run
-
-```bash
-python3 ArchiveProcessor/scripts/segbench/corpus/e7_wikisource_russian.py "$e7_inputs" "$e7_derived"
-```
-
-Combine the E7 draw with the other frozen draw rows before running `sample.py keep-extension` to
-check the reconstructed images and truth against the manifest.
-
-### E8 · Polytonic Greek print, 1899 and 1927
-
-E8 contains 20 pages from Panagiotis Axiotis's 1899 short-story collection and 20 pages
-from Kostas Karyotakis's 1927 poetry collection. The public-domain scans come from
-the University of Crete's Anemi Digital Library via Commons. The reference uses
-pinned Greek Wikisource revisions validated by two contributors and is credited to
-those contributors under CC BY-SA 4.0. The
-[E8 freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e8-polytonic-greek-print-freeze--2026-12-13)
-records the draw, reading order, scan corrections and CHURRO-DS comparisons.
-
-The PNG and UTF-8 pairs are under `bench-corpus/extension-v1/kept/E8/` in
-`~/Library/Caches/ArchiveSuiteRehearsal/`. The source facsimiles, pinned revision
-responses, source records and audit receipts are under
-`bench-corpus/extension-v1/sources/E8/`.
-
-To reconstruct the source cache, download the Commons originals as `axiotis.pdf`
-and `karyotakis.djvu`. From the Greek Wikisource API, query the 20 revision IDs
-listed per book in `e8_wikisource_greek.py` with `action=query`, `prop=revisions`,
-`rvslots=main`, `rvprop=ids|content`, `format=json` and `formatversion=2`.
-Pass the IDs as a pipe-delimited `revids` parameter. Save the two responses as
-`axiotis.revisions.json` and `karyotakis.revisions.json`. Run with Poppler
-`pdftoppm` 26.07.0, DjVuLibre `ddjvu` 3.5.30, Pillow 12.1.1 and
-`mwparserfromhell` 0.7.3. The script checks facsimile hashes, revision IDs, leaf
-titles and validation markers before writing the pairs.
-
-```bash
-python3 ArchiveProcessor/scripts/segbench/corpus/e8_wikisource_greek.py "$e8_inputs" "$e8_derived"
-```
-
-Combine the E8 draw with the other frozen draw rows before running
-`sample.py keep-extension` to verify the reconstructed assets against the manifest.
-
-### L10 · Polish Latin-script print, 1891 and 1908
-
-L10 contains 20 pages from Franciszek Kostrzewski's illustrated memoir and 20
-from Klemens Junosza's fiction. Both editions were printed in Warsaw. The
-public-domain facsimiles come from CBN Polona via Wikimedia Commons. The UTF-8
-references credit Polish Wikisource contributors under CC BY-SA 4.0 and use
-the exact revisions validated by two proofreaders. The
-[L10 freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l10-polish-print-freeze--2026-12-13)
-records the draw, transcription conventions, and CHURRO-DS comparison.
-
-The kept PNG and UTF-8 pairs are under `bench-corpus/extension-v1/kept/L10/`
-in `~/Library/Caches/ArchiveSuiteRehearsal/`. Source facsimiles, pinned API
-responses, source records and local audit receipts are under
-`bench-corpus/extension-v1/sources/L10/`.
-
-To reconstruct the source cache, download the two Commons originals named in
-`l10_wikisource_polish.py` as `kostrzewski.djvu` and `junosza.djvu`. From
-the Polish Wikisource API, query the 20 revision IDs listed per book with
-`action=query`, `prop=revisions`, `rvslots=main`, `rvprop=ids|content`,
-`format=json` and `formatversion=2`. Pass the IDs as a pipe-delimited
-`revids` parameter and save the two responses as `kostrzewski.revisions.json`
-and `junosza.revisions.json`. Run with DjVuLibre `ddjvu` 3.5.30, Pillow
-12.1.1 and `mwparserfromhell` 0.7.3. The script checks facsimile hashes,
-revision IDs, leaf titles and validation markers before writing the pairs.
-
-```bash
-python3 ArchiveProcessor/scripts/segbench/corpus/l10_wikisource_polish.py "$l10_inputs" "$l10_derived"
-```
-
-Combine the L10 draw with the other frozen draw rows before running
-`sample.py keep-extension` to check the reconstructed assets against the manifest.
-
-### N8 · Qajar Persian print and handwriting, 1831–1907
-
-N8 contains 18 leaves of *Vaqaye'-e Ettefaqiyeh*, three of *Sharaf*, 18 pages of the 1907 Imperial Press
-edition of *Yek Kalameh*, and one 1831 firman. The three print facsimiles are public domain and the
-firman photograph is CC BY-SA 3.0. The manifest links each of the 40 pages to its validated
-CC BY-SA 4.0 Persian Wikisource revision.
-[N8 freeze audit and source links](../../../execution-plans/items/W52.bench-lang-script-expand.md#n8-qajar-persian-freeze--2026-12-13).
-
-The rendered PNGs, original firman JPEG and UTF-8 references are under
-`bench-corpus/extension-v1/kept/N8/` in `~/Library/Caches/ArchiveSuiteRehearsal/`. The original
-facsimiles, pinned wikitext and audit receipts are in `bench-corpus/extension-v1/sources/N8/`.
-
-To reconstruct N8, save the Commons facsimiles from the audit as `vaqaye.pdf`, `sharaf04.pdf`,
-`kalameh.pdf` and `farman.jpg`. Fetch the revision IDs in the manifest using the Persian Wikisource
-MediaWiki API (`action=query&prop=revisions&rvprop=ids|content&rvslots=main&formatversion=2`, with
-`revids`). Save each returned page object with its `title` and single `revisions` entry as
-`<page_id>.wiki.json`. With mwparserfromhell 0.7.3 and Poppler 26.07.0, run
-
-```bash
-python3 ArchiveProcessor/scripts/segbench/corpus/n8_wikisource_persian.py "$n8_inputs" "$n8_derived"
-```
-
-Combine the N8 draw with the other frozen draw rows before running `sample.py keep-extension` to
-check the reconstructed images and truth against the manifest.
-
-### E9 · Hebrew printed books, 1820–1926
-
-E9 has 40 Hebrew-primary leaves from nine printed volumes, including seven bilingual Hebrew–German
-leaves. Each leaf has a public-domain facsimile and a pinned, validated Hebrew Wikisource revision.
-The bilingual leaves also carry pinned German Wikisource revisions. Wikisource contributors'
-transcriptions are CC BY-SA 4.0.
-[E9 freeze audit and source links](../../../execution-plans/items/W52.bench-lang-script-expand.md#e9-hebrew-print-freeze--2026-12-13).
-
-The kept PNG and UTF-8 reference pairs are under `bench-corpus/extension-v1/kept/E9/` in
-`~/Library/Caches/ArchiveSuiteRehearsal/`. The original PDFs, revision JSON and audit receipts
-are in `bench-corpus/extension-v1/sources/E9/`.
-
-To reconstruct E9, save the PDFs from the audit as `<book-key>.pdf` using the keys in
-[`e9_wikisource_hebrew.py`](../../scripts/segbench/corpus/e9_wikisource_hebrew.py). Use the
-Hebrew and German Wikisource MediaWiki APIs to fetch the corresponding `revids` with
-`action=query&prop=revisions&rvprop=ids|content&rvslots=main&formatversion=2`. Save each returned
-page object with its `title` and single `revisions` entry as `<page_id>.wiki.json` for Hebrew
-or `<page_id>.de.wiki.json` for German. With mwparserfromhell 0.7.3 and Poppler 26.07.0, run
-
-```bash
-python3 ArchiveProcessor/scripts/segbench/corpus/e9_wikisource_hebrew.py "$e9_inputs" "$e9_derived"
-```
-
-Combine the E9 draw with the other frozen draw rows before running `sample.py keep-extension`
-to verify the reconstructed pairs against the manifest.
-
 ### E10 · Qing vertical Chinese woodblock print, 1801–1888
 
 The active extension records E10 as a coverage gap. The source audit retired
@@ -458,54 +196,6 @@ each `TextLine/TextEquiv/Unicode` in its published order, trim its outer
 whitespace, drop empty values, and join the lines with LF plus a final LF.
 Use the line text directly because some region summaries add the literal
 marker `TEXT`. Compare both SHA-256 hashes with the frozen E10 row.
-
-### N9 · Historical Korean books, c. 1897–1923
-
-N9 has 40 Korean-primary benchmark scans from four public-domain printed books. Ten are two-page
-woodblock spreads and 30 are single pages. The script tags use ISO 15924 `Hang` for Hangul and
-`Kore` for mixed Hangul–Hanja in the reference. Every scan has a pinned Korean Wikisource
-revision with second-proofreader validation. Credit the contributors under CC BY-SA 4.0.
-[N9 freeze audit and source links](../../../execution-plans/items/W52.bench-lang-script-expand.md#n9-historical-korean-print-freeze--2026-12-13).
-
-The kept PNG and UTF-8 pairs are under `bench-corpus/extension-v1/kept/N9/` in
-`~/Library/Caches/ArchiveSuiteRehearsal/`. The original PDFs and DjVu files, revision receipts and
-overlap audits are in `bench-corpus/extension-v1/sources/N9/`.
-
-To reconstruct N9, save the four facsimiles from the audit as `<book-key>.pdf` or
-`<book-key>.djvu`, using the keys and extensions in
-[`n9_wikisource_korean.py`](../../scripts/segbench/corpus/n9_wikisource_korean.py). Fetch each
-pinned revision using the Korean Wikisource API with
-`action=query&prop=revisions&rvprop=ids|content&rvslots=main&formatversion=2&revids=<revision>`.
-Save the returned page object with its `title` and single `revisions` entry as
-`<page_id>.wiki.json`, for example `kyemong-006.wiki.json`. With Poppler 26.07.0,
-DjVuLibre 3.5.30, Pillow 13.0.0 and mwparserfromhell 0.7.3, run
-
-```bash
-python3 ArchiveProcessor/scripts/segbench/corpus/n9_wikisource_korean.py "$n9_inputs" "$n9_derived"
-```
-
-Combine the N9 draw with the other frozen draw rows before running `sample.py keep-extension`
-to verify the reconstructed pairs against the manifest.
-
-### N7 · Meiji Japanese cholera publications
-
-N7 has 40 scans of two-page spreads from three National Diet Library books published in 1877–1884.
-They follow cholera across government notices, a hospital guide and a prevention song. The
-[source inventory](n7-meiji-candidates.csv) pairs each 2,400-pixel IIIF image with its pinned Minna de
-Honkoku transcription. The [freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n7-meiji-freeze--2026-12-06)
-records the rights, overlap checks, reference limitations and examples of terms and dates to look for.
-
-For offline reconstruction, save the files from the candidate CSV as `PID-NNN.jpg` and
-`PID-NNN.txt`, with the canvas number padded to three digits. Save the per-book IIIF manifests
-linked in the audit as `PID.json` and the [pinned release README](https://raw.githubusercontent.com/yuta1984/honkoku-data/61d67b505e316230319512a9281cb2e36625a129/README.md)
-as `release.md` in the same input folder. Run from the repository root with a separate output folder in
-the bench cache. The first command verifies the source hashes and reconstructs the reference text. The
-second verifies the derived files against the frozen manifest and restores the kept copies.
-
-```bash
-python3 ArchiveProcessor/scripts/segbench/corpus/n7_meiji.py "$n7_inputs" "$n7_derived"
-python3 ArchiveProcessor/scripts/segbench/corpus/sample.py keep-extension "$n7_derived/draw.jsonl"
-```
 
 ### N13 · 16th-century Syriac manuscript
 
@@ -563,10 +253,10 @@ leaf, and each `item_url` pins that leaf's validated Wikisource revision.
 [Freeze audit and source credits](../../../execution-plans/items/W52.bench-lang-script-expand.md#n11-bengali-print-freeze--2026-12-13).
 
 The bench cache keeps the 40 full-page PNG and UTF-8 pairs in
-`extension-v1/kept/N11/`. The PDFs, pinned wikitext records, source receipt,
-audit summaries and `stage.py` are in `extension-v1/sources/N11/`. Rebuild
+`extension-v1/kept/N11/`. The PDFs, pinned wikitext records, source receipt and
+audit summaries are in `extension-v1/sources/N11/`. Rebuild
 from that source folder with Python, `mwparserfromhell`, Pillow and Poppler
-26.07.0. Run `python3 stage.py . <output directory outside Git>` with
+26.07.0. Run [the converter](../../scripts/segbench/corpus/n11_bengali.py) with arguments `. <output directory outside Git>` with
 `pdftoppm` on PATH. The script rasterizes each leaf at 1,280 pixels wide,
 flattens the transcription in reading order and writes NFC UTF-8 with a final
 newline. Check both SHA-256 hashes against the manifest before scoring.
@@ -688,56 +378,6 @@ elements and their contents. Collapse whitespace within each line and drop
 empty lines. Join the K’iche’ lines with LF, append a blank line, then append the
 Spanish lines and a final LF. Encode the result as UTF-8 and compare both
 SHA-256 hashes with the frozen N27 row.
-
-### N16 · Armenian poetry in print, 1907
-
-N16 contains the first 40 pages of poetry in Shushanik Kurghinian’s *The Bells
-of Dawn*, fascicle I, printed at Serovbe Avagian’s press in Nakhichevan-on-Don.
-The National Library of Armenia facsimile is public domain according to its
-Wikimedia Commons record. The Armenian Wikisource contributors’ revisions
-are available under CC BY-SA 4.0. Every manifest row links to its exact
-transcription revision. [Scan and rights record](https://commons.wikimedia.org/wiki/Special:Redirect/page/152364989) ·
-[Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content).
-
-The rehearsal cache retains the PDF and Wikisource API receipt as
-`bench-corpus/extension-v1/sources/N16/kurghinian.pdf` and `pinned-revisions.json`.
-To reconstruct the receipt, collect the 40 revision IDs from the N16
-`item_url` values in the manifest and request them together using the
-Armenian Wikisource MediaWiki API with `action=query`, `format=json`,
-`formatversion=2`, `prop=revisions`, `rvprop=ids|content`, `rvslots=main`
-and pipe-separated `revids`. To reconstruct the page pairs, pass the PDF,
-revision receipt and a scratch output folder to
-[`n16_kurghinian.py`](../../scripts/segbench/corpus/n16_kurghinian.py).
-Use Poppler 26.07.0 to reproduce the full-page 144 dpi PNGs and verify
-both SHA-256 hashes against the manifest. The [freeze record](../../../execution-plans/items/W52.bench-lang-script-expand.md#n16-armenian-print-freeze--2026-12-14)
-documents the reference convention and overlap checks.
-
-### N20 · Tamil and English in print, 1840
-
-N20 contains 20 vocabulary pages and 20 pages of dialogues from Innocent
-Nicholas’s *A Vocabulary of English and Tamil Words*, published in Madras in
-1840. The print places English entries on the left and their Tamil counterparts
-on the right. Wikimedia Commons marks Info-farmer’s facsimile public domain.
-The Tamil Wikisource contributors’ transcriptions are licensed under CC BY-SA
-4.0. Every manifest row links to the exact revision from which its reference
-was adapted. [Scan and rights record](https://commons.wikimedia.org/wiki/Special:PermanentLink/948089282) ·
-[Pinned Wikisource index](https://ta.wikisource.org/wiki/Special:PermanentLink/1645561) ·
-[Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content).
-
-For reconstruction, save the original Commons PDF as `nicholas.pdf`. Save
-the rendered HTML of each pinned Tamil Wikisource reference as
-`pinned-NNN.html`, using the three-digit PDF page number in its manifest ID.
-Pass the PDF, the folder of pinned HTML files and a scratch output folder to
-[`n20_nicholas.py`](../../scripts/segbench/corpus/n20_nicholas.py). The script
-uses Beautiful Soup and Poppler 26.07.0, produces full-page 144 dpi PNGs and
-extracts the UTF-8 references. Verify both asset hashes against the manifest.
-
-Read each English entry or dialogue turn followed by its Tamil counterpart.
-The references retain the folio and running head, follow the transcribers’
-word spacing and punctuation, and omit ornamental rules and dotted leaders.
-The extraction restores the pairing at the end of folio 139, the text split
-between folios 149 and 150, and a visible omitted word on folio 152. The [freeze record](../../../execution-plans/items/W52.bench-lang-script-expand.md#n20-tamil-and-english-print-freeze--2026-12-14)
-documents the audit and local cache.
 
 ### E13 · Japanese kuzushiji earthquake reports, 1855 or later
 
@@ -943,7 +583,7 @@ Download the JPG and TXT addresses from the E11 manifest rows into one
 directory, using the filename at the end of each URL. The script preserves
 both files byte for byte. The text export includes visible historical letter
 marks, headings, folio labels and catchwords as transcribed by the editors.
-Compare the resulting image and reference digests with the frozen rows.
+The builder rejects either file if it differs from the approved release pair.
 
 ```sh
 python3 -B ArchiveProcessor/scripts/segbench/corpus/e11_yiddish_print.py \
@@ -1000,38 +640,6 @@ python3 -B ArchiveProcessor/scripts/segbench/corpus/l16_florentine_codex.py \
 
 [Historical freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l16-florentine-codex-freeze--2026-12-14) ·
 [Historical GPT-6.2 Sol measurement card](ext-l16-gpt-6.2-sol.md).
-
-### N23 · Thai diplomatic print (1923)
-
-N23 pairs scans 9–48 of *Record Regarding the American Envoy Who Arrived
-in the Year of the Dog, 2393 BE, During the Reign of King Rama III* with
-the corresponding proofread Thai Wikisource pages. The 1923 Bangkok edition
-reprints records of negotiations between Siam and U.S. envoy Joseph
-Balestier in 1850–1851. Commons records the Thai public-domain status of
-the facsimile. The 1923 edition is also public domain in the United States.
-Thai Wikisource contributions are available under CC BY-SA 4.0. Each
-manifest row links to its scan and pinned transcription revision.
-[Scan and attribution](https://commons.wikimedia.org/wiki/Special:PermanentLink/1248026921) ·
-[Proofread index](https://th.wikisource.org/wiki/Index:Chotmaihet_Rueang_Thut_Amerikan_2466.djvu) ·
-[Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content).
-
-Save the [original DjVu](https://upload.wikimedia.org/wikipedia/commons/9/9e/Chotmaihet_Rueang_Thut_Amerikan_2466.djvu)
-as `record.djvu` in the external staging source folder. Fetch the revision
-IDs from the manifest’s `reference_url` fields using the Thai Wikisource
-MediaWiki API (`action=query`, `prop=revisions`, `rvprop=ids|content`,
-`rvslots=main`, `formatversion=2`, `revids` joined with `|`). Save the
-response as `pinned-references.json`. With DjVuLibre 3.5.30 and Pillow 12.1.1,
-run the reconstruction script. It checks the DjVu digest, renders the
-entire frames within a 1,920 × 4,000 pixel box, and writes paired PNG and
-UTF-8 files. References follow proofread Thai spelling, folios, lists and
-printed footnotes. The scan’s library stamp is outside the reference.
-
-```bash
-python3 -B ArchiveProcessor/scripts/segbench/corpus/n23_siamese_diplomacy.py \
-  "$n23_source" "$n23_output" --renderer ddjvu
-```
-
-[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n23-thai-diplomatic-print-freeze--2026-12-14).
 
 ### N28 · Medieval Classical Syriac manuscript openings
 
@@ -1091,80 +699,6 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n25_javanese_print.py \
 ```
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n25-javanese-print-freeze--2026-12-14).
-
-### E12 · Nanjing Provisional Government Gazette, 1912
-
-E12 uses ten scans each from issues 1, 2, 11 and 16 of the Nanjing
-Provisional Government Gazette (臨時政府公報). It includes handwritten
-columns reproduced in the first issue, typeset declarations and telegrams,
-and eight full-page tables from issue 16. The original official gazettes
-and their mechanical facsimiles are public domain. The 40 page references
-are credited to Chinese Wikisource contributors at their pinned revisions
-under CC BY-SA 4.0. Ten are validated and thirty are proofread.
-[Commons rights record](https://commons.wikimedia.org/wiki/Category:PD-ROC-Provisional_Government_Gazette) ·
-[Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content).
-
-The local receipt folder is
-`~/Library/Caches/ArchiveSuiteRehearsal/W52.bench-lang-script-expand-20261214-e12/source-receipts/`.
-It holds the four PDFs, Commons metadata, the draw in `editions.json`, and
-`reference-revisions.json`, keyed by Wikisource revision ID with the source
-page title and wikitext in each entry. The manifest pins the same Commons
-revisions, PDF digests, PDF page numbers and Wikisource revisions. Retrieve
-wikitext with the MediaWiki revisions API using `rvprop=ids|content` and
-`rvslots=main` if reconstructing without the receipts.
-
-Use Poppler 26.07.0, Pillow and mwparserfromhell 0.7.2. Reconstruction renders
-the complete scans at 1,900 pixels on the long side, retains Wikisource's
-text sequence, editorial punctuation and table order, and adds printed
-running titles and folios from the scans. It expands visible template
-text and drops Wiki formatting and editorial notes.
-
-```bash
-python3 ArchiveProcessor/scripts/segbench/corpus/e12_republican_gazette.py \
-  "$e12_source" "$e12_output"
-```
-
-[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e12-republican-chinese-gazette-freeze--2026-12-14).
-
-### L13 — Buenos Aires scientific periodical (1893)
-
-Forty full-page scans from volume I of Eduardo Ladislao Holmberg's
-*Revista del Jardín Zoológico de Buenos Ayres*. The draw takes ten
-pages apiece from the January through April 1893 issues. The printed
-folios are 5–14, 46–55, 78–87 and 112–121. They include municipal
-regulations, site reports, scientific prose, chemical analyses and
-zoological inventories. Eight pages contain tables, of which four
-are predominantly inventory tables.
-[Academy catalogue](https://repositorio.anh.org.ar/handle/anh/15) ·
-[Volume and imprint](https://es.wikisource.org/wiki/Revista_del_Jard%C3%ADn_Zool%C3%B3gico_de_Buenos_Ayres/Tomo_I).
-
-The Academia Nacional de la Historia de la República Argentina supplied
-the facsimiles to Commons, which marks them public domain.
-The validated Spanish Wikisource references carry CC BY-SA 4.0.
-Credit contributors through the pinned per-page revisions. The references
-preserve historical spellings, printed folios, five printed footnotes,
-and table text in row order. Formatting rules and line-wrap hyphens
-represented as soft hyphens are removed.
-[Issue I rights](https://commons.wikimedia.org/wiki/Special:PermanentLink/1194438577) ·
-[Issue II rights](https://commons.wikimedia.org/wiki/Special:PermanentLink/1078554119) ·
-[Issue III rights](https://commons.wikimedia.org/wiki/Special:PermanentLink/1078554214) ·
-[Issue IV rights](https://commons.wikimedia.org/wiki/Special:PermanentLink/1250772037) ·
-[Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content).
-
-The private cache holds the four pinned PDFs, validated revision
-receipts, and rights records. Each [manifest row](manifest-ext-v1.jsonl)
-records the scanned page number, printed folio, licensed sources, and
-SHA-256 digests for the PDF, 1,900-pixel-long-edge scan and UTF-8
-reference. With Poppler 26.07.0, Pillow and mwparserfromhell installed,
-reconstruct from the repository root with
-
-```bash
-l13_cache="$HOME/Library/Caches/ArchiveSuiteRehearsal/W52.bench-lang-script-expand-20261214-l13"
-python3 ArchiveProcessor/scripts/segbench/corpus/l13_buenos_ayres.py \
-  "$l13_cache/source-receipts" "$l13_cache/extension-v1/kept/L13"
-```
-
-[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l13-buenos-aires-periodical-freeze--2026-12-14).
 
 ### L15 — Danish parish register (1692–1720)
 
@@ -1750,55 +1284,6 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n40_rasam.py \
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#n40-maghrebi-arabic-manuscript-freeze--2026-12-14) ·
 [GPT-6.2 Sol measurement](ext-n40-gpt-6.2-sol.md).
 
-### L14 — Hawaiian print from Honolulu
-
-Forty Hawaiian-language pages come from the first series of the
-*Fornander Collection of Hawaiian Antiquities and Folk-Lore*, published
-in Honolulu by Bishop Museum Press in 1916–1917. The original edition
-places Hawaiian text on facing pages with an English translation. The
-draw uses only Hawaiian pages. The edition is in the U.S. public domain.
-[Publisher's catalogue](https://hbs.bishopmuseum.org/pubs-online/bpbm-memoirs.html) ·
-[Internet Archive scans](https://archive.org/details/FornanderCollection4) ·
-[Project Gutenberg #72686](https://www.gutenberg.org/ebooks/72686).
-
-Distributed Proofreaders volunteers checked the transcription against
-scans before it was published by Project Gutenberg. The freeze script
-uses the Hawaiian column and its original page-break markers. It takes
-forty evenly spaced positions from 148 eligible prose pages with at
-least 1,200 reference characters. The reference keeps body text,
-section headings and visible word fragments at page boundaries. It
-omits running titles, folios, printer signatures and digitization marks.
-Pages marked as verse, tables, illustrations or editorial corrections
-are excluded. The script restores five split-word boundaries checked
-against the printed scans.
-[Proofreading and edition notes](https://blog.pgdp.net/2024/03/01/post-processing-fornander/).
-
-Download the three pinned files into a scratch directory and run the
-freeze with Poppler 26.07.0 and Python with Beautiful Soup and Pillow.
-The script checks the three source SHA-256s before rendering full scans
-at 1,800 px on the long side.
-
-```sh
-scratch=/tmp/w52-wave5a-p2-stage
-mkdir -p "$scratch"
-curl -fL 'https://archive.org/download/FornanderCollection4/Fornander_collection_of_Hawaiian_antiqui4.pdf' -o "$scratch/fornander.pdf"
-curl -fL 'https://archive.org/download/FornanderCollection4/Fornander_collection_of_Hawaiian_antiqui4_scandata.xml' -o "$scratch/scandata.xml"
-curl -fL 'https://www.gutenberg.org/cache/epub/72686/pg72686-images.html' -o "$scratch/fornander-v1.html"
-python3 ArchiveProcessor/scripts/segbench/corpus/l14_fornander.py "$scratch" "$scratch"
-```
-
-To reproduce the scores offline, copy the verified L14 receipts to
-`$scratch/receipts/` and run the report in the shared benchmark
-environment. The benchmark publishes provenance, hashes and scores.
-
-```sh
-"$HOME/Library/Caches/ArchiveSuiteRehearsal/torch-env/bin/python" \
-  ArchiveProcessor/scripts/segbench/corpus/n7_sol.py report --stratum L14 --stage-root "$scratch"
-```
-
-[Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l14-hawaiian-print-freeze--2026-12-14) ·
-[Measurement card](ext-l14-gpt-6.2-sol.md).
-
 ### L27 — Swedish-language essays from Helsinki (1923)
 
 Forty full pages from Carl David Marcus’s *Nordiska essayer*
@@ -2048,110 +1533,3 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e18_paris_dispatches.py \
 ```
 
 [Pre-freeze audit and scoring checkpoint](../../../execution-plans/items/W52.bench-lang-script-expand.md#e18-paris-japanese-dispatches--2026-12-14).
-
-### L18 — Yoruba newspaper excerpts from Abeokuta, 1864
-
-Eight excerpts from eight different pages of *Ìwé Ìròhìn fún Àwọn
-Ará Ẹ̀gbá àti Yorùbá* cover trade, language, a public meeting, roads,
-newspaper reporting, slavery and changes in Lagos. The sampled pages
-come from the January and February 1864 issues. The publication date
-places the newspaper in the public domain. The Library of Parliament
-in South Africa holds the scan. The published manifest carries
-provenance and digests. [Parliament catalogue](https://archive.parliament.gov.za/handle/123456789/4058) ·
-[Nigeria Copyright Act, section 19](https://www.copyright.gov.ng/CopyrightAct/CopyrightAct2023FinalPublication1.pdf).
-
-The reference follows the printed lines within each crop, with original
-spelling, visible Yoruba diacritics and line-end hyphens. The draw uses
-selected columns and begins or ends mid-article where appropriate.
-For an OCR pass, give the reader the crop and score only its contents.
-
-Rebuild the crops and paired references with Poppler and Pillow using
-the pinned PDF and checked transcriptions in the private benchmark cache.
-
-```bash
-l18_cache="$HOME/Library/Caches/ArchiveSuiteRehearsal/W52.bench-lang-script-expand-20261214-l18"
-l18_stage="$(mktemp -d)"
-python3 ArchiveProcessor/scripts/segbench/corpus/l18_abeokuta_newspaper.py \
-  "$l18_cache/source.pdf" "$l18_cache/references" "$l18_stage"
-```
-
-[Pre-freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l18-abeokuta-yoruba-newspaper-freeze--2026-12-14).
-
-### L24 — Papiamento newspaper excerpts from Oranjestad, 1897
-
-Five Papiamento column excerpts from pages 1 and 3 of *De Arubasche
-Courant*, 29 July 1897, cover land notices, a Bonaire election, shipping
-and a solar eclipse. The public-domain issue is held by the International
-Institute of Social History (IISH), Press Museum PM 6815. Biblioteca
-Nacional Aruba made the issue available online. Its Internet Archive and
-Wikimedia copies use the same facsimile. [National Library announcement](https://www.bibliotecanacional.aw/pages/e-prome-corant-imprimi-na-aruba-ta-online-awo/) ·
-[Issue record](https://archive.org/details/BNA-DIG-EXT-IISG-PM6815) ·
-[Rights and facsimile](https://commons.wikimedia.org/wiki/File:De_Arubasche_Courant_(29_juli_1897)_(IA_BNA-DIG-EXT-IISG-PM6815).pdf).
-
-The reference follows the printed spelling, visible accents, punctuation
-and line breaks within each crop. It represents printed quotation marks
-with straight quotes and omits blank separator lines. A check against the
-scans corrected differences with the archive text layer. The manifest
-records the issue and the crop bounds in the 3,000-pixel renders.
-
-Rebuild the five pairs from the pinned PDF and checked references in the
-private benchmark cache with Poppler and Pillow.
-
-```bash
-l24_cache="$HOME/Library/Caches/ArchiveSuiteRehearsal/W52.bench-lang-script-expand-20261214-l24"
-l24_stage="$(mktemp -d)"
-python3 ArchiveProcessor/scripts/segbench/corpus/l24_arubasche_courant.py \
-  "$l24_cache/source.pdf" "$l24_cache/references" "$l24_stage"
-```
-
-[Pre-freeze audit and scoring checkpoint](../../../execution-plans/items/W52.bench-lang-script-expand.md#l24-oranjestad-papiamento-newspaper-freeze--2026-12-14).
-
-### N41 — Amharic newspaper excerpts from Addis Ababa, 1925
-
-Three Amharic column excerpts from pages 2 and 3 of *Berhanena Selam*
-(*Lumière et Paix*), volume 1, issue 1, January 1, 1925. They cover trade
-routes, returning traders and grain in rural districts. The African
-Language Materials Archive identifies the digitized newspaper as
-public domain. The issue masthead gives Addis Ababa, Ethiopia.
-[ALMA newspaper collection](https://africanlanguagematerials.org/newspapers) ·
-[Library of Congress collection guide](https://guides.loc.gov/ethiopian-newspaper-articles).
-
-The image-checked references retain historical spelling, Ethiopic
-punctuation and printed line breaks. The manifest pins the issue, the
-crop bounds in the 2,100-pixel renders and the hashes of each pair.
-Rebuild the pairs from the pinned PDF and references in the private
-benchmark cache with Poppler and Pillow.
-
-```bash
-n41_cache="$HOME/Library/Caches/ArchiveSuiteRehearsal/W52.bench-lang-script-expand-20261214-n41"
-n41_stage="$(mktemp -d)"
-python3 ArchiveProcessor/scripts/segbench/corpus/n41_berhanena_selam.py \
-  "$n41_cache/source.pdf" "$n41_cache/references" "$n41_stage"
-```
-
-[Pre-freeze audit and scoring checkpoint](../../../execution-plans/items/W52.bench-lang-script-expand.md#n41-addis-ababa-amharic-newspaper-freeze--2026-12-14).
-
-### E19 — Persian newspaper excerpts from London, 1890s
-
-Nine single-column excerpts cover taxation and correspondence about
-government accountability from all four pages of issue 15 of *Qānun*,
-Mirzā Malkom Khan’s Persian-language newspaper published in London.
-The issue is undated. The map uses the city of publication.
-[Publication history](https://www.iranicaonline.org/articles/journalism-i-qajar-period/) ·
-[Issue facsimile](https://commons.wikimedia.org/wiki/File:Law_newspaper_(London)_-_number_15_-_page_1.png) ·
-[Pre-freeze audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#e19-london-persian-newspaper-freeze--2026-12-14).
-
-Each manifest row pins the full-page PNG, its SHA-256, pixel bounds and
-both excerpt digests. The four Wikimedia Commons files reproduce
-public-domain newspaper pages from the Homā Nāteq facsimile edition.
-The diplomatic reference credits [Persian Wikisource revision 291013](https://fa.wikisource.org/wiki/Special:PermanentLink/291013)
-under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-The reference was checked against the print and keeps the printed line
-breaks and historical spelling. These excerpts test single-column
-recognition on one issue.
-
-Run `python3 ArchiveProcessor/scripts/segbench/corpus/e19_london_qanun.py SCANS REFERENCES STAGE`
-with the downloaded files named `page1.png` through `page4.png` in
-`SCANS` and the verified `<page_id>.txt` files in `REFERENCES`.
-The inputs, staged pairs and audit receipts are in the private bench
-cache at `~/Library/Caches/ArchiveSuiteRehearsal/W52.bench-lang-script-expand-20261214-e19/`.

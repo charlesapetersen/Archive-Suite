@@ -5,12 +5,13 @@ import re
 from urllib.parse import urlsplit
 
 import common as C
+import gt_integrity as gt
 
 NAME = 'manifest-ext-v1.jsonl'
 AXES = ('stratum', 'language', 'script', 'era', 'kind')
 SOURCE_URLS = ('item_url', 'work_url', 'edition_url')
 LOCATIONS = ('publication_city', 'publication_country')
-OPTIONAL_PROVENANCE = (*SOURCE_URLS[1:], 'source_pdf_sha256', *LOCATIONS)
+OPTIONAL_PROVENANCE = ('reference_url', 'reference_archive_url', *SOURCE_URLS[1:], 'source_pdf_sha256', *LOCATIONS)
 
 
 def kept_root():
@@ -50,7 +51,7 @@ def validate_source_placements(rows, baseline):
                         raise ValueError(f"{row['source']}:{row['page_id']}: conflicting {field} for {label} in {stratum}")
 
 
-def validate(rows, baseline):
+def validate(rows, baseline, *, complete=False):
     """Reject overlapping sources, repeated page IDs and misplaced inputs."""
     base_strata = {r['stratum'] for r in baseline}
     seen_pages = {f"{r['source']}:{r['page_id']}" for r in baseline}
@@ -83,11 +84,13 @@ def validate(rows, baseline):
         seen_jobs.add(job)
         seen_images.add(image)
     validate_source_placements(rows, baseline)
+    gt.verify_draws(rows, complete=complete)
     return rows
 
 
-def read(path: Path, baseline):
-    return validate(C.read_jsonl(path), baseline)
+def read(path: Path, baseline, *, complete=False):
+    gt.verify_sources()
+    return validate(C.read_jsonl(path), baseline, complete=complete)
 
 
 def coverage(rows):

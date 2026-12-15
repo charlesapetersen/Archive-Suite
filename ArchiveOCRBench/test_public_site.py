@@ -96,25 +96,25 @@ class PublicPageTests(unittest.TestCase):
 
     def test_extension_coverage_exports_only_counts_and_categories(self):
         public = {"strata": {"N5": {"pages": 40, "reference_pages": 0, "script": "Hans"}},
-                  "extension_coverage": [{"stratum": "N7", "language": "Japanese", "script": "Jpan",
-                                          "era": "19th century", "kind": "print", "pages": 12,
+                  "extension_coverage": [{"stratum": "E13", "language": "Japanese", "script": "Jpan",
+                                          "era": "19th century", "kind": "manuscript", "pages": 40,
                                           "truth": "raw transcription", "image_sha256": "a" * 64}]}
         got = public_export.public_corpus(public, {}, {}, {})
         self.assertEqual(got["pages"], 40)
         self.assertEqual(got["extension_coverage"], [
-            {"stratum": "N7", "language": "Japanese", "script": "Japanese", "era": "19th century",
-             "kind": "print", "pages": 12},
+            {"stratum": "E13", "language": "Japanese", "script": "Japanese", "era": "19th century",
+             "kind": "manuscript", "pages": 40},
         ])
         self.assertNotIn("extension-coverage", self.collections_html)
 
     def test_extension_scores_export_only_summary_figures(self):
         public = {"strata": {}, "extension_scores": [
-            {"stratum": "N7", "reader": "Apple Vision", "setting": "Japanese named", "pages": 40, "with_text": 23,
+            {"stratum": "E13", "reader": "Apple Vision", "setting": "Japanese named", "pages": 40, "with_text": 23,
              "nes": 0.0029, "word_f1": 0.0037, "chars_read": 61, "truth_chars": 15347, "terms_found": 0,
              "terms": 4, "text": "raw reading"}]}
         got = public_export.public_corpus(public, {}, {}, {})
         self.assertEqual(got["extension_scores"], [
-            {"stratum": "N7", "reader": "Apple Vision", "setting": "Japanese named", "pages": 40, "with_text": 23,
+            {"stratum": "E13", "reader": "Apple Vision", "setting": "Japanese named", "pages": 40, "with_text": 23,
              "nes": 0.0029, "chars_read": 61, "truth_chars": 15347, "terms_found": 0, "terms": 4},
         ])
         self.assertNotIn("extension-scores", self.collections_html)
@@ -217,7 +217,7 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
-        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 2_000)
+        self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_400)
         self.assertEqual(world_era["summary"]["total_pages"],
                          world_era["summary"]["frozen_pages"] + world_era["summary"]["extension_pages"])
         self.assertEqual(world_era["summary"]["total_pages"] - world_era["summary"]["captured_pages"], 5)
@@ -235,14 +235,6 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual(e1_sol["pages"], 40)
         self.assertIn("GPT-6.2 Sol", e1_sol["reader"])
         self.assertIsNone(e1["best_local"])
-        e2 = next(row for row in world_era["items"] if row["id"] == "E2")
-        self.assertEqual((e2["pages"], e2["era"], e2["medium"], e2["countries"]),
-                         (40, "1750_1900", "print", ["US"]))
-        e2_sol, = (row for row in self.global_public["public_corpus"]["extension_scores"]
-                   if row["stratum"] == "E2")
-        self.assertEqual(e2_sol["pages"], 40)
-        self.assertIn("GPT-6.2 Sol", e2_sol["reader"])
-        self.assertIsNone(e2["best_local"])
         urdu = next(row for row in world_era["items"] if row["id"] == "N10")
         self.assertEqual((urdu["pages"], urdu["era"], urdu["medium"], urdu["countries"]),
                          (40, "1750_1900", "print", ["PK", "IN"]))
@@ -253,25 +245,6 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((urdu_sol["pages"], urdu_sol["setting"]),
                          (40, "Historical Urdu Nastaliq main text prompt, low effort"))
         self.assertEqual(urdu["best_cloud"]["nes"], round(100 * urdu_sol["nes"], 2))
-        armenian_print = next(row for row in world_era["items"] if row["id"] == "N16")
-        self.assertEqual((armenian_print["pages"], armenian_print["corpus"], armenian_print["era"],
-                          armenian_print["medium"], armenian_print["countries"]),
-                         (40, "extension", "1900_present", "print", ["RU"]))
-        self.assertIn("Nakhichevan-on-Don", armenian_print["place"])
-        tamil_print = next(row for row in world_era["items"] if row["id"] == "N20")
-        self.assertEqual((tamil_print["pages"], tamil_print["corpus"], tamil_print["region"],
-                          tamil_print["era"], tamil_print["medium"], tamil_print["countries"]),
-                         (40, "extension", "south_asia", "1750_1900", "print", ["IN"]))
-        self.assertIn("Chennai", tamil_print["place"])
-        tamil_coverage = [row for row in self.global_public["public_corpus"]["extension_coverage"]
-                          if row["stratum"] == "N20"]
-        self.assertEqual({(row["script"], row["kind"], row["pages"]) for row in tamil_coverage},
-                         {("Tamil and Latin", "Printed bilingual vocabulary", 20),
-                          ("Tamil and Latin", "Printed bilingual dialogues", 20)})
-        tamil_sol = next(row for row in self.global_public["public_corpus"]["extension_scores"]
-                         if row["stratum"] == "N20" and "GPT-6.2 Sol" in row["reader"])
-        self.assertEqual((tamil_sol["pages"], tamil_sol["with_text"]), (40, 40))
-        self.assertEqual(tamil_print["best_cloud"]["nes"], round(100 * tamil_sol["nes"], 2))
         earthquake = next(row for row in world_era["items"] if row["id"] == "E13")
         self.assertEqual((earthquake["pages"], earthquake["corpus"], earthquake["region"],
                           earthquake["era"], earthquake["medium"], earthquake["countries"]),
@@ -298,16 +271,6 @@ class PublicPageTests(unittest.TestCase):
                             if row["stratum"] == "E15" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual(pentagon_sol["pages"], 40)
         self.assertEqual(pentagon["best_cloud"]["nes"], round(100 * pentagon_sol["nes"], 2))
-        thai = next(row for row in world_era["items"] if row["id"] == "N23")
-        self.assertEqual((thai["pages"], thai["corpus"], thai["region"], thai["era"],
-                          thai["medium"], thai["countries"]),
-                         (40, "extension", "se_asia_other", "1900_present", "print", ["TH"]))
-        self.assertIn("Bangkok", thai["place"])
-        thai_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
-                             if row["stratum"] == "N23")
-        self.assertEqual((thai_coverage["language"], thai_coverage["script"],
-                          thai_coverage["kind"], thai_coverage["pages"]),
-                         ("Thai", "Thai", "Printed diplomatic records", 40))
         javanese = next(row for row in world_era["items"] if row["id"] == "N25")
         self.assertEqual((javanese["pages"], javanese["corpus"], javanese["region"],
                           javanese["era"], javanese["medium"]),
@@ -317,19 +280,6 @@ class PublicPageTests(unittest.TestCase):
                     if row["stratum"] == "N25"]
         self.assertEqual(sorted((row["era"], row["language"], row["script"], row["pages"]) for row in editions),
                          [("1922", "Javanese", "Java", 21), ("1927", "Javanese", "Java", 19)])
-        gazette = next(row for row in world_era["items"] if row["id"] == "E12")
-        self.assertEqual((gazette["pages"], gazette["corpus"], gazette["region"],
-                          gazette["era"], gazette["medium"], gazette["countries"]),
-                         (40, "extension", "east_asia", "1900_present", "newspaper", ["CN"]))
-        self.assertEqual(gazette["place"], "Nanjing, China")
-        gazette_coverage = [row for row in self.global_public["public_corpus"]["extension_coverage"]
-                            if row["stratum"] == "E12"]
-        self.assertEqual(
-            sorted((row["era"], row["language"], row["script"], row["kind"], row["pages"])
-                   for row in gazette_coverage),
-            [("1912", "Chinese", "Traditional Chinese", "Gazette prose", 32),
-             ("1912", "Chinese", "Traditional Chinese", "Gazette tables", 8)],
-        )
         swahili, = (row for row in world_era["items"] if row["languages"] == "Swahili")
         self.assertEqual(swahili["id"], "E17")
         self.assertEqual((swahili["pages"], swahili["corpus"], swahili["region"], swahili["era"],
@@ -401,24 +351,6 @@ class PublicPageTests(unittest.TestCase):
                               if row["stratum"] == "L27" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual((helsinki_score["pages"], helsinki_score["with_text"]), (40, 40))
         self.assertEqual(helsinki["best_cloud"]["nes"], round(100 * helsinki_score["nes"], 2))
-        buenos_aires = next(row for row in world_era["items"] if row["id"] == "L13")
-        self.assertEqual((buenos_aires["pages"], buenos_aires["corpus"], buenos_aires["region"],
-                          buenos_aires["era"], buenos_aires["medium"], buenos_aires["countries"]),
-                         (40, "extension", "south_america", "1750_1900", "print", ["AR"]))
-        self.assertEqual(buenos_aires["place"], "Buenos Aires, Argentina")
-        hawaiian = next(row for row in world_era["items"] if row["id"] == "L14")
-        self.assertEqual((hawaiian["pages"], hawaiian["corpus"], hawaiian["region"], hawaiian["era"],
-                          hawaiian["medium"], hawaiian["countries"], hawaiian["place"], hawaiian["place_precision"]),
-                         (40, "extension", "oceania", "1900_present", "print", ["US"], "Honolulu, Hawaiʻi", "provenance"))
-        hawaiian_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
-                                 if row["stratum"] == "L14")
-        self.assertEqual((hawaiian_coverage["language"], hawaiian_coverage["script"], hawaiian_coverage["pages"]),
-                         ("Hawaiian", "Latin", 40))
-        hawaiian_score = next(row for row in self.global_public["public_corpus"]["extension_scores"]
-                              if row["stratum"] == "L14" and "GPT-6.2 Sol" in row["reader"])
-        self.assertEqual((hawaiian_score["pages"], hawaiian_score["setting"]),
-                         (40, "Historical Hawaiian body text prompt, low effort"))
-        self.assertEqual(hawaiian["best_cloud"]["nes"], round(100 * hawaiian_score["nes"], 2))
         parish = next(row for row in world_era["items"] if row["id"] == "L15")
         self.assertEqual((parish["pages"], parish["corpus"], parish["region"], parish["era"], parish["medium"],
                           parish["countries"], parish["place"]),
@@ -475,7 +407,7 @@ class PublicPageTests(unittest.TestCase):
             "E11": "Western Yiddish print prompt, low effort",
         }
         extension_scores = self.global_public["public_corpus"]["extension_scores"]
-        for item in (thai, javanese, gazette, buenos_aires, parish, ajami,
+        for item in (javanese, parish, ajami,
                      indonesian, gujarati, ethiopic, yiddish):
             with self.subTest(stratum=item["id"]):
                 scores = [row for row in extension_scores if row["stratum"] == item["id"]]
@@ -700,16 +632,12 @@ class PublicPageTests(unittest.TestCase):
             with self.subTest(table=key):
                 self.assertTrue(retired.isdisjoint(row["stratum"] for row in corpus[key]))
 
-    def test_sol_breadth_pass_scores_the_seven_frozen_strata(self):
+    def test_sol_breadth_pass_scores_the_retained_strata(self):
         corpus = self.global_public["public_corpus"]
         expected = {
             "L16": (40, "Nahuatl census and land records prompt, low effort"),
             "N48": (40, "Wolof Ajami diplomatic body text, low effort"),
             "E18": (40, "Japanese vertical print prompt, low effort"),
-            "L18": (8, "Diplomatic Yoruba newspaper prompt, low effort"),
-            "L24": (5, "Diplomatic Papiamento newspaper prompt, low effort"),
-            "N41": (3, "Diplomatic Amharic newspaper prompt, low effort"),
-            "E19": (9, "Diplomatic Persian newspaper prompt, low effort"),
         }
         map_items = {item["id"]: item for item in corpus["world_era"]["items"]}
         for stratum, (pages, setting) in expected.items():
@@ -823,8 +751,7 @@ class PublicPageTests(unittest.TestCase):
 
     def test_split_strata_keep_frozen_totals_and_audited_scope(self):
         items = {row["id"]: row for row in self.global_public["public_corpus"]["world_era"]["items"]}
-        expected = {"L2a": 60, "L2b": 20, "L3a": 78, "L5a": 51, "L5b": 26,
-                    "E4a": 20, "E4b": 20}
+        expected = {"L2a": 60, "L2b": 20, "L3a": 78, "L5a": 51, "L5b": 26}
         self.assertEqual({key: items[key]["pages"] for key in expected}, expected)
         self.assertFalse(set(items) & {"L2", "L3", "L5", "E2a", "E2b", "E4"})
         self.assertNotIn("L3b", items)

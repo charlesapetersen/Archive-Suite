@@ -1,0 +1,388 @@
+{
+  "strata": {
+    "E1": {
+      "gt_origin": "external-human-verified",
+      "publisher": "EEBO-TCP",
+      "url_field": "reference_url",
+      "host": "raw.githubusercontent.com",
+      "sha256": "8058b8ad95c4fed50a1e58be484844d592446cf847baf95aefc7116e86de501e"
+    },
+    "E3": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Library of Congress By the People",
+      "url_field": "item_url",
+      "host": "www.loc.gov",
+      "sha256": "2cf1fad5291621e4afa348f5300ca13d17a9ba25e00105868f409470da7843b1"
+    },
+    "E11": {
+      "gt_origin": "external-human-verified",
+      "publisher": "YidTakNL v1, Reshef and Gutschow",
+      "url_field": "reference_url",
+      "host": "surfdrive.surf.nl",
+      "sha256": "cb640e46e9e595f90e4a959decd5216d5d511a43586dea4080091d208f1fef03"
+    },
+    "E13": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Minna de Honkoku",
+      "url_field": "item_url",
+      "host": "github.com",
+      "sha256": "8560eeb94ae6e9a13294539bdb9c243afd6508f3e09636d0ab017c3350fc73a1"
+    },
+    "E15": {
+      "gt_origin": "external-human-verified",
+      "publisher": "English Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "en.wikisource.org",
+      "sha256": "1f7ccc17b95724ccfa95af513d0572bda25f750f87d43bbdf9e231d27790b3f4"
+    },
+    "E16": {
+      "gt_origin": "external-human-verified",
+      "publisher": "HistoriKorpus v2",
+      "url_field": "reference_url",
+      "host": "github.com",
+      "sha256": "74870f38aa12a864dabcfc41ac5a2c87e73a6cb51df3b5710c303e04747db5f4"
+    },
+    "E17": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Swahili Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "wikisource.org",
+      "sha256": "5ccf0d2f5ea50bc5a0314e11c990a1072b3b636bfdd4bf71a602d3068be27366"
+    },
+    "E18": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Aozora Bunko",
+      "url_field": "reference_url",
+      "host": "www.aozora.gr.jp",
+      "sha256": "0d93da721e329cdb542e1eba60d977dddd753d101320d9e7a559be533a9f1bcc"
+    },
+    "L15": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Danish National Archives DiEm HTR",
+      "url_field": "reference_url",
+      "host": "huggingface.co",
+      "sha256": "f4d8a4cb9947a4ddf2cb3ed5c51517e6df60e68a4aa373c2b6be4ad39fa1b486"
+    },
+    "L16": {
+      "gt_origin": "external-human-verified",
+      "publisher": "CIESAS Amoxcalli",
+      "url_field": "reference_url",
+      "host": "www.amoxcalli.org.mx",
+      "sha256": "f583b747d36ac4cba263205d047c1a99fab11828c3633bf5463e9bdc66a95440"
+    },
+    "L17": {
+      "gt_origin": "external-human-verified",
+      "publisher": "IsiXIT via EMANDULO",
+      "url_field": "reference_url",
+      "host": "emandulo.apc.uct.ac.za",
+      "sha256": "34f79bf0bb65e54e5ec5fee97df53aac2732a6f42d4ad987af0faf0e24b106d1"
+    },
+    "L19": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Livingstone Online",
+      "url_field": "reference_archive_url",
+      "host": "livingstoneonline.org",
+      "sha256": "8be0563181b4b70db0e30182885ce3ca6972b1acaa001aa78e74d1caad140489"
+    },
+    "L21": {
+      "gt_origin": "external-human-verified",
+      "publisher": "State Library of New South Wales via FromThePage",
+      "url_field": "item_url",
+      "host": "fromthepage.com",
+      "sha256": "d03934ac7d1feb05e530255776b3bd04ed981585bf7f4ba3810a0a625f65ce21"
+    },
+    "L27": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Swedish Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "sv.wikisource.org",
+      "sha256": "db8506a9b6445a6b9c5243cf3b3d188e730a7878bdce510095f9e1d707c47d58"
+    },
+    "N10": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Center for Language Engineering DUTI",
+      "url_field": "reference_url",
+      "host": "raw.githubusercontent.com",
+      "sha256": "520e0c868cf75f955ba208136ed98645752c9765cfdfab448667963fa0dff6c5"
+    },
+    "N11": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Bengali Wikisource contributors",
+      "url_field": "item_url",
+      "host": "bn.wikisource.org",
+      "sha256": "3c7d818b2275e1424fb6b4a5a41179637aaaf6be4f58c16a6a7350931fbbc424"
+    },
+    "N12": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Vietnamese Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "vi.wikisource.org",
+      "sha256": "59201123d1fd79ea2cb33bfc9964743c67f0dddf0abe09e0e670164da990395c"
+    },
+    "N14": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Beta maṣāḥǝft",
+      "url_field": "reference_url",
+      "host": "github.com",
+      "sha256": "d27c4ede9e004dbae3d8132932513d696502534174ca7ec62d611ac8e7f83ae1"
+    },
+    "N15": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Yousuf et al., Ajami HTR v2",
+      "url_field": "reference_url",
+      "host": "zenodo.org",
+      "sha256": "984dfc57413ac4bc8424d6d23e27ac1911642afc65370c8665e3445994766f1f"
+    },
+    "N22": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Gujarati Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "gu.wikisource.org",
+      "sha256": "ef062d4d8c3c12b425c3c8937c222eaf5bf0f681abcebec9c94231b0dba98875"
+    },
+    "N25": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Javanese Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "jv.wikisource.org",
+      "sha256": "41658753a8a6228d402cc893c692e897fc3808f30219bb59af273850765edd5f"
+    },
+    "N26": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Coptic Scriptorium",
+      "url_field": "reference_url",
+      "host": "github.com",
+      "sha256": "a85433c928de2081a09f1ac0da092dcc128bb714a9b32788a24cc825196e03f1"
+    },
+    "N29": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Malayalam Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "ml.wikisource.org",
+      "sha256": "71de3bd2097424fbbefad9fa64be0240985673cd5b0ae1866f928dbc4ffa6e1a"
+    },
+    "N30": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Odia Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "or.wikisource.org",
+      "sha256": "b121c121dd8fa668b471dc0ec4163592ae583d8932bd5b6072fc7f356d584348"
+    },
+    "N31": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Kannada Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "kn.wikisource.org",
+      "sha256": "b457d0ea2eec58c65cf79cf10216675ae96470fe0d51afa8dd4741f50f41b76b"
+    },
+    "N32": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Telugu Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "te.wikisource.org",
+      "sha256": "fc1c01e6b5dd797d1c8edfeaaa03df4c2b97b1ee824d18479581b3985a30c94b"
+    },
+    "N33": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Hindustani Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "pa.wikisource.org",
+      "sha256": "972c3a6e89a1eae22271189ebac6ef321e5a1f2f38c834a2443f3820dd487055"
+    },
+    "N34": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Welsh Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "cy.wikisource.org",
+      "sha256": "a50a532ff92db3f144a4aeb60cf66d6e877c51b06395ec5bf9d96f2d406fc3bd"
+    },
+    "N35": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Corpus Cyrillo-Methodianum Helsingiense",
+      "url_field": "reference_url",
+      "host": "www.kielipankki.fi",
+      "sha256": "5d1481fe701fa9e3a5fde686b3ee79cf8f5d011fe7d919ebd911f8f439b21c07"
+    },
+    "N37": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Balinese Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "ban.wikisource.org",
+      "sha256": "6e4286978d51b1bdc2d762d824b9173d04ea70ebbf75b6ea6b67f8ac9e3981c7"
+    },
+    "N38": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Dilhara and Jayatilleke Sinhala Acts",
+      "url_field": "reference_url",
+      "host": "huggingface.co",
+      "sha256": "e578093cdc2bcbc763af7a42aac022de0edbce150a7f4e4e5c0be1fdbe636a00"
+    },
+    "N39": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Tagalog Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "tl.wikisource.org",
+      "sha256": "74226c272bc93b2c0955e7910a971d0cd096f59453ea46363e4fd317b457bfd6"
+    },
+    "N40": {
+      "gt_origin": "external-human-verified",
+      "publisher": "RASAM",
+      "url_field": "reference_url",
+      "host": "github.com",
+      "sha256": "eed6a59660610f246654f65a2ce1bb1c0728c009583b78350c83c3e2ec9aa78e"
+    },
+    "N45": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Yousuf et al., Ajami HTR v2",
+      "url_field": "reference_url",
+      "host": "zenodo.org",
+      "sha256": "589cccc05a5b07c7e611cace088bb7970155c518d4da8f3f94707a2832aaef18"
+    },
+    "N48": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Yousuf et al., Ajami HTR v2",
+      "url_field": "reference_url",
+      "host": "zenodo.org",
+      "sha256": "59ee6f0379046c8d7374d841917126bfa978d12035ca3ba5db502d7c1686532d"
+    }
+  },
+  "readme_sha256": "2459d6bc91ad72c8c749fdc3f84f51de377ca23e220a9fa79085c17b8be9606b",
+  "modules": {
+    "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
+    "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
+    "churro_overlap.py": "7c4837abb3f966a4c2ecc199c6ee7fcb07076252dbeb039b6aea319e754e78de",
+    "common.py": "42cf87314ee51c3d192f15b971fbbfab7d3d20223fe12f04a58c9624858252c6",
+    "dewarp_cluster.py": "a97834e5eb4ca595f23ce51b976967e407e8111b2e2437d01c6f485c2c2385dc",
+    "e11_yiddish_print.py": "0532071dbe88cc0d63711c435630bc690ef1a5031d2dcd26fb0de95aaf762090",
+    "e13_earthquake.py": "45c10a18332a706641a73fba59e584b1da591282a41d7a1f3c818d380559eaf5",
+    "e15_pentagon_papers.py": "edccfddc3499adfa8a7a5107d3f9b8d93f742de8b127a3d9d66ede999e4616dd",
+    "e16_histori_korpus.py": "bc15de3b42e7f4e6adfa346557db36f61f0c96ef0f13a8182f13fa477be4fa9f",
+    "e17_swahili_tales.py": "608cf6804ea36a295cac48beaae42805267e87c6eff3b91818c0d77216d9bafe",
+    "e18_paris_dispatches.py": "46734d256fddf8c8d35ae9878bd7ecb3434d91ce3cbb4e904edbf6a36227f5ca",
+    "e1_trade_print.py": "95d386b1ed194c6a1af525d04a35f09c30f98fbe41876a39107c014297e29f7b",
+    "enh_ocr_cluster.py": "200197cfc0efcfe5a9b5c27822b8adb1cee39b8e49353ff4f62df77205283a74",
+    "ext_vision_sweep.py": "f3d93ddf51b31bde3aa4d2fb331790a4c9ed50ea8a6574a8456af8b44286ffc0",
+    "extension_manifest.py": "860ed55818c17567b7b322fb17969ac0a534a1fcdeb0a05ab74168224e66243d",
+    "farmshare_expanded_report.py": "5a9203d1fce2a24e6f411dcd8c3eaeef275c529a0f01009d2cc7f4cef5d606e9",
+    "farmshare_incremental.py": "d750d15741df0948f36038df987ebb854d3332bac2216f285485fde7842989b6",
+    "farmshare_results.py": "5cc6bf65b3e4ae482211117fda7350efed43d313dc54d7d36f42196a36b2187a",
+    "farmshare_truth96.py": "603689029d42442ed0bf96b1cd22ddef0e7027366fcbc00bc682c769b63ae743",
+    "ghtree.py": "a8c81e6978cc7422d9391d76015613dfcb9e2674099f1d189203fb87217ad491",
+    "gt_integrity.py": "c5f309b4b19b6a3fcb0c3dab255994600602f6a926e3d27a4d504bc42120e1dd",
+    "l15_danish_parish.py": "977de567034821b6a36ded658b9245f7e9361816f99876639d7c3586338b45dd",
+    "l16_florentine_codex.py": "d6bda5563f0e3bb997666439819f545e7fcac057d1f4e10b718c309fcffaaca1",
+    "l16_nahua_records.py": "5da4ec90cfffc3c406cceaaeceef84aa86564d89a6767fc44783d5199462a00e",
+    "l17_imvo_newspaper.py": "c9ff926c39ce87769a9ff354bf245203e3a388ce982005e6bb88e4489ac98ab4",
+    "l19_livingstone_diary.py": "5bb9c17c976084e22b879889fbede47770134d636375e91d162b7d2f2ef7155f",
+    "l21_hassall_letterbook.py": "7d8ea82ed9d2f5ae5650f09b881a359f0d0e3c7549afaa82b6cfa92b905f745a",
+    "l27_nordiska_essayer.py": "5118e4bbc5799329e0664522d64b4b63a7ad262d9e288452efb7f4a14946d3f2",
+    "layout_photo_cluster.py": "2e8538aab7e31bd9ffccdfa6ed3e456ba91f8d2f49a63d046462c6d2a642d9e5",
+    "logprob_cluster.py": "e59450ebb7c1dc4c4ac8ebcd765399b31551cfc6cf245b448aae0e6b5bcc3062",
+    "logprob_setup.py": "34835093333357a9f52042ce78c12013a39f88c695699b18257a96ee86da563e",
+    "loop_kraken.py": "730e00af3d2fb54fbdf5b17d129d2acccf6db9ad6cbd2baba23cd7e6cd0bfc6c",
+    "loop_rerun.py": "95046dfebd935252aa334b6299fa786e34c9920c59aa983e06b22fe1bc703077",
+    "loop_rerun_cluster.py": "18c989c147ba02755cb2f9bf5d32f02c7725274b3539f5c76f311bbb9f6cab53",
+    "n10_urdu_print.py": "a36780081847d05bb5a69d8b023f61db012c7efc4c0de99de38172ffeb446454",
+    "n11_bengali.py": "5f539d2dbffb65d43984512a8856363911a8a395d417abdea486216b11aced57",
+    "n12_vietnamese_survey.py": "46dad04cac8c4484e6e701f460a2505f22cc796900a7deeb6ae3f4fc12cb010d",
+    "n14_ethiopic_manuscript.py": "2ff4b9410b3bd5d2e2796a0929fb55cb1dbe9f52a1793d7bd2de7789c8e76b53",
+    "n15_hausa_ajami.py": "4890a434bfe0778d1e1c2eac02ac64874aaeaa86a2caa35e31faed2568d9b4a4",
+    "n21_tibetan_woodblock.py": "3b99b62c100165d29869dd6a3d39cf0dfc44846f6bea01cb0a838fba6a69413e",
+    "n22_gujarati_print.py": "0e3aaa8e333fceafb44c3ac5d181d07b929e2a075f50029a8041cf5ff779563d",
+    "n25_javanese_print.py": "7008e4b181de9bc1a29349b820716cdef161d6ba3db9b3fb4ec939b0cf116993",
+    "n26_coptic_print.py": "1e242baac3012ab2da638c9421a429c753f6257b05afe3d3edcd57594fbd7deb",
+    "n28_syriac_openings.py": "27731dee1c71328979385c058482c32e72b647cb5b41ab5c9f19baf2332b7cbd",
+    "n29_malayalam_print.py": "a7f259f9a7a44f52e19037c637f00069a169254077c93f232e9e56ddac613afc",
+    "n30_odia_print.py": "bb4c10aade05e14dec9a12da903b5dc8ed4254818150db630c3d51f28e9d68ae",
+    "n31_kannada_print.py": "e6c4c451fc9ab2ea6f4f8d5bc50b03dfec03bd9bc17e7a571ee4b6d6b2827051",
+    "n32_telugu_print.py": "d6a7a6109c54d11e2de397a4cdf51a78e15550678a8d4189adcbdb0d4b41ac84",
+    "n33_gurmukhi_print.py": "b7d662419780ee4f0aeb39de34cb29aef2a208bd9b23fc2ede250569fd600602",
+    "n34_welsh_print.py": "b2e74e2cc6e17accdb0dd3b4e5e1a0417280be224d1727c22c4512f620e31c24",
+    "n35_suprasliensis.py": "3da8fd851fdd90c293af78d6ea527f129fa15e2667c3682d8dac3de7d574677c",
+    "n36_argenteus.py": "c83c8b1d8bddaa488880c6c2864805266c299888aaedf1263ad60843be5e2cdd",
+    "n37_balangtamak.py": "cbde55af6a613a68658adc6aeddcc78567448589151ea32436a265c1878b0def",
+    "n38_sinhala_acts.py": "2afe3d730f028f9c6b3853ac594b3d87224e4b57da09f878660eed6bcc3c0f02",
+    "n39_tagalog_print.py": "1ff94791171b64502895f5677e1689bd4a4062fdc67c1386cdaad081abdcd7a3",
+    "n40_rasam.py": "a3c8032e8727fd260c68fe4d245a97f39b4ef6fa22da25e23be9aecb2e97abcb",
+    "n45_wolof_ajami.py": "e7caa37e0b2dd9c53b7e6157dea404bc89d3bdccd5f7b7287f7d5881062cbab6",
+    "n48_wolof_touba.py": "2be71015f55b0e83b9d3b826650c0013eb9dd6f2287bb85813e2d9b3caa70163",
+    "n7_sol.py": "a60bab3972166674b173ea43608d902c84068d8a97ab555d9f48df2d1d1368ca",
+    "open_sweep_collect.py": "b1a8084aa2744e8ee5e47d83a5f16cb3445b3256655d3d1ed737ff5aafa27ff0",
+    "open_sweep_run.py": "ab9210a7b52cabd1384c8437703ee16942e7f1298699555b1aa92668253407d3",
+    "open_sweep_setup.py": "f8bbc183a88df1ad5f5ce6a72d567e1d38762722b680a01a75de3926588def1f",
+    "ppocrv6_run.py": "8bbd39aaf2f4fe0a0d199e79fdc76e2a592ccaed935c71fe6f741df9d9bf2d10",
+    "printed_panel.py": "f8076b16c9dc76121ade2369f441b32c11b9120fc807486b99c6a64c6213d838",
+    "regions.py": "0c239ed3789007055c545bb219fabdc126a6ded9e83c45157b58e1a93b7ef37a",
+    "regions_cells.py": "68eec11c4162c3db294f82f6698783e2accc86037c989c0f1d86f2e6aa793605",
+    "regions_cells_bank.py": "ad2fd3c17f3c0e70ddf59cd385e067af3058fcddb8bc64450483635f22c9bcf0",
+    "regions_cluster.py": "1aa66ee5b4c21772c3a76670cbd64d91138f7586b3d6b96e5379bff686e95ff6",
+    "regions_gateway.py": "966ff65982334167d9e12a60d05e33fb0abe6ae5afbd0b5bfcddcbd4a4095a2e",
+    "regions_orderfree.py": "6254e8f34db8fc5e3ef68d1b911de86f168e6dae89206c9abb8488208baa7fc3",
+    "routes.py": "fa3ff3bfbd37dafe70b10062cff2117d033b0893959a3d5cf29c1631d84e782d",
+    "sample.py": "44d2fa140ca98a566b4b86db7e34678c770dfd4908b0162d4e8338fa181b34e6",
+    "sevenz.py": "e9544d17f768b442199edfc6f55e029275dab6289817c4220382b96fe4b2b33d",
+    "specialists.py": "a8496aa51c75f58bcb1d7dc6cf6421611c2ec30f84b980280c2712af6fd65d9a",
+    "src_bentham.py": "d62da62913e8971151ea758fa9c0ebe516630aaaee5d1e53c08af3b1f47732f5",
+    "src_biblia.py": "64abe26887b7f868c2381aa9eac07f164f8f75b089581e9bd9d75a9ce62b6329",
+    "src_btp.py": "6fed1effe008b4f912ad7ca864c8f3df58b39848c343256271c3f23069444c13",
+    "src_castilian.py": "be1b4e249533056ee76c440a1f32d70831cdaf3f559ad8054c07e96354f50b22",
+    "src_devanagari.py": "5d5f01203d0bc6869f17e1159585e4ff6f5afd63c1d9b4fb9db886e8100ec3c9",
+    "src_eparchos.py": "0f2cd7ad04455353aaff2dc9ee103c9b9bf4ca8323d62116373d83dd036993c2",
+    "src_iforal.py": "c545f582b7ddaef904123865039ed26ec431a3e682189baaa3f97049248e85f6",
+    "src_koenigsfelden.py": "f731a78d78d058c4e24eca0140cc169eef3acf8c35c3c7bd91776736d961c613",
+    "src_kurrent.py": "244a1e32dbfd5b078ecea5ff007bfac1d8d49e0185592800924e55ddb2040075",
+    "src_muharaf.py": "efef608bdf3a4e1aeeae981f685ba533a6ca9294216f69008e83614a3ed2e3a3",
+    "src_newsbench.py": "3b257e43837c0579fe95c7dff74abe58356bd975f8bba204694071332867af01",
+    "src_ocrd.py": "d17a8d835f7709600adbbffffb5bf603091eed5e5e39634287466e1e0c08b4f2",
+    "src_omnidoc.py": "5e8b754a692bc9ecdc2a918aacde312b6cdf106c3df8a6ab660868acf9e3e77a",
+    "src_peter.py": "7960c5bb8c999e62ae8216bd30fbd14e54c0ecf74dab2a1fa39974634eba7f32",
+    "src_read2017.py": "80a80d83dcf9ec08d03faa5e7af4c32fd839bc23cdfb1687491f5a850a38ef4d",
+    "src_sbb.py": "051b3319836e8ae2524f7eb7579850470f307d97d150fa90bff81072b0f9dd19",
+    "src_si.py": "9cad3ae5f015274a20d4ef7092c80769175de3a7679ce300beee6f6a58dfd8f1",
+    "src_tapus.py": "16d05ca51b9234fa5687fbeef7a6edae3b776c223838bd9b15fddaa51d670b2d",
+    "src_voc.py": "b7a66346bc52aa88ead6a82f608fbd9b56eb3b9d61687fca0473ef8af884e7e6",
+    "test_cells_l4.py": "a41a245263189f9e121fb054d6da98e0154166858d8e87a436b4977ea07ba2e8",
+    "test_churro_overlap.py": "b88d8ef0976606965cb5f4190140cccbcfbc95d41b37fc36df91799356f543cd",
+    "test_common.py": "34c2e9422085c6ab8de56ce9d197e2893619965a3936b88347a375826d12b79f",
+    "test_extension_manifest.py": "fb811501e38e7a3f0f4b43b6a8a676b8e4ad92f37dbcf18291b59cf836e194e8",
+    "test_farmshare_expanded_report.py": "b0d807feb8180e13a1b6b6065f3e0b5500f55a8d1ac6e7977b16194c3bc0c687",
+    "test_farmshare_incremental.py": "aeea9060153ae6a3d07ad05a18ae20ecedffa73ea8cb31c93d8cc9ae8ec04106",
+    "test_farmshare_results.py": "45432d8c7632bc21baed98b435582356f240a9cfe63a95353e351fb49bb464bd",
+    "test_farmshare_truth96.py": "9b1a019f35316396a341a15264da232ec11f4ec402bf0cdd1c260952adbf4a89",
+    "test_gt_integrity.py": "c5cdade88f92c8bf8cce261af7ccedb36a8e64f7b983d3465f76f8329d4eeb43",
+    "test_layout_photo_cluster.py": "10c2b88b16c4c02492c81f6b7d928b078084d50787d248ea59836186b7c72dae",
+    "test_loop_rerun.py": "2e8b42391d4b1b8473f295688550529fd58afbebb268c7acd41c244760a0290a",
+    "test_n35_suprasliensis.py": "ff789c818092c8f0f846bfdbfedc8b417cfaa1f36298e69549d5c8bd3e3f9908",
+    "test_n36_argenteus.py": "44cf38c8eabd2bdb45979ce38a30f17fbff911c73710b16352412250d5370420",
+    "test_n37_balangtamak.py": "bcf7fea25088c46e1a2dc37c1df35cf5081af57e0dba7071f8b5285aadb78626",
+    "test_regions.py": "4f3beb6e547ee73e907a0e70011293f25f5c661ffbe386380d5b7ea3c5fc6027",
+    "test_regions_cells.py": "32888cf1ee9c278607fc6e246d73225e5659e860e0a52a5de1ecaf17619831d0",
+    "test_regions_cells_bank.py": "a919bcae58edea6a5ba99c34c2afe9743f2ab0e9748e7269189aaaf1c0c66053",
+    "test_regions_cells_submit.py": "e69eac460bcbf128272e9dae7a2a4237433500e1ceff3106fcf92a7718bb2454",
+    "test_regions_gateway.py": "bf08a884a8a23e409e9b84b6576d22d2d26bee2d030d2ccae3dcad7052741681",
+    "test_routes.py": "6552ead4dcd47fa1bf9dbda5760786529d78d13a0bc7c2cf3332128000f42db8",
+    "test_sample.py": "7f697ddcb4046c4a475dc147291ad4948c5dc4ca59483fa69e7afcaad4e9c370",
+    "test_specialists.py": "7e8d0f8abce41c11d83c3432258fc0df99e7ca97de9cab0a87d6168c257496a3",
+    "test_src_bentham.py": "d8632345bfd89d98b5e187311de181eb041a3290ca12a6dfba7eb63bcb158b2c",
+    "test_src_biblia.py": "8dcf1ab5ae228a490de860b90441efb38bafe890048fc43e8e8185425aa85426",
+    "test_src_btp.py": "3f619d173b45b72382cbe8c375a2c9d0a266829cfd2cd610c8b2b88fe2ab9dd2",
+    "test_src_castilian.py": "5b38493c04cda5e80cc787ad70475d7100b3506aa5ea12a9d8094cfb90823513",
+    "test_src_devanagari.py": "c01e8f6b591d3335adeb290a6b96f1a889e4d05ad67d4202367198c0abe31cce",
+    "test_src_eparchos.py": "59055518ad8d7c9fde799b58b10bcbf9330fb92f2d3c94885301cac46c514d49",
+    "test_src_iforal.py": "2f2b1d6dac5e5b3bcdf8432d3f7cb10051670c7643828ad55d9b0ec8bb020227",
+    "test_src_koenigsfelden.py": "fa7442d0349d4d6c179eb4c32a485bb16c2c5f6f5032d1e1d4ec992ce6ac431e",
+    "test_src_kurrent.py": "cd7914b05501c649940de39b08e10433b3852d7603509edf33085630cc0996cf",
+    "test_src_muharaf.py": "1169efce6cac75d4b201fee19ddcb8ede3ee6ee545b93b79ed17fafc2e207911",
+    "test_src_newsbench.py": "7974ff8cbabea546bce981525d40fbdf22201a70f843381fda90370eb456d00f",
+    "test_src_ocrd.py": "3c8e027339f72c784dabbb5550154622516df99ac524e343b38df0493dfe781d",
+    "test_src_omnidoc.py": "274efecfda68bed41e4008be3570362751a1986849068a331ce5fd6cdc64a97d",
+    "test_src_peter.py": "0609805b31749dac95474a4a47653d6c6b9ff4642adba3062c049c65a84b4863",
+    "test_src_read2017.py": "e2641bdaef9d2239db0c07c0666776420fe5542d3cdc68f65ac4c196da2cd280",
+    "test_src_sbb.py": "e0e1e24a4df53317266a65cbf228ca34bdb1984475b2726003fbf6b7eaea6da5",
+    "test_src_si.py": "8460de61b48cec239fd096265c13c193611dfb7054a9be89217e24192e133671",
+    "test_src_tapus.py": "6e89a875b7a1cb1301ee387f4663fd4a3e0ae37228e2ecc178ad5e27a9680243",
+    "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
+    "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
+    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb"
+  }
+}

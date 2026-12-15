@@ -5,8 +5,8 @@ Usage:
   /Users/cp1/Library/Caches/ArchiveSuiteRehearsal/torch-env/bin/python ArchiveProcessor/scripts/segbench/corpus/ext_vision_sweep.py report
 
 Runs VNRecognizeTextRequest (revision 3, .accurate, usesLanguageCorrection = true) with:
-  1. automaticallyDetectsLanguage = true across all 19 locally-verified unscored extension strata (760 pages)
-  2. explicit recognitionLanguages = [lang] on the 11 single-language strata supported by macOS 27.2.1 Vision
+  1. automaticallyDetectsLanguage = true across the retained draws
+  2. explicit recognitionLanguages = [lang] on the retained languages supported by macOS 27.2.1 Vision
      as a diagnostic comparison (reported in the measurement card and JSON metadata).
 
 All image and truth SHA-256 digests are verified against manifest-ext-v1.jsonl before inference and scoring.
@@ -35,31 +35,9 @@ RUN = C.CACHE / 'extension-v1' / 'routes'
 OUT_JSON = RESULTS / 'ext-wave1-apple-vision-20261214.json'
 REPORT_MD = 'bench-corpus/ext-wave1-apple-vision-20261214.md'
 
-# 19 locally-verified unscored extension strata (skipping N7, already scored in ext-n7-apple-vision.json).
-# Includes all 9 unique strata from staged wave{2a,2b,3a,3b,4a,4b}-l4 packs (E7, E8, E9, E10, N8, N9, N10, N11, N12)
-# plus 10 additional locally-staged verified strata (E1-E6, L10, N13, N16, N27).
-TARGET_STRATA = [
-    'E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10',
-    'L10',
-    'N8', 'N9', 'N10', 'N11', 'N12', 'N13', 'N16', 'N27',
-]
-
-# Explicit language tags for strata whose primary language is in macOS 27.2.1 Vision Revision 3's 33 languages.
-NAMED_LANGS = {
-    'E1': 'en-US',
-    'E2': 'en-US',
-    'E3': 'en-US',
-    'E5': 'de-DE',
-    'E6': 'ar-SA',
-    'E7': 'ru-RU',
-    'E10': 'zh-Hant',
-    'L10': 'pl-PL',
-    'N9': 'ko-KR',
-    'N12': 'vi-VT',
-    'N27': 'es-ES',
-}
-
-VERTICAL_STRATA = {'E10'}
+TARGET_STRATA = ['E3', 'N11']
+NAMED_LANGS = {'E3': 'en-US'}
+VERTICAL_STRATA = set()
 
 
 def _find_image(stratum_dir: Path, stem: str) -> Path:
@@ -73,7 +51,7 @@ def _find_image(stratum_dir: Path, stem: str) -> Path:
 def load_verified_pages(strata: list[str] | None = None) -> dict[str, list[tuple[dict, Path, Path]]]:
     want = strata or TARGET_STRATA
     want_set = set(want)
-    manifest_rows = [r for r in C.read_jsonl(RESULTS / E.NAME) if r['stratum'] in want_set]
+    manifest_rows = [r for r in E.read(RESULTS / E.NAME, C.read_jsonl(RESULTS / 'manifest.jsonl')) if r['stratum'] in want_set]
     by_stratum: dict[str, list[tuple[dict, Path, Path]]] = {s: [] for s in want}
     kept = E.kept_root()
     for r in manifest_rows:
@@ -161,7 +139,7 @@ def reading_horizontal(path: Path) -> str:
 
 
 def reading_vertical(path: Path) -> str:
-    """Observations in vertical reading order: right column first, each top to bottom (mirrors n7_vision.py)."""
+    """Observations in vertical reading order: right column first, each top to bottom."""
     obs = []
     for line in path.read_text().splitlines():
         if not line.strip():
@@ -232,6 +210,8 @@ def report(out_path: Path | None = None):
     by_stratum = load_verified_pages()
     timing_path = RUN / 'vision-auto' / 'ext-wave1-timing.json'
     timing = json.loads(timing_path.read_text()) if timing_path.exists() else {}
+    timing = {key: {s: value for s, value in times.items() if s in TARGET_STRATA}
+              for key, times in timing.items()}
 
     rows = []
     pages_out = {}

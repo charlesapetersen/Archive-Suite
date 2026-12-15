@@ -48,6 +48,8 @@ def reference(raw):
 
 
 def stage(manifest, archive, scans, output):
+    if corpus.sha256(archive) != 'e01c57d1a3470e56bc87c83ad42028a34f240237ddc821ee049de2cafa9cd70e':
+        raise ValueError('Expected the pinned Honkoku archive')
     materials = json.loads(manifest.read_text(encoding='utf-8'))
     canvases = materials['sequences'][0]['canvases']
     if materials['label'] != '従往古地震御届書記誌之一' or len(canvases) != 65:

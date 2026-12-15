@@ -148,68 +148,12 @@
       "precision": "provenance",
       "basis": "Internet Archive and EEBO-TCP; 40 pages from four trade pamphlets and a municipal broadside printed in London between 1651 and 1698"
     },
-    "E2": {
-      "lon": -75.1652,
-      "lat": 39.9526,
-      "place": "United States (regional anchor at Philadelphia)",
-      "precision": "regional_anchor",
-      "basis": "Library of Congress Printed Ephemera catalogue and imprint dates. The draw covers several American cities and the pin marks Philadelphia, one of the printing centers."
-    },
     "E3": {
       "lon": -95.0,
       "lat": 39.0,
       "place": "United States (Library of Congress typescripts)",
       "precision": "regional_anchor",
       "basis": "Library of Congress By the People; 29 Legal Reports and 11 Lomax Papers typescript pages"
-    },
-    "E4a": {
-      "lon": 2.3522,
-      "lat": 48.8566,
-      "place": "Paris, France",
-      "precision": "provenance",
-      "basis": "The 20 French pages are from two verified Paris editions: Sieyès (1789, 10 pages) and Alhaiza (1904, 10 pages); coordinates mark Paris."
-    },
-    "E4b": {
-      "lon": 9.19,
-      "lat": 45.4642,
-      "place": "Milan, Italy",
-      "precision": "provenance",
-      "basis": "The 20 Italian pages are from Vigoni’s verified Milan edition (1881); coordinates mark Milan."
-    },
-    "E5": {
-      "lon": 10.5,
-      "lat": 51.3,
-      "place": "German-speaking Europe (Leipzig–Heidelberg & Braunschweig print)",
-      "precision": "regional_anchor",
-      "basis": "Liebig, Leipzig/Heidelberg 1878 (20), and Wegener, Braunschweig 1929 (20)"
-    },
-    "E6": {
-      "lon": 31.2,
-      "lat": 30.0,
-      "place": "Cairo / Egyptian Arabic print",
-      "precision": "regional_anchor",
-      "basis": "Two verified Arabic editions: Shītī, Cairo 1915, and Zuʿaytir's 1926 translation of Le Bon"
-    },
-    "E7": {
-      "lon": 30.3,
-      "lat": 59.9,
-      "place": "St Petersburg (pre-reform Russian print)",
-      "precision": "provenance",
-      "basis": "Two St Petersburg editions (1893 and 1908); 40 Russian Wikisource pages"
-    },
-    "E8": {
-      "lon": 23.7275,
-      "lat": 37.9838,
-      "place": "Athens (polytonic Greek print)",
-      "precision": "provenance",
-      "basis": "Two Athens editions (1899 and 1927); 40 Greek Wikisource pages"
-    },
-    "E9": {
-      "lon": 19.0,
-      "lat": 50.0,
-      "place": "Central & Eastern Europe (Hebrew print)",
-      "precision": "regional_anchor",
-      "basis": "Nine Hebrew editions from Warsaw, London, Lemberg, Frankfurt, Vienna, Vilna, and Gorizia; 40 pages"
     },
     "E10": {
       "lon": 118.8,
@@ -224,13 +168,6 @@
       "place": "Amsterdam, Netherlands",
       "precision": "provenance",
       "basis": "The 1737 regulations of the Amsterdam Ashkenazi community were printed in Amsterdam. The imprint and scans are identified in the YidTakNL deposit (Figshare 25422844). City coordinates follow GeoNames 2759794."
-    },
-    "E12": {
-      "lon": 118.7969,
-      "lat": 32.0603,
-      "place": "Nanjing, China",
-      "precision": "provenance",
-      "basis": "The Provisional Government of the Republic of China issued these gazettes in Nanjing. The draw uses issues 1, 2, 11 and 16 from the Legislative Yuan facsimiles."
     },
     "E13": {
       "lon": 139.76,
@@ -267,47 +204,12 @@
       "precision": "provenance",
       "basis": "Yosano Hiroshi wrote these Japanese newspaper dispatches during his 1912 stay in Paris. The sampled pages discuss Paris theatre, aviation, housing and daily life. The map marks the city of composition. Kanao Bun’endō published the collected edition in Tokyo in 1914."
     },
-    "E19": {
-      "lon": -0.12574,
-      "lat": 51.50853,
-      "place": "London, United Kingdom",
-      "precision": "provenance",
-      "basis": "Mirzā Malkom Khan published Qānun in London for Persian readers. The map marks the place of publication of issue 15, whose four printed pages are reproduced in the Homā Nāteq facsimile. Coordinates follow GeoNames 2643743."
-    },
-    "L10": {
-      "lon": 21.0122,
-      "lat": 52.2297,
-      "place": "Warsaw, Poland (1891 and 1908 print)",
-      "precision": "provenance",
-      "basis": "Two Warsaw editions: Kostrzewski 1891 and Junosza 1908; 40 Polish Wikisource pages"
-    },
-    "L13": {
-      "lon": -58.383,
-      "lat": -34.6,
-      "place": "Buenos Aires, Argentina",
-      "precision": "provenance",
-      "basis": "The 1893 volume gives Buenos Ayres as the place of publication. The pin uses the Argentine geographic institute's city coordinates as listed by UNGEGN."
-    },
-    "L14": {
-      "lon": -157.85833,
-      "lat": 21.30694,
-      "place": "Honolulu, Hawaiʻi",
-      "precision": "provenance",
-      "basis": "The 1916–1917 first series bears the Honolulu imprint of Bishop Museum Press. GeoNames 5856195 supplies the Honolulu coordinates."
-    },
     "L17": {
       "lon": 27.4,
       "lat": -32.8833,
       "place": "Qonce, South Africa",
       "precision": "provenance",
       "basis": "The Imvo Zabantsundu masthead and the archive catalogue give King William’s Town, now Qonce, as the place of publication. Getty Thesaurus of Geographic Names record 1093231 supplies the city coordinates."
-    },
-    "L18": {
-      "lon": 3.34509,
-      "lat": 7.15571,
-      "place": "Abeokuta, Nigeria",
-      "precision": "provenance",
-      "basis": "The newspaper masthead names Abbeokuta, now Abeokuta, as the place of publication. GeoNames 2352947 supplies the city coordinates."
     },
     "L19": {
       "lon": 27.7167,
@@ -330,40 +232,12 @@
       "precision": "planned_anchor",
       "basis": "Guam is one of the regions sought for Indigenous-language local print or manuscripts. GeoNames 4044012 provides the provisional coordinates."
     },
-    "L24": {
-      "lon": -70.02703,
-      "lat": 12.52398,
-      "place": "Oranjestad, Aruba",
-      "precision": "provenance",
-      "basis": "Biblioteca Nacional Aruba and the Press Museum catalogue identify Oranjestad as the place of printing. GeoNames 3577154 supplies the city coordinates."
-    },
     "L27": {
       "lon": 24.93545,
       "lat": 60.16952,
       "place": "Helsinki, Finland",
       "precision": "provenance",
       "basis": "The 1923 title page gives Helsingfors (Helsinki) as the place of publication. The city coordinates follow GeoNames 658225."
-    },
-    "N7": {
-      "lon": 139.6917,
-      "lat": 35.6895,
-      "place": "Tokyo (Meiji National Diet Library print)",
-      "precision": "provenance",
-      "basis": "National Diet Library / Minna de Honkoku; 40 spreads from three Meiji books dated 1877–1884"
-    },
-    "N8": {
-      "lon": 51.389,
-      "lat": 35.689,
-      "place": "Qajar Iran (Persian print & manuscript)",
-      "precision": "regional_anchor",
-      "basis": "Four Qajar sources: 1851 and 1883 periodicals, a 1907 Imperial Press pamphlet, and a 1831 royal firman"
-    },
-    "N9": {
-      "lon": 127.0,
-      "lat": 37.6,
-      "place": "Korean Peninsula (historical print)",
-      "precision": "regional_anchor",
-      "basis": "Four Korean editions dated c.1897–1923, held by Korean national libraries and Kyujanggak; 40 pages"
     },
     "N10": {
       "lon": 74.35,
@@ -407,20 +281,6 @@
       "precision": "regional_anchor",
       "basis": "Ajami Handwritten Text Recognition Dataset v2 and Boston University’s Infiraji catalogue connect Aliyu Namangi and the Infiraji tradition to Zaria. Coordinates follow Getty TGN 7000504. The photographed copy is undated."
     },
-    "N16": {
-      "lon": 39.75694,
-      "lat": 47.23139,
-      "place": "Nakhichevan-on-Don (now part of Rostov-on-Don, Russia)",
-      "precision": "provenance",
-      "basis": "The bilingual imprint in Shushanik Kurghinian’s 1907 The Bells of Dawn names Serovbe Avagian’s press in Nakhichevan-on-Don. The pin is at the former town."
-    },
-    "N20": {
-      "lon": 80.2707,
-      "lat": 13.0827,
-      "place": "Madras (now Chennai), India",
-      "precision": "provenance",
-      "basis": "The title-page imprint of Innocent Nicholas’s A Vocabulary of English and Tamil Words gives Madras, Erabauloo Chitty Street, 1840. The pin marks the publication city."
-    },
     "N21": {
       "lon": 91.13,
       "lat": 29.65,
@@ -434,13 +294,6 @@
       "place": "Ahmedabad, Gujarat, India",
       "precision": "provenance",
       "basis": "The imprints of both Mahadevbhai Desai books name Ahmedabad as the place of publication. The pin marks that city, using GeoNames entry 1279233."
-    },
-    "N23": {
-      "lon": 100.5018,
-      "lat": 13.7563,
-      "place": "Bangkok, Thailand (1923 edition)",
-      "precision": "provenance",
-      "basis": "The source edition's imprint names Bangkok (Phra Nakhon) and the Sophon Phiphat Thanakon Printing House in 2466 BE (1923). The pin marks the publication city of the scanned edition. The diplomatic events recorded in it date to 1850–1851."
     },
     "N25": {
       "lon": 110.83,
@@ -553,13 +406,6 @@
       "place": "Biskra region, Algeria",
       "precision": "regional_anchor",
       "basis": "The RASAM study places al-Akhḍarī’s birth near Biskra. GeoNames 2503826 anchors that scholarly region. The BULAC catalogue dates manuscript MS.ARA.609 to 1734 and names the copyist without locating the copy."
-    },
-    "N41": {
-      "lon": 38.74689,
-      "lat": 9.02497,
-      "place": "Addis Ababa, Ethiopia",
-      "precision": "provenance",
-      "basis": "The first issue's masthead places the editorial office in Addis Ababa, where the paper was printed. GeoNames 344979 supplies the city coordinates."
     },
     "N45": {
       "lon": -15.87532,

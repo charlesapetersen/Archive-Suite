@@ -172,12 +172,10 @@ PUBLIC_APPENDIX_TEMPLATE = HERE / "public" / "appendix-template.html"
 WORLD_ERA_SPLIT_PARENTS = {
     "L2a": "L2", "L2b": "L2", "L3a": "L3",
     "L5a": "L5", "L5b": "L5",
-    "E4a": "E4", "E4b": "E4",
 }
 WORLD_ERA_SPLIT_PAGES = {
     "L2a": 60, "L2b": 20, "L3a": 78,
     "L5a": 51, "L5b": 26,
-    "E4a": 20, "E4b": 20,
 }
 
 
@@ -1173,15 +1171,22 @@ def public(family_rerun):
     colab = PUBLIC / "colab-model-sweep-pilot.json"
     reading_followups = json.loads((PUBLIC / "colab-benchmark-gaps-20261129.json").read_text())
     newspaper_crop = PUBLIC / "paddleocr-newspaper-crop-pilot.json"
+    extension = extension_manifest.read(PUBLIC / extension_manifest.NAME, manifest, complete=True)
+    counts = Counter(row["stratum"] for row in extension)
+    scores = []
+    for path in sorted(PUBLIC.glob("ext-*.json")):
+        for row in json.loads(path.read_text())["rows"]:
+            if row.get("eligibility") == "recall-diagnostic":
+                continue
+            sid = row["stratum"]
+            if sid not in counts or row["pages"] != counts[sid]:
+                raise ValueError(f"{path.name}: score outside active extension draw {sid}")
+            scores.append(row)
     return {"rows": rows, "farmshare": farmshare_rows,
             "paired": json.loads((PUBLIC / "routes-paired.json").read_text()),
             "strata": {k: {**v, "sources": sorted(v["sources"])} for k, v in sorted(strata.items())},
-            "extension_coverage": extension_manifest.coverage(
-                extension_manifest.read(PUBLIC / extension_manifest.NAME, manifest)),
-            # W52.bench-lang-script-expand: one summary row per reader and setting on an extension stratum.
-            "extension_scores": [row for f in sorted(PUBLIC.glob("ext-*.json"))
-                                 for row in json.loads(f.read_text())["rows"]
-                                 if row.get("eligibility") != "recall-diagnostic"],
+            "extension_coverage": extension_manifest.coverage(extension),
+            "extension_scores": scores,
             "specialists": specialists, "open_sweep": open_sweep(num, family_rerun), "churro_overlap": churro_ov,
             "inkling_pilot": json.loads(inkling.read_text())["summary"] if inkling.exists() else None,
             "colab_model_sweep_pilot": json.loads(colab.read_text())["summary"] if colab.exists() else None,
@@ -2134,8 +2139,6 @@ def world_era_split_id(row):
         return "L3a" if source == "btp" else None
     if parent == "L5":
         return {"castilian": "L5a", "iforal": "L5b"}.get(source)
-    if parent == "E4":
-        return "E4b" if source == "it-wikisource-verified-print" else "E4a" if source == "fr-wikisource-verified-print" else None
     return parent
 
 
@@ -2329,51 +2332,30 @@ def build_world_era(built: dict) -> dict:
         "N4": ("mena", "pre1500", "1207–1482", "Hebrew", "Hebrew", "Medieval book hands", "frozen_895", "Reference omits marginalia and vowel points; second score without marks is fairer."),
         "N5": ("east_asia", "1900_present", "Modern (36/40)", "Chinese", "Chinese", "Printed books & pages", "frozen_895", ""),
         "N6": ("south_asia", "1750_1900", "1890–1955", "Devanagari", "Hindi / Sanskrit", "Printed books", "frozen_895", ""),
-        "E1": ("west_europe_americas", "1500_1750", "1651–1698", "Latin", "English", "Early Modern letterpress (long s)", "extension", "Forty pages from four trade pamphlets and a municipal broadside. Independently keyed references retain long s. The 1623 First Folio now has a separate recall diagnostic."),
-        "E2": ("west_europe_americas", "1750_1900", "1790–1820", "Latin", "English", "English letterpress ephemera", "extension", "Forty American trade notices, public circulars and other local and legislative prints from the Library of Congress. The reference uses ordinary s for long s."),
+        "E1": ("west_europe_americas", "1500_1750", "1651–1698", "Latin", "English", "Early Modern letterpress (long s)", "extension", "Forty pages from four trade pamphlets and a municipal broadside. Independently keyed references retain long s."),
         "E3": ("west_europe_americas", "1900_present", "1934–1979", "Latin", "English", "Degraded archival and government typescripts", "extension", "Includes negative-image copies, annotated pages, and government tables and indexes. Reviewed Library of Congress transcriptions are publicly available."),
-        "E4a": ("west_europe_americas", "1750_1900", "1789 / 1904", "Latin", "French", "French print", "extension", "Paris pages from 1789 and 1904; score inherited from parent stratum E4 unless an exact page-level route is available."),
-        "E4b": ("west_europe_americas", "1750_1900", "1881", "Latin", "Italian", "Italian print", "extension", "Vigoni, Milan 1881; score inherited from parent stratum E4 unless an exact page-level route is available."),
-        "E5": ("west_europe_americas", "1750_1900", "1878–1929", "Latin", "German", "Antiqua book print", "extension", ""),
-        "E6": ("mena", "1900_present", "1915–1926", "Arabic", "Arabic", "Printed books", "extension", ""),
-        "E7": ("central_eastern_europe", "1750_1900", "1893–1908", "Cyrillic", "Russian", "Pre-reform printed books & pamphlets", "extension", ""),
-        "E8": ("central_eastern_europe", "1750_1900", "1899–1927", "Greek", "Greek", "Polytonic printed books", "extension", ""),
-        "E9": ("mena", "1750_1900", "1820–1926", "Hebrew", "Hebrew", "Printed books (1–2 columns)", "extension", ""),
         "E10": ("east_asia", "1750_1900", "Historical", "Traditional Han", "Classical Chinese", "Vertical woodblock print", "extension", "Replacement pending. All 40 pages of the retired Qing draw contribute lines to the public CHI-KNOW-PO training split."),
         "E11": ("west_europe_americas", "1500_1750", "1737", "Hebrew (Vaybertaytsh)", "Western Yiddish", "Printed community regulations", "extension", "Forty pages of the Amsterdam Ashkenazi community’s regulations. The YidTakNL reference retains running titles, folio numbers, enlarged section markers and catchwords."),
-        "E12": ("east_asia", "1900_present", "1912", "Traditional Han", "Chinese", "Republican government gazette", "extension", "Four Nanjing issues contain vertical declarations, telegrams and eight full-page tables. Sol scored 85.25% sequence similarity on prose and 73.47% on tables, with about 97% token overlap in both groups."),
         "E13": ("east_asia", "1750_1900", "1855 or later", "Japanese", "Japanese", "Kuzushiji earthquake reports", "extension", "One handwritten chronicle. Each scan shows a full opening. References follow the Minna de Honkoku transcription, with ruby readings omitted."),
         "E15": ("west_europe_americas", "1900_present", "1969", "Latin", "English", "Declassified government typescript", "extension", "Forty pages of the Pentagon Papers. Sol scored 81.70% sequence similarity on nine pages with tables and 99.56% on the other 31. Word overlap stayed near 98% in both groups."),
         "E16": ("se_asia_other", "1900_present", "1960–1965", "Latin", "Indonesian", "Post-independence newspapers", "extension", "Forty full scans from three newspapers. The manual references cover articles and omit ads and captions. Word overlap is the main measure because reference article order can differ from the printed layout."),
         "E17": ("west_europe_americas", "1750_1900", "1870", "Latin", "Swahili", "Printed book", "extension", "Forty Swahili leaves from Bell & Daldy’s 1870 London edition of Swahili Tales. Zanzibari storytellers supplied the tales. The London pin marks the city of publication."),
         "E18": ("west_europe_americas", "1900_present", "1912 (1914 edition)", "Japanese (kanji and kana)", "Japanese", "Printed newspaper dispatches", "extension", "Forty pages of Yosano Hiroshi’s Japanese newspaper dispatches written in Paris in 1912 and collected in the 1914 Tokyo edition of Pari yori. The pin marks the city of composition."),
-        "E19": ("west_europe_americas", "1750_1900", "1890s (undated issue)", "Perso-Arabic", "Persian", "Newspaper excerpts", "extension", "Nine Persian excerpts from issue 15 of Qānun, Mirzā Malkom Khan’s London reform newspaper. They cover taxation and readers’ letters about government accountability."),
-        "L10": ("central_eastern_europe", "1750_1900", "1891–1908", "Latin", "Polish", "Printed memoirs & fiction", "extension", ""),
-        "L13": ("south_america", "1750_1900", "1893", "Latin", "Spanish", "Printed scientific periodical", "extension", "Four Buenos Aires issues contain scientific prose, chemical analyses and zoological inventory tables. The validated Spanish Wikisource references retain historical spelling and printed footnotes."),
-        "L14": ("oceania", "1900_present", "1916–1917", "Latin", "Hawaiian", "Printed prose", "extension", "Forty Hawaiian-language pages from the first series of the Fornander Collection, printed by Bishop Museum Press in Honolulu. The references use the Distributed Proofreaders edition."),
         "L15": ("northern_europe", "1500_1750", "1692–1720", "Latin", "Danish", "Handwritten parish register", "extension", "Forty full openings from the Ål parish register in western Jutland, with volunteer transcriptions from the Danish National Archives."),
         "L16": ("mesoamerica", "1500_1750", "Colonial era", "Latin", "Classical Nahuatl", "Handwritten census and land records", "extension", "Forty sides from the Ocotelolco census and a Teotihuacan land and lordship record. The references use the Amoxcalli transcriptions."),
         "L17": ("southern_africa", "1750_1900", "1884–1885", "Latin", "isiXhosa", "Newspaper", "extension", "Forty isiXhosa-led pages of Imvo Zabantsundu, published in Qonce. The reference follows the IsiXhosa Intellectual Traditions Digital Archive edition."),
-        "L18": ("west_africa", "1750_1900", "1864", "Latin", "Yoruba", "Newspaper excerpts", "extension", "Eight Yoruba excerpts from distinct pages of Ìwé Ìròhìn, published in Abeokuta. Topics include trade, roads, and local reporting."),
         "L19": ("central_africa", "1750_1900", "1870", "Latin", "English", "Handwritten field diary", "extension", "Forty pages of David Livingstone’s field diary, written in Bambarre, now Kabambare. The Livingstone Online reference covers handwriting written over printed paper."),
         "L21": ("oceania", "1750_1900", "1827–1832", "Latin", "English", "Handwritten correspondence", "extension", "Forty leaf sides from James Hassall’s letterbook, written in colonial New South Wales. The references use the State Library of New South Wales volunteer transcriptions."),
         "L22": ("oceania", "1900_present", "Historical", "Latin", "Pacific Indigenous languages", "Local print and manuscripts", "extension", "Replacement pending. The previous Chamorro scripture draw was retired because its wording is widely available as searchable text."),
-        "L24": ("caribbean", "1750_1900", "1897", "Latin", "Papiamento", "Newspaper excerpts", "extension", "Five Papiamento excerpts from an issue of De Arubasche Courant printed in Oranjestad. They cover land notices, a Bonaire election, shipping and a solar eclipse."),
         "L27": ("northern_europe", "1900_present", "1923", "Latin", "Swedish", "Printed literary essays", "extension", "Forty pages of Carl David Marcus’s Nordiska essayer, published in Helsinki. The references are proofread Swedish Wikisource transcriptions."),
-        "N7": ("east_asia", "1750_1900", "1877–1884 (Meiji)", "Japanese", "Japanese", "Vertical print spreads", "extension", "Apple Vision scored 0.29% NES on vertical columns. Pass 22 note: Sonnet 5.5 and Qwen3-VL 8B figures await app-route verification."),
-        "N8": ("mena", "1750_1900", "1831–1907 (Qajar)", "Arabic (Perso-Arabic)", "Persian", "Lithographed newspapers, pamphlets & Nastaliq", "extension", ""),
-        "N9": ("east_asia", "1750_1900", "c. 1897–1923", "Hangul / Hanja", "Korean", "Historical print & woodblock spreads", "extension", ""),
         "N10": ("south_asia", "1750_1900", "1860s–1880s", "Arabic (Nastaliq)", "Urdu", "Periodical, legal and other local print", "extension", "Forty pages of Urdu Nastaliq print, including the Hyderabad journal Funun, a Lahore local history, and legal, land-survey and farming manuals. The Center for Language Engineering supplies page-matched human transcriptions."),
         "N11": ("south_asia", "1750_1900", "1887 and 1894", "Bengali", "Bengali", "Printed verse & short stories", "extension", "Two Calcutta editions with validated Bengali Wikisource references."),
         "N12": ("se_asia_other", "1900_present", "1924", "Latin (Quốc ngữ)", "Vietnamese", "Printed administrative survey", "extension", "Forty pages on public health, infrastructure, trade and local administration from a Hanoi imprint. Validated Vietnamese Wikisource references. The VietAge-OCR check found zero matches."),
         "N13": ("mena", "1500_1750", "Historical", "Syriac (Serto)", "Classical Syriac", "Handwritten manuscripts", "extension", "Replacement pending. The retired Vienna Gospel draw came from the source dataset used to train a public Transkribus Serto reader."),
         "N14": ("east_africa", "1750_1900", "1837–1839", "Ethiopic", "Ge’ez", "The Acts of Lālibalā (handwritten)", "extension", "Forty folio sides of British Library Or 718, a two-column parchment manuscript copied in Gondar. References follow the Beta maṣāḥǝft scholarly edition."),
         "N15": ("west_africa", "1900_present", "20th century (copy undated)", "Arabic (Ajami)", "Hausa", "Handwritten poetry", "extension", "Forty pages of Aliyu Namangi’s Infiraji 4, photographed in full. The manual reference preserves Hausa Ajami letters, vowel marks and Arabic phrases."),
-        "N16": ("central_eastern_europe", "1900_present", "1907", "Armenian", "Armenian", "Printed poetry (The Bells of Dawn)", "extension", "One Armenian diaspora edition with proofread Armenian Wikisource references."),
-        "N20": ("south_asia", "1750_1900", "1840", "Tamil and Latin", "Tamil and English", "Printed vocabulary and dialogues", "extension", "The references pair each English and Tamil entry. Sol generally read the dialogue columns as separate blocks, which lowered sequence similarity."),
         "N21": ("himalayas_tibetan_plateau", "1900_present", "Historical", "Tibetan (Uchen)", "Tibetan", "Woodblock facsimiles", "extension", "Replacement pending. All 40 pages of the retired Old Zhol draw are in the public ALL-BDRC training split."),
         "N22": ("south_asia", "1900_present", "1923 and 1929", "Gujarati", "Gujarati", "Printed histories of labour and tax resistance", "extension", "Twenty pages each from Mahadevbhai Desai’s accounts of the Ahmedabad mill strike and Bardoli Satyagraha. Validated Gujarati Wikisource body text omits running heads and folios."),
-        "N23": ("se_asia_other", "1900_present", "1923", "Thai", "Thai", "Printed diplomatic records", "extension", "A Bangkok edition of records of the 1850–1851 U.S. mission to Siam. The reference is proofread Thai Wikisource text with historical spellings, folios and printed notes."),
         "N25": ("se_asia_other", "1900_present", "1922 and 1927", "Javanese (Aksara Jawa)", "Javanese", "Printed books", "extension", "Two colonial-era editions with validated Wikisumber references. GPT-6.2 Sol returned Javanese letters on 7 of 40 pages and marked text illegible on every page."),
         "N26": ("mena", "1900_present", "1919", "Coptic", "Sahidic Coptic", "Printed martyrdom account", "extension", "Forty pages of Georgy Sobhy’s Cairo edition of The Martyrdom of Saint Helias. Coptic Scriptorium’s page references preserve column reading order, abbreviations and supralinear marks."),
         "N27": ("mesoamerica", "1500_1750", "Historical", "Latin", "K’iche’", "Colonial Indigenous-language manuscripts", "extension", "Replacement pending. The retired bilingual Popol Wuj draw uses a canonical work with multiple searchable editions."),
@@ -2390,7 +2372,6 @@ def build_world_era(built: dict) -> dict:
         "N38": ("south_asia", "1900_present", "1981–1989", "Sinhala", "Sinhala", "Scanned legislative acts", "extension", "Forty pages from forty Sri Lankan acts, paired with manually corrected Sinhala transcriptions. The map pin anchors Sri Lanka at Colombo."),
         "N39": ("se_asia_other", "1900_present", "1908", "Latin (historical Tagalog orthography)", "Tagalog", "Printed civic history", "extension", "Forty pages of historical Tagalog prose on geography, voyages, and early encounters in the Philippines from Sofronio G. Calderón’s Pagkatuklas sa ating lupain, printed in Manila. The proofread references keep historical spelling and diacritics."),
         "N40": ("mena", "1500_1750", "1734", "Arabic (Maghrebi hand)", "Arabic", "Handwritten treatise", "extension", "Forty folio sides from a commentary on al-Akhḍarī’s poem about arithmetic and inheritance. The reviewed references cover the main column. The Biskra pin anchors the author’s regional tradition."),
-        "N41": ("east_africa", "1900_present", "1925", "Ethiopic", "Amharic", "Newspaper excerpts", "extension", "Three Amharic excerpts on trade and grain from the first issue of Berhanena Selam, printed in Addis Ababa."),
         "N45": ("west_africa", "1900_present", "Texts dated 1903–1907", "Arabic (Wolof Ajami)", "Wolof", "Handwritten poetry", "extension", "Forty pages of verse by Serigne Mor Kayre, preserved by his family in Touba, Senegal. The reviewed transcripts retain Wolof Ajami letters, vowel marks, numerals and Arabic phrases."),
         "N48": ("west_africa", "1900_present", "20th century", "Arabic (Wolof Ajami)", "Wolof", "Handwritten poetry and printed speeches", "extension", "Forty pages from Touba, Senegal, including accounts of the mosque construction and 1980s public works, and speeches from 1971–72. Specialists transcribed and independently reviewed the references."),
     }
@@ -2497,8 +2478,6 @@ def build_world_era(built: dict) -> dict:
                     split_id = "L3a" if source == "btp" else None
                 elif parent == "L5":
                     split_id = {"castilian": "L5a", "iforal": "L5b"}.get(source)
-                elif parent == "E4":
-                    split_id = "E4b" if source == "it-wikisource-verified-print" else "E4a" if source == "fr-wikisource-verified-print" else None
                 try:
                     score = float(row.get("nes"))
                 except (TypeError, ValueError):
@@ -2544,49 +2523,29 @@ def build_world_era(built: dict) -> dict:
         "N5": ["CN", "TW"],
         "N6": ["IN", "NP"],
         "E1": ["GB"],
-        "E2": ["US"],
         "E3": ["US"],
-        "E4a": ["FR"], "E4b": ["IT"],
-        "E5": ["DE", "AT", "CH"],
-        "E6": ["EG", "LB", "SY", "IQ", "MA", "TN"],
-        "E7": ["RU", "UA", "BY"],
-        "E8": ["GR", "CY"],
-        "E9": ["IL", "PS", "PL", "DE"],
         "E10": ["CN"],
         "E11": ["NL"],
-        "E12": ["CN"],
         "E13": ["JP"],
         "E15": ["US"],
         "E16": ["ID"],
         "E17": ["GB"],
         "E18": ["FR"],
-        "E19": ["GB"],
-        "L10": ["PL"],
-        "L13": ["AR"],
-        "L14": ["US"],
         "L15": ["DK"],
         "L16": ["MX"],
         "L17": ["ZA"],
-        "L18": ["NG"],
         "L19": ["CD"],
         "L21": ["AU"],
         "L22": ["GU"],
-        "L24": ["AW"],
         "L27": ["FI"],
-        "N7": ["JP"],
-        "N8": ["IR"],
-        "N9": ["KR", "KP"],
         "N10": ["PK", "IN"],
         "N11": ["BD", "IN", "LK"],
         "N12": ["VN"],
         "N13": ["SY", "IQ", "TR", "LB"],
         "N14": ["ET"],
         "N15": ["NG"],
-        "N16": ["RU"],
-        "N20": ["IN"],
         "N21": ["CN", "IN"],
         "N22": ["IN"],
-        "N23": ["TH"],
         "N25": ["ID"],
         "N26": ["EG"],
         "N27": ["GT"],
@@ -2603,7 +2562,6 @@ def build_world_era(built: dict) -> dict:
         "N38": ["LK"],
         "N39": ["PH"],
         "N40": ["DZ"],
-        "N41": ["ET"],
         "N45": ["SN"],
         "N48": ["SN"],
     }
@@ -2648,19 +2606,18 @@ def build_world_era(built: dict) -> dict:
         "L5a": "handwriting", "L5b": "handwriting", "L6": "handwriting", "L7": "handwriting", "L8": "print", "L9": "newspaper",
         "N1": "handwriting", "N2": "handwriting", "N3": "handwriting", "N4": "handwriting",
         "N5": "print", "N6": "print",
-        "E1": "print", "E2": "print", "E3": "typescript", "E4a": "print", "E4b": "print", "E5": "print",
-        "E6": "print", "E7": "print", "E8": "print", "E9": "print", "E10": "print", "E11": "print",
-        "E12": "newspaper", "E13": "handwriting", "E15": "typescript", "E16": "newspaper", "E17": "print",
-        "E18": "print", "E19": "newspaper",
-        "L10": "print", "L13": "print", "L14": "print", "L15": "handwriting", "L16": "handwriting",
-        "L17": "newspaper", "L18": "newspaper", "L19": "handwriting", "L21": "handwriting", "L22": "print",
-        "L24": "newspaper", "L27": "print",
-        "N7": "print", "N8": "newspaper", "N9": "print",
+        "E1": "print", "E3": "typescript",
+        "E10": "print", "E11": "print",
+        "E13": "handwriting", "E15": "typescript", "E16": "newspaper", "E17": "print",
+        "E18": "print",
+        "L15": "handwriting", "L16": "handwriting",
+        "L17": "newspaper", "L19": "handwriting", "L21": "handwriting", "L22": "print",
+        "L27": "print",
         "N10": "print", "N11": "print", "N12": "print", "N13": "handwriting", "N14": "handwriting", "N15": "handwriting",
-        "N16": "print", "N20": "print", "N21": "print", "N22": "print", "N23": "print", "N25": "print", "N26": "print",
+        "N21": "print", "N22": "print", "N25": "print", "N26": "print",
         "N27": "handwriting", "N28": "handwriting", "N29": "print", "N30": "print", "N31": "print", "N32": "print",
         "N33": "print", "N34": "print", "N35": "handwriting", "N36": "handwriting", "N37": "handwriting",
-        "N38": "print", "N39": "print", "N40": "handwriting", "N41": "newspaper", "N45": "handwriting", "N48": "handwriting",
+        "N38": "print", "N39": "print", "N40": "handwriting", "N45": "handwriting", "N48": "handwriting",
     }
 
     frozen_strata = pub.get("strata") or {}

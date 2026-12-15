@@ -555,26 +555,9 @@ theme preference when the browser allows local storage.
 The public page opens on Reading-Room Photographs, with a separate tab for Published Historical Collections.
 The extension coverage table appears when the [extension manifest](../ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl)
 contains pages. It shows page counts by language, script, period and document type alongside the original
-895-page benchmark. N7 contributes 40 two-page Meiji Japanese scans for testing whether readers recover
-cholera terms, dates and vertical column order. Below the coverage, an extension score table lists each reader
-measured on a stratum, built from every `ext-*.json` in `segbench-results/bench-corpus/`. On N7, Apple Vision
-reads no vertical columns: 61 of 15,347 characters with Japanese named and none of four search terms
-([report](../ArchiveProcessor/segbench-results/bench-corpus/ext-n7-apple-vision.md)).
-PaddleOCR-VL 1.6, run on this Mac, reads the columns in order: 75.11% NES on 39 of 40 spreads and all four terms
-([report](../ArchiveProcessor/segbench-results/bench-corpus/ext-n7-paddleocr-vl.md)).
-Qwen3-VL 8B at 4-bit ties it on the 35 spreads both finished (80.65% against 79.60% NES) but runs five hospital-guide
-spreads to the token cap, 70.57% over all 40, at ten times the time and three times the memory
-([report](../ArchiveProcessor/segbench-results/bench-corpus/ext-n7-qwen3-vl-8b.md)).
-Claude Sonnet 5.5 on the Claude subscription reads best so far: text on all 40 spreads, 82.48% NES and three of four
-terms, 7.4 points ahead of PaddleOCR-VL paired, most of it on the 1878 hospital guide
-([report](../ArchiveProcessor/segbench-results/bench-corpus/ext-n7-claude-sonnet.md)).
-Claude Fable 5.1 on the same route ties it as scored (82.22%) and is the first to find all four terms, but on five
-spreads it also writes the furigana in parentheses, which the reference leaves out; without them it reads 87.28%
-([report](../ArchiveProcessor/segbench-results/bench-corpus/ext-n7-claude-fable.md)).
-Sonnet told the reference's reading rules (no furigana, running titles or folio numbers) reads 84.16%, a tie with its
-panel-prompt run (+1.7 paired), nearly all from fixing one spread's leaf order, and finds two of four terms
-([report](../ArchiveProcessor/segbench-results/bench-corpus/ext-n7-claude-sonnet-rules.md)).
-[N7 sources and transcription rules](../ArchiveProcessor/segbench-results/bench-corpus/README.md#n7--meiji-japanese-cholera-publications).
+895-page benchmark. Extension scores require a reviewed, independently published human
+transcription for each page. The [ground truth audit](../ArchiveProcessor/segbench-results/bench-corpus/gt-audit.md)
+lists the retained sources and explains the exclusions. The build checks provenance before generating either site.
 Detailed tables open below their charts. By default the photograph chart includes scores of 75% and higher,
 or 60% and higher for handwriting. The model table always includes the full range for the selected
 material. For a timed open model with no cloud service price, the public page estimates the rental cost per

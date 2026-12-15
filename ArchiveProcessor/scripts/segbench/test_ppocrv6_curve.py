@@ -54,7 +54,7 @@ class CurveReportTests(unittest.TestCase):
 
     def test_kit_recommendation_requires_both_backends_and_no_resolved_240_gain(self):
         pairs = [{'a': f'blackwell-n{n}-{dev}', 'b': f'blackwell-n{ref}-{dev}',
-                  'lo': .2 if n == 160 else -.2, 'hi': .8}
+                  'delta': .5 if n == 160 else .1, 'lo': .2 if n == 160 else -.2, 'hi': .8}
                  for dev in ('cpu', 'mps') for n, ref in ((160, 80), (240, 160))]
         self.assertIn('160 corrected lines', H.kit_recommendation({'tune_pairs': pairs}))
         self.assertEqual(H.kit_recommendation({'tune_pairs': pairs[:-1]}), '')

@@ -208,6 +208,9 @@ step finder-tags              env PYTHONDONTWRITEBYTECODE=1 bash "$ROOT/ArchiveP
 step_skippable fixture-scripts bash "$ROOT/ArchiveReader/scripts/test-fixture-scripts.sh"
 
 
+# Offline, no third-party packages or source downloads. Check both published inventories.
+step benchmark-ground-truth python3 -m unittest discover -s "$ROOT/ArchiveOCRBench" -p test_gt_publication.py
+
 # W31.handoff-gate: an open tracker item must be mirrored into the primary plan or `next-queue-item.sh` cannot
 # offer it. Use only check-handoff's visibility mode here: full handoff rightly rejects an active worktree and
 # fetches origin, neither of which is a deterministic mid-session gate condition.

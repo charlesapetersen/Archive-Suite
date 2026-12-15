@@ -1,12 +1,14 @@
 """Freeze page pairs from the 1737 Amsterdam community regulations in Vaybertaytsh."""
 import argparse
 from pathlib import Path
-import shutil
+from hashlib import sha256
+from io import BytesIO
 from urllib.parse import quote
 
 from PIL import Image
 
 import common as corpus
+import extension_manifest as extension
 
 DEPOSIT = "https://doi.org/10.6084/m9.figshare.25422844.v1"
 CATALOGUE = "https://www.nli.org.il/en/books/NNL_ALEPH990012586850205171/NLI"
@@ -26,6 +28,9 @@ CONVENTION = (
 
 
 def stage(source, output):
+    results = extension.gt.RESULTS
+    rows = extension.read(results / extension.NAME, corpus.read_jsonl(results / 'manifest.jsonl'))
+    approved = {r['page_id']: r for r in rows if r['stratum'] == 'E11'}
     output.mkdir(parents=True, exist_ok=True)
     rows = []
     for page in PAGES:
@@ -33,17 +38,22 @@ def stage(source, output):
         leaf = f"{page:04d}_{page_id}"
         image = source / f"{leaf}.jpg"
         truth = source / f"{leaf}.txt"
-        with Image.open(image) as decoded:
+        pinned = approved[page_id]
+        raw, scan = truth.read_bytes(), image.read_bytes()
+        if (sha256(raw).hexdigest() != pinned['truth_sha256'] or sha256(scan).hexdigest() != pinned['image_sha256']
+                or pinned['reference_url'] != f'{FOLDER}/txt/{truth.name}' or pinned['deposit'] != DEPOSIT):
+            raise ValueError(f'Unverified YidTakNL pair for {page_id}')
+        with Image.open(BytesIO(scan)) as decoded:
             width, height = decoded.size
             if decoded.format != "JPEG" or width >= height:
                 raise ValueError(f"Expected a portrait JPEG for {page_id}")
             decoded.load()
-        reference = truth.read_text(encoding="utf-8-sig")
+        reference = raw.decode(encoding="utf-8-sig")
         if sum("\u05d0" <= c <= "\u05ea" for c in reference) < 400:
             raise ValueError(f"Missing substantial reference text for {page_id}")
         stem = f"{SOURCE}__{page_id}"
-        shutil.copyfile(image, output / f"{stem}.jpg")
-        shutil.copyfile(truth, output / f"{stem}.txt")
+        (output / f"{stem}.jpg").write_bytes(scan)
+        (output / f"{stem}.txt").write_bytes(raw)
         rows.append(dict(
             stratum="E11", source=SOURCE, page_id=page_id, collection="Amsterdam Ashkenazi community regulations (1737)",
             language="Western Yiddish", script="Hebr", era="1737", kind="Vaybertaytsh print",
@@ -51,7 +61,7 @@ def stage(source, output):
             deposit=DEPOSIT, licence=LICENCE, licence_permits_images=True, publish_image=False,
             convention=CONVENTION,
             contamination="Public YidTakNL ground truth used for Transkribus training. See the separate CHURRO-DS audit.",
-            image_sha256=corpus.sha256(image), truth_sha256=corpus.sha256(truth),
+            image_sha256=pinned['image_sha256'], truth_sha256=pinned['truth_sha256'],
             truth_chars=len("".join(reference.split())), width=width, height=height,
         ))
     return rows

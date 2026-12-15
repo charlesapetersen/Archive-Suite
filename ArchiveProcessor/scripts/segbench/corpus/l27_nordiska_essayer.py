@@ -12,6 +12,8 @@ import unicodedata
 
 from PIL import Image
 
+import gt_integrity as gt
+
 SOURCE = 'commons-marcus-nordiska-essayer'
 DJVU = 'https://upload.wikimedia.org/wikipedia/commons/f/f0/Nordiska_Essayer.djvu'
 DJVU_SHA = '7699aac9f86cb9d308e30a64b20b433724d3fdb1178527b41ae1491dc566c1eb'
@@ -56,12 +58,12 @@ def proofread_body(wikitext):
     return ' '.join(body.split()), int(quality[1])
 
 
-def freeze(djvu, references, stage, renderer):
+def freeze(djvu, revision_file, stage, renderer):
     with djvu.open('rb') as stream:
         if file_digest(stream, 'sha256').hexdigest() != DJVU_SHA:
             raise ValueError('DjVu differs from the pinned Commons file.')
     selected = {}
-    for item in json.loads(references.read_text(encoding='utf-8')):
+    for item in json.loads(revision_file.read_text(encoding='utf-8')):
         title = re.fullmatch(re.escape(TITLE) + r'/(\d+)', item['title'])
         if not title or int(title[1]) in selected:
             raise ValueError(f'Unexpected or repeated Wikisource page: {item["title"]}')
@@ -100,6 +102,7 @@ def freeze(djvu, references, stage, renderer):
             publish_image=False, licence_permits_images=True, width=width, height=height,
             image_sha256=sha256(stem.with_suffix('.png').read_bytes()).hexdigest(),
             truth_sha256=sha256(truth).hexdigest(), truth_chars=len(body)))
+    gt.verify_draws(rows)
     (stage / 'source-pairs.jsonl').write_text(''.join(
         json.dumps(row, ensure_ascii=False, sort_keys=True) + '\n' for row in rows), encoding='utf-8')
 
@@ -107,8 +110,8 @@ def freeze(djvu, references, stage, renderer):
 if __name__ == '__main__':
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('djvu', type=Path)
-    parser.add_argument('references', type=Path, help='List of forty pinned MediaWiki query pages.')
+    parser.add_argument('revision_file', type=Path, help='List of forty pinned MediaWiki query pages.')
     parser.add_argument('stage', type=Path)
     parser.add_argument('--renderer', default='ddjvu')
     args = parser.parse_args()
-    freeze(args.djvu, args.references, args.stage, args.renderer)
+    freeze(args.djvu, args.revision_file, args.stage, args.renderer)

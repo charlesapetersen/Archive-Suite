@@ -2,6 +2,13 @@
 
 @AGENTS.md
 
+**ZERO-TOLERANCE — benchmark ground truth (owner, 2026-12-14).** NEVER use an agent or LLM to author,
+transcribe, check or correct benchmark ground truth. If no independently published, human-verified
+ground truth exists, DO NOT freeze the source. Pin the external edition and extract it deterministically.
+No local reference folders, scan-based amendments or model-generated substitutes. Require at least
+20 distinct pages per extension stratum (40 standard).
+See [Pre-Freeze Gate, rule 5](execution-plans/items/W52.bench-lang-script-expand.md#pre-freeze-memorization--hygiene-gate).
+
 Three native macOS apps in one monorepo: **Archive Processor** (capture · OCR · tag),
 **Archive Reader** (find · read · triage), and **Archive Notebook** (provenance‑first note‑taking from
 archival sources). This umbrella guide covers repo-wide conventions, the shared contract and releases
@@ -205,7 +212,7 @@ stated as a rule; its full wording, history and the cases behind it are in [`REF
   this rule are listed for his review by `W47.withheld-review`. Record: `13-stage-rules/14-owner-calls.md` call 13.
 - ✅ **Compute & model routing hierarchy (owner, 2026-12-05):** not the gateway by default; prefer, in order, whenever a
   route serves the task cleanly: (1) **subscriptions** (`$0`: `claude -p`, Codex CLI, Gemini CLI) for benchmarks,
-  experiments, truth/label drafting and model sweeps, within limits and resets, raw replies and pages kept local, bulk
+  experiments, non-benchmark label drafting and model sweeps, within limits and resets, raw replies and pages kept local, bulk
   page reading on CLI/batch runners rather than subagents; (2) **the owner's Google Colab** (`(cluster: colab)`,
   `colab_cli_run.py`) for open-weight and GPU work, Sherlock `PREP_ONLY` (`no-sherlock.sh`), every cluster job after a
   size-and-necessity review in `execution-plans/items/<TAG>.md` and a `$0` dry-run; (3) **the Stanford gateway**

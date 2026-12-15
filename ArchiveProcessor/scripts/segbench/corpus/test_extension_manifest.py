@@ -18,6 +18,9 @@ class ExtensionTests(unittest.TestCase):
     def setUp(self):
         owned = self.enterContext(contextlib.ExitStack())
         root = Path(owned.enter_context(tempfile.TemporaryDirectory()))
+        # The synthetic one-page round trip exercises storage without admitting
+        # fixture text to the independent production source registry.
+        owned.enter_context(mock.patch.object(E.gt, 'verify_draws'))
         self.draw = root / 'draw.jsonl'
         self.baseline = root / 'manifest.jsonl'
         self.extension = root / E.NAME
@@ -145,7 +148,7 @@ class ExtensionTests(unittest.TestCase):
 
 class PublishedManifestTests(unittest.TestCase):
     def test_checked_in_extension_has_unique_source_placements(self):
-        self.assertTrue(E.read(S.RESULTS / E.NAME, C.read_jsonl(S.RESULTS / 'manifest.jsonl')))
+        self.assertTrue(E.read(S.RESULTS / E.NAME, C.read_jsonl(S.RESULTS / 'manifest.jsonl'), complete=True))
 
 
 if __name__ == '__main__':

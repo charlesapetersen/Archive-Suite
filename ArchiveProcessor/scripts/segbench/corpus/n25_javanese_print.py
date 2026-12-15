@@ -4,11 +4,10 @@ from pathlib import Path
 import subprocess
 from urllib.parse import parse_qs, urlsplit
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Comment, NavigableString, Tag
 from PIL import Image
 
 import common as corpus
-from n20_nicholas import ordered_text
 
 
 WIKISUMBER = 'https://jv.wikisource.org/wiki/Special:PermanentLink/'
@@ -27,6 +26,24 @@ EDITIONS = (
 )
 CONVENTION = ('Validated Wikisumber page text in Javanese script, including any transcribed folios. '
               'Flatten styling, omit illustration images and strip layout-only zero-width spaces.')
+
+
+def ordered_text(node):
+    if isinstance(node, Comment):
+        return ''
+    if isinstance(node, NavigableString):
+        return str(node)
+    if not isinstance(node, Tag):
+        return ''
+    if node.name == 'br':
+        return '\n'
+    if node.name == 'tr':
+        cells = node.find_all(['th', 'td'], recursive=False)
+        return '\n' + ' '.join(' '.join(ordered_text(cell).split()) for cell in cells) + '\n'
+    contents = ''.join(map(ordered_text, node.children))
+    if node.name in {'div', 'p', 'section', 'h2', 'h3', 'h4', 'li'}:
+        return '\n' + contents + '\n'
+    return contents
 
 
 def reference(path, filename, number, revision):
