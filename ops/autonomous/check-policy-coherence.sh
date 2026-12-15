@@ -210,6 +210,18 @@ for app in ArchiveProcessor ArchiveReader ArchiveNotes; do
   fi
 done
 
+# The standing language threshold applies to Wave 5A manuscript options too.
+source_threshold='Once any non-European continent has more than 2 European-language sources, all new sources for that continent must come from non-European languages (exceptions may be made for creoles, not for mainstream European languages).'
+expansion_plan=execution-plans/items/W52.bench-lang-script-expand.md
+if grep -qF "$source_threshold" SUITE_TODO.md \
+   && grep -qF "$source_threshold" "$expansion_plan" \
+   && grep -qF 'Apply the **non-European material rule and standing source threshold** above' "$expansion_plan"; then
+  printf '  %s benchmark-source-threshold\n' "$(green '✓')"
+else
+  printf '  %s benchmark-source-threshold — restore the standing rule in the tracker and expansion plan\n' "$(red '✗')"
+  fails=$((fails+1))
+fi
+
 printf '\n'
 if [ "$fails" -gt 0 ]; then
   printf '%s — %d rule(s) violated. Fix the prose, or change the rule here IN THE SAME COMMIT and say why.\n' \

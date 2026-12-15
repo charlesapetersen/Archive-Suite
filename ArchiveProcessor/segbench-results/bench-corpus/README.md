@@ -1893,3 +1893,34 @@ on each PDF. With Pillow 13.0.0 installed, run
 The reconstructor checks the embedded JPEG, the page image and the TEI
 and reference text hashes. The committed manifest and score data carry
 no scans or transcript text.
+
+### L22 — Chamorro and English Scriptures (1908)
+
+Forty Chamorro pages from the American Bible Society’s 1908 edition of
+*Y Cuatro Ebangelio Sija Yan Y Checho Y Apostoles*. Francis Marion Price
+and five Chamorro collaborators translated the text in Guam. The title
+page records publication in New York. The source is the University of
+California Libraries copy digitized for the Internet Archive. The
+1908 U.S. edition and the electronic Chamorro transcription are public
+domain.
+[Scan and rights](https://commons.wikimedia.org/wiki/File:California_Digital_Library_(IA_fourgospelsactso00amerrich).pdf) ·
+[Translation history](https://www.stepbible.org/version.jsp?version=Chamorro) ·
+[Reference and rights](https://ebible.org/find/details.php?id=cha).
+
+The draw uses eight interior pages each from Matthew, Mark, Luke, John
+and Acts. Each image contains one complete Chamorro page. The facing
+English page sits on its own leaf in the scan. The reference uses the
+eBible.org verse text with spans trimmed to the original page edges and
+joined in column reading order. Running titles, chapter headings, verse
+and page numbers, and decorative paragraph marks are outside the scoring
+scope. Page breaks were checked against a separately digitized copy from
+the University of Michigan.
+[Michigan copy](https://archive.org/details/ajf9929.0001.001.umich.edu).
+
+To reconstruct, save the [Commons PDF](https://upload.wikimedia.org/wikipedia/commons/b/bd/California_Digital_Library_%28IA_fourgospelsactso00amerrich%29.pdf)
+and [eBible.org verse archive](https://ebible.org/Scriptures/cha_vpl.zip)
+as `chamorro.pdf` and `cha_vpl.zip`. With Poppler 26.07.0 and Pillow
+13.0.0, run `python3 ArchiveProcessor/scripts/segbench/corpus/l22_chamorro_print.py chamorro.pdf cha_vpl.zip /tmp/w52-wave5a-p2c-stage`.
+The script checks both source hashes and produces the 40 pairs and a
+JSONL inventory. Compare its image and reference hashes to the
+`L22` rows in `manifest-ext-v1.jsonl`.

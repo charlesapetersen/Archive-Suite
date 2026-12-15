@@ -40281,6 +40281,14 @@
     "pages": 40
    },
    {
+    "stratum": "L22",
+    "language": "Chamorro",
+    "script": "Latn",
+    "era": "Early 20th century (1908)",
+    "kind": "Printed book",
+    "pages": 40
+   },
+   {
     "stratum": "L27",
     "language": "Swedish",
     "script": "Latn",
@@ -40943,6 +40951,19 @@
     "word_f1": 0.9558722027960442,
     "chars_read": 33786,
     "truth_chars": 41349,
+    "terms_found": 0,
+    "terms": 0
+   },
+   {
+    "stratum": "L22",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Historical Chamorro body columns prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.993378753618799,
+    "word_f1": 0.992207346697356,
+    "chars_read": 115370,
+    "truth_chars": 139001,
     "terms_found": 0,
     "terms": 0
    },
@@ -67954,6 +67975,71 @@
      "sample_image_url": null
     },
     {
+     "id": "L22",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "oceania",
+     "region_label": "Oceania",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1908",
+     "script": "Latin",
+     "languages": "Chamorro",
+     "kind": "Printed book",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "GU"
+     ],
+     "place": "Hag\u00e5t\u00f1a, Guam",
+     "place_precision": "regional_anchor",
+     "place_basis": "The Chamorro Bible Project places the translation in Guam. The American Bible Society published it in New York in 1908. GeoNames 4044012 supplies the coordinates for Guam\u2019s capital as a regional anchor.",
+     "lon": 144.74886,
+     "lat": 13.47567,
+     "x": 855.16,
+     "y": 207.23,
+     "best_cloud": {
+      "nes": 99.34,
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 99.34,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Forty Chamorro-language pages from the scriptures translated in Guam and printed in New York in 1908. The reference covers the two body columns on each Chamorro page.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://archive.org/details/fourgospelsactso00amerrich"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ebible.org/find/details.php?id=cha"
+      }
+     ],
+     "licences": [
+      "Public-domain American Bible Society edition (1908) and public-domain eBible.org transcription."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "L27",
      "corpus": "extension",
      "status": "scored",
@@ -74718,16 +74804,16 @@
     }
    ],
    "summary": {
-    "captured_strata": 75,
-    "captured_pages": 3130,
+    "captured_strata": 76,
+    "captured_pages": 3170,
     "frozen_pages": 895,
-    "extension_pages": 2240,
-    "total_pages": 3135,
+    "extension_pages": 2280,
+    "total_pages": 3175,
     "open_gaps": 0,
     "local_ready": 20,
     "cloud_leads": 12,
     "both_struggle": 19,
-    "awaiting_local": 24
+    "awaiting_local": 25
    }
   }
  },
