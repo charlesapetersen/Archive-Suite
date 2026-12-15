@@ -729,7 +729,7 @@ Processor’s Setup Wizard now starts confirmed local downloads and Process File
 Processor now offers Dating independently of subject tagging. `W50.beta2-proc-split-dating-from-tagging` [x] is recorded in [the completed tracker](SUITE_TODO_DONE.md).
 Processor detects box and folder photos before review on local-model runs and continues after flagged boundaries by default. `W50.beta2-proc-local-box-folder-and-pipeline-flow` [x] is recorded in [the completed tracker](SUITE_TODO_DONE.md).
 Processor’s Manual Tagging Review opens in its own window. `W50.beta2-proc-manual-tagging-overhaul` [x] is recorded in [the completed tracker](SUITE_TODO_DONE.md).
-- [ ] **`W50.beta2-proc-dogfood-build-r4` — Build updated Release `ArchiveProcessor.app` locally for owner's Round 5 dogfooding pass [S]** (lane: processor) (uses: build) (blocked-on: W50.beta2-proc-wizard-downloads-and-progress, W50.beta2-proc-cli-wizard-autodetect, W50.beta2-proc-wizard-r4-polish, W50.beta2-proc-split-dating-from-tagging, W50.beta2-proc-retry-backend-and-improve-ocr, W50.beta2-proc-local-box-folder-and-pipeline-flow, W50.beta2-proc-manual-tagging-overhaul) — **Owner dogfooding Round 4, 2026-12-14:** once all Round 4 Processor fixes pass interactive VM verification, build a fresh signed Release **`ArchiveProcessor.app`** locally for the owner's Round 5 dogfooding pass and report its path.
+Processor Round 5 test build `5542`, `W50.beta2-proc-dogfood-build-r4` [x], is recorded in [the completed tracker](SUITE_TODO_DONE.md) (this commit).
 
 ## P2 — Reader features (no network; local build/test)
 **→ Reader P2 is COMPLETE** (non-standard-PDF cluster · tag near-duplicate finder · document-viewer bugs · dup-filename; side-by-side dropped).
