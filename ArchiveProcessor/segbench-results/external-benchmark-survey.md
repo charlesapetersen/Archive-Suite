@@ -1515,3 +1515,123 @@ still unreleased.
 This pass read public documentation through two Sonnet research
 subagents and one Sonnet page fetcher. It froze zero pages and used no
 Colab compute, no Mac heavy lock, no OCR model calls and $0 API spend.
+
+## December 16, 2026 · Persian, Ottoman and Urdu manuscripts; Georgian, Armenian and Coptic
+
+This pass looked for second, independent sources for N8 (Qajar Persian
+print), N10 (Urdu Nastaliq print), N18 (Ottoman Turkish), N16 (Armenian
+print), N17 (Georgian, no frozen source) and N26 (Sahidic Coptic print),
+with manuscripts first. The bar was unchanged: page images paired with
+transcriptions that people made, under open terms. One manuscript source
+qualifies, pending a check of its image terms: SCAM for Coptic. The best
+Persian and Ottoman manuscript sources are non-commercial (NC).
+
+### Persian, Ottoman and Urdu (N8, N10, N18)
+
+- **Hold OpenITI MAKHZAN (v2026.1.2, CC BY-NC-SA 4.0).** 1,497 page
+  images with ALTO and a metadata TSV: 343 Persian manuscript pages, 241
+  Ottoman manuscript pages and 74 Urdu print pages from eight
+  hand-composed offset publications (1921–1990). People segmented and
+  transcribed every page in eScriptorium, and a second team member
+  reviewed it. The TSV marks single or double checking. It meets the
+  method bar and would be the only independent manuscript source for
+  Persian and Ottoman, and the only Urdu print source outside DUTI. It is
+  NC, and the per-source image terms are in a release-notes PDF that was
+  not read. Before use: read those notes, count pages per script (ruqʿa,
+  naskh, nastaʿliq, shikasta) from the TSV, and keep only double-checked
+  pages. The Jawi hold in the Southeast Asia pass is the same release.
+  [Data paper](https://openhumanitiesdata.metajnl.com/articles/10.5334/johd.465) ·
+  [Release](https://zenodo.org/records/19861912)
+- **Hold HPMD, the Historical Persian Manuscript Dataset.** 223 pages
+  (173 shikasta, 48 nastaʿliq, 2 naskh), 3,678 lines, from copies of
+  Hafez, the Shahnameh and Majma al-Bayan. Eleven people transcribed the
+  pages in Transkribus. The paper says the set "will be distributed"
+  under CC BY-NC 4.0, and the library scan terms are unstated. Next
+  step: check that the repository is live and has page images with line
+  text. Its reported figures (line detection F1 0.892, word spotting
+  F1 0.558) are not OCR figures.
+  [Paper](https://arxiv.org/abs/2609.34490)
+- **Hold Urdu Wikisource for a second Urdu print source.** The API shows
+  30 indexes (among them *Ab-i Hayat*, *Bagh-o-Bahar*, a 1912 *Tareekh
+  Awadh* and a 1922 *Diwan-e-Ghalib*), 149 validated pages and 548
+  proofread pages. The text is CC BY-SA. It is the same Wikisource route
+  as N8, not the same source. Before use: confirm the validated pages are
+  Nastaliq print, read the page histories for pasted OCR, and check that
+  none of the books are in DUTI.
+- **Hold Ottoman pages on the multilingual Wikisource.** Osmanlıca
+  VikiKaynak hosts pre-1923 Arabic-script texts on wikisource.org, but
+  its validated-page count could not be read. The 3,485 validated pages
+  on Turkish Wikisource look like Latin-script Turkish (inferred from a
+  search with no Ottoman hits).
+- **Skip as sources:** CHURRO-DS's Ottoman and Persian sets (research
+  use only; they stay in the overlap check), gusta-bib/ottoman-htr
+  (built from MAKHZAN and CHURRO, partly Gemini-drafted), and the modern
+  volunteer handwriting sets DastKhat, MPHD, PHTD and NUST-UHWR. Persian
+  Pixel is synthetic. HTR-United showed no Persian, Ottoman or Urdu entry.
+- **Do not cite yet: Azra-1-Mini 0.8B** for Ottoman. The card reports
+  80.23% character accuracy on naskh, against 82.82% for Gemini 3.1 Pro,
+  and 67.08% on ruqʿa, against 58.46%. It does not say who made the
+  references. [Card](https://huggingface.co/OttomanNLP/Azra-1-Mini-0.8b)
+
+### Georgian (N17)
+
+- **Hold DeLiCaTe.** The Zenodo record (CC BY 4.0) holds only the
+  article: 292 manually transcribed pages and 3,812 aligned pages "not
+  yet always corrected". No download link for images, text or models was
+  found. Only the 292 keyed pages could qualify. Next step: read the
+  article for a data repository, or ask the Hamburg authors.
+  [Record](https://zenodo.org/records/17843241)
+- **Skip Georgian Wikisource.** The API shows three pages in the Page
+  namespace and two indexes. Also skipped: the modern Georgian character
+  sets. No nuskhuri or asomtavruli transcription set was found.
+
+### Armenian (N16)
+
+- **Hold Calfa's Dulaurier ground truth (Apache-2.0 text).** 42 images,
+  1,467 lines, from 14th–15th-century Armenian histories in four hands,
+  as PageXML with IIIF links to BnF microfilm. Transcribed by hand on
+  Calfa Vision; abbreviations are expanded in brackets, so scoring needs
+  a rule for them. 42 pages reach the 40-page bar. Before use: the BnF
+  image reuse terms, and whether a model drafted the lines first. Its
+  reported 98.56% character accuracy is unread against the model and
+  split. [Repository](https://github.com/calfa-co/datalab-dulaurier)
+- **Hold nomikos-project/armenian-manuscript-htr.** 1,704 lines on about
+  34 pages, from BnF Arménien 172 and a second manuscript. The licence is
+  a custom "nomikos-mixed" term, and the method is unstated.
+  [Card](https://huggingface.co/datasets/nomikos-project/armenian-manuscript-htr)
+- **Not read:** Calfa's paper on Armenian HTR transcription guidelines,
+  and an eight-manuscript bolorgir set reported at 5.42% CER with no
+  data link found.
+
+### Coptic (N26)
+
+- **Borrow SCAM, Sahidic Coptic Ancient Manuscripts, for a Coptic
+  manuscript stratum, pending one check.** 53 pages (27 leaves) of the
+  11th-century manuscript CLM 359, in 3,240 lines: SCAM-A from
+  professional scans and SCAM-B from camera photographs. "An expert
+  Coptologist" wrote diplomatic transcriptions of every line. CC BY 4.0.
+  It is one manuscript and one hand, and does not overlap N26, which is
+  print. Before freezing: check that CC BY covers the images from both
+  holding libraries. **Borrow its figures:** VAN 5.25% CER on the full
+  test set (5.96% on A, 4.68% on B), and 14.44% and 19.94% CER across the
+  scan and camera domains. The scan-versus-phone gap is the same contrast
+  our camera pages raise.
+  [Paper](https://arxiv.org/abs/2606.15987)
+- **Hold KELLIA/CopticOCR (CC BY-SA 4.0)** as the only Bohairic lead:
+  printed editions of the Apophthegmata Patrum, Besa and the Bohairic
+  Minor Prophets. Page counts, images and how the ground truth was made
+  were not read, and overlap with N26's Coptic Scriptorium source needs
+  checking. [Repository](https://github.com/KELLIA/CopticOCR)
+- **Skip CopticScriptorium/OCR** as a second source: it is N26's own
+  source family.
+- **Not searched:** Matenadaran sets, PAThs and Marcion, and Old Church
+  Slavonic beyond a first search.
+
+### WildHandBench
+
+Not rechecked in this pass; the Southeast Asia pass earlier today found
+it still unreleased.
+
+This pass read public documentation through two Sonnet research
+subagents. It froze zero pages and used no Colab compute, no Mac heavy
+lock, no OCR model calls and $0 API spend.
