@@ -41629,6 +41629,29 @@
     "terms": 0
    },
    {
+    "stratum": "L34",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.3280836314737593,
+    "word_f1": 0.15389582519583467,
+    "chars_read": 22883,
+    "truth_chars": 33656,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.30916145753492213,
+     0.3467436897453335
+    ],
+    "word_f1_ci95": [
+     0.1380504282218849,
+     0.17038813823767446
+    ],
+    "report": "bench-corpus/ext-l34-apple-vision-20261216.md",
+    "route": "local"
+   },
+   {
     "stratum": "N10",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Historical Urdu Nastaliq main text prompt, low effort",
@@ -67489,8 +67512,8 @@
      "y": 346.53,
      "best_cloud": null,
      "best_local": {
-      "nes": 30.01,
-      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "nes": 32.81,
+      "reader": "Apple Vision",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -67498,6 +67521,12 @@
      "score_details": {
       "cloud": [],
       "local": [
+       {
+        "nes": 32.81,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
        {
         "nes": 30.01,
         "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
