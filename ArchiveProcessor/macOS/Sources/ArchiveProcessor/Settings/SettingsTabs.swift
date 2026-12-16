@@ -1,32 +1,34 @@
 import Foundation
 import ArchiveCore
 
-/// The Settings window's tabs (W49.proc-settings-redesign-core; `execution-plans/processor-settings-redesign.md`
-/// §5, Option B, approved by the owner 2026-11-25), in the toolbar's order. Every setting has one home tab
-/// (`SettingsTabOwnership`).
+/// The Settings window's tabs in toolbar order. Every setting has one home tab (`SettingsTabOwnership`).
 enum SettingsTab: String, CaseIterable, Identifiable, Sendable {
-    case processing, output, capture, models, accounts, advanced
+    case general, processing, output, capture, models, subscriptions, apis, advanced
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .general: return "General"
         case .processing: return "Processing"
         case .output: return "Output"
         case .capture: return "Capture"
         case .models: return "Models"
-        case .accounts: return "Accounts"
+        case .subscriptions: return "Subscriptions"
+        case .apis: return "APIs"
         case .advanced: return "Advanced"
         }
     }
 
     var symbol: String {
         switch self {
+        case .general: return "gearshape"
         case .processing: return "text.viewfinder"
         case .output: return "doc.richtext"
         case .capture: return "camera"
         case .models: return "cpu"
-        case .accounts: return "key"
+        case .subscriptions: return "person.crop.circle"
+        case .apis: return "key"
         case .advanced: return "slider.horizontal.3"
         }
     }
@@ -44,20 +46,15 @@ enum SettingsTabOwnership {
         var out: [(String, SettingsTab)] = []
         func add(_ tab: SettingsTab, _ keys: [String]) { out += keys.map { ($0, tab) } }
 
+        add(.general, [AppAppearance.defaultsKey, DefaultsKeys.outputDirectory, SettingsKey.staysOnMac.rawValue])
         add(.processing, [
-            AppAppearance.defaultsKey,
-            DefaultsKeys.outputDirectory,
             DefaultsKeys.selectedProvider, DefaultsKeys.useGateway, DefaultsKeys.useLocalAgent, DefaultsKeys.useAppleVision,
             DefaultsKeys.gatewayManagedModel, DefaultsKeys.visionLanguages, DefaultsKeys.visionUseLLMJudgment, DefaultsKeys.ocrPageKindRouting, DefaultsKeys.visionPhotoRetry,
             DefaultsKeys.taggingModeRaw, DefaultsKeys.datingEnabled, DefaultsKeys.segmentationApproach, DefaultsKeys.segmentationClaudeRoute,
             DefaultsKeys.localSegmenterPartner, DefaultsKeys.reviewDocumentSegmentation, DefaultsKeys.reviewAllProposedBoundaries,
             DefaultsKeys.mergeDocuments,
             DefaultsKeys.enableCollectionSegmentation, DefaultsKeys.confirmCollectionIDs, DefaultsKeys.macItemFields,
-            DefaultsKeys.batchMode,
-            SettingsKey.numericDatesDayFirst.rawValue, SettingsKey.dateYearRange.rawValue,
-            SettingsKey.dateOldStyleDualYears.rawValue, SettingsKey.dateImageEveryDocument.rawValue,
-            SettingsKey.staysOnMac.rawValue, SettingsKey.noTraining.rawValue, SettingsKey.moneyHabit.rawValue,
-            SettingsKey.monthCeilingUSD.rawValue, SettingsKey.batchCeilingUSD.rawValue,
+            SettingsKey.numericDatesDayFirst.rawValue,
         ] + LLMProvider.allCases.map { ModelSelectionStore.modelKey(for: $0) })
         add(.output, [
             SettingsKey.keepPreservationCopies.rawValue,
@@ -76,8 +73,12 @@ enum SettingsTabOwnership {
             "keychain:DriveClientSecret",
         ])
         add(.models, [DefaultsKeys.localAIWeightBudget, DefaultsKeys.localAIOmissions])
-        add(.accounts, [DefaultsKeys.localAgentTool, "keychain:Gateway"]
-            + LLMProvider.allCases.filter { $0 != .appleVision }.map { "keychain:\($0.rawValue)" })
+        add(.subscriptions, [DefaultsKeys.localAgentTool, SettingsKey.weeklyPlanLimit.rawValue])
+        add(.apis, [
+            "keychain:Gateway", DefaultsKeys.batchMode,
+            SettingsKey.noTraining.rawValue, SettingsKey.moneyHabit.rawValue,
+            SettingsKey.monthCeilingUSD.rawValue, SettingsKey.batchCeilingUSD.rawValue,
+        ] + LLMProvider.allCases.filter { $0 != .appleVision }.map { "keychain:\($0.rawValue)" })
         add(.advanced, SettingsAdvanced.groups.flatMap { $0.keys + $0.layered.filter { $0 != .searchableFor }.map(\.rawValue) } + [
             DefaultsKeys.gatewayBaseURL, DefaultsKeys.gatewayModelID, DefaultsKeys.gatewayDisplayName,
             DefaultsKeys.gatewayInputCost, DefaultsKeys.gatewayOutputCost, DefaultsKeys.gatewayUpstreamProvider,
@@ -86,6 +87,7 @@ enum SettingsTabOwnership {
             DefaultsKeys.hideSetupWizardCard,
             DefaultsKeys.splitFacingPages, DefaultsKeys.facingSpreadOrder,
             SettingsKey.cluster.rawValue, SettingsKey.gpusPerJob.rawValue, SettingsKey.fineTuning.rawValue,
+            SettingsKey.dateYearRange.rawValue, SettingsKey.dateOldStyleDualYears.rawValue, SettingsKey.dateImageEveryDocument.rawValue,
         ])
         return out
     }()

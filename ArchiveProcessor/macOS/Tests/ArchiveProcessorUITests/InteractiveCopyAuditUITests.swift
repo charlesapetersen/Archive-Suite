@@ -191,7 +191,7 @@ final class InteractiveCopyAuditUITests: XCTestCase {
         XCTAssertTrue(wizard.waitForNonExistence(timeout: 5))
 
         app.showSettingsWindow()
-        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        XCTAssertTrue(app.showSettingsPanel("General"))
         let setup = element("ap.settings.setupQuestions")
         XCTAssertTrue(setup.waitForExistence(timeout: 8))
         XCTAssertFalse(element("ap.settings.featureChoices").exists)

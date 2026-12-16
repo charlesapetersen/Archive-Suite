@@ -16,7 +16,7 @@ enum MoneyJourneyFixture {
             preconditionFailure("Spending journey requires a scratch output directory")
         }
         let root = output.deletingLastPathComponent().resolvingSymlinksInPath()
-        guard root.deletingLastPathComponent().path.hasSuffix("/Library/Containers/com.archiveprocessor.uitests.xctrunner/Data/tmp"),
+        guard ProcessorUITestConfiguration.isRunnerTemporaryDirectory(root.deletingLastPathComponent()),
               UUID(uuidString: root.lastPathComponent) != nil,
               output.lastPathComponent == "out",
               output.resolvingSymlinksInPath().path == root.appendingPathComponent("out").path,

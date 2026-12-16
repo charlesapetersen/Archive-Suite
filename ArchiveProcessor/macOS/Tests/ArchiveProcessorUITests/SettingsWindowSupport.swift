@@ -3,8 +3,8 @@ import XCTest
 /// The Settings window's tabs (W49.proc-settings-redesign-core) for the UI suite: the window is found by any tab's
 /// identifier, and a tab is shown by its toolbar button.
 extension XCUIApplication {
-    /// The design's 6 tabs, in the toolbar's order (Appearance folded into Processing, W52.ux-processor-calm).
-    static let settingsPanels = ["Processing", "Output", "Capture", "Models", "Accounts", "Advanced"]
+    /// Tabs in toolbar order.
+    static let settingsPanels = ["General", "Processing", "Output", "Capture", "Models", "Subscriptions", "APIs", "Advanced"]
 
     /// The Settings window, whichever tab it shows.
     var settingsWindow: XCUIElement {
@@ -49,12 +49,12 @@ extension XCUIApplication {
     /// A tab's identifier suffix (`SettingsTab.rawValue`).
     static func settingsPanelID(_ title: String) -> String { title.lowercased() }
 
-    /// Opens Processing's Scope disclosure, collapsed until a collection is customized (4681fcbad). It is a chevron
+    /// Opens General's Scope disclosure, collapsed until a collection is customized (4681fcbad). It is a chevron
     /// button (`FormDisclosure`, S-245) whose value reads "expanded" or "collapsed"; its Help button sits beside it.
     @discardableResult
     func expandScopeDisclosure(file: StaticString = #filePath, line: UInt = #line) -> Bool {
         let disclosure = settingsWindow.buttons["ap.settings.scopeDisclosure"].firstMatch
-        XCTAssertTrue(disclosure.waitForExistence(timeout: 10), "Processing has the Scope section", file: file, line: line)
+        XCTAssertTrue(disclosure.waitForExistence(timeout: 10), "General has the Scope section", file: file, line: line)
         let isOpen = { "\(disclosure.value ?? "")" == "expanded" }
         let pane = settingsWindow.scrollViews.firstMatch
         for _ in 0..<15 where !disclosure.isHittable { pane.scroll(byDeltaX: 0, deltaY: 300) }

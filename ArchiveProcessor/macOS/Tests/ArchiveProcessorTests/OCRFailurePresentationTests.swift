@@ -10,13 +10,13 @@ final class OCRFailurePresentationTests: XCTestCase {
         XCTAssertFalse(accurate.contains("Foundation."))
         XCTAssertTrue(accurate.contains("Apple Vision"))
         XCTAssertTrue(accurate.contains("Fast recognition"))
-        XCTAssertFalse(accurate.contains("Settings › Accounts"))
+        XCTAssertFalse(accurate.contains("Settings › APIs"))
 
         let fast = OCRFailurePresentation.visionRequestErrorMessage(for: raw, usesFastRecognition: true)
         XCTAssertFalse(fast.contains("_GenericObjCError"))
         XCTAssertFalse(fast.contains("Fast recognition"))
         XCTAssertTrue(fast.contains("Settings › Processing"))
-        XCTAssertFalse(fast.contains("Settings › Accounts"))
+        XCTAssertFalse(fast.contains("Settings › APIs"))
     }
 
     func testVisionSpecificMessageIsPreserved() {

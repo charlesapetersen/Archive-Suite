@@ -70,7 +70,9 @@ enum SettingsTabsTestDriver {
 
     // 1-3. Tabs in toolbar order and a single home for each setting.
     private static func ownership() {
-        check("1 tabs in order", SettingsTab.allCases.map(\.title) == ["Processing", "Output", "Capture", "Models", "Accounts", "Advanced"])
+        check("1 tabs in order", SettingsTab.allCases.map(\.title) == [
+            "General", "Processing", "Output", "Capture", "Models", "Subscriptions", "APIs", "Advanced",
+        ])
         var seen: [String: SettingsTab] = [:]
         var twice: [String] = []
         for (key, tab) in SettingsTabOwnership.owners {
@@ -111,12 +113,25 @@ enum SettingsTabsTestDriver {
             DefaultsKeys.offerExperimentalRoutes, AppAppearance.defaultsKey,
         ] + [SettingsKey.straightenReadingCopy, .linkPrintedNotes, .linkPrintedNavigation, .exportTablesAsCSV, .placeHandOnImage, .searchableFor, .dateImageEveryDocument, .dateLocalImage,
              .lowConfidenceNames, .numericDatesDayFirst, .dateYearRange, .dateOldStyleDualYears, .scanNewspapersDocLayoutYOLO, .staysOnMac, .noTraining,
-             .keepPreservationCopies, .moneyHabit, .monthCeilingUSD, .batchCeilingUSD].map(\.rawValue)
+             .keepPreservationCopies, .moneyHabit, .monthCeilingUSD, .batchCeilingUSD, .weeklyPlanLimit].map(\.rawValue)
             + LLMProvider.allCases.filter { $0 != .appleVision }.map { "keychain:\($0.rawValue)" }
         let homeless = expected.filter { seen[$0] == nil }
         check("2 every setting the window sets has a home tab", homeless.isEmpty, homeless.joined(separator: ", "))
         for key in [DefaultsKeys.taggingModeRaw, DefaultsKeys.segmentationApproach] {
             check("3 \(key) belongs to Processing", SettingsTabOwnership.owner(of: key) == .processing, seen[key]?.home ?? "nil")
+        }
+        let moved: [(SettingsTab, [String])] = [
+            (.general, [AppAppearance.defaultsKey, SettingsKey.staysOnMac.rawValue]),
+            (.subscriptions, [DefaultsKeys.localAgentTool, SettingsKey.weeklyPlanLimit.rawValue]),
+            (.apis, [DefaultsKeys.batchMode, SettingsKey.noTraining.rawValue, SettingsKey.moneyHabit.rawValue,
+                     SettingsKey.monthCeilingUSD.rawValue, SettingsKey.batchCeilingUSD.rawValue, "keychain:Gateway"]),
+            (.advanced, [SettingsKey.dateYearRange.rawValue, SettingsKey.dateOldStyleDualYears.rawValue,
+                         SettingsKey.dateImageEveryDocument.rawValue]),
+        ]
+        for (tab, keys) in moved {
+            for key in keys {
+                check("3 \(key) belongs to \(tab.title)", seen[key] == tab, seen[key]?.home ?? "nil")
+            }
         }
         check("3 new runs skip tagging for the retired preference",
               TaggingMode.fromPreference(TaggingMode.copySource.rawValue) == .none, "")

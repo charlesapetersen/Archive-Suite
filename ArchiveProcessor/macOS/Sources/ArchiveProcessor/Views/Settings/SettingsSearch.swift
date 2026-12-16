@@ -12,19 +12,20 @@ struct SettingsSearchDestination: Hashable {
         self.keywords = keywords
     }
 
-    static let keepPages = Self(.processing, "Keep pages on this Mac", "privacy offline local stay cloud upload subscription")
-    static let setup = Self(.processing, "Setup Wizard", "setup questions interview preferences onboarding limits quick start feature choices advisor compare routes trade-offs cost estimate price speed time quality")
-    static let presets = Self(.processing, "Workflow presets", "fast and free local HD cloud cluster")
-    static let scope = Self(.processing, "Collection and project settings", "scope general defaults editing inherited override")
+    static let keepPages = Self(.general, "Keep pages on this Mac", "privacy offline local stay cloud upload subscription")
+    static let setup = Self(.general, "Setup Wizard", "setup questions interview preferences onboarding limits quick start feature choices advisor compare routes trade-offs cost estimate price speed time quality")
+    static let presets = Self(.general, "Workflow presets", "fast and free local HD cloud cluster")
+    static let scope = Self(.general, "Collection and project settings", "scope general defaults editing inherited override")
     static let reading = Self(.processing, "Reader", "OCR Apple Vision handwriting page languages cloud text-only judgment")
     static let tagging = Self(.processing, "Documents and tagging", "segmentation document breaks merge collection ID box labels item fields")
     static let dating = Self(.processing, "Dating", "automatic document date suggestions")
-    static let dates = Self(.processing, "Dates and names", "numeric day month date order US International stamp image dates")
-    static let spending = Self(.processing, "Privacy and spending", "exclude training spending limit month batch pricing discount")
+    static let dates = Self(.processing, "Numeric dates", "day month date order US International")
+    static let historicalDates = Self(.advanced, "Historical dates", "year range Old Style dual years BCE CE")
+    static let stampDates = Self(.advanced, "Stamp and image dates", "received stamp date search every document")
 
     static let jpeg = Self(.advanced, "Separate JPEG image", "export size target MB")
 
-    static let appearance = Self(.processing, "Appearance", "light dark mode system theme contrast")
+    static let appearance = Self(.general, "Appearance", "light dark mode system theme contrast")
 
     static let preservation = Self(.output, "Keep untouched originals", "preservation keep full-resolution originals copies backup")
     static let pdf = Self(.output, "PDF format", "searchable text page image size columns")
@@ -44,8 +45,12 @@ struct SettingsSearchDestination: Hashable {
     static let itemModel = Self(.models, "Qwen3.5 4B", "download item publication dates")
     static let newspaperHelper = Self(.models, "Newspaper layout helper", "download columns")
 
-    static let subscriptions = Self(.accounts, "Subscriptions", "Claude Code ChatGPT Gemini CLI command-line agent sign in")
-    static let keys = Self(.accounts, "API keys", "guided setup enter edit Keychain OpenRouter OpenAI Gateway Gemini Mistral Anthropic")
+    static let subscriptions = Self(.subscriptions, "Subscriptions", "Claude Code ChatGPT Gemini CLI command-line agent sign in accounts")
+    static let weeklyBudget = Self(.subscriptions, "Weekly subscription budget", "LLM plan percent usage limit")
+    static let keys = Self(.apis, "API keys", "guided setup enter edit Keychain OpenRouter OpenAI Gateway Gemini Mistral Anthropic accounts")
+    static let spending = Self(.apis, "Spending limit", "cost money ceiling per month batch")
+    static let batchPricing = Self(.apis, "Overnight batch pricing", "half price discount")
+    static let training = Self(.apis, "Exclude routes that may train on your pages", "privacy data use training rules")
 
     static let experimental = Self(.advanced, "Lower-scoring and experimental choices", "routes lower confidence on-device OCR post-correction")
     static let scannedNewspapers = Self(.advanced, "Scanned-newspaper detector", "newspapers columns DocLayout-YOLO scan")
@@ -64,11 +69,11 @@ struct SettingsSearchDestination: Hashable {
     static let restoreAdvanced = Self(.advanced, "Restore Advanced Tuning Defaults", "reset all advanced settings")
 
     private static let all: [Self] = [
-        keepPages, setup, presets, scope, reading, tagging, dating, dates, spending,
+        keepPages, setup, presets, scope, reading, tagging, dating, dates, historicalDates, stampDates,
         appearance, preservation, pdf, printedNavigation, orientation, filing, capture, captureLabels, relay,
         models, readers,
     ] + (ManagedGemma.supportedArchitecture ? [gemma, itemModel, newspaperHelper] : []) + [
-        subscriptions, keys,
+        subscriptions, weeklyBudget, keys, spending, batchPricing, training,
         jpeg, experimental, scannedNewspapers, downloads, endpoints, customModels, customPrompt, tuning, cascade,
         visionTuning, preOCRed, searchable, imageSize, workers, log, restoreAdvanced,
     ]

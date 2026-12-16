@@ -42,8 +42,8 @@ final class TransientStateUITests: XCTestCase {
         TransientCheck.check("segmentation: Gemini only", in: app, test: self) { chooseSegmentation("Gemini only") }
         TransientCheck.check("segmentation: ChatGPT only", in: app, test: self) { chooseSegmentation("ChatGPT only") }
         TransientCheck.check("segmentation: Full manual", in: app, test: self) { chooseSegmentation("Full manual") }
-        TransientCheck.check("show the Accounts panel", in: app, test: self) {
-            XCTAssertTrue(app.showSettingsPanel("Accounts"), "Settings must have an Accounts panel")
+        TransientCheck.check("show the APIs panel", in: app, test: self) {
+            XCTAssertTrue(app.showSettingsPanel("APIs"), "Settings must have an APIs panel")
         }
         TransientCheck.check("open the guided key setup", in: app, test: self) {
             let guided = element("ap.settings.guidedKeySetup")

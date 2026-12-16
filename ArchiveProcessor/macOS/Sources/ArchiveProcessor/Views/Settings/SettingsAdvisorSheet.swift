@@ -226,7 +226,7 @@ struct SettingsAdvisorSheet: View {
                                 pageField
                                 kindsRow
                                 AdvisorMaterialChoices(draft: $draft).disabled(busy)
-                                Text(CloudDriveWarning.catalogueAdvice).font(.caption).foregroundStyle(.secondary)
+                                Text(CloudDriveWarning.catalogueAdvice).font(.caption).foregroundStyle(.primary)
                                     .accessibilityIdentifier("ap.quickStart.cloudStorage")
                             case .limits:
                                 limitsStep
@@ -336,7 +336,7 @@ struct SettingsAdvisorSheet: View {
         let others = LocalAIPlan.Model.allCases.filter { plan.selected.contains($0) && $0.reader != primary }
         if !others.isEmpty {
             Text("Local model plan also includes " + others.map(\.title).joined(separator: ", "))
-                .font(.callout).foregroundStyle(.secondary)
+                .font(.callout).foregroundStyle(.primary)
                 .accessibilityIdentifier("ap.features.localModels")
         }
     }
@@ -416,7 +416,7 @@ struct SettingsAdvisorSheet: View {
                     .toggleStyle(.checkbox).accessibilityIdentifier("ap.features.downloadLater")
                 if downloadLater {
                     Text("Setup will save your choices without starting these downloads.")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(.primary)
                 }
             }
             if let inputProblem { Text(inputProblem).foregroundStyle(.red) }
@@ -545,7 +545,7 @@ struct SettingsAdvisorSheet: View {
             TextField("Estimated pages", text: Binding(get: { pageInput ?? String(draft.pages) }, set: { pageInput = $0 }))
                 .labelsHidden().textFieldStyle(.roundedBorder).frame(width: 100)
                 .accessibilityIdentifier("ap.advisor.pages")
-            Text(countSummary ?? "For this estimate only").foregroundStyle(.secondary)
+            Text(countSummary ?? "For this estimate only").foregroundStyle(.primary)
         }
     }
 
@@ -558,7 +558,7 @@ struct SettingsAdvisorSheet: View {
                 .textFieldStyle(.roundedBorder).frame(width: 100)
                 .accessibilityLabel("Most to spend in US dollars")
                 .accessibilityIdentifier("ap.advisor.budget")
-            Text("USD per batch · Enter 0 for free options").foregroundStyle(.secondary)
+            Text("USD per batch · Enter 0 for free options").foregroundStyle(.primary)
         }
     }
 
@@ -570,7 +570,7 @@ struct SettingsAdvisorSheet: View {
                 .textFieldStyle(.roundedBorder).frame(width: 100)
                 .accessibilityLabel("Percent of weekly LLM subscription budget")
                 .accessibilityIdentifier("ap.advisor.weeklyPlanLimit")
-            Text("% per batch").foregroundStyle(.secondary)
+            Text("% per batch").foregroundStyle(.primary)
         }
     }
 
@@ -630,7 +630,7 @@ struct SettingsAdvisorSheet: View {
         Toggle("Keep pages on this Mac", isOn: Binding(get: { localOnly }, set: { bind(\.staysOnMac, .staysOnMac).wrappedValue = $0 }))
             .accessibilityIdentifier("ap.advisor.staysOnMac")
         Text("Subscriptions and API keys send pages off this Mac. A weekly limit only recommends subscriptions with an estimate within that limit.")
-            .font(.callout).foregroundStyle(.secondary)
+            .font(.callout).foregroundStyle(.primary)
     }
 
     private var priorityPicker: some View {
@@ -824,7 +824,7 @@ struct SettingsAdvisorSheet: View {
                 }
                 .disabled(busy)
                 Text("Each image or PDF page counts as one page. Folders include their subfolders.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.primary)
             }
             if let measurementText {
                 Text(measurementText).font(.caption2).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
@@ -1027,7 +1027,7 @@ struct SettingsAdvisorSheet: View {
             applying = false
             guard !Task.isCancelled else { return }
             guard binary == claudeBinary, billing == .subscription else {
-                problem = "Your answers and choices are saved, but Claude Code's subscription sign-in could not be confirmed, so the reader is unchanged. Check its sign-in in Settings › Accounts."
+                problem = "Your answers and choices are saved, but Claude Code's subscription sign-in could not be confirmed, so the reader is unchanged. Check its sign-in in Settings › Subscriptions."
                 return
             }
             SettingsAdvisor.applyRun(.readingByPlan(model: plan))

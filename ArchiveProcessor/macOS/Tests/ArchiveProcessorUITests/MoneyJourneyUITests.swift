@@ -24,7 +24,7 @@ final class MoneyJourneyUITests: XCTestCase {
 
         let settings = app.showSettingsWindow()
         let freeCaption = text(containing: "Apple Vision reads typed and printed pages on this Mac for free.")
-        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        XCTAssertTrue(app.showSettingsPanel("General"))
         XCTAssertTrue(freeCaption.waitForExistence(timeout: 5), "The other settings already match Fast & Free")
 
         XCTAssertTrue(app.showSettingsPanel("Advanced"))
@@ -42,7 +42,7 @@ final class MoneyJourneyUITests: XCTestCase {
         XCTAssertTrue(priceBefore.contains("via OpenRouter adds about $"), priceBefore)
 
         app.showSettingsWindow()
-        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        XCTAssertTrue(app.showSettingsPanel("General"))
         let matchedWithCorrection = freeCaption.exists
         let fastFree = settings.buttons["ap.settings.preset.fastFree"]
         if !fastFree.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: 9000) }
@@ -102,10 +102,11 @@ final class MoneyJourneyUITests: XCTestCase {
         assertStartControlsVisible(in: main, controls: [start, reason, recovery])
         shot("processor-staged-start-blocked-normal")
 
-        let minimum = LayoutGuard.dragCorner(of: main, to: CGPoint(x: main.frame.minX + 40, y: main.frame.minY + 40))
-        XCTAssertEqual(minimum.width, 900, accuracy: 2)
-        XCTAssertLessThanOrEqual(minimum.height, 740)
-        XCTAssertGreaterThanOrEqual(minimum.height, 700)
+        let normal = main.frame
+        let minimum = LayoutGuard.dragCorner(of: main, to: CGPoint(x: normal.minX + 40, y: normal.minY + 40))
+        XCTAssertEqual(minimum.width, 820, accuracy: 2)
+        XCTAssertGreaterThanOrEqual(minimum.height, 480)
+        XCTAssertLessThan(minimum.height, normal.height - 100)
         assertStartControlsVisible(in: main, controls: [start, reason, recovery])
         XCTAssertTrue(recovery.isHittable)
         shot("processor-staged-start-blocked-minimum")
@@ -122,13 +123,14 @@ final class MoneyJourneyUITests: XCTestCase {
         reveal(judgment, in: scroll)
         judgment.click()
         XCTAssertEqual(String(describing: judgment.value ?? ""), "1")
-        scroll.scroll(byDeltaX: 0, deltaY: 9000)
+        XCTAssertTrue(app.showSettingsPanel("General"))
         let fast = settings.buttons["ap.settings.preset.fastFree"]
         reveal(fast, in: scroll)
         fast.click()
         let explanation = text(containing: "turns off Collection ID from box labels, which needs cloud judgment")
         XCTAssertTrue(explanation.waitForExistence(timeout: 5))
         shot("processor-fast-free-settings")
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
         reveal(judgment, in: scroll)
         XCTAssertEqual(String(describing: judgment.value ?? ""), "0")
         reveal(identify, in: scroll)
@@ -383,7 +385,7 @@ final class MoneyJourneyUITests: XCTestCase {
 
             if storedBatch {
                 let settings = app.showSettingsWindow()
-                XCTAssertTrue(app.showSettingsPanel("Processing"))
+                XCTAssertTrue(app.showSettingsPanel("APIs"))
                 let toggle = settings.descendants(matching: .any)["ap.settings.batchMode"].firstMatch
                 XCTAssertTrue(toggle.waitForExistence(timeout: 5))
                 reveal(toggle, in: settings.scrollViews.firstMatch)
@@ -465,9 +467,8 @@ final class MoneyJourneyUITests: XCTestCase {
         XCTAssertEqual(Set(final.map(\.digest)).count, 5)
 
         let settings = app.showSettingsWindow()
-        XCTAssertTrue(app.showSettingsPanel("Processing"))
-        // The month's total is under the Spending limit on Processing since the setup questions became Quick Start
-        // (4681fcbad). Requests counted at list price mark the total "about".
+        XCTAssertTrue(app.showSettingsPanel("APIs"))
+        // Requests counted at list price mark the total "about".
         let spent = element("ap.settings.monthSpent")
         XCTAssertTrue(spent.waitForExistence(timeout: 10), "a monthly limit shows what this month has spent")
         reveal(spent, in: settings.scrollViews.firstMatch)

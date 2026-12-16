@@ -467,7 +467,7 @@ struct OCRView: View {
 
     private func reportUnreadableAPIKey() {
         let account = apiKeyAccount ?? selectedProvider.rawValue
-        processor.statusMessage = "Could not read the \(account) API key. Unlock the Keychain or check the key in Settings › Accounts, then try again."
+        processor.statusMessage = "Could not read the \(account) API key. Unlock the Keychain or check the key in Settings › APIs, then try again."
     }
 
     /// Dropped files that go down the image path; multi-page PDFs are re-OCR'd page by page instead.
@@ -971,7 +971,7 @@ struct OCRView: View {
                             Text(info)
                                 .font(.caption)
                             if !hasConfiguredAPIKey {
-                                Text("Save your API key in Settings › Accounts, then click Resume Batch.")
+                                Text("Save your API key in Settings › APIs, then click Resume Batch.")
                                     .font(.caption2)
                                     .foregroundStyle(.primary)
                                     .accessibilityIdentifier("ap.ocr.pendingBatchKeyNotice")
@@ -1032,7 +1032,7 @@ struct OCRView: View {
                     GroupBox("Interrupted Mixed PDF Run") {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(info).font(.caption)
-                            Text("Save the API key in Settings › Accounts to resume saved PDF pages. If a page may have been billed without a saved result, review it before dismissing this record.")
+                            Text("Save the API key in Settings › APIs to resume saved PDF pages. If a page may have been billed without a saved result, review it before dismissing this record.")
                                 .font(.caption2).foregroundStyle(.primary)
                             HStack {
                                 Button("Resume PDFs") { resumePendingMixedPDF() }
@@ -1521,7 +1521,7 @@ struct OCRView: View {
                         || !customOCRPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 "This run skips image correction."
             } else if !segmentationRoutes.hasOpenRouterKey {
-                "Image correction needs an OpenRouter key in Settings › Accounts."
+                "Image correction needs an OpenRouter key in Settings › APIs."
             } else if let model = OCRPostCorrection.model {
                 "Image correction via OpenRouter adds about \(CostEstimate.money(OCRPostCorrection.estimatedCost(model: model))) per eligible page, outside the reading estimate."
             } else {

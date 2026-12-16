@@ -106,14 +106,25 @@ final class VisualReviewUITests: XCTestCase {
             scrollMain()
             shoot("live-idle-scrolled")
 
-            selectMode("Tools")
-            shoot("tools")
-            toolsSheets()
+            toolsWindow()
 
             selectMode("Process Files")
             if size == .typical { settingsWindow() }
         }
         reportMissing()
+    }
+
+    private func toolsWindow() {
+        guard menu("Tools") else { return }
+        let open = app.menuItems["Open Tools Window"].firstMatch
+        guard open.waitForExistence(timeout: 3) else { missing.append("Open Tools Window"); escape(); return }
+        open.click()
+        let window = app.windows["Tools"].firstMatch
+        guard window.waitForExistence(timeout: 5) else { missing.append("Tools window"); return }
+        shoot("tools")
+        toolsSheets()
+        window.typeKey("w", modifierFlags: .command)
+        if !window.waitForNonExistence(timeout: 5) { missing.append("Tools window close") }
     }
 
     private func toolsSheets() {
@@ -139,7 +150,7 @@ final class VisualReviewUITests: XCTestCase {
     private func settingsWindow() {
         let settings = openSettings()
         guard let settings else { missing.append("Settings window"); return }
-        // W49.proc-settings-redesign-core: each of the five tabs, scrolled through.
+        // W49.proc-settings-redesign-core: each Settings tab, scrolled through.
         for panel in XCUIApplication.settingsPanels {
             guard app.showSettingsPanel(panel) else { missing.append("Settings panel \(panel)"); continue }
             pause(0.5)
@@ -172,7 +183,8 @@ final class VisualReviewUITests: XCTestCase {
             escape()
         } else { missing.append("help button") }
 
-        app.showSettingsPanel("Processing")
+        app.showSettingsPanel("General")
+        app.expandScopeDisclosure()
         if clickButton("New project…") {
             pause(0.8)
             shoot("settings-new-project-sheet")
@@ -196,7 +208,7 @@ final class VisualReviewUITests: XCTestCase {
 
         settingsSheet(settings)
 
-        app.showSettingsPanel("Accounts")
+        app.showSettingsPanel("APIs")
         let guided = element("ap.settings.guidedKeySetup")
         if guided.waitForExistence(timeout: 3) {
             guided.click()
@@ -214,7 +226,7 @@ final class VisualReviewUITests: XCTestCase {
             shoot("settings-\(slug)")
             scrollSettings(settings, name: "settings-\(slug)")
             if backend == "Local CLI Agent" {
-                app.showSettingsPanel("Accounts")
+                app.showSettingsPanel("Subscriptions")
                 let wizard = element("ap.settings.localAgentGuidedSetup")
                 if wizard.waitForExistence(timeout: 3) {
                     wizard.click()
@@ -397,11 +409,16 @@ final class VisualReviewUITests: XCTestCase {
         let predicate: NSPredicate
         switch title {
         case "API Gateway": predicate = NSPredicate(format: "title BEGINSWITH %@ OR title ENDSWITH %@ OR title ENDSWITH %@", "Gateway", "(gateway)", "(local server on this Mac)")
-        case "Direct API": predicate = NSPredicate(format: "title BEGINSWITH %@", "Gemini · ")
+        case "Direct API":
+            predicate = NSPredicate(format: "title BEGINSWITH %@", "Gemini · ")
+            if !picker.menuItems.matching(predicate).firstMatch.isHittable {
+                let moreCloud = picker.menuItems["More cloud models…"].firstMatch
+                if moreCloud.waitForExistence(timeout: 2) { moreCloud.hover() }
+            }
         case "Local CLI Agent": predicate = NSPredicate(format: "title ENDSWITH %@", "on its own sign-in")
         default: predicate = NSPredicate(format: "title == %@", title)
         }
-        let item = app.menuItems.matching(predicate).firstMatch
+        let item = (title == "Direct API" ? picker.menuItems : app.menuItems).matching(predicate).firstMatch
         guard item.waitForExistence(timeout: 3) else { missing.append("backend \(title)"); escape(); return false }
         item.click()
         pause(1)

@@ -61,6 +61,7 @@ struct SettingsAdvancedTab: View {
     @State private var clusterExpanded = false
     @State private var visionTuningExpanded = false
     @State private var downloadsExpanded = false
+    @State private var historicalDatesExpanded = false
 
     private typealias SizingBounds = SessionProcessingConfig.Bounds
     private var selectedModel: LLMModel { modelStore.model(for: selectedProvider) }
@@ -118,9 +119,32 @@ struct SettingsAdvancedTab: View {
         }
     }
 
+    private var datesSection: some View {
+        Section("Dates") {
+            FormDisclosure(title: "Historical dates", identifier: "ap.settings.historicalDates.disclosure",
+                           scrollID: SettingsSearchDestination.historicalDates, isExpanded: $historicalDatesExpanded) {
+                HistoricalDateSettings()
+                    .id(scope.effectiveScope == .collection ? scope.folder : nil)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Picker(selection: Binding(get: { scope.resolve(.dateImageEveryDocument).value.bool ?? false },
+                                          set: { scope.set(.dateImageEveryDocument, .bool($0)) })) {
+                    Text("Only when the text has no year").tag(false)
+                    Text("Every document").tag(true)
+                } label: {
+                    HelpLabel("Stamp and image dates", help: "When Dating is on, the app can look for dates in page images, such as received stamps. Choosing Every document adds a reading even when the text already contains a year.")
+                }
+                .accessibilityIdentifier("ap.settings.dateImage")
+                LayeredSourceLine(key: .dateImageEveryDocument)
+            }
+            .id(SettingsSearchDestination.stampDates)
+        }
+    }
+
     var body: some View {
         Form {
             processingSection
+            datesSection
             exportSection
             breakConnection
             experimentalSection
@@ -219,7 +243,7 @@ struct SettingsAdvancedTab: View {
             }
             .accessibilityIdentifier("ap.settings.postCorrection")
             if ocrPostCorrection && !keyed.contains(.openrouter) {
-                Text("Save an OpenRouter key in Settings › Accounts to use this stage.")
+                Text("Save an OpenRouter key in Settings › APIs to use this stage.")
                     .font(.caption).foregroundStyle(.primary)
             }
             if ocrPostCorrection {
@@ -315,7 +339,7 @@ struct SettingsAdvancedTab: View {
                 }
                 HStack {
                     Button { applyOpenAIGatewayPreset() } label: { Label("Fill in OpenAI preset", systemImage: "sparkles") }
-                    HelpButton(text: "Fills in OpenAI’s public API address, \(Self.openAIGatewayPresetModel.displayName), and its pricing. The model supports reasoning and uses its OpenAI default. To choose a reasoning level, read with an OpenAI key directly instead. Enter your OpenAI key under Gateway in Settings › Accounts. For a different gateway, enter the URL and model ID it provides.")
+                    HelpButton(text: "Fills in OpenAI’s public API address, \(Self.openAIGatewayPresetModel.displayName), and its pricing. The model supports reasoning and uses its OpenAI default. To choose a reasoning level, read with an OpenAI key directly instead. Enter your OpenAI key under Gateway in Settings › APIs. For a different gateway, enter the URL and model ID it provides.")
                         .accessibilityIdentifier("ap.settings.openAIPresetHelp")
                 }
             }
@@ -663,5 +687,63 @@ struct LocalSegmenterControls: View {
             }
             await MainActor.run { checkResult = text; checking = false }
         }
+    }
+}
+
+/// The bounds are edited as a pair so a partial change cannot save an inverted or unintended range.
+private struct HistoricalDateSettings: View {
+    @EnvironmentObject private var scope: SettingsScopeModel
+    @State private var draft: String?
+    @FocusState private var editingRange: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            TextField("Years to look for", text: Binding(
+                get: { draft ?? shownRange },
+                set: { draft = $0 }
+            ), prompt: Text("e.g. 1400...2030"))
+                .focused($editingRange)
+                .onSubmit(applyRange)
+                .onChange(of: editingRange) { _, focused in if !focused { applyRange() } }
+                .accessibilityIdentifier("ap.settings.dateYearRange")
+            if let draft, !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               ArchiveDatePolicy.parseYearRange(draft) == nil {
+                Text("Enter two years in order, separated by three dots, such as 100 BCE...200 CE.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Leave blank to use the inherited range or the standard dating limits.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            LayeredSourceLine(key: .dateYearRange)
+            Toggle("Read Old Style dual years", isOn: Binding(
+                get: { scope.resolve(.dateOldStyleDualYears).value.bool ?? false },
+                set: { scope.set(.dateOldStyleDualYears, .bool($0)) }
+            ))
+            .help("Read a consecutive abbreviated pair such as 1741/2 as 1742 when both years are in range.")
+            .accessibilityIdentifier("ap.settings.dateOldStyleDualYears")
+            LayeredSourceLine(key: .dateOldStyleDualYears)
+        }
+    }
+
+    private var shownRange: String {
+        let stored = scope.resolve(.dateYearRange).value.string ?? ""
+        guard let years = ArchiveDatePolicy.parseYearRange(stored), years.lowerBound <= 0 else { return stored }
+        let first = ArchiveDate(year: years.lowerBound)?.display ?? String(years.lowerBound)
+        let last = ArchiveDate(year: years.upperBound)?.display ?? String(years.upperBound)
+        return "\(first)...\(last)"
+    }
+
+    private func applyRange() {
+        guard let draft else { return }
+        if draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            scope.reset(.dateYearRange)
+        } else if let years = ArchiveDatePolicy.parseYearRange(draft) {
+            scope.set(.dateYearRange, .string("\(years.lowerBound)...\(years.upperBound)"))
+        } else {
+            return
+        }
+        if scope.problem == nil { self.draft = nil }
     }
 }

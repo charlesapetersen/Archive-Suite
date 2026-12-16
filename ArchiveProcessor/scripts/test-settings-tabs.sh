@@ -56,18 +56,22 @@ defaults = {}
 for m in re.finditer(r'static let (\w+) = "([^"]+)"', open(f'{src}/Models/DefaultsKeys.swift').read()):
     defaults[m.group(1)] = m.group(2)
 files = {
+    'Views/Settings/SettingsGeneralTab.swift': 'general',
     'Views/Settings/SettingsProcessingTab.swift': 'processing',
     'Views/Settings/SettingsReaderPicker.swift': 'processing',
-    'Views/Settings/SettingsPresets.swift': 'processing',
+    'Views/Settings/SettingsPresets.swift': 'general',
     'Views/Settings/SettingsEstimateFooter.swift': None,   # reads only
     'Views/SegmentationChooserView.swift': 'processing',
     'Views/Settings/SettingsOutputTab.swift': 'output',
     'Views/Settings/SettingsCaptureTab.swift': 'capture',
     'Views/Settings/SettingsModelsTab.swift': 'models',
     'Views/Settings/SettingsLocalAI.swift': 'models',
-    'Views/Settings/SettingsAccountsTab.swift': 'accounts',
+    'Views/Settings/SettingsSubscriptionsTab.swift': 'subscriptions',
+    'Views/Settings/SettingsAPIsTab.swift': 'apis',
     'Views/Settings/SettingsAdvancedTab.swift': 'advanced',
 }
+layered = dict(re.findall(r'static let (\w+) = SettingsKey\(rawValue: "([^"]+)"\)',
+                          open(f'{src}/Settings/SettingsLayers.swift').read()))
 bad, checked = [], 0
 for rel, panel in files.items():   # panel: the tab
     text = open(f'{src}/{rel}').read()
@@ -88,7 +92,7 @@ for rel, panel in files.items():   # panel: the tab
         if '// side effect' in l:
             continue
         for m in re.finditer(r'scope\.set\(\.(\w+)', l):
-            key = m.group(1)
+            key = layered.get(m.group(1), m.group(1))
             checked += 1
             if panel is None or owner.get(key) != panel:
                 bad.append(f'{rel}:{lineno}: writes {key} (owned by {owner.get(key, "no tab")})')

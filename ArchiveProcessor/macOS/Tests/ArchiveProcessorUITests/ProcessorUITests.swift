@@ -93,7 +93,7 @@ final class ProcessorUITests: XCTestCase {
     }
 
     func testAnthropicGuidedKeySetupShowsConsoleCostPrivacyAndKeyShape() throws {
-        openSettings("Accounts")
+        openSettings("APIs")
         let guidedSetup = element("ap.settings.guidedKeySetup")
         XCTAssertTrue(guidedSetup.waitForExistence(timeout: 10), "Settings must expose the guided key setup")
         guidedSetup.click()
@@ -743,7 +743,7 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertFalse(element("ap.ocr.startBlockedReason").exists,
                        "no reason line while Start is enabled: \(renderedText(of: element("ap.ocr.startBlockedReason")))")
 
-        // W49.proc-settings-redesign-core: the estimate is the Processing tab's footer, the CLI's setup is in Accounts.
+        // W49.proc-settings-redesign-core: the estimate is the Processing tab's footer, the CLI's setup is in Subscriptions.
         openSettings("Processing")
         let settingsCost = element("ap.settings.costPane")
         XCTAssertTrue(settingsCost.waitForExistence(timeout: 10),
@@ -752,9 +752,9 @@ final class ProcessorUITests: XCTestCase {
                       "the Settings estimate must use the same no-dollar cost message")
         XCTAssertTrue(renderedText(of: settingsCost).contains("paces and resumes"),
                       "the Settings estimate must describe its subscription pacing")
-        XCTAssertTrue(app.showSettingsPanel("Accounts"), "Settings must have an Accounts panel")
+        XCTAssertTrue(app.showSettingsPanel("Subscriptions"), "Settings must have a Subscriptions panel")
         XCTAssertTrue(element("ap.settings.localAgentToolPicker").waitForExistence(timeout: 10),
-                      "Accounts must hold the CLI picker")
+                      "Subscriptions must hold the CLI picker")
 
         let guidedSetup = element("ap.settings.localAgentGuidedSetup")
         XCTAssertTrue(guidedSetup.exists, "Local Agent setup must be reachable without a key or CLI login")
@@ -780,7 +780,7 @@ final class ProcessorUITests: XCTestCase {
     /// inside it, not a label alone on its row. The accessibility tree cannot see a border, so the screenshots
     /// are the visual half of this check.
     func testSettingsTextFieldsShowTheirFieldAndPlaceholder() throws {
-        openSettings("Accounts")
+        openSettings("APIs")
         let settings = app.settingsWindow
         XCTAssertTrue(settings.waitForExistence(timeout: 10), "Settings must come up")
         defer { chooseBackend("Direct API", in: settings) }
@@ -886,7 +886,7 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(waitUntil { renderedText(of: reader).contains("Apple Vision") })
         let languages = element("ap.settings.visionLanguages")
         XCTAssertTrue(languages.exists)
-        // The languages sit right under the Reader menu (W49.proc-settings-redesign-core: below the scope and presets).
+        // The languages sit right under the Reader menu (W49.proc-settings-redesign-core: at the top of Processing).
         scrollUntilHittable(languages, in: settings)
         let visible = settings.scrollViews.firstMatch.frame
         XCTAssertTrue(visible.contains(languages.frame) && visible.contains(reader.frame),
@@ -909,15 +909,17 @@ final class ProcessorUITests: XCTestCase {
             return !line.exists || !renderedText(of: line).contains("subject tags need a text model")
         }, "the subject-tagging warning clears: \(renderedText(of: element("ap.ocr.reOCRExplanation")))")
 
+        XCTAssertTrue(app.showSettingsPanel("APIs"))
         let batchReason = element("ap.settings.batchModeUnavailable")
         XCTAssertTrue(batchReason.waitForExistence(timeout: 5), "Apple Vision must say batch mode is not used")
-        XCTAssertTrue(renderedText(of: batchReason).contains("Apple Vision"), renderedText(of: batchReason))
+        XCTAssertTrue(renderedText(of: batchReason).contains("on this Mac"), renderedText(of: batchReason))
         XCTAssertFalse(element("ap.settings.batchMode").isEnabled, "Apple Vision must not offer batch mode")
         XCTAssertTrue(app.showSettingsPanel("Advanced"))
         XCTAssertTrue(renderedText(of: element("ap.settings.ocrWorkersFixed")).contains("performance core"),
                       "Apple Vision's worker row must show the count it uses, not a stepper it ignores")
 
         chooseBackend("Local CLI Agent", in: settings)
+        XCTAssertTrue(app.showSettingsPanel("APIs"))
         XCTAssertTrue(waitUntil { renderedText(of: batchReason).contains("subscription") },
                       "the Local CLI Agent must say batch mode is not used: \(renderedText(of: batchReason))")
         XCTAssertFalse(element("ap.settings.batchMode").isEnabled, "the Local CLI Agent must not offer batch mode")
@@ -1036,7 +1038,7 @@ final class ProcessorUITests: XCTestCase {
             let slug = mode.lowercased()
             let compare = window.buttons["Compare Models…"]
             XCTAssertTrue(compare.waitForExistence(timeout: 5), "Tools must offer Compare Models")
-            let hint = "Add the API key for the current route in Settings › Accounts."
+            let hint = "Add the API key for the current route in Settings › APIs."
             XCTAssertTrue(window.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@",
                 hint, hint)).firstMatch.exists)
             XCTAssertFalse(window.buttons["Test Resolution…"].isEnabled)
@@ -1178,7 +1180,7 @@ final class ProcessorUITests: XCTestCase {
     /// W40.fix-processor-visual-polish: the name prompt takes typing at once (as an alert it opened with the focus on
     /// Cancel and no caret in the field). Since W46.settings-layers the prompt is New Project's; Escape writes nothing.
     func testNewProjectTakesTheNameWithoutAClick() throws {
-        openSettings("Processing")
+        openSettings("General")
         openScopeDisclosure()
         let save = app.buttons["New project…"]
         XCTAssertTrue(save.waitForExistence(timeout: 10), "Settings must offer New project")
@@ -1652,7 +1654,7 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(finish.waitForNonExistence(timeout: 5))
         XCTAssertTrue(renderedText(of: element("ap.ocr.readerSummary")).contains("Codex"))
         XCTAssertTrue(renderedText(of: element("ap.ocr.taggingMode")).contains("Automatic"))
-        openSettings("Processing")
+        openSettings("General")
         let setup = element("ap.settings.setupQuestions")
         XCTAssertTrue(setup.waitForExistence(timeout: 5))
         XCTAssertFalse(element("ap.settings.featureChoices").exists)
@@ -1738,9 +1740,9 @@ final class ProcessorUITests: XCTestCase {
         }
     }
 
-    func testAccountsGuidedSetupHidesInstallForAllThreeSubscriptionCLIs() throws {
+    func testSubscriptionsGuidedSetupHidesInstallForAllThreeSubscriptionCLIs() throws {
         relaunch(extra: ["-APUITestLocalAgent"], environment: try subscriptionCLIFixtureEnvironment())
-        openSettings("Accounts")
+        openSettings("Subscriptions")
         for name in ["Claude Code", "OpenAI Codex CLI", "Gemini CLI"] {
             let picker = element("ap.settings.localAgentToolPicker")
             XCTAssertTrue(picker.waitForExistence(timeout: 5))
@@ -1754,7 +1756,7 @@ final class ProcessorUITests: XCTestCase {
             XCTAssertTrue(done.waitForNonExistence(timeout: 5))
         }
         relaunch(extra: ["-APUITestLocalAgent"], environment: ["APUITestLocalAgentScript": ""])
-        openSettings("Accounts")
+        openSettings("Subscriptions")
         element("ap.settings.localAgentGuidedSetup").click()
         let install = element("ap.localAgentWizard.install")
         XCTAssertTrue(install.waitForExistence(timeout: 8))
@@ -1884,7 +1886,7 @@ final class ProcessorUITests: XCTestCase {
 
     func testAdvisorWizardKeepsRangeInAdvanced() {
         relaunch(extra: ["-APUITestManagedOCR"])
-        openSettings("Processing")
+        openSettings("General")
         openScopeDisclosure()
         let answer = app.buttons["Answer…"]
         XCTAssertTrue(answer.waitForExistence(timeout: 10))
@@ -2049,7 +2051,7 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(element("ap.ocr.reOCRExplanation").waitForExistence(timeout: 10))
         XCTAssertFalse(element("ap.advisor.cancel").exists, "A later intake must keep the saved answers and never auto-pop the sheet.")
         XCTAssertEqual(try Data(contentsOf: settings), saved)
-        openSettings("Processing")
+        openSettings("General")
         let answer = app.buttons["Answer again…"]
         if !answer.exists { app.expandScopeDisclosure() }
         XCTAssertTrue(answer.waitForExistence(timeout: 5))
@@ -2203,7 +2205,7 @@ final class ProcessorUITests: XCTestCase {
 
     /// Settings opens the collection wizard on dates, languages and scripts. Cancelling an Advanced edit saves nothing.
     func testCollectionInterviewOpensFromSettings() throws {
-        openSettings("Processing")
+        openSettings("General")
         openScopeDisclosure()
         let answer = app.buttons["Answer…"]
         XCTAssertTrue(answer.waitForExistence(timeout: 10), "a collection with no answers must offer the interview")
@@ -2236,7 +2238,7 @@ final class ProcessorUITests: XCTestCase {
 
     /// W46.settings-interviews: a new project is asked about its material as soon as it is named.
     func testNewProjectAsksAboutItsMaterial() throws {
-        openSettings("Processing")
+        openSettings("General")
         openScopeDisclosure()
         let newProject = app.buttons["New project…"]
         XCTAssertTrue(newProject.waitForExistence(timeout: 10), "Settings must offer New project")
@@ -2828,7 +2830,7 @@ final class ProcessorUITests: XCTestCase {
     }
 
     private func pickAppearance(_ title: String) {
-        openSettings("Processing")
+        openSettings("General")
         let settings = app.settingsWindow
         let picker = settings.descendants(matching: .any)["ap.settings.appearance"].firstMatch
         scrollUntilHittable(picker, in: settings)

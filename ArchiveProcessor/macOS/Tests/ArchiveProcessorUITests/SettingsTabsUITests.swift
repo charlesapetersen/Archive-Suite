@@ -50,16 +50,20 @@ final class SettingsTabsUITests: XCTestCase {
 
     /// The controls each tab must hold, by identifier.
     private static let marks: [String: [String]] = [
-        "Processing": ["ap.settings.setupQuestions", "ap.settings.scopeDisclosure", "ap.settings.preset.fastFree", "ap.settings.readerPicker",
-                       "ap.settings.taggingMode", "ap.segmentation.picker", "ap.settings.numericDates",
-                       "ap.settings.batchMode", "ap.settings.appearance", "ap.settings.costPane", "ap.settings.compareRoutes"],
+        "General": ["ap.settings.setupQuestions", "ap.settings.scopeDisclosure", "ap.settings.staysOnMac",
+                    "ap.settings.preset.fastFree", "ap.settings.appearance"],
+        "Processing": ["ap.settings.readerPicker", "ap.settings.taggingMode", "ap.segmentation.picker",
+                       "ap.settings.numericDates", "ap.settings.costPane", "ap.settings.compareRoutes"],
         "Output": ["ap.settings.pdfFormat", "ap.settings.pdfImageSize", "ap.settings.rotationMode",
                    "ap.settings.vocabulary.summary"],
         "Capture": ["ap.settings.liveProcessingMode", "ap.settings.readContainerLabels", "ap.settings.driveRelay"],
         "Models": ["ap.settings.localModels"],
-        "Accounts": ["ap.settings.localAgentToolPicker", "ap.settings.guidedKeySetup", "ap.settings.keychainNote"],
+        "Subscriptions": ["ap.settings.localAgentToolPicker", "ap.settings.localAgentGuidedSetup", "ap.settings.weeklyPlanLimit"],
+        "APIs": ["ap.settings.guidedKeySetup", "ap.settings.keychainNote", "ap.settings.noTraining",
+                 "ap.settings.moneyHabit", "ap.settings.batchMode"],
         "Advanced": ["ap.settings.outputImageFile", "ap.settings.offerExperimental", "ap.settings.postCorrection", "ap.settings.cascadeRoute",
-                     "ap.sheet.forms.format", "ap.settings.advanced.resetAll"],
+                     "ap.sheet.forms.format", "ap.settings.advanced.resetAll",
+                     "ap.settings.historicalDates.disclosure", "ap.settings.dateImage"],
     ]
 
     func testTabsInTheDesignsOrderEachWithItsControls() throws {
@@ -81,7 +85,7 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["ap.ocr.dropZone"].firstMatch.exists)
         XCTAssertFalse(app.buttons["Resume Run"].exists)
         for mode in ["Light", "Dark"] {
-            XCTAssertTrue(app.showSettingsPanel("Processing"))
+            XCTAssertTrue(app.showSettingsPanel("General"))
             let appearance = settings.descendants(matching: .any)["ap.settings.appearance"].firstMatch
             try revealControl(appearance, in: settings)
             appearance.click()
@@ -92,7 +96,7 @@ final class SettingsTabsUITests: XCTestCase {
             XCTAssertTrue(search.waitForExistence(timeout: 5))
             search.click()
             search.typeText("dark mode")
-            let result = settings.buttons["ap.settings.search.result.processing.Appearance"].firstMatch
+            let result = settings.buttons["ap.settings.search.result.general.Appearance"].firstMatch
             XCTAssertTrue(result.waitForExistence(timeout: 5))
             shoot(settings, "cold-settings-search-\(mode.lowercased())")
             result.click()
@@ -102,11 +106,11 @@ final class SettingsTabsUITests: XCTestCase {
                 let before = try keychainSecretReads()
                 XCTAssertTrue(app.showSettingsPanel(title))
                 LayoutGuard.waitUntilSettled(settings)
-                if title == "Accounts" {
+                if title == "APIs" {
                     let edit = settings.buttons["ap.settings.editKey.Gemini"].firstMatch
                     XCTAssertTrue(edit.waitForExistence(timeout: 5))
-                    XCTAssertEqual(edit.label, "Edit Gemini API key", "Accounts shows an existing key")
-                    XCTAssertEqual(try keychainSecretReads(), before, "Opening Accounts must never request a secret")
+                    XCTAssertEqual(edit.label, "Edit Gemini API key", "APIs shows an existing key")
+                    XCTAssertEqual(try keychainSecretReads(), before, "Opening APIs must never request a secret")
                 }
                 if title == "Capture", ProcessInfo.processInfo.physicalMemory < 16 * 1_024 * 1_024 * 1_024 {
                     let labelReader = settings.staticTexts["ap.settings.labelReader"].firstMatch
@@ -120,7 +124,7 @@ final class SettingsTabsUITests: XCTestCase {
                     shoot(settings, "cold-settings-\(mode.lowercased())-capture")
                     continue
                 }
-                if title == "Processing" {
+                if title == "General" {
                     settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: 9000)
                     let banner = settings.staticTexts["ap.settings.readerOffMacGrayed"].firstMatch
                     let privacy = settings.descendants(matching: .any)["ap.settings.staysOnMac"].firstMatch
@@ -134,13 +138,13 @@ final class SettingsTabsUITests: XCTestCase {
                     let luminance = try XCTUnwrap(settings.screenshot().meanLuminance)
                     XCTAssertEqual(luminance < 0.5, mode == "Dark", "Settings must draw the selected appearance")
                     print("[settings] cold journey privacy contrast in \(mode): \(contrast):1")
-                    shoot(settings, "cold-settings-\(mode.lowercased())-processing")
+                    shoot(settings, "cold-settings-\(mode.lowercased())-general")
                 } else {
                     shoot(settings, "cold-settings-\(mode.lowercased())-\(title.lowercased())")
                 }
             }
         }
-        XCTAssertTrue(app.showSettingsPanel("Accounts"))
+        XCTAssertTrue(app.showSettingsPanel("APIs"))
         let beforeEditing = try keychainSecretReads()
         let edit = settings.buttons["ap.settings.editKey.Gemini"].firstMatch
         for _ in 0..<12 where !edit.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -140) }
@@ -221,13 +225,13 @@ final class SettingsTabsUITests: XCTestCase {
 
     func testSearchFindsSettingsAcrossTabsAndRevealsTheirControls() throws {
         guard let settings = launch(["-APUITestManagedOCR"]) else { return }
-        XCTAssertTrue(app.showSettingsPanel("Accounts"))
+        XCTAssertTrue(app.showSettingsPanel("APIs"))
         let search = settings.textFields["ap.settings.search"].firstMatch
         guard search.waitForExistence(timeout: 5) else { return XCTFail(settings.debugDescription) }
 
         search.click()
         search.typeText("dark mode")
-        XCTAssertTrue(settings.buttons["ap.settings.search.result.processing.Appearance"].firstMatch.exists)
+        XCTAssertTrue(settings.buttons["ap.settings.search.result.general.Appearance"].firstMatch.exists)
         shoot(settings, "settings-search-appearance")
         search.typeKey(.return, modifierFlags: [])
         let appearance = settings.descendants(matching: .any)["ap.settings.appearance"].firstMatch
@@ -268,6 +272,51 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertTrue(app.showSettingsPanel("Output"))
         XCTAssertTrue(settings.descendants(matching: .any)["ap.settings.pdfFormat"].firstMatch.isHittable,
                       "selecting a tab directly dismisses search")
+    }
+
+    func testSearchFindsReorganizedControlsAndSubscriptionLimitSavesToCollection() throws {
+        let state = scratchRoot.appendingPathComponent("state", isDirectory: true)
+        try FileManager.default.createDirectory(at: state, withIntermediateDirectories: false)
+        app.launchEnvironment["ARCHIVEPROC_TEST_STATE_ROOT"] = state.path
+        let settings = try XCTUnwrap(launch())
+        let search = settings.textFields["ap.settings.search"].firstMatch
+        let destinations = [
+            ("Historical dates", "advanced", "ap.settings.historicalDates.disclosure"),
+            ("Stamp and image dates", "advanced", "ap.settings.dateImage"),
+            ("Overnight batch pricing", "apis", "ap.settings.batchMode"),
+            ("Weekly subscription budget", "subscriptions", "ap.settings.weeklyPlanLimit"),
+        ]
+        for (title, tab, control) in destinations {
+            search.click()
+            search.typeText(title)
+            let result = settings.buttons["ap.settings.search.result.\(tab).\(title)"].firstMatch
+            XCTAssertTrue(result.waitForExistence(timeout: 5))
+            result.click()
+            let target = settings.descendants(matching: .any)[control].firstMatch
+            let form = settings.scrollViews.firstMatch
+            XCTAssertTrue(waitUntil { target.exists && form.frame.contains(target.frame) }, title)
+        }
+
+        let limit = settings.textFields["ap.settings.weeklyPlanLimit"].firstMatch
+        let json = scratchRoot.appendingPathComponent("OUT/.archivesuite/collection-settings.json")
+        let before = try? Data(contentsOf: json)
+        limit.click()
+        limit.typeKey("a", modifierFlags: .command)
+        limit.typeText("101")
+        limit.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(settings.staticTexts["Enter a percentage from 0 to 100, or leave it blank for no limit."]
+            .firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(try? Data(contentsOf: json), before)
+        limit.typeKey("a", modifierFlags: .command)
+        limit.typeText("12")
+        limit.typeKey(.return, modifierFlags: [])
+        let source = settings.staticTexts["ap.settings.source.weeklyPlanLimitPercent"].firstMatch
+        XCTAssertTrue(waitUntil { self.text(of: source) == "Set for this collection" })
+        let saved = try String(contentsOf: json, encoding: .utf8)
+        XCTAssertTrue(saved.contains("weeklyPlanLimitPercent"))
+        XCTAssertTrue(app.showSettingsPanel("General"))
+        XCTAssertTrue(app.showSettingsPanel("Subscriptions"))
+        XCTAssertEqual(limit.value as? String, "12")
     }
 
     func testCaptureWithDriveConfiguredDefersSecretsUntilConfigure() throws {
@@ -364,20 +413,20 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertEqual(try keychainSecretReads(), before + ["DriveClientSecret"])
     }
 
-    func testAccountsDefersSecretReadsUntilEditingOneKey() throws {
+    func testAPIsDefersSecretReadsUntilEditingOneKey() throws {
         app.launchEnvironment["APUITEST_KEYCHAIN_READ_LOG"] = keychainReadLog.path
         guard let settings = launch(["-APUITestStandInKey", "Gemini", "-keyValidated_Gemini", "YES"]) else { return }
         XCTAssertTrue(app.showSettingsPanel("Processing"))
 
         let before = try keychainSecretReads()
-        XCTAssertTrue(app.showSettingsPanel("Accounts"))
+        XCTAssertTrue(app.showSettingsPanel("APIs"))
         let scroll = settings.scrollViews.firstMatch
         let setup = settings.buttons["ap.settings.guidedKeySetup"].firstMatch
         for _ in 0..<12 where !setup.isHittable { scroll.scroll(byDeltaX: 0, deltaY: -200) }
         XCTAssertTrue(setup.isHittable)
         let after = try keychainSecretReads()
         guard after == before else {
-            return XCTFail("Opening Accounts read secrets: \(Array(after.dropFirst(before.count)))")
+            return XCTFail("Opening APIs read secrets: \(Array(after.dropFirst(before.count)))")
         }
 
         scroll.scroll(byDeltaX: 0, deltaY: -700)
@@ -385,13 +434,13 @@ final class SettingsTabsUITests: XCTestCase {
         for _ in 0..<12 where !edit.isHittable { scroll.scroll(byDeltaX: 0, deltaY: -120) }
         XCTAssertTrue(edit.isHittable)
         XCTAssertTrue(settings.staticTexts["Validated"].firstMatch.exists, "presence still shows the key's status")
-        shoot(settings, "accounts-key-status")
+        shoot(settings, "apis-key-status")
         edit.click()
         let sheet = settings.sheets.firstMatch
         let field = sheet.secureTextFields["ap.settings.keyEditor.field"].firstMatch
         guard field.waitForExistence(timeout: 5) else { return XCTFail(settings.debugDescription) }
         XCTAssertEqual(try keychainSecretReads(), before + ["Gemini"])
-        shoot(settings, "accounts-key-editor")
+        shoot(settings, "apis-key-editor")
         XCTAssertFalse(sheet.buttons["Save Key"].isEnabled, "opening the editor leaves the saved key unchanged")
         field.click()
         field.typeKey("a", modifierFlags: .command)
@@ -411,7 +460,7 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertFalse(size.exists)
         XCTAssertFalse(settings.staticTexts["Box Finder colour"].exists)
         XCTAssertFalse(settings.staticTexts["Folder Finder colour"].exists)
-        for tab in ["Processing", "Accounts"] {
+        for tab in ["Processing", "APIs"] {
             XCTAssertTrue(app.showSettingsPanel(tab))
             XCTAssertFalse(settings.descendants(matching: .any)["ap.segmentation.chatGPTRoute"].firstMatch.exists)
             XCTAssertFalse(settings.staticTexts["ap.settings.chatGPTPlan"].exists)
@@ -452,7 +501,7 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertTrue(app.showSettingsPanel("Processing"))
         let before = try keychainSecretReads()
 
-        XCTAssertTrue(app.showSettingsPanel("Accounts"))
+        XCTAssertTrue(app.showSettingsPanel("APIs"))
         try chooseChatGPTConnection("By your ChatGPT plan", in: settings)
         let check = settings.buttons["Check saved sign-in"].firstMatch
         for _ in 0..<12 where !check.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -160) }
@@ -478,7 +527,7 @@ final class SettingsTabsUITests: XCTestCase {
             "-localAgentTool", "codex", "-localAgentBinaryPath", codex.path,
             "-segmentationApproach", "openai", "-APUITestStandInKey", "OpenAI",
         ]))
-        XCTAssertTrue(app.showSettingsPanel("Accounts"))
+        XCTAssertTrue(app.showSettingsPanel("APIs"))
 
         let browserSignIn = settings.buttons["ap.segmentation.chatGPTSignIn"].firstMatch
         let help = settings.staticTexts["ap.segmentation.chatGPTWorkspaceHelp"].firstMatch
@@ -520,7 +569,7 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertFalse(help.exists)
         XCTAssertFalse(status.exists)
         settings.descendants(matching: .any)["ap.settings.overrideConnection"].firstMatch.click()
-        XCTAssertTrue(app.showSettingsPanel("Accounts"))
+        XCTAssertTrue(app.showSettingsPanel("APIs"))
         XCTAssertFalse(browserSignIn.exists)
         XCTAssertFalse(check.exists)
     }
@@ -528,7 +577,7 @@ final class SettingsTabsUITests: XCTestCase {
     func testAdvancedGuidesMissingCodexForDocumentBreaks() throws {
         let missing = scratchRoot.appendingPathComponent("missing-codex")
         let settings = try XCTUnwrap(launch(["-localAgentTool", "codex", "-localAgentBinaryPath", missing.path]))
-        XCTAssertTrue(app.showSettingsPanel("Accounts"))
+        XCTAssertTrue(app.showSettingsPanel("APIs"))
         try chooseChatGPTConnection("Through Codex CLI", in: settings)
         let status = settings.staticTexts["ap.segmentation.codexStatus"].firstMatch
         try revealControl(status, in: settings)
@@ -582,14 +631,14 @@ final class SettingsTabsUITests: XCTestCase {
                 XCTAssertTrue(settings.descendants(matching: .any)[id].firstMatch.waitForExistence(timeout: 5),
                               "\(title) must hold \(id)")
             }
-            // One picker per choice: the reader and the document-break approach are chosen once, on Processing.
-            for id in ["ap.settings.readerPicker", "ap.segmentation.picker"] {
-                XCTAssertEqual(settings.descendants(matching: .any).matching(identifier: id).count,
-                               title == "Processing" ? 1 : 0, "\(title) must hold \(title == "Processing" ? "one" : "no") \(id)")
+            let otherControls = Self.marks.filter { $0.key != title }.values.flatMap { $0 }
+            for id in otherControls {
+                XCTAssertFalse(settings.descendants(matching: .any)[id].firstMatch.exists,
+                               "\(title) must leave \(id) in its own tab")
             }
             LayoutGuard.waitUntilSettled(settings)
             sizes.insert("\(Int(settings.frame.width))x\(Int(settings.frame.height))")
-            if title == "Processing" {
+            if title == "General" {
                 // The launch flag respects the privacy switch without turning it on.
                 let privacy = settings.descendants(matching: .any)["ap.settings.staysOnMac"].firstMatch
                 XCTAssertTrue(privacy.isHittable, "the privacy switch starts in view")
@@ -609,7 +658,7 @@ final class SettingsTabsUITests: XCTestCase {
         }
         XCTAssertEqual(sizes.count, 1, "every tab keeps one window size: \(sizes.sorted())")
         // No retired panel and no split between what the window shows and what Process Files runs.
-        for gone in ["General", "Collection", "Reading", "Documents", "Pages and output"] {
+        for gone in ["Accounts", "Collection", "Reading", "Documents", "Pages and output"] {
             XCTAssertFalse(app.settingsPanelButton(gone).exists, "the retired \(gone) panel must be gone")
         }
         XCTAssertFalse(settings.staticTexts.matching(NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@",
@@ -640,22 +689,26 @@ final class SettingsTabsUITests: XCTestCase {
 
         // Expand Scope disclosure to switch back to General defaults.
         // The Scope disclosure is a button (S-245), so the Editing picker keeps its own identifier.
+        XCTAssertTrue(app.showSettingsPanel("General"))
         let scope = settings.popUpButtons["ap.settings.scope"].firstMatch
         if !scope.exists { app.expandScopeDisclosure() }
         XCTAssertTrue(scope.waitForExistence(timeout: 5), settings.debugDescription)
         bringIntoView(scope, in: settings)
         scope.click()
         app.menuItems["General defaults"].firstMatch.click()
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
         let monthFirst = settings.radioButtons["MM/DD (US)"].firstMatch
         for _ in 0..<15 where !monthFirst.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -150) }
         XCTAssertEqual(monthFirst.value.map { String(describing: $0) }, "1", "the general default stays month first")
         shoot(settings, "settings-general-scope-mm-dd")
 
         // Back on the collection, Reset returns it to the inherited value.
+        XCTAssertTrue(app.showSettingsPanel("General"))
         if !scope.exists { app.expandScopeDisclosure() }
         bringIntoView(scope, in: settings)
         scope.click()
         app.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", "Collection: ")).firstMatch.click()
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
         for _ in 0..<15 where !reset.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -150) }
         reset.click()
         XCTAssertTrue(waitUntil { !reset.exists }, "Reset clears the collection's own value")
@@ -723,14 +776,13 @@ final class SettingsTabsUITests: XCTestCase {
         }
     }
 
-    /// S-245 (W49.proc-s245-verify): Processing's Scope and Historical dates disclosures are buttons too. On unpatched
-    /// code both were `DisclosureGroup`s, which XCUITest reads as disclosure triangles (no accessibility action, S-218).
-    func testProcessingDisclosuresAreButtonsThatOpenAndClose() throws {
+    /// Preserve accessible button actions when moving these disclosures to their new tabs.
+    func testScopeAndHistoricalDatesDisclosuresAreButtonsThatOpenAndClose() throws {
         guard let settings = launch() else { return }
-        XCTAssertTrue(app.showSettingsPanel("Processing"))
-        let groups = [("Historical dates", "ap.settings.historicalDates.disclosure", "ap.settings.dateYearRange"),
-                      ("Scope", "ap.settings.scopeDisclosure", "ap.settings.scope")]
-        for (title, id, revealed) in groups {
+        let groups = [("Advanced", "Historical dates", "ap.settings.historicalDates.disclosure", "ap.settings.dateYearRange"),
+                      ("General", "Scope", "ap.settings.scopeDisclosure", "ap.settings.scope")]
+        for (tab, title, id, revealed) in groups {
+            XCTAssertTrue(app.showSettingsPanel(tab))
             let triangle = settings.disclosureTriangles.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
             XCTAssertFalse(triangle.exists, "\(title) is not a disclosure triangle: \(triangle.debugDescription)")
             let button = settings.buttons[id].firstMatch
@@ -743,7 +795,7 @@ final class SettingsTabsUITests: XCTestCase {
             button.click()
             XCTAssertTrue(control.waitForExistence(timeout: 5), "opening \(title) shows \(revealed)")
             XCTAssertEqual("\(button.value ?? "")", "expanded")
-            shoot(settings, "settings-processing-\(id)-open")
+            shoot(settings, "settings-\(tab.lowercased())-\(id)-open")
             button.click()
             XCTAssertTrue(waitUntil { !control.exists }, "closing \(title) hides \(revealed) again")
         }
@@ -753,16 +805,20 @@ final class SettingsTabsUITests: XCTestCase {
     func testFastAndFreePresetChoosesAppleVision() throws {
         // No launch arguments for the reader's flags: an argument outranks what the preset writes.
         guard let settings = launch() else { return }
-        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        XCTAssertTrue(app.showSettingsPanel("General"))
         let fast = settings.buttons["ap.settings.preset.fastFree"].firstMatch
         XCTAssertTrue(fast.waitForExistence(timeout: 5))
         fast.click()
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
         let reader = settings.descendants(matching: .any)["ap.settings.readerPicker"].firstMatch
         XCTAssertTrue(waitUntil { self.text(of: reader).contains("Apple Vision") }, text(of: reader))
+        XCTAssertTrue(app.showSettingsPanel("APIs"))
         let batch = settings.descendants(matching: .any)["ap.settings.batchModeUnavailable"].firstMatch
-        XCTAssertTrue(batch.waitForExistence(timeout: 5) && text(of: batch).contains("Apple Vision"))
+        XCTAssertTrue(batch.waitForExistence(timeout: 5) && text(of: batch).contains("on this Mac"))
+        XCTAssertTrue(app.showSettingsPanel("General"))
         shoot(settings, "settings-preset-fast-free")
         settings.buttons["ap.settings.preset.cloud"].firstMatch.click()
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
         XCTAssertTrue(waitUntil { self.text(of: reader).contains(" · ") }, "Cloud chooses a provider's model: \(text(of: reader))")
     }
 
@@ -770,7 +826,7 @@ final class SettingsTabsUITests: XCTestCase {
     /// out the subscription and cloud readers and the Cloud preset is unavailable; turned off, they can be chosen again.
     func testKeepPagesOnThisMacGraysOutCloudReaders() throws {
         guard let settings = launch(["-APUITestKeepPagesOnMac"]) else { return }
-        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        XCTAssertTrue(app.showSettingsPanel("General"))
         let keep = settings.descendants(matching: .any)["ap.settings.staysOnMac"].firstMatch
         let setup = settings.buttons["ap.settings.setupQuestions"].firstMatch
         XCTAssertTrue(keep.isHittable && setup.isHittable, "privacy and setup are accessible without scrolling")
@@ -794,12 +850,15 @@ final class SettingsTabsUITests: XCTestCase {
 
         setKeep(true)
         settings.buttons["ap.settings.preset.fastFree"].firstMatch.click()
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
         XCTAssertTrue(waitUntil { self.text(of: reader).contains("Apple Vision") }, text(of: reader))
+        XCTAssertTrue(app.showSettingsPanel("General"))
         XCTAssertTrue(waitUntil { !cloudPreset.isEnabled }, "the Cloud preset is grayed out")
         let banners = settings.descendants(matching: .any).matching(identifier: "ap.settings.readerOffMacGrayed")
         let banner = banners.firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: 5) && banner.isHittable, "the privacy banner is visible above the presets")
         XCTAssertEqual(banners.count, 1)
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
         revealReader(reader, in: settings)
         reader.click()
         XCTAssertTrue(app.menuItems["Apple Vision (on this Mac)"].firstMatch.waitForExistence(timeout: 5))
@@ -807,15 +866,17 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertTrue(cliItem.exists && !cliItem.isEnabled, "the subscription CLI is grayed out")
         openCloudModels()
         XCTAssertTrue(cloudItem.waitForExistence(timeout: 5) && !cloudItem.isEnabled, "a cloud reader is grayed out: \(cloudItem.debugDescription)")
-        XCTAssertFalse(cloudItem.label.contains("add key in Accounts"), "grayed-out models show their names without repeated setup instructions")
+        XCTAssertFalse(cloudItem.label.contains("add key in APIs"), "grayed-out models show their names without repeated setup instructions")
         shoot(settings, "settings-keep-pages-on-mac-grayed")
         app.typeKey(.escape, modifierFlags: [])   // the submenu
         app.typeKey(.escape, modifierFlags: [])   // the picker
         XCTAssertTrue(text(of: reader).contains("Apple Vision"), "a grayed reader cannot be chosen: \(text(of: reader))")
 
+        XCTAssertTrue(app.showSettingsPanel("General"))
         setKeep(false)
         XCTAssertTrue(waitUntil { cloudPreset.isEnabled }, "the Cloud preset is offered again")
         XCTAssertFalse(banner.exists)
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
         revealReader(reader, in: settings)
         reader.click()
         openCloudModels()
@@ -823,6 +884,7 @@ final class SettingsTabsUITests: XCTestCase {
                       "a cloud reader can be chosen again: \(cloudItem.debugDescription)")
         app.typeKey(.escape, modifierFlags: [])
         app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(app.showSettingsPanel("General"))
         setKeep(true)   // the built-in default, for the next test in this guest
     }
 
@@ -835,13 +897,14 @@ final class SettingsTabsUITests: XCTestCase {
                                      "-gatewayDisplayName", "S068 Remote",
                                      "-gatewayLocalModel", "YES",
                                      "-gatewayManagedModel", ""]) else { return }
-        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        XCTAssertTrue(app.showSettingsPanel("General"))
         let keep = settings.descendants(matching: .any)["ap.settings.staysOnMac"].firstMatch
         func isOn() -> Bool { "\(keep.value ?? "")" == "1" }
         if isOn() != true { keep.click() }
         XCTAssertTrue(waitUntil { isOn() }, "Keep pages on this Mac is on")
         let reader = settings.descendants(matching: .any)["ap.settings.readerPicker"].firstMatch
         settings.buttons["ap.settings.preset.fastFree"].firstMatch.click()
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
         XCTAssertTrue(waitUntil { self.text(of: reader).contains("Apple Vision") }, text(of: reader))
         revealReader(reader, in: settings)
         reader.click()
@@ -866,7 +929,7 @@ final class SettingsTabsUITests: XCTestCase {
             "-gatewayBaseURL", "https://gateway.s068.invalid/v1", "-gatewayModelID", "s068-custom-model",
             "-gatewayDisplayName", "S068 Remote", "-gatewayLocalModel", "YES", "-gatewayManagedModel", "",
             "-preOCRedInput", "NO", "-rotationModeRaw", "llmSingle"]))
-        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        XCTAssertTrue(app.showSettingsPanel("General"))
         let keep = settings.descendants(matching: .any)["ap.settings.staysOnMac"].firstMatch
         if "\(keep.value ?? "")" != "1" { keep.click() }
         XCTAssertTrue(waitUntil { "\(keep.value ?? "")" == "1" })
@@ -954,7 +1017,7 @@ final class SettingsTabsUITests: XCTestCase {
         XCTAssertTrue(text(of: rotation).contains("estimate includes these calls"), text(of: rotation))
         XCTAssertFalse(settings.staticTexts["ap.settings.rotationUnsure"].exists)
         shoot(settings, "settings-openrouter-rotation")
-        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        XCTAssertTrue(app.showSettingsPanel("APIs"))
         let batch = settings.descendants(matching: .any)["ap.settings.batchMode"].firstMatch
         for _ in 0..<12 where !batch.isHittable { settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -200) }
         XCTAssertTrue(batch.exists)
@@ -962,7 +1025,7 @@ final class SettingsTabsUITests: XCTestCase {
     }
 
     /// W52.ux-processor-calm visual audit: captures Setup Wizard, Main Window (with Setup summary & 2-line Cost Estimate),
-    /// Settings (Processing, Accounts, Advanced), and Live Capture (Stage for later) for visual inspection.
+    /// Settings (General, Processing, APIs, Advanced), and Live Capture (Stage for later) for visual inspection.
     func testCalmUXVisualAudit() throws {
         continueAfterFailure = false
         let sampleImage = scratchRoot.appendingPathComponent("IN/sample-page.jpg")
@@ -1013,19 +1076,22 @@ final class SettingsTabsUITests: XCTestCase {
         LayoutGuard.waitUntilSettled(main)
         shoot(main, "w52-calm-live-capture")
 
-        // 4. Settings: 6 tabs (Processing with 3 presets + collapsed Scope, Accounts with inline Keychain note, Advanced)
+        // 4. Settings: General holds Scope and presets. APIs holds the Keychain note.
         let settings = app.showSettingsWindow()
         XCTAssertTrue(settings.exists)
-        XCTAssertFalse(app.settingsPanelButton("Appearance").exists, "Appearance tab must be folded into Processing")
-        XCTAssertFalse(settings.buttons["ap.settings.preset.cluster"].firstMatch.exists, "Cluster preset must not clutter Processing")
+        XCTAssertFalse(app.settingsPanelButton("Appearance").exists, "Appearance has a home in General")
+        XCTAssertTrue(app.showSettingsPanel("General"))
+        XCTAssertFalse(settings.buttons["ap.settings.preset.cluster"].firstMatch.exists, "Cluster preset stays out of General")
+        shoot(settings, "w52-calm-settings-general")
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
         XCTAssertFalse(settings.buttons["ap.segmentation.openSettingsSheet"].firstMatch.exists, "Duplicate Advisor button must be removed")
         LayoutGuard.waitUntilSettled(settings)
         shoot(settings, "w52-calm-settings-processing")
 
-        XCTAssertTrue(app.showSettingsPanel("Accounts"))
+        XCTAssertTrue(app.showSettingsPanel("APIs"))
         XCTAssertTrue(settings.staticTexts["ap.settings.keychainNote"].firstMatch.waitForExistence(timeout: 5))
         LayoutGuard.waitUntilSettled(settings)
-        shoot(settings, "w52-calm-settings-accounts")
+        shoot(settings, "w52-calm-settings-apis")
 
         XCTAssertTrue(app.showSettingsPanel("Advanced"))
         LayoutGuard.waitUntilSettled(settings)

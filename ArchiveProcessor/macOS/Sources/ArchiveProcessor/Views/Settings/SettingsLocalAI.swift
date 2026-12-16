@@ -103,7 +103,7 @@ struct LocalAIPlanner: View {
                 Text(inWizard
                      ? "Lowering the limit keeps existing files. You can turn on processing features in the next step."
                      : "These choices plan downloads. Choose your reader and turn features on separately. Lowering the limit keeps existing files.")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .font(.caption).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
             }
             if !inWizard { folderSection(inventory) }
         } else {
@@ -137,12 +137,12 @@ struct LocalAIPlanner: View {
             if inventory.busy { LocalAIProgress(identifier: "ap.models.progress") }
             if !inventory.needsSoftware.isEmpty && !inventory.busy {
                 Text("Model files are already present. Install the support software to use them.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(.primary)
             }
             if Double(plan.installedMB) > budget * 1000 {
                 Text("Already over the limit. Existing downloads will stay in place.").font(.caption)
             } else if !plan.downloads.isEmpty {
-                Text(LocalAIDownload(plan: plan).softwareNote).font(.caption).foregroundStyle(.secondary)
+                Text(LocalAIDownload(plan: plan).softwareNote).font(.caption).foregroundStyle(.primary)
             }
             if plan.downloads.contains(.gemma) { Link("Gemma terms", destination: ManagedGemmaBanner.termsURL).font(.caption) }
             if !inventory.busy, let failure = inventory.failures.first {
@@ -158,7 +158,7 @@ struct LocalAIPlanner: View {
                 .accessibilityIdentifier("ap.models.\(feature.rawValue)")
             Spacer()
             if enabled.contains(feature), storage.issue == nil {
-                Text(status).font(.caption).foregroundStyle(.secondary)
+                Text(status).font(.caption).foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -214,7 +214,7 @@ struct LocalAIPlanner: View {
             }
             .disabled(inventory.busy || storage.switching)
             Text("Choose an existing Archive Processor model folder or a location for a new one. Models already in that folder can be reused. Support software stays on this Mac.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.caption).foregroundStyle(.primary).fixedSize(horizontal: false, vertical: true)
             if storage.issue != nil { Button("Check Again") { storage.refresh() } }
         }
     }

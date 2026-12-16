@@ -133,6 +133,12 @@ enum ProcessorUITestConfiguration {
     static var migrationWizardMetadata: URL? { migrationWizardPath(after: "-APUITestMigrationMetadata") }
     static var migrationWizardDestination: URL? { migrationWizardPath(after: "-APUITestMigrationDestination") }
 
+    static func isRunnerTemporaryDirectory(_ directory: URL) -> Bool {
+        guard let appID = Bundle.main.bundleIdentifier else { return false }
+        let runnerPath = "/Library/Containers/\(appID).uitests.xctrunner/Data/tmp"
+        return directory.resolvingSymlinksInPath().path.hasSuffix(runnerPath)
+    }
+
     private static func migrationWizardPath(after flag: String) -> URL? {
         guard isActive, KeychainHelper.isHeadlessTestMode, let url = urlValue(after: flag) else { return nil }
         let standardized = url.standardizedFileURL
@@ -140,8 +146,8 @@ enum ProcessorUITestConfiguration {
         let candidates = [standardized, standardized.deletingLastPathComponent()]
         guard candidates.contains(where: { candidate in
             guard candidate.lastPathComponent.hasPrefix("Migration-wizard-") else { return false }
-            let parent = candidate.deletingLastPathComponent().resolvingSymlinksInPath().path
-            return parent == "/private/tmp" || parent.hasSuffix("/com.archiveprocessor.uitests.xctrunner/Data/tmp")
+            let parent = candidate.deletingLastPathComponent().resolvingSymlinksInPath()
+            return parent.path == "/private/tmp" || isRunnerTemporaryDirectory(parent)
         }) else { return nil }
         return standardized
     }
@@ -155,8 +161,8 @@ enum ProcessorUITestConfiguration {
     private static func manualReviewFolder(after flag: String) -> URL? {
         guard isActive, KeychainHelper.isHeadlessTestMode, let folder = urlValue(after: flag),
               folder.lastPathComponent.hasPrefix("Manual-review-") else { return nil }
-        let parent = folder.deletingLastPathComponent().resolvingSymlinksInPath().path
-        guard parent == "/private/tmp" || parent.hasSuffix("/com.archiveprocessor.uitests.xctrunner/Data/tmp") else { return nil }
+        let parent = folder.deletingLastPathComponent().resolvingSymlinksInPath()
+        guard parent.path == "/private/tmp" || isRunnerTemporaryDirectory(parent) else { return nil }
         return folder
     }
 

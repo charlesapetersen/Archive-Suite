@@ -105,7 +105,7 @@ enum ReaderChoice: Hashable {
             let id = self == .onDevice ? OnDeviceModelClient.modelID : LLMModel.appleVisionModels[0].id
             if let m = LLMProvider.appleVision.models.first(where: { $0.id == id }) { store.setModel(m, for: .appleVision) }
             flags(vision: true, agent: false, gateway: false)
-            d.set(false, forKey: DefaultsKeys.batchMode)
+            d.set(false, forKey: DefaultsKeys.batchMode) // side effect: local readers cannot use API batch pricing
         case .localAgent:
             flags(vision: false, agent: true, gateway: false)
         case .gateway:
@@ -114,7 +114,7 @@ enum ReaderChoice: Hashable {
             guard m.canBeDefaultReader else { return }
             flags(vision: false, agent: false, gateway: true)
             d.set(m.rawValue, forKey: DefaultsKeys.gatewayManagedModel)
-            d.set(false, forKey: DefaultsKeys.batchMode)
+            d.set(false, forKey: DefaultsKeys.batchMode) // side effect: local readers cannot use API batch pricing
         case .direct(let p, let id):
             flags(vision: false, agent: false, gateway: false)
             d.set(p.rawValue, forKey: DefaultsKeys.selectedProvider)
@@ -225,13 +225,13 @@ struct SettingsReaderPicker: View {
                 }
             }
         } label: {
-            HelpLabel("Reader", help: "Which reader turns each page image into text. Apple Vision reads on this Mac at no cost and sends nothing off it. A subscription CLI reads with its own sign-in. A cloud model reads with your API key, at its price per page; the estimate below follows the choice.")
+            HelpLabel("Reader", help: readerHelp)
         }
         .accessibilityIdentifier("ap.settings.readerPicker")
         .id(SettingsSearchDestination.reading)
         if case .direct(let p, _) = choice {
             if !keyed.contains(p) {
-                Text("No \(p.rawValue) key is saved yet: add one in Settings › Accounts before you start a run.")
+                Text("No \(p.rawValue) key is saved yet: add one in Settings › APIs before you start a run.")
                     .font(.caption).foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("ap.settings.readerNeedsKey")
@@ -240,7 +240,7 @@ struct SettingsReaderPicker: View {
         } else if choice == .gateway {
             Text(gatewayBaseURL.isEmpty || gatewayModelID.isEmpty
                  ? "Set the gateway's address and model in Settings › Advanced › Custom endpoints."
-                 : "The gateway's address, model and prices are in Settings › Advanced; its key is in Settings › Accounts.")
+                 : "The gateway's address, model and prices are in Settings › Advanced; its key is in Settings › APIs.")
                 .font(.caption).foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("ap.settings.gatewayHome")
@@ -252,16 +252,24 @@ struct SettingsReaderPicker: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("ap.settings.managedOCRHome")
         } else if choice == .localAgent {
-            Text("The command-line agent, its sign-in and its check are in Settings › Accounts.")
+            Text("Set up or check the command-line agent in Settings › Subscriptions.")
                 .font(.caption).foregroundStyle(.primary)
                 .accessibilityIdentifier("ap.settings.localAgentHome")
         }
     }
 
+    private var readerHelp: String {
+        let overview = "Choose the reader that turns page images into text. Readers can run on this Mac, use a subscription sign-in, or charge for use through an API key. The estimate below follows your choice."
+        if grayOffMac {
+            return overview + "\n\nKeep pages on this Mac is on in Settings › General. It disables readers that send page images off this Mac."
+        }
+        return overview
+    }
+
     private func directLabel(_ p: LLMProvider, _ m: LLMModel) -> String {
         var label = "\(p.rawValue) · \(m.displayName)"
         if customModelStore.isCustom(m) { label += " (custom)" }
-        if !grayOffMac && !keyed.contains(p) { label += " — add key in Accounts" }
+        if !grayOffMac && !keyed.contains(p) { label += " — add key in APIs" }
         return label
     }
 

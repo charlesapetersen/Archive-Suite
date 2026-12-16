@@ -1,18 +1,18 @@
 import SwiftUI
 import ArchiveCore
 
-/// Subscription sign-ins and API keys. Downloads are in Settings › Models.
-struct SettingsAccountsTab: View {
-    @AppStorage(DefaultsKeys.localAgentTool) private var localAgentTool: LocalAgentTool = .claude
-    @AppStorage(DefaultsKeys.localAgentBinaryPath) private var localAgentBinaryPath = ""
-    @AppStorage(DefaultsKeys.localAgentModel) private var localAgentModel = ""
-    @ObservedObject private var claudeUsage = ClaudeCLIUsage.shared
+/// Provider credentials and settings for per-use API charges.
+struct SettingsAPIsTab: View {
+    @EnvironmentObject private var scope: SettingsScopeModel
+    @AppStorage(DefaultsKeys.useAppleVision) private var useAppleVision = false
+    @AppStorage(DefaultsKeys.useGateway) private var useGateway = false
+    @AppStorage(DefaultsKeys.useLocalAgent) private var useLocalAgent = false
+    @AppStorage(DefaultsKeys.selectedProvider) private var selectedProvider: LLMProvider = .gemini
+    @AppStorage(DefaultsKeys.preOCRedInput) private var preOCRedInput = false
+    @AppStorage(DefaultsKeys.batchMode) private var batchMode = false
     @State private var savedKeyAccounts: Set<String> = []
     @State private var keyToEdit: APIKeyAccount?
-    @State private var localAgentStatus = ""
-    @State private var localAgentChecking = false
     @State private var showKeyWizard = false
-    @State private var showLocalAgentWizard = false
 
     private struct APIKeyAccount: Identifiable {
         let id: String
@@ -22,23 +22,14 @@ struct SettingsAccountsTab: View {
         LLMProvider.gemini, .anthropic, .openai, .mistral, .openrouter
     ].map(\.rawValue).map(APIKeyAccount.init(id:)) + [APIKeyAccount(id: "Gateway")]
 
-    private var claudeBinary: String? { ClaudeCLIBilling.binaryPath(tool: localAgentTool, override: localAgentBinaryPath) }
-
     var body: some View {
         Form {
-            subscriptionsSection
             apiKeySection
+            spendingSection
         }
         .formStyle(.grouped)
-        .onAppear {
-            refreshCredentialStatus()
-        }
-        .onChange(of: localAgentConfig) { _, _ in
-            localAgentStatus = ""
-            refreshCredentialStatus()
-        }
+        .onAppear { refreshCredentialStatus() }
         .onReceive(NotificationCenter.default.publisher(for: .apiKeyChanged)) { _ in refreshCredentialStatus() }
-        .sheet(isPresented: $showLocalAgentWizard) { LocalAgentWizard { showLocalAgentWizard = false } }
         .sheet(isPresented: $showKeyWizard) { ProviderKeyWizard { showKeyWizard = false } }
         .sheet(item: $keyToEdit) { account in
             APIKeyEditor(account: account.id, hasSavedKey: savedKeyAccounts.contains(account.id))
@@ -47,67 +38,6 @@ struct SettingsAccountsTab: View {
 
     private func refreshCredentialStatus() {
         savedKeyAccounts = Set(Self.keyAccounts.map(\.id).filter { KeychainHelper.exists(account: $0) })
-
-    }
-
-    // MARK: Subscriptions
-
-    @ViewBuilder private var subscriptionsSection: some View {
-        Section("Subscriptions — no per-page fee") {
-            Picker(selection: $localAgentTool) {
-                ForEach(LocalAgentTool.allCases, id: \.self) { Text($0.displayName).tag($0) }
-            } label: {
-                HelpLabel("Command-line agent", help: "Which locally installed CLI reads pages when it is the Reader. Each uses its own sign-in. Claude Code bills its API key if it is signed in with one.")
-            }
-            .accessibilityIdentifier("ap.settings.localAgentToolPicker")
-            .id(SettingsSearchDestination.subscriptions)
-            Text(claudeUsage.costHeadline(binary: claudeBinary, tool: localAgentTool))
-                .font(.caption).foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("ap.settings.localAgentStatus")
-            HStack {
-                Button {
-                    runLocalAgentDetectVerify()
-                } label: {
-                    Label(localAgentChecking ? "Checking…" : "Detect & Verify", systemImage: "checkmark.seal")
-                }
-                .disabled(localAgentChecking)
-                .help("Checks that the CLI is installed and signed in by running one tiny prompt. It sends no document. Claude Code can charge for the prompt if it is signed in with an API key.")
-                Button { showLocalAgentWizard = true } label: {
-                    Label("Set up (guided)…", systemImage: "wand.and.stars")
-                }
-                .accessibilityIdentifier("ap.settings.localAgentGuidedSetup")
-                .help("Set up and verify Claude Code, OpenAI Codex CLI, or Gemini CLI.")
-            }
-            if !localAgentStatus.isEmpty {
-                Text(localAgentStatus).font(.caption).foregroundStyle(.primary)
-            }
-            Text("The CLI uses its own sign-in; Archive Processor never asks for its credentials. Its path and model are in Settings › Advanced.")
-                .font(.caption2).foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-
-        }
-    }
-
-    private var localAgentConfig: LocalAgentConfig {
-        LocalAgentConfig(tool: localAgentTool, binaryPath: localAgentBinaryPath,
-                         modelOverride: localAgentModel.isEmpty ? nil : localAgentModel)
-    }
-
-    /// Run detect-and-verify off the main actor and show the plain-English result. Spawns the CLI only on an explicit
-    /// click; sends no document.
-    private func runLocalAgentDetectVerify() {
-        let config = localAgentConfig
-        localAgentChecking = true
-        localAgentStatus = ""
-        Task { @MainActor in
-            let status = await LocalAgentValidator.detectAndVerify(config: config)
-            if config == localAgentConfig {
-                localAgentStatus = status.message(tool: config.tool)
-            }
-            localAgentChecking = false
-            _ = await claudeUsage.refresh(binary: claudeBinary, force: true)
-        }
     }
 
     // MARK: API keys
@@ -146,6 +76,88 @@ struct SettingsAccountsTab: View {
         guard hasKey else { return .none }
         return validated ? .validated : .saved
     }
+
+    // MARK: Privacy, spending and the app
+
+    private var monthCeiling: Binding<Double> {
+        Binding(get: { scope.resolve(.monthCeilingUSD).value.double ?? 0 },
+                set: { scope.set(.monthCeilingUSD, .double(max(0, $0))) })
+    }
+
+    private var batchCeiling: Binding<Double> {
+        Binding(get: { scope.resolve(.batchCeilingUSD).value.double ?? 0 },
+                set: { scope.set(.batchCeilingUSD, .double(max(0, $0))) })
+    }
+
+    /// Why the batch switch cannot apply to this run, or nil when it can (the pipeline batches only `batchMode &&
+    /// provider.supportsBatch` off the gateway and the Local Agent).
+    private var batchUnavailableReason: String? {
+        if useAppleVision { return "Your selected reader processes pages on this Mac." }
+        if useLocalAgent { return "Not used: the CLI runs on your subscription, so there is no batch discount." }
+        if useGateway { return "Not used: the API gateway has no batch endpoint." }
+        if preOCRedInput { return "Not used for pre-OCRed input." }
+        if !selectedProvider.supportsBatch { return "Not used: \(selectedProvider.rawValue) has no batch API here." }
+        return nil
+    }
+
+    @ViewBuilder private var spendingSection: some View {
+        Section("Data use and spending") {
+            LayeredToggle(key: .noTraining) {
+                HelpLabel("Exclude routes that may train on your pages", help: "Pages go only where the provider's terms say uploads do not train its models; a route that may train, or whose terms depend on your account, is not offered.")
+            }
+            .id(SettingsSearchDestination.training)
+            let habit = MoneyHabit(rawValue: scope.resolve(.moneyHabit).value.string ?? "") ?? .none
+            VStack(alignment: .leading, spacing: 2) {
+                Picker(selection: Binding(get: { habit }, set: { scope.set(.moneyHabit, .string($0.rawValue)) })) {
+                    Text("Spend nothing").tag(MoneyHabit.none)
+                    Text("A limit for each batch").tag(MoneyHabit.perBatch)
+                    Text("A limit for each month").tag(MoneyHabit.perMonth)
+                    Text("No limit").tag(MoneyHabit.noCeiling)
+                } label: {
+                    HelpLabel("Spending limit", help: "The most the app's picks may cost. A run that would pass the limit asks before it starts. Spent this month: \(scope.store.monthSpend().summary).")
+                }
+                .accessibilityIdentifier("ap.settings.moneyHabit")
+                LayeredSourceLine(key: .moneyHabit)
+                if habit == .none {
+                    Text("A specific amount you enter for a project or collection replaces this default there.")
+                        .font(.callout).foregroundStyle(.primary)
+                }
+            }
+            .id(SettingsSearchDestination.spending)
+            if habit == .perMonth {
+                LabeledContent("Most to spend in a month") {
+                    TextField("Month limit", value: monthCeiling, format: .currency(code: "USD"))
+                        .textFieldStyle(.roundedBorder).frame(width: 100).multilineTextAlignment(.trailing)
+                        .accessibilityIdentifier("ap.settings.monthCeiling")
+                }
+                Text("Spent this month: \(scope.store.monthSpend().summary).")
+                    .font(.caption2).foregroundStyle(.primary)
+                    .accessibilityIdentifier("ap.settings.monthSpent")
+            } else if habit == .perBatch {
+                VStack(alignment: .leading, spacing: 2) {
+                    LabeledContent("Most to spend on a batch") {
+                        TextField("Batch limit", value: batchCeiling, format: .currency(code: "USD"))
+                            .textFieldStyle(.roundedBorder).frame(width: 100).multilineTextAlignment(.trailing)
+                            .accessibilityIdentifier("ap.settings.batchCeiling")
+                    }
+                    LayeredSourceLine(key: .batchCeilingUSD)
+                }
+            }
+            Toggle(isOn: $batchMode) {
+                HelpLabel("Use overnight batch pricing (about half price)", help: "Batch jobs are queued and returned later — minutes to hours — at about half the price. Available when the selected API supports batching and the input still needs reading.\n\nGemini batch jobs occasionally stay pending; if one does not finish within a few hours, cancel and retry, or turn this off.")
+            }
+            .disabled(batchUnavailableReason != nil)
+            .accessibilityIdentifier("ap.settings.batchMode")
+            .id(SettingsSearchDestination.batchPricing)
+            if let reason = batchUnavailableReason {
+                Text(reason)
+                    .font(.caption2).foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ap.settings.batchModeUnavailable")
+            }
+        }
+    }
+
 }
 
 private struct APIKeyEditor: View {
@@ -216,7 +228,7 @@ private struct KeyStatusChip: View {
     }
 
     var body: some View {
-        switch SettingsAccountsTab.keyChip(hasKey: hasKey, validated: validated, saveFailed: saveFailed) {
+        switch SettingsAPIsTab.keyChip(hasKey: hasKey, validated: validated, saveFailed: saveFailed) {
         case .saveFailed:
             // The words in primary, the warning colour on the icon only: red caption text measured 3.33:1 in the
             // light window's accessibility audit.

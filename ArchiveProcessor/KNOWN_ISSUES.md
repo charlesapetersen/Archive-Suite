@@ -4452,3 +4452,11 @@ Found by the iOS companion lean-review (`.maintenance/review/iOS-companion.md`).
 (matching `FileRelayTransport`), and use `wroteForEpoch` (string, not bool) so the sidecar is
 re-written with the correct epoch if it changes mid-loop.
 (`Net/DriveRelayTransport.swift`, `net/DriveRelayTransport.kt`.)
+
+## FIXED (2026-12-15) — Processor settings were crowded and account controls were grouped together
+
+- General holds the scope, Setup Wizard, local-page privacy, workflow presets and appearance.
+  Subscriptions holds CLI setup and the weekly plan budget. APIs holds keys, training rules,
+  spending limits and overnight pricing. Advanced holds historical and stamp date settings.
+  Search and setup directions point to the new tabs. Help and status text in Models, Subscriptions,
+  APIs and the Setup Wizard uses stronger contrast in the light appearance. (accepted: fixed by W50.beta2-proc-r5-settings-reorg)

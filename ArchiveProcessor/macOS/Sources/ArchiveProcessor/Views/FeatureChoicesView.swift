@@ -73,7 +73,7 @@ struct FeatureChoicesView: View {
     private func option(_ title: String, _ id: String, isOn: Binding<Bool>, detail: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Toggle(title, isOn: isOn).toggleStyle(.checkbox).fontWeight(.medium).accessibilityIdentifier("ap.features." + id)
-            Text(detail).font(.callout).foregroundStyle(.secondary)
+            Text(detail).font(.callout).foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true).padding(.leading, 20)
         }
     }

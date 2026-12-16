@@ -728,7 +728,8 @@ Round 5 Setup Wizard flow and live estimates, `W50.beta2-proc-r5-wizard-flow-and
 
 Round 5 rotation pre-apply and review-sheet keys, `W50.beta2-proc-r5-rotation-and-review-keys` [x], are recorded in the [completed tracker](SUITE_TODO_DONE.md) (this commit).
 
-- [ ] **`W50.beta2-proc-r5-settings-reorg` — Restore Settings ▸ General, split Subscriptions and APIs panes, and move Historical/Stamp dates to Advanced [M]** (lane: processor) (uses: build,vm) — **Owner dogfooding Round 5, 2026-12-15:** (1) Restore a dedicated **General** tab in Settings holding cross-cutting app-wide items currently folded into Processing: **Scope**, **Open Setup Wizard…**, **Keep pages on this Mac**, **Workflow preset**, and **Appearance**. (2) Split Accounts/APIs into two separate tabs — **Subscriptions** and **APIs** — moving all API-only settings (**overnight batch pricing**, **spending limits**, **training rules**, API keys) into **APIs** and keeping CLI subscription setup/limits in **Subscriptions**. (3) Move **Historical dates** and **Stamp and image dates** from `Settings ▸ Processing` into `Settings ▸ Advanced`.
+Processor’s Round 5 Settings reorganization, `W50.beta2-proc-r5-settings-reorg` [x], is recorded in the [completed tracker](SUITE_TODO_DONE.md) (this commit).
+
 Round 5 progress bars and Skip Stage, `W50.beta2-proc-r5-progress-and-skip-stage` [x], is recorded in the [completed tracker](SUITE_TODO_DONE.md) (this commit).
 
 Round 5 local performance and memory audit, `W50.beta2-proc-r5-perf-memory-audit` [x], is recorded in the [completed tracker](SUITE_TODO_DONE.md) (this commit).

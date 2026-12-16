@@ -33,7 +33,7 @@ final class NamesEstimateJourneyUITests: XCTestCase {
             "-useGateway", "YES", "-gatewayLocalModel", "NO", "-useAppleVision", "NO", "-useLocalAgent", "NO",
             "-gatewayBaseURL", "http://127.0.0.1:18472/v1", "-gatewayModelID", "s044-priced",
             "-gatewayUpstreamProvider", "Anthropic",
-            "-taggingModeRaw", "automatic", "-enableCollectionSegmentation", "NO",
+            "-taggingModeRaw", "automatic", "-datingEnabled", "YES", "-enableCollectionSegmentation", "NO",
             "-segmentationApproach", "manual", "-rotationModeRaw", "off", "-reviewRotation", "NO",
             "-mergeDocuments", "NO", "-batchMode", "NO", "-tagVocabulary", "",
             "-sendPreviousImage", "NO", "-imageResolutionPercent", "100", "-contextCharCount", "0",
@@ -71,7 +71,7 @@ final class NamesEstimateJourneyUITests: XCTestCase {
         XCTAssertTrue(before.contains("$0.0260"))
         shot("s044-before-names")
         app.showSettingsWindow()
-        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        XCTAssertTrue(app.showSettingsPanel("General"))
         let answer = app.buttons["Answer…"]
         // Scope is collapsed until a collection is customized (4681fcbad); the collection's questions are inside it.
         if !answer.waitForExistence(timeout: 3) { app.expandScopeDisclosure() }

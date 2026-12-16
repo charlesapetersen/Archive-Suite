@@ -36,7 +36,7 @@ struct ChatGPTPlanControls: View {
                 if automaticPlanFallback {
                     caption("With no OpenAI API key, Processor uses an active direct ChatGPT sign-in if available. Choose By your ChatGPT plan to manage that sign-in.")
                 } else if !routes.hasOpenAIKey {
-                    caption("Add an OpenAI API key in Settings › Accounts to use this connection.")
+                    caption("Add an OpenAI API key in Settings › APIs to use this connection.")
                 }
             case .plan:
                 directPlanControls

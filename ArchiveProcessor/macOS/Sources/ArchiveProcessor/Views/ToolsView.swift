@@ -81,7 +81,7 @@ struct ToolsView: View {
                     title: "Test Resolution",
                     systemImage: "arrow.down.right.and.arrow.up.left",
                     detail: "Read one image at several resolutions with the current model to compare accuracy and cost."
-                        + (apiKey.isEmpty ? " Add the API key for the current route in Settings › Accounts." : ""),
+                        + (apiKey.isEmpty ? " Add the API key for the current route in Settings › APIs." : ""),
                     buttonTitle: "Test Resolution…",
                     disabled: apiKey.isEmpty || (useGateway && currentGatewayConfig == nil) || isRunningResolutionTest
                 ) { showResolutionDropSheet = true }

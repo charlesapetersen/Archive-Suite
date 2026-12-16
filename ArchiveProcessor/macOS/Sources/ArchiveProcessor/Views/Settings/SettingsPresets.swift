@@ -1,14 +1,13 @@
 import SwiftUI
 
-/// The four workflow presets of Settings › Processing (§5.1). A preset only fills choices the rows below it show
-/// and can change, including which options can run with the chosen reader.
-/// None is stored: the highlighted card is the one the current choices match.
+/// A workflow preset in Settings › General fills choices across the Settings tabs.
+/// The highlight follows the current choices.
 enum WorkflowPreset: String, CaseIterable, Identifiable {
     case fastFree, localHD, cloud, cluster
 
     var id: String { rawValue }
 
-    /// The 3 historian presets shown in Settings › Processing (Cluster / Slurm / HPC lives in Advanced/Advisor).
+    /// The 3 historian presets shown in Settings › General (Cluster / Slurm / HPC lives in Advanced/Advisor).
     static let historianPresets: [WorkflowPreset] = [.fastFree, .localHD, .cloud]
 
     var title: String {
@@ -117,11 +116,11 @@ enum WorkflowPreset: String, CaseIterable, Identifiable {
         switch self {
         case .fastFree:
             ReaderChoice.appleVision.apply(d)
-            d.set(false, forKey: DefaultsKeys.visionUseLLMJudgment)
+            d.set(false, forKey: DefaultsKeys.visionUseLLMJudgment) // side effect: turn off cloud text processing
             d.set(false, forKey: DefaultsKeys.ocrPostCorrection) // side effect: reset the Advanced image correction toggle
-            d.set(false, forKey: DefaultsKeys.datingEnabled)
+            d.set(false, forKey: DefaultsKeys.datingEnabled) // side effect: turn off automatic dating in Processing
             TaggingMode.setPreference(.none, in: d)
-            d.set(false, forKey: DefaultsKeys.enableCollectionSegmentation)
+            d.set(false, forKey: DefaultsKeys.enableCollectionSegmentation) // side effect: turn off automatic collection ID in Processing
         case .localHD:
             // A model still to download becomes the Reader too: the row starts its download first, and a run before it
             // finishes stops with "download it, or choose Apple Vision".

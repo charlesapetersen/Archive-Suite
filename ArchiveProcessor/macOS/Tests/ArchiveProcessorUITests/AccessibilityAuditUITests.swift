@@ -61,6 +61,8 @@ final class AccessibilityAuditUITests: XCTestCase {
         app.launchArguments = UITestLaunch.arguments([
             "-APUITestMode",
             "-APUITestOutputDirectory", scratchRoot.appendingPathComponent("OUT").path,
+            // The audit advances through the local-model path, which needs a supported Mac profile.
+            "-APUITestManagedOCR",
             // Show the badge without saving a key or contacting a provider: a dummy Gemini key, marked validated
             // (W49.proc-fix-audit-badge-fixture; the headless Keychain reads nothing, so the chip needs the stand-in).
             "-APUITestStandInKey", "Gemini", "-keyValidated_Gemini", "YES",
@@ -85,7 +87,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         for panel in XCUIApplication.settingsPanels {
             XCTAssertTrue(app.showSettingsPanel(panel), "Settings should have a \(panel) panel")
             LayoutGuard.waitUntilSettled(settings)
-            if panel == "Accounts" { try checkValidatedBadge(in: settings, appearance: appearance) }
+            if panel == "APIs" { try checkValidatedBadge(in: settings, appearance: appearance) }
             sweep.audit(settings, screen: "settings, \(panel)", exempt: [AccessibilityAudit.groupedFormTextFieldOrphan])
         }
         try auditAdvisor(settings, sweep: sweep, appearance: appearance)
@@ -109,7 +111,7 @@ final class AccessibilityAuditUITests: XCTestCase {
             case "grouping": item = advisor.descendants(matching: .any)["ap.features.grouping"]
             default: item = advisor.descendants(matching: .any)["ap.advisor.\(control)"]
             }
-            XCTAssertTrue(item.waitForExistence(timeout: 10))
+            XCTAssertTrue(item.waitForExistence(timeout: 10), "Setup Wizard should reach \(control)")
             LayoutGuard.waitUntilSettled(advisor)
             sweep.audit(advisor, screen: "Setup Wizard, \(control)", exempt: [AccessibilityAudit.groupedFormTextFieldOrphan])
             let shot = scratchRoot.appendingPathComponent("uitest-wizard-\(control)-\(appearance).png")
@@ -135,11 +137,10 @@ final class AccessibilityAuditUITests: XCTestCase {
 
     private func checkValidatedBadge(in settings: XCUIElement, appearance: String) throws {
         let badge = settings.staticTexts["Validated"].firstMatch
-        // The keys sit below the local models and subscriptions (W49.proc-settings-redesign-core): scroll to them.
         for _ in 0..<12 where !(badge.exists && badge.isHittable) {
             settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -200)
         }
-        XCTAssertTrue(badge.exists, "The Accounts audit should include a Validated badge")
+        XCTAssertTrue(badge.exists, "The APIs audit should include a Validated badge")
         guard badge.exists else { return }
 
         let pixels = try XCTUnwrap(ScreenPixels(XCUIScreen.main.screenshot()))

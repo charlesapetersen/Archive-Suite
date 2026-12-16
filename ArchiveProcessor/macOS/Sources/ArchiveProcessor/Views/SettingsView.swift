@@ -202,11 +202,13 @@ struct SettingsView: View {
 
     @ViewBuilder private func content(_ t: SettingsTab) -> some View {
         switch t {
+        case .general: SettingsGeneralTab()
         case .processing: SettingsProcessingTab(showAdvanced: { tab = .advanced })
         case .output: SettingsOutputTab()
         case .capture: SettingsCaptureTab()
         case .models: SettingsModelsTab(advanced: $advancedModels)
-        case .accounts: SettingsAccountsTab()
+        case .subscriptions: SettingsSubscriptionsTab()
+        case .apis: SettingsAPIsTab()
         case .advanced: SettingsAdvancedTab()
         }
     }

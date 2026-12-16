@@ -56,7 +56,7 @@ offer batch processing through direct API keys. See the [benchmark measurements 
 
 ### First launch
 
-Open **Setup Wizard** at first launch or choose **Open Setup Wizard…** in Settings ▸ Processing.
+Open **Setup Wizard** at first launch or choose **Open Setup Wizard…** in Settings ▸ General.
 The **Process Files** sidebar opens the same wizard for the selected output folder.
 
 1. **Your Materials** counts images and PDF pages throughout a folder and samples up to 40 pages
@@ -84,7 +84,7 @@ listed settings.
 ### Guided API-Key Setup
 
 In **Recommended Setup**, choose **API keys** and **Set up API keys…**.
-You can also manage keys in **Settings ▸ Accounts**. Check your provider’s pricing and data terms
+You can also manage keys in **Settings ▸ APIs**. Check your provider’s pricing and data terms
 before running a batch.
 
 - Step-by-step instructions with the exact console page to open for each provider
@@ -352,16 +352,18 @@ The **Tools** menu also offers two OCR diagnostics.
 
 ### Settings window (⌘,)
 
-Use **Search Settings** from any of the six tabs to jump to a setting.
+Use **Search Settings** from any Settings tab to jump to a setting.
 
 | Tab | What you can change |
 | --- | --- |
-| **Processing** | Reader, document grouping, subject tagging, dating, privacy, spending limits, Setup Wizard and appearance |
+| **General** | Scope, Setup Wizard, Keep pages on this Mac, workflow presets and appearance |
+| **Processing** | Reader, document grouping, subject tagging, numeric date order and the processing estimate |
 | **Output** | PDF format, rotation, preservation copies and subject vocabulary |
 | **Capture** | Live Capture processing mode, container labels and Google Drive relay |
 | **Models** | Download and manage local readers and layout helpers |
-| **Accounts** | API keys stored in Keychain and command-line agent setup |
-| **Advanced** | Optional JPEG export and size, document break connection override, experimental routes and custom backends |
+| **Subscriptions** | Command-line agent setup and the weekly subscription budget for Setup Wizard recommendations |
+| **APIs** | API keys, data-training rules, spending limits and overnight batch pricing |
+| **Advanced** | Historical dates, stamp and image dates, optional JPEG export, document break connection override, experimental routes and custom backends |
 
 **Item fields on this Mac.** With fresh OCR and automatic tagging, a Mac model or Local Agent run suggests kind and byline from Qwen3-VL 8B and publication date from Qwen3.5 4B. The Reader's Checks section
 marks the suggestions as lower confidence and lets you confirm them. Turn off **Fill item fields on this Mac**
@@ -428,7 +430,7 @@ Process PDFs that already contain OCR text (e.g., from a previous run):
   **Skip Labels and Start** still files PDFs in the tree. Folder labels use the folder names, even with Collection ID off.
 - Supported formats: JPEG, PNG, TIFF, HEIC, plus PDF (a multi-page PDF is read again page by page; with pre-OCRed input, PDFs only)
 
-Open **Setup Wizard…** from **Processing** or use **Settings ▸ Processing**.
+Open **Setup Wizard…** from the **Processing** menu or use **Settings ▸ General**.
 In **Advanced…**, **Save answers** keeps your current reader. **Apply** also makes the listed changes.
 
 ### Other Features

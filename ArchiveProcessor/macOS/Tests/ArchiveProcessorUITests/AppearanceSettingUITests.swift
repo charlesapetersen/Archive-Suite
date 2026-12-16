@@ -117,7 +117,7 @@ final class AppearanceSettingUITests: XCTestCase {
     private func showSettings() throws -> XCUIElement {
         let settings = app.showSettingsWindow()
         XCTAssertTrue(settings.exists, "Settings should come up")
-        XCTAssertTrue(app.showSettingsPanel("Processing"), "Appearance lives in Processing")
+        XCTAssertTrue(app.showSettingsPanel("General"), "Appearance lives in General")
         let picker = appearancePicker()
         XCTAssertTrue(picker.waitForExistence(timeout: 5), "Settings should offer the Appearance picker")
         for _ in 0..<15 where !picker.isHittable {

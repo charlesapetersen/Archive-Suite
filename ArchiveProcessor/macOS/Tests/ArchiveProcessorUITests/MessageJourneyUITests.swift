@@ -20,7 +20,7 @@ final class MessageJourneyUITests: XCTestCase {
         try prepare()
         launch("key", loadPhotos: false)
         let settings = app.showSettingsWindow()
-        XCTAssertTrue(app.showSettingsPanel("Accounts"))
+        XCTAssertTrue(app.showSettingsPanel("APIs"))
         let guided = element("ap.settings.guidedKeySetup")
         reveal(guided, in: settings.scrollViews.firstMatch)
         XCTAssertFalse(text("Validated").exists, "the scratch row starts without a validation chip")
@@ -46,7 +46,7 @@ final class MessageJourneyUITests: XCTestCase {
         XCTAssertTrue(text("Save failed").waitForExistence(timeout: 5))
         XCTAssertFalse(text("Validated").exists)
         XCTAssertTrue(app.showSettingsPanel("Processing"))
-        XCTAssertTrue(app.showSettingsPanel("Accounts"))
+        XCTAssertTrue(app.showSettingsPanel("APIs"))
         let account = settings.buttons["ap.settings.editKey.OpenAI"].firstMatch
         XCTAssertTrue(account.exists, settings.debugDescription)
         reveal(account, in: settings.scrollViews.firstMatch)
@@ -56,7 +56,7 @@ final class MessageJourneyUITests: XCTestCase {
         XCTAssertEqual(account.label, "Enter OpenAI API key", account.debugDescription)
         XCTAssertFalse(settings.secureTextFields["OpenAI API key"].exists)
         XCTAssertFalse(text("Validated").exists)
-        shot("s024-accounts-save-failed")
+        shot("s024-apis-save-failed")
     }
 
     func testOpenAIPresetHelpAndRequestMatchSelectedModel() throws {
@@ -279,7 +279,7 @@ final class MessageJourneyUITests: XCTestCase {
             let identify = element("ap.settings.identifyCollections")
             reveal(identify, in: scroll)
             if String(describing: identify.value ?? "") != "1" { identify.click() }
-            scroll.scroll(byDeltaX: 0, deltaY: 9000)
+            XCTAssertTrue(app.showSettingsPanel("General"))
             let fast = settings.buttons["ap.settings.preset.fastFree"]
             reveal(fast, in: scroll)
             fast.click()
@@ -309,6 +309,7 @@ final class MessageJourneyUITests: XCTestCase {
             // intake, Settings, Advisor, filing, PDF generation and inspection use the shipping controls.
             launchScratchRoute(visionReplies: "flagged-ocr")
             let settings = chooseAppearance(mode)
+            XCTAssertTrue(app.showSettingsPanel("Processing"))
             let identify = element("ap.settings.identifyCollections")
             reveal(identify, in: settings.scrollViews.firstMatch)
             if String(describing: identify.value ?? "") != "1" { identify.click() }
@@ -481,7 +482,7 @@ final class MessageJourneyUITests: XCTestCase {
 
     private func chooseAppearance(_ mode: String) -> XCUIElement {
         let settings = app.showSettingsWindow()
-        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        XCTAssertTrue(app.showSettingsPanel("General"))
         let appearance = element("ap.settings.appearance")
         reveal(appearance, in: settings.scrollViews.firstMatch)
         appearance.click()
