@@ -246,6 +246,48 @@ struct DocumentReviewItem: Identifiable, Equatable {
     var rotationDegrees: Int = 0
     /// User flagged this photo for removal during review (extraneous image).
     var markedForRemoval: Bool = false
+    var labelProposal: BoxFolderLabelProposal? = nil
+
+    var labelConfidenceSection: BoxFolderConfidenceSection { labelProposal?.confidence.section ?? .low }
+}
+
+enum BoxFolderConfidenceSection: String, Codable, CaseIterable, Sendable {
+    case low, high
+
+    var title: String {
+        switch self {
+        case .low: "Low confidence"
+        case .high: "High confidence"
+        }
+    }
+}
+
+struct BoxFolderReviewConfidence: Codable, Equatable, Sendable {
+    /// The Core ML detector's score for the proposed kind, rather than its routing score for any label.
+    var detection: Double? = nil
+    var kindReader: String? = nil
+    /// Character-weighted line confidence from the Apple Vision label transcript. Gemma does not return a score.
+    var reading: Double? = nil
+
+    var section: BoxFolderConfidenceSection {
+        // Initial review cutoffs. Retain the scores and section so later runs can be used to tune them.
+        guard let detection, let reading,
+              (0.8...1).contains(detection), (0.8...1).contains(reading) else { return .low }
+        return .high
+    }
+}
+
+struct BoxFolderLabelProposal: Equatable {
+    let classification: DocumentClassification
+    let confidence: BoxFolderReviewConfidence
+}
+
+struct BoxFolderReviewDecision: Codable, Equatable, Sendable {
+    let fileIndex: Int
+    let section: BoxFolderConfidenceSection
+    let confidence: BoxFolderReviewConfidence
+    let proposed: DocumentClassification
+    let final: DocumentClassification
 }
 
 // MARK: - Manual Tag Segment

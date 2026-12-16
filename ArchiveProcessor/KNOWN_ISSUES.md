@@ -122,6 +122,10 @@ leader dots even when OCR reads the same leader as a mixture of periods and elli
 
 - Cancel and Stop Now sit beside the Files progress bar and the stopping message. The smaller window minimum, fitted restored window and scrollable setup keep Start visible. The progress text reserves two lines, so changing the PDF filename or write stage keeps the Files list in place. (accepted: fixed by W50.beta2-proc-stop-dismiss-flicker)
 - Stop Now releases the catalogue lock as soon as a stopped image-reading pass can no longer write. Dismiss shows a problem on the Interrupted Run card if recovery files are still in use. Dismiss keeps the recovery records and reports their location in diagnostics. The card describes a saved local reader as a model on this Mac. (accepted: fixed by W50.beta2-proc-stop-dismiss-flicker)
+## FIXED (2026-12-16) — Box and folder confirmation gave uncertain labels the same priority as confident ones
+
+- Confirm Box & Folder Labels shows low confidence first and keeps every row editable. The completed run’s local history records the original confidence section and final classification so the split can be tuned with real corrections. Round 6 in-app verification is queued in W50.beta2-proc-r6-combined-app-check. (accepted: fixed by W50.beta2-proc-r6-label-review-confidence)
+
 ## FIXED (2026-12-15) — Local and subscription runs showed disputed pages bare in Rotation Review
 
 - When Vision and PP-LCNet disagreed and no cloud tiebreaker existed, the page was shown at 0° and flagged. It now carries Vision's vote (else PP-LCNet's) as an unsure suggestion. (accepted: fixed by W50.beta2-proc-r5-rotation-and-review-keys)

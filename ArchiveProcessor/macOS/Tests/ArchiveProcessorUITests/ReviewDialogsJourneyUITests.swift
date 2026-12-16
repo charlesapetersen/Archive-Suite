@@ -398,6 +398,8 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
             format: "label CONTAINS ', ' OR value CONTAINS ', '"
         )).matching(NSPredicate(format: "label CONTAINS ' box' OR value CONTAINS ' box'")).firstMatch
         XCTAssertEqual(text(of: counts), "1 box, 0 folders")
+        XCTAssertTrue(labels.staticTexts["Low confidence"].exists)
+        XCTAssertTrue(labels.staticTexts["High confidence"].exists)
         labels.radioButtons.matching(NSPredicate(format: "label == 'Folder' OR title == 'Folder'")).firstMatch.click()
         XCTAssertEqual(text(of: counts), "0 boxes, 1 folder")
         labels.buttons["Back to Segmentation"].click()

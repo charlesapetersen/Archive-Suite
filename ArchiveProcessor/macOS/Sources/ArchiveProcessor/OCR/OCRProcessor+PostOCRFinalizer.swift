@@ -515,6 +515,9 @@ extension OCRProcessor {
             upfrontCollectionClusters = [:]
             stageProgress = nil
         }
+        if let decisions = savedPostOCRProgress.boxFolderConfirmation?.reviewDecisions {
+            activeRunHistory?.boxFolderReview = decisions.isEmpty ? nil : decisions
+        }
         stageProgress = c.preOCRed ? nil : .init(.writingPDFs)
         guard let organizedMoves = await finishCatalogueRun(organizing: c.enableCollectionSegmentation,
                                                             preOCRed: c.preOCRed,

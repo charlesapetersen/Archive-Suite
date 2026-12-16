@@ -1274,8 +1274,35 @@ enum DeferredOutputContract {
                         "the outputs are held until the review decisions are settled")
             try require(processor.stageProgress == nil, "the bar clears while the operator reviews")
 
+            if pass == 0 {
+                // The generated JPEGs are blank. Seed one high-confidence proposal to exercise both sections.
+                let high = BoxFolderReviewConfidence(detection: 0.95, kindReader: "gemma3:12b", reading: 1)
+                try require(high.section == .high && BoxFolderReviewConfidence(detection: 0.95).section == .low,
+                            "high confidence requires both signals")
+                processor.boxFolderConfirmItems[0].labelProposal = .init(classification: .boxLabel, confidence: high)
+                let original = processor.boxFolderConfirmItems[1]
+                var edited = original
+                edited.classification = .documentStart
+                try require(processor.setRetainedWindowLabel(edited), "save the low-confidence correction")
+                let decisions = processor.savedPostOCRProgress.boxFolderConfirmation?.reviewDecisions
+                try require(decisions?.map(\.section) == [.high, .low]
+                            && decisions?.map(\.proposed) == [.boxLabel, .folderLabel]
+                            && decisions?.map(\.final) == [.boxLabel, .documentStart],
+                            "record the original section and proposal even when the row stops being a label")
+                try require(processor.setRetainedWindowLabel(original), "restore the initial folder decision")
+            }
             processor.confirmBoxFolderReview()
             try await waitFor(processor) { processor.awaitingFlaggedReview }
+            if pass == 0 {
+                let decisions = processor.savedPostOCRProgress.boxFolderConfirmation?.reviewDecisions
+                try require(decisions?.map(\.section) == [.high, .low]
+                            && decisions?.map(\.final) == [.boxLabel, .folderLabel],
+                            "the confirmed journal retains both review sections and replaces reverted edits")
+                let journal = try Data(contentsOf: OCRProcessor.pendingRunURL)
+                let restored = try JSONDecoder().decode(OCRProcessor.PendingRun.self, from: journal)
+                try require(restored.postOCRProgress?.boxFolderConfirmation?.reviewDecisions == decisions,
+                            "label review decisions survive a reload")
+            }
             try require(processor.flaggedGapItems.map(\.id) == [2], "box and folder photos fix adjacent boundaries")
             for (index, item) in processor.flaggedGapItems.enumerated() {
                 try require(processor.setFlaggedGapAnswer(.join, for: item, at: index), "saved the flagged answer")

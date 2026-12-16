@@ -27,7 +27,7 @@ extension OCRProcessor {
         let fixed = facingPageURLs
         let rotates = runConfig.rotationMode != .off
         var readings: [String: ContainerLabelGemma.Detection] = [:]
-        var candidates: [(source: URL, photo: URL)] = []
+        var candidates: [(source: URL, photo: URL, detector: BoxFolderDetector.Reading?)] = []
         stageProgress = .init(.detectingLabels, completed: 0, total: inputs.count)
         defer {
             stageProgress = nil
@@ -36,10 +36,12 @@ extension OCRProcessor {
 
         for (index, input) in inputs.enumerated() {
             guard !Task.isCancelled else { return }
-            let candidate = await Self.routesToLabelReader(input.photo)
+            let detector = await Self.readBoxFolderDetector(input.photo)
             guard !Task.isCancelled else { return }
             metrics?.call("Core ML")
-            if candidate { candidates.append(input) }
+            if BoxFolderDetector.isCandidate(detector) {
+                candidates.append((input.source, input.photo, detector))
+            }
             stageProgress = .init(.detectingLabels, completed: index + 1, total: inputs.count)
         }
         BoxFolderDetector.releaseModel()
@@ -58,7 +60,7 @@ extension OCRProcessor {
                     let orient = rotates && !fixed.contains(input.photo) && !fixed.contains(input.source)
                     let cached = await Self.cachedLabel(for: input.photo, orient: orient, in: cache)
                     if let reading = cached.reading ?? cached.url.flatMap({ reused[$0] }) {
-                        readings[key] = reading
+                        readings[key] = Self.withDetectorConfidence(reading, from: input.detector)
                     } else if cached.url.map({ attempted.insert($0).inserted }) ?? true {
                         if availableReader == nil {
                             ManagedGemma.shared.offerIfNeeded()
@@ -72,14 +74,19 @@ extension OCRProcessor {
                                                                               gateway: gateway, server: server) {
                                 if reading.classification != nil {
                                     let reader = PageReaders.visionReader(rotationDegrees: rotation)
-                                    reading.visionText = try? await reader.read(.init(imageURL: input.photo)).detail.text
+                                    let vision = try? await reader.read(.init(imageURL: input.photo)).detail
+                                    reading.visionText = vision?.text
+                                    reading.confidence = .init(
+                                        kindReader: server?.modelID ?? ManagedGemma.model.repo,
+                                        reading: vision?.visionLineConfidence
+                                    )
                                 }
                                 guard !Task.isCancelled else { return }
                                 // A file replaced during the read cannot supply an entry for its previous bytes.
                                 let currentURL = await Self.labelCacheURL(for: input.photo, orient: orient, in: cache)
                                 guard !Task.isCancelled else { return }
                                 if currentURL == cached.url {
-                                    readings[key] = reading
+                                    readings[key] = Self.withDetectorConfidence(reading, from: input.detector)
                                     if let url = currentURL {
                                         reused[url] = reading
                                         Self.cacheLabel(reading, at: url)
@@ -101,11 +108,24 @@ extension OCRProcessor {
         mutatePostOCRProgress(sources: files) { $0.detectedContainerLabels = readings }
     }
 
-    private nonisolated static func routesToLabelReader(_ photo: URL) async -> Bool {
-        // Yield the main actor between photos. Without a router result, retain that photo for Gemma.
+    private nonisolated static func readBoxFolderDetector(_ photo: URL) async -> BoxFolderDetector.Reading? {
         await Task.detached(priority: .utility) {
-            BoxFolderDetector.isCandidate(BoxFolderDetector.read(photo: photo, rotation: 0))
+            BoxFolderDetector.read(photo: photo, rotation: 0)
         }.value
+    }
+
+    private nonisolated static func withDetectorConfidence(
+        _ detection: ContainerLabelGemma.Detection, from detector: BoxFolderDetector.Reading?
+    ) -> ContainerLabelGemma.Detection {
+        var detection = detection
+        var confidence = detection.confidence ?? BoxFolderReviewConfidence()
+        switch detection.classification {
+        case .boxLabel: confidence.detection = detector.map { Double($0.boxLabel) }
+        case .folderLabel: confidence.detection = detector.map { Double($0.folderLabel) }
+        default: return detection
+        }
+        detection.confidence = confidence
+        return detection
     }
 
     private nonisolated static func labelCacheURL(for photo: URL, orient: Bool, in cache: URL) async -> URL? {

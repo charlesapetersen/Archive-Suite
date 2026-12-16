@@ -55,6 +55,8 @@ struct ProcessingRun: Codable, Identifiable, Equatable {
     /// Pages whose optional local Ovis photo reread failed and kept Apple Vision's text (W49.proc-s073-check).
     var failedPhotoRereadPages: Int? = nil
     var stageSummaries: [String]? = nil
+    /// Label-confirmation decisions, without source filenames or label text.
+    var boxFolderReview: [BoxFolderReviewDecision]? = nil
 }
 
 /// Parameters captured at the START of a Process-Files run so the pipeline's completion tails can
@@ -113,6 +115,7 @@ struct RunHistorySnapshot {
     /// the ledger's share of `makeRun` leave them out.
     var labelCalls = 0
     var labelDollars: Double = 0
+    var boxFolderReview: [BoxFolderReviewDecision]? = nil
 
     mutating func setNamesEstimate(taggingMode: TaggingMode, setting: (SettingsKey) -> SettingsValue?) {
         namesCallShare = EntityRunPolicy.estimatedCallShare(
@@ -276,7 +279,8 @@ struct RunHistorySnapshot {
             newspaperPages: layouts.isEmpty ? nil : layouts.count,
             newspaperRequests: layouts.isEmpty ? nil : layouts.reduce(0) { $0 + $1.requests },
             labelReads: labelCalls > 0 ? labelCalls : nil,
-            failedPhotoRereadPages: failedPhotoRereads > 0 ? failedPhotoRereads : nil
+            failedPhotoRereadPages: failedPhotoRereads > 0 ? failedPhotoRereads : nil,
+            boxFolderReview: boxFolderReview
         )
     }
 }

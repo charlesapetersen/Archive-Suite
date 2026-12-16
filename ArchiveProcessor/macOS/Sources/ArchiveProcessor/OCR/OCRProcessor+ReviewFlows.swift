@@ -380,13 +380,29 @@ extension OCRProcessor {
         }
     }
 
+    private func labelProposal(for source: URL, classification: DocumentClassification) -> BoxFolderLabelProposal {
+        let detection = detectedContainerLabels?[source.standardizedFileURL.path]
+        let confidence = detection?.classification == classification ? detection?.confidence : nil
+        return BoxFolderLabelProposal(classification: classification, confidence: confidence ?? .init())
+    }
+
+    private func labelReviewDecisions(_ items: [DocumentReviewItem]) -> [BoxFolderReviewDecision] {
+        items.compactMap { item in
+            guard let proposal = item.labelProposal else { return nil }
+            return BoxFolderReviewDecision(fileIndex: item.fileIndex, section: proposal.confidence.section,
+                                          confidence: proposal.confidence, proposed: proposal.classification,
+                                          final: item.classification ?? .documentStart)
+        }
+    }
+
     func prepareRetainedWindowLabels(files: [URL], saved: SavedBoxFolderConfirmation?) -> Bool {
         boxFolderConfirmItems = files.enumerated().compactMap { index, source in
             guard jobs.indices.contains(index), !removedSourceURLs.contains(source),
-                  let result = jobs[index].result,
-                  result.classification == .boxLabel || result.classification == .folderLabel else { return nil }
+                  let result = jobs[index].result, let classification = result.classification,
+                  classification == .boxLabel || classification == .folderLabel else { return nil }
             return DocumentReviewItem(fileIndex: index, fileName: source.lastPathComponent, fileURL: source,
-                                      classification: result.classification, rotationDegrees: result.rotationDegrees)
+                                      classification: classification, rotationDegrees: result.rotationDegrees,
+                                      labelProposal: labelProposal(for: source, classification: classification))
         }
         let paths = boxFolderConfirmItems.map { $0.fileURL.standardizedFileURL.path }
         if let saved {
@@ -486,7 +502,8 @@ extension OCRProcessor {
             itemPaths: boxFolderConfirmItems.map { $0.fileURL.standardizedFileURL.path },
             classifications: Dictionary(uniqueKeysWithValues: boxFolderConfirmItems.compactMap { row in
                 row.classification.map { (row.fileURL.standardizedFileURL.path, $0) }
-            })
+            }),
+            reviewDecisions: labelReviewDecisions(boxFolderConfirmItems)
         )
         return persistWindowSegmentationProgress(retainedSelection: selection, automaticCandidate: automaticCandidate,
                                                 retainedLabels: labels)
@@ -1150,6 +1167,9 @@ extension OCRProcessor {
         }
         boxFolderConfirmItems = labels.map { candidate in
             var retained = candidate
+            if let proposal = proposals[candidate.id] {
+                retained.labelProposal = labelProposal(for: candidate.fileURL, classification: proposal)
+            }
             if let accepted = restored?.classifications[candidate.fileURL.standardizedFileURL.path] {
                 retained.classification = accepted
                 return retained
@@ -1187,7 +1207,8 @@ extension OCRProcessor {
             let paths = labels.map { $0.fileURL.standardizedFileURL.path }
             let classes = Dictionary(zip(paths, labels.map { $0.classification ?? .documentStart }),
                                      uniquingKeysWith: { _, latest in latest })
-            return SavedBoxFolderConfirmation(itemPaths: paths, classifications: classes)
+            return SavedBoxFolderConfirmation(itemPaths: paths, classifications: classes,
+                                              reviewDecisions: labelReviewDecisions(labels))
         }
         guard let rotations = retainedRotationChanges() else {
             stopAfterReviewSaveFailure()
@@ -1760,14 +1781,16 @@ extension OCRProcessor {
     ) async {
         let items: [DocumentReviewItem] = files.enumerated().compactMap { (index, url) in
             guard !removedSourceURLs.contains(url), index < jobs.count else { return nil }
-            let cls = jobs[index].result?.classification
-            guard cls == .boxLabel || cls == .folderLabel else { return nil }
+            guard let cls = jobs[index].result?.classification, cls == .boxLabel || cls == .folderLabel else {
+                return nil
+            }
             return DocumentReviewItem(
                 fileIndex: index,
                 fileName: url.lastPathComponent,
                 fileURL: url,
                 classification: cls,
-                rotationDegrees: jobs[index].result?.rotationDegrees ?? 0
+                rotationDegrees: jobs[index].result?.rotationDegrees ?? 0,
+                labelProposal: labelProposal(for: url, classification: cls)
             )
         }
 
@@ -1814,7 +1837,8 @@ extension OCRProcessor {
             }
         }
         persistBoxFolderConfirmation(
-            SavedBoxFolderConfirmation(itemPaths: itemPaths, classifications: savedClassifications),
+            SavedBoxFolderConfirmation(itemPaths: itemPaths, classifications: savedClassifications,
+                                       reviewDecisions: labelReviewDecisions(boxFolderConfirmItems)),
             sources: files
         )
     }
@@ -1824,11 +1848,13 @@ extension OCRProcessor {
         if let earlyPageReview, earlyPageReview.hasShownLabels, documentReviewContinuation != nil {
             guard persistDraftPageReview(confirmedLabels: boxFolderConfirmItems,
                                          collectionPhase: earlyPageReview.nextReview) else { return }
+            activeRunHistory?.boxFolderReview = labelReviewDecisions(boxFolderConfirmItems)
             awaitingBoxFolderConfirmation = false
             earlyPageReview.labelsConfirmed = true
             closeDocumentReview()
             return
         }
+        activeRunHistory?.boxFolderReview = labelReviewDecisions(boxFolderConfirmItems)
         awaitingBoxFolderConfirmation = false
         boxFolderConfirmContinuation?.resume()
         boxFolderConfirmContinuation = nil

@@ -41,6 +41,10 @@ struct BoxFolderConfirmSheet: View {
         processor.boxFolderConfirmItems.filter { $0.classification == .folderLabel }.count
     }
 
+    private var sections: [BoxFolderConfidenceSection: [DocumentReviewItem]] {
+        Dictionary(grouping: processor.boxFolderConfirmItems, by: \.labelConfidenceSection)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             HStack {
@@ -61,20 +65,35 @@ struct BoxFolderConfirmSheet: View {
             Divider()
 
             ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(spacing: 8) {
-                    ForEach(processor.boxFolderConfirmItems) { item in
-                        BoxFolderConfirmRow(item: reviewItem(item), isFocused: item.id == focusedID)
-                            .id(item.id)
-                            .simultaneousGesture(TapGesture().onEnded { focusedID = item.id; reclaimKeys() })
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 8) {
+                        ForEach(BoxFolderConfidenceSection.allCases, id: \.self) { section in
+                            if section == .high { Divider().padding(.vertical, 8) }
+                            Text(section.title)
+                                .font(.headline)
+                                .accessibilityAddTraits(.isHeader)
+                            if let items = sections[section] {
+                                ForEach(items) { item in
+                                    BoxFolderConfirmRow(item: reviewItem(item), isFocused: item.id == focusedID)
+                                        .id(item.id)
+                                        .simultaneousGesture(TapGesture().onEnded {
+                                            focusedID = item.id
+                                            reclaimKeys()
+                                        })
+                                }
+                            } else {
+                                Text("No labels in this section")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
                     }
+                    .padding()
                 }
-                .padding()
-            }
-            .onChange(of: focusedID) { _, id in
-                guard let id else { return }
-                withAnimation { proxy.scrollTo(id, anchor: .center) }
-            }
+                .onChange(of: focusedID) { _, id in
+                    guard let id else { return }
+                    withAnimation { proxy.scrollTo(id, anchor: .center) }
+                }
             }
 
             Divider()
@@ -103,7 +122,7 @@ struct BoxFolderConfirmSheet: View {
         .focusEffectDisabled()
         .focused($keysFocused)
         .onAppear {
-            focusedID = focusedID ?? processor.boxFolderConfirmItems.first?.id
+            focusedID = focusedID ?? visibleIDs.first
             keysFocused = true
         }
         // Up/Down move between rows; B, F and D (or 1, 2, 3; X too) set Box, Folder or Not a label (document); Return confirms. The same ergonomics as the segmentation review.
@@ -134,8 +153,12 @@ struct BoxFolderConfirmSheet: View {
         return .handled
     }
 
+    private var visibleIDs: [DocumentReviewItem.ID] {
+        BoxFolderConfidenceSection.allCases.flatMap { sections[$0, default: []].map(\.id) }
+    }
+
     private func move(_ offset: Int) {
-        let ids = processor.boxFolderConfirmItems.map(\.id)
+        let ids = visibleIDs
         guard !ids.isEmpty else { return }
         let current = focusedID.flatMap { ids.firstIndex(of: $0) } ?? (offset > 0 ? -1 : ids.count)
         focusedID = ids[min(max(current + offset, 0), ids.count - 1)]

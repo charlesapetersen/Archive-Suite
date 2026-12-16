@@ -150,6 +150,7 @@ enum ContainerLabelGemma {
         let fields: [ContainerField: String]
         // Process Files keeps the parser’s Vision input alongside the model’s response.
         var visionText: String? = nil
+        var confidence: BoxFolderReviewConfidence? = nil
     }
 
     /// The existing label prompt already reports the photographed item's kind alongside its fields.

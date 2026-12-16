@@ -45,6 +45,7 @@ struct SavedBoxFolderConfirmation: Codable, Equatable, Sendable {
     let itemPaths: [String]
     /// Confirmed classification per standardized source path.
     let classifications: [String: DocumentClassification]
+    var reviewDecisions: [BoxFolderReviewDecision]? = nil
 }
 
 struct SavedManualTagCard: Codable, Equatable, Sendable {
