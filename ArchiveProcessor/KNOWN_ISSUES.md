@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-15) — A focused health-gate retry could run an old Processor build
+
+- The quit-and-resume retry reused a cached app from before the fixture fix and exited without completing a check. The Processor launch contracts now require one successful build in the current gate invocation. If it fails, the requested contracts report the build failure without launching the cached app. The launch-gate proof covers focused retries, the shared build, and a failed build with a cached app present. (accepted: fixed by gate-fix)
+
 ## FIXED (2026-12-15) — Round 5 Setup Wizard could show a stale reader recommendation
 
 - The recommendation follows changes to the subscription allowance, reader choice, model storage and included models. The wizard shows weekly subscription use with time and cost, and scans a chosen model folder for downloads it can reuse. The final step shows the recommended reader for the selected plan, and Process Files lists additional installed readers. (accepted: fixed by W50.beta2-proc-r5-wizard-flow-and-live-strip)

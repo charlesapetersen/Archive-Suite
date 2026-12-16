@@ -424,28 +424,45 @@ step notes bash "$ROOT/ops/autonomous/app-unit-tests.sh" notes
 # W49.proc-unit-test-target: ProcessorCore's XCTest bundle. Not app-hosted, so it builds neither the app nor a
 # window; the ArchiveProcessorUnit scheme leaves the UI-test runner out. Seconds, free.
 step processor-unit bash -c 'cd ArchiveProcessor/macOS && xcodegen generate >/dev/null 2>&1 && xcodebuild test -scheme ArchiveProcessorUnit -destination "platform=macOS" -only-testing:ArchiveProcessorTests -derivedDataPath ./build/gate-DD'
-# Processor: build then launch the SAME gate artifact, free. The recovery driver is synthetic/headless
+# Processor: build then launch the SAME gate artifact, free. A focused retry may select a consumer without
+# processor-build, so each consumer requires a successful build in this invocation before it launches.
+# The recovery driver is synthetic/headless
 # ($0, no network, no OCR, no GUI) and confirms the app reached main; a build alone cannot catch a pre-main
 # abort. `ARCHIVEPROC_TEST_BINARY` is explicit so this cannot accidentally pass against stale build/DD.
 # W40.i1: the iPhone companion builds again. The generic simulator destination needs only the SDK Xcode
 # bundles, not an installed simulator runtime (removed 2026-07-18 for disk), so this costs no download. Free.
 step ios-build bash -c 'cd ArchiveProcessor/ArchiveCaptureiOS && xcodegen generate >/dev/null 2>&1 && xcodebuild -scheme ArchiveCaptureiOS -destination "generic/platform=iOS Simulator" -configuration Debug -derivedDataPath ./build/gate-DD build'
-step processor-build bash -c 'cd ArchiveProcessor/macOS && xcodegen generate >/dev/null 2>&1 && xcodebuild -scheme ArchiveProcessor -configuration Debug -derivedDataPath ./build/gate-DD build'
-step processor-launch bash -c 'cd ArchiveProcessor && ARCHIVEPROC_TEST_BINARY="$PWD/macOS/build/gate-DD/Build/Products/Debug/ArchiveProcessor.app/Contents/MacOS/ArchiveProcessor" bash scripts/test-recovery.sh'
+processor_build_status=""
+processor_gate_build() {
+  if [ -z "$processor_build_status" ]; then
+    (cd "$ROOT/ArchiveProcessor/macOS" && xcodegen generate &&
+      xcodebuild -scheme ArchiveProcessor -configuration Debug -derivedDataPath ./build/gate-DD build) >"$gate_tmp/processor-build" 2>&1
+    processor_build_status=$?
+  fi
+  if [ "$processor_build_status" -ne 0 ]; then cat "$gate_tmp/processor-build"; fi
+  return "$processor_build_status"
+}
+processor_gate_test() {
+  processor_gate_build || return "$?"
+  (cd "$ROOT/ArchiveProcessor" &&
+    ARCHIVEPROC_TEST_BINARY="$PWD/macOS/build/gate-DD/Build/Products/Debug/ArchiveProcessor.app/Contents/MacOS/ArchiveProcessor" bash "scripts/$1")
+}
+step processor-build processor_gate_build
+step processor-launch processor_gate_test test-recovery.sh
 # W28.cert-fu3 (heavy block: test-recovery.sh takes the heavy lock as a whole-script entry): prove the launch gate itself runs a binary that aborts before main and reports a failing
 # launch, rather than merely checking that the command text still mentions `test-recovery.sh`.
 step processor-launch-proof bash "$ROOT/ops/autonomous/tests/prove-processor-launch-gate.sh"
 # W25.retry-backend-fu1: the retry backend-lock contract on the same gate artifact; $0, no key, no network
 # (its driver stops before any retry if the injected transport is not active). It hung unnoticed on main
 # for weeks because no gate ran it.
-step processor-retry-backend bash -c 'cd ArchiveProcessor && ARCHIVEPROC_TEST_BINARY="$PWD/macOS/build/gate-DD/Build/Products/Debug/ArchiveProcessor.app/Contents/MacOS/ArchiveProcessor" bash scripts/test-retry-backend.sh'
+step processor-retry-backend processor_gate_test test-retry-backend.sh
 # W40.fix-processor-batch-stop-contract: the quit/Stop/resume contract (standard, mixed and batch runs) on the same
 # gate artifact; injected transport, no key, ~8 s, free. Its batch-Stop checks went red unnoticed because no gate ran it.
-step processor-run-quit-resume bash -c 'cd ArchiveProcessor && ARCHIVEPROC_TEST_BINARY="$PWD/macOS/build/gate-DD/Build/Products/Debug/ArchiveProcessor.app/Contents/MacOS/ArchiveProcessor" bash scripts/test-run-quit-resume.sh'
+step processor-run-quit-resume processor_gate_test test-run-quit-resume.sh
 # W40.i-usb-mac: the iPhone cable route's Mac end against a fake usbmuxd (pool, handshake, splice, expiry,
 # throttle key), on the same gate artifact; loopback only, ~45 s, free. The probe checks the REAL usbmuxd
 # still speaks the private protocol (read-only, no phone, ~50 ms).
-step processor-usbmux-bridge bash -c 'cd ArchiveProcessor && ARCHIVEPROC_TEST_BINARY="$PWD/macOS/build/gate-DD/Build/Products/Debug/ArchiveProcessor.app/Contents/MacOS/ArchiveProcessor" bash scripts/test-usbmux-bridge.sh'
+step processor-usbmux-bridge processor_gate_test test-usbmux-bridge.sh
 step usbmux-probe bash "$ROOT/ArchiveProcessor/scripts/usbmux-probe.sh"
 # Opt-in paid OCR smoke. PREREQ before enabling this in an unattended run: the Gemini key must be readable
 # WITHOUT a prompt — test-smoke.sh reads it via `security find-generic-password`, so run the WS12 keychain
