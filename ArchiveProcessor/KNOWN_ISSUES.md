@@ -8,7 +8,7 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
   run leaves 42-byte `{}` plists in `~/Library/Preferences` even after `removePersistentDomain(forName:)`. 5,611 of
   these, with the test bundles' share, had wedged `cfprefsd` with `EMFILE` by 2026-12-14. The test bundles now use
   `ThrowawayDefaults` and leave none; the health gate's `ops/test-prefs/sweep.sh` deletes the drivers' files after
-  30 minutes (727 removed on 2026-12-16). The beta freeze keeps the driver source unchanged for now.
+  30 minutes (727 removed on 2026-12-16). The beta freeze kept the driver source unchanged until the owner lifted it on 2026-12-16.
   (queued: W52.suite-test-userdefaults-drivers)
 
 ## FIXED (2026-12-16) — Complete after active Skip Tagging interrupts the run

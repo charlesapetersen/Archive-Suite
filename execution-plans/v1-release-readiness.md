@@ -23,7 +23,8 @@ Written and approved by the owner on **2026-11-28**. Covers everything needed af
    - **The beta cut waits for them.** `W50.beta2-cut` is the notarized build for the owner's testing and the
      Closed Beta. It waits for the rc2 sign-off, the beta operations items below and the five fold-in items.
      `W40.h3` was closed on 2026-12-06 with a local self-signed `1.0.0-beta.1` bundle that predates the rc2 fixes.
-   - **Only fixes and named items change app code during the beta** (`W50.beta-freeze-guard`). A release
+   - **Only fixes and named items change app code during the beta** (`W50.beta-freeze-guard`); lifted by the owner
+     on 2026-12-16, so any item may change app code under the normal review rules. A release
      branch was considered and deferred to after Public 1.0 (`W50.v2-release-branch-decide`).
    - **Beta reports arrive through a private form** on the owner's personal Drive, with email as the
      fallback (`W50.beta-intake-app`, `W50.beta-triage`). Beta builds stop sending Report a Bug to the public

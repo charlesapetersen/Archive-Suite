@@ -32,10 +32,10 @@ and the GUI verification rules below. Hooks and launch methods vary by agent. Th
   outside `ArchiveCore.CoordinatedTagWriter` (Reader's `TagWriter` routes to it). Keep archival source bytes
   and locations intact. The Reader Core Directive and [catalogue spec](SPEC/catalogue.md#guarded-local-saves-and-recovery)
   name the audited JSON write boundaries.
-- **Closed Beta app-source freeze (owner, 2026-12-09).** App and package source changes only for a suspect or
-  beta-report fix, a `W50.rc*`/`W50.beta*` item or a named fold-in item, named in the commit subject; a
-  commit-msg hook refuses the rest ([`ops/autonomous/beta-freeze.sh`](ops/autonomous/beta-freeze.sh), which lists
-  the items). Tests, harnesses, benchmarks, docs and ops are free.
+- **The Closed Beta app-source freeze is lifted (owner, 2026-12-16 decisions pass; set 2026-12-09).** Any item may
+  change app and package source under the normal review rules (tests, the tried-in-app rule, Tier-2 where there is
+  no undo). No fold-in approval is needed. [`ops/autonomous/beta-freeze.sh`](ops/autonomous/beta-freeze.sh) stays
+  installed but inactive (`ACTIVE=0`); turning it back on is an owner call.
 - **Done = code + docs in the *same commit*.** Ship a `SUITE_TODO.md` item → flip its checkbox (cite the
   commit); fix/find a bug → update `KNOWN_ISSUES.md`; ship an `execution-plans/` plan → delete it.
   A UI or speed fix is ticked only once tried in the app: a VM run or a measured real batch (owner, 2026-12-15).

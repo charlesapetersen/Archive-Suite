@@ -24,6 +24,10 @@
 # already writes it (`fix(notes): W50.rc2-notes-s230-verify — …`, `fix(notes): … (S-180)`). A body that only
 # mentions a suspect in passing ("S-215 filed") does not make a commit a fix for it.
 #
+# LIFTED (owner, 2026-12-16 decisions pass): "We've been editing a lot of the app with my dogfood changes. I don't
+# think we need beta exceptions like this." ACTIVE defaults to 0, so the hook and --since-start pass every commit.
+# Setting it back to 1 is an owner call.
+#
 # WHEN THE BETA CLOSES. Set ACTIVE=0 below (an owner call), in a commit naming the call. There is no per-commit
 # escape: the hook is the check, and `--no-verify` is forbidden here as for every hook (~/Claude/CLAUDE.md).
 #
@@ -35,7 +39,7 @@
 # Exit: 0 = allowed / clean · 1 = refused / violations found · 2 = bad input
 set -uo pipefail
 
-ACTIVE="${BETA_FREEZE_ACTIVE:-1}"
+ACTIVE="${BETA_FREEZE_ACTIVE:-0}"   # lifted 2026-12-16 (owner)
 # The commit that recorded the owner's call; --since-start checks everything after it.
 FREEZE_START="96ca27274"
 # App and package source. Each is a path prefix from the repo root.
@@ -129,7 +133,7 @@ case "${1:-}" in
     [ -n "${2:-}" ] || { echo "beta-freeze: --range needs A..B" >&2; exit 2; }
     check_range "$2"; exit $? ;;
   --since-start)
-    [ "$ACTIVE" = 1 ] || { echo "W50.beta-freeze-guard: inactive (the Closed Beta is closed)"; exit 0; }
+    [ "$ACTIVE" = 1 ] || { echo "W50.beta-freeze-guard: inactive (lifted by the owner on 2026-12-16)"; exit 0; }
     check_range "$FREEZE_START..${2:-origin/main}"; exit $? ;;
   --install) install_hook; exit $? ;;
   --allowed) allowed_subject "${2:-}"; exit $? ;;   # for the tests
