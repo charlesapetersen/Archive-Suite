@@ -191,3 +191,83 @@ budget projection, and Stage 0 size review.
 ## 7. Approach review (2026-12-10)
 
 The Fable approach review (`W49.colab-corpus-convert-approach-review`) ranks eight speed-ups and cheaper designs for Phase 1 under the owner's L4/T4-only, no-Gemini, adequate-is-enough bar, with the units each saves and what each needs measured. It is in the [item checkpoint](items/W49.colab-corpus-convert.md) §"Approach review for optimizations". The convert item tries them within the 50-unit cap before any further cap question.
+
+## 8. Corpus moved to Archive Test and OneDrive; coverage findings for Phase 2 (owner, 2026-12-16)
+
+**Where the originals are now.** On 2026-12-16 the owner copied the whole pre-app corpus to the Archive Test drive
+at `/Volumes/Archive Test/CP /Corpus backup Dec 16/` (`Archival Photos/`, `Archival Photos JPEGS/`,
+`0 General Info.dmg`). A session checked the copy against the internal originals file by file: equal counts
+(95,902 and 101,062 files), equal bytes (57.88 GB and 162.98 GB), equal SHA-256 and equal Finder tags and colour
+labels. The internal folders were then moved into OneDrive at `Archive Suite backup/Corpus-2026-12-16/` for a
+cloud backup, and the old paths under `~/Desktop/Google Drive/` are now symbolic links to the Archive Test copy,
+so scripts, `corpus_pairs.py`, `corpus_survey.py` and DEVONthink keep their paths while the drive is mounted.
+A manifest of every file (relative path, bytes, SHA-256, colour label, Finder tags) sits beside both copies as
+`corpus-manifest-2026-12-16.tsv`, because OneDrive may not keep Finder tags.
+
+**Owner calls, 2026-12-16.**
+- Phase 2 reads its originals from the Archive Test copy. Nothing is consolidated or trimmed ahead of time.
+- **Nothing is left behind, whatever its file format or location, unless the owner has reviewed it.** The
+  converter's current scope (every `.pdf` under `Archival Photos/`, plus the matched JPEG for each) does not meet
+  this rule; the groups below are outside it.
+- The decisions about each group below wait until Phase 2 starts. The Phase 2 session puts each group to the
+  owner, with its counts and examples, before Stage 1, and converts or carries over nothing on a guess.
+
+**Effect on Stage 5 and the guardrails.** The OneDrive backup of the originals is done, and the originals no longer
+occupy the internal disk, so Stage 5's "owner moves the originals to OneDrive" step is already complete. The
+read-only rule in §4 now covers the Archive Test copy (`CP /Corpus backup Dec 16/`). The inventory resolves the
+symbolic links, so the Phase 2 output and state must sit outside that folder (the overlap check in
+`inventory.private_destination` refuses otherwise). When Phase 2 starts, rerun the file-by-file check against
+the manifest, since a Phase 2 run would otherwise not notice a damaged file in its only local copy.
+
+**Why the converter starts from the PDFs.** The owner's impression (2026-12-16) was that this is only because
+the PDFs carry the tags, and that copying the tags onto the JPEGs would be easy. The tags are one reason. The
+others: each output file is filed at its PDF's relative path (the two trees are organised and named differently,
+e.g. `Churchill Archives/Young, Michael` in the JPEG tree is `Cambridge/Young, Michael` in the PDF tree);
+6,629 PDFs have no JPEG original and 81 are multi-page; the Phase 1 carry-forward baseline keys each item on its
+source PDF's SHA-256; and the PDF tree is the record of what is in the corpus. Where a JPEG matches, the converter
+already reads the image from it. Copying tags onto the 78,692 matched JPEGs is possible but would not change the
+output; it matters only if Phase 2 is redesigned to work from the JPEG tree. The originals with no PDF (below)
+are almost all untagged, so there are no tags to copy for them. This is open for the owner at Phase 2.
+
+**Coverage findings, measured 2026-12-16** (`corpus_pairs.py pair`, then an exact-content comparison by size and
+SHA-1 within the JPEG tree; name matching can miss a few photos converted under another name).
+
+| Group | Where | Files | Size | Tagged | Current converter |
+|---|---|---:|---:|---:|---|
+| PDFs | `Archival Photos` | 91,152 | 53.2 GB | 90,810 | converted |
+| JPEG originals matched to a PDF | JPEGS | 78,692 | 128.0 GB | — | image source |
+| Loose JPEGs among the PDFs | `Archival Photos` | 4,368 | 3.1 GB | 809 | **left out** |
+| Audio (MP3, M4A) | `Archival Photos` (USC Jerry Brown recordings, Oral Histories) | 30 | 1.4 GB | 1 | **left out** |
+| Documents, JSON, zips, scripts, JP2, PNG | `Archival Photos` | ~140 | 0.3 GB | ~55 | **left out** |
+| Exact copies of matched originals (mostly `original1.` prefix) | JPEGS | 6,439 | 9.1 GB | 20 | not needed if confirmed |
+| Unique originals in folders partly made into PDFs | JPEGS | ~3,830 | 5.9 GB | 277 | **left out** |
+| Unique originals in collections with no PDF folder | JPEGS | ~7,200 | 10.4 GB | 0 | **left out** |
+| Further exact copies among the unmatched originals | JPEGS | ~4,600 | ~6 GB | 0 | duplicates of the two rows above |
+| HEIC (852 are University of Illinois / UIUC duplicates) | JPEGS | 854 (2 unique) | 2.3 GB | 0 | **left out** |
+| TIF (Stanford Observer) | JPEGS | 23 | 0.15 GB | 0 | **left out** |
+| PDFs in the JPEG tree | JPEGS | 1,116 (762 identical to corpus PDFs) | 3.4 GB | 601 | ~350 **left out** |
+| Other (audio, RTF, DOCX, aliases, scripts) | JPEGS | ~40 | 0.1 GB | 2 | **left out** |
+
+Loose JPEGs among the PDFs, largest folders: Complete Journals/Microelectronics News 2,994; Cambridge/Young, Sasha
+489; SC0295 Public Affairs 170; Bancroft/Seabury 168; Cambridge/Young, Michael 105.
+Originals in partly converted folders, largest: Churchill Archives/Young, Michael 1,906 (434 PDFs);
+Harvard/Herrnstein 862 (78 PDFs); Babbage/Geiser 440 (309 PDFs); Stanford Admissions 273; Ransom
+Center/Commentary 160; Hoover/Milton Friedman 91.
+Collections with no PDF folder, largest: Harvard/Rawls papers — backup drive 1,764; HBS/Dean Papers 1,162;
+Cal State Archives/First Sequence 856 (stored twice); Hoover/Deaver and Hannaford 645; Cambridge Archive/Michael
+Young Archive 603; Stanford Tech 405 (Intel Pubs M2254 the largest); Harvard Law/Surrey 401; Churchill/Young,
+Sasha 340; Cal State Library/Stanton 250; Cal State Archives Second Sequence 231; Stanford Admissions 197
+(Black Affairs, Jordan); Idaho/Frank Church papers 175; Getty/Harold Rosenberg 54.
+PDFs in the JPEG tree not in the corpus: Hoover/Ed Zschau papers 252; Stanford Admissions ~90; HBS cases and
+Dennison ~18.
+
+**Decisions for the owner at Phase 2 start** (one at a time, per the workspace's decision rules):
+1. Loose JPEGs, audio and documents among the PDFs: how each carries over (JPEGs as catalogue items; audio and
+   documents copied unchanged beside them, or another form).
+2. Unique originals in partly converted folders: convert them, keep them as originals only, or review by folder.
+3. Collections that were never made into PDFs: convert them (about 7,200 pages, roughly 10% more Colab units),
+   keep them as originals only, or review by collection; and which folder each goes into.
+4. Exact duplicates (the `original1.` copies, the doubled Cal State and UIUC folders, the 762 corpus PDFs in the
+   JPEG tree): confirm they can be left out.
+5. HEIC, TIF and the ~350 PDFs found only in the JPEG tree.
+6. Whether to copy PDF tags onto the matched JPEGs, given the reasons above.
