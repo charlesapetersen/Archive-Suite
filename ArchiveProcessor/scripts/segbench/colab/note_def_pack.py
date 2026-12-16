@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -12,9 +13,10 @@ import random
 import re
 import shutil
 import sys
+import tarfile
 import tempfile
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 HERE = Path(__file__).resolve().parent
 if (HERE.parent / "note_link_vlm_common.py").exists():
@@ -28,6 +30,13 @@ SMOKE_PACK = "w52-1b-0-definition-smoke"
 ARCHIVAL_DRY_RUN = "archival-dry-run"
 VOLUME = Path("/Volumes/Archive Test")
 OFFLOAD = VOLUME / "ArchiveSuiteRehearsal-offload/W52.note-link-def-1b-pack"
+HISTORICAL_TRIALS = OFFLOAD.parent / "W52.proc-note-link-vlm-localize"
+HISTORICAL_RECOVERY = (Path.home() / "Library/Caches/ArchiveSuiteRehearsal"
+                       / "W52.note-link-v3-1a0/candidate")
+HISTORICAL_PROOF = "historical-v2-pixels.json"
+# Owner call, Dec 16: preserve all eight work identities and compare every recoverable pixel fingerprint.
+HISTORICAL_WORK_SHA = "1257937c4b1000441e744042a633841d581873aa58fad5a071505e9f5cb093a2"
+HISTORICAL_RECOVERED_SHA = "c6bc89aeef2786f932dfbd52ad165bea0abc00828468b5ca9911c8ce79fc5c30"
 SUPPORT = ("note_def_pack.py", "note_def_contract.py", "note_def_train.py",
            "note_link_split.py", "note_link_vlm_common.py", "note_link_vlm_v2_train.py")
 MIN_RESERVE = 45_000_000_000
@@ -81,11 +90,71 @@ def pixel_overlap(left, right) -> bool:
     return left[0] == right[0] or left[1] == right[1] or (left[2] ^ right[2]).bit_count() <= 6
 
 
-def dataset_audit(rows: dict, sources: dict, reserved: dict) -> dict:
+def make_historical_proof() -> dict:
+    recovered = []
+    for row in task.load_rows(HISTORICAL_RECOVERY / "historical_val_candidates.jsonl"):
+        path = HISTORICAL_RECOVERY / row["image_rel"]
+        if path.is_symlink() or path.resolve().parent != (HISTORICAL_RECOVERY / "images").resolve():
+            raise ValueError("Invalid recovered historical crop path")
+        recovered.append(fingerprints(path, task.common.load_image_rgb(path)))
+    trials = []
+    for pack in sorted(HISTORICAL_TRIALS.glob("v2-pack-*")):
+        archive = pack / "images.tar"
+        sha = task.sha256(archive)
+        if sha != json.loads((pack / "freeze.json").read_text())["files"]["images.tar"]:
+            raise ValueError(f"Historical trial archive differs from its freeze: {pack.name}")
+        crops = {}
+        with tarfile.open(archive) as tar:
+            for member in tar:
+                if member.isfile():
+                    data = tar.extractfile(member).read()
+                    with Image.open(io.BytesIO(data)) as image:
+                        rgb = ImageOps.exif_transpose(image).convert("RGB")
+                        image_sha = hashlib.sha256(data).hexdigest()
+                        crops[image_sha] = {"image_sha256": image_sha,
+                                            "decoded_rgb_sha256": task.rgb_sha256(rgb),
+                                            "dhash": task.common.dhash_image(rgb)}
+        trials.append({"archive_sha256": sha, "crops": [crops[key] for key in sorted(crops)]})
+    return {"recovered": sorted(recovered, key=lambda f: f["image_sha256"]), "trials": trials}
+
+
+def audit_historical_proof(proof: dict, works: list, rows: dict) -> dict:
+    identities = sorted(sorted(split.identities(work)) for work in works)
+    if len(works) != 8 or canonical_sha(identities) != HISTORICAL_WORK_SHA:
+        raise ValueError("UNVERIFIED: historical v2 work roster differs from the eight registered works")
+    recovered = proof["recovered"]
+    if len(recovered) != 70 or canonical_sha(recovered) != HISTORICAL_RECOVERED_SHA:
+        raise ValueError("UNVERIFIED: recovered historical v2 crops differ from the 70 verified crops")
+    trials = proof["trials"]
+    hashes = {trial["archive_sha256"] for trial in trials}
+    if (len(trials) != 2 or len(hashes) != 2 or any(not re.fullmatch(r"[0-9a-f]{64}", sha) for sha in hashes)
+            or sorted(len(trial["crops"]) for trial in trials) != [30, 60]):
+        raise ValueError("UNVERIFIED: need both frozen v2 trial archives (30 and 60 crops)")
+    crops = set(map(signatures, recovered))
+    for trial in trials:
+        crops.update(map(signatures, trial["crops"]))
+    if len(crops) != 100 or len({crop[0] for crop in crops}) != 100:
+        raise ValueError("UNVERIFIED: historical v2 crop union differs from the 100 verified fingerprints")
+    comparisons = 0
+    for role in ("train", "val"):
+        for row in rows[role]:
+            candidate = signatures(row)
+            if any(pixel_overlap(candidate, crop) for crop in crops):
+                raise ValueError(f"{role} crop collision with v2 historical crops")
+            comparisons += len(crops)
+    return {"available_original_crops": 70, "unavailable_original_crops": 107,
+            "trial_archives": sorted(hashes), "distinct_crops": len(crops), "comparisons": comparisons}
+
+
+def dataset_audit(rows: dict, sources: dict, reserved: dict, historical: dict | None = None) -> dict:
     """Whole-book and pixel firewall. Unknown or uncovered pools fail closed."""
     current = {role: list(sources[role].values()) for role in ("train", "val")}
     split.verify_all_pairs_disjoint(current, require_nonempty_pools=current)
+    if historical is not None and "v2_val_full_crops" in reserved:
+        raise ValueError("Historical crop proof must use either the complete export or the recovered set")
     for name in RESERVED_POOL_NAMES:
+        if name == "v2_val_full_crops" and historical is not None:
+            continue
         pool = reserved.get(name, {})
         if not pool.get("works") or not pool.get("fingerprints"):
             raise ValueError(f"UNVERIFIED: missing work or pixel coverage for {name}")
@@ -130,7 +199,13 @@ def dataset_audit(rows: dict, sources: dict, reserved: dict) -> dict:
                 left, right = (a, b) if name == "crop" else (a["parent_fingerprints"], b["parent_fingerprints"])
                 if pixel_overlap(signatures(left), signatures(right)):
                     raise ValueError(f"train/val {name} collision")
-    return {"status": "DISJOINT", "pools": counts, "train_val_pairs_per_domain": len(train) * len(val)}
+    result = {"status": "DISJOINT", "pools": counts, "train_val_pairs_per_domain": len(train) * len(val)}
+    if historical is not None:
+        page_fingerprints = {signatures(fp) for fp in reserved["v2_val"]["fingerprints"] if fp["kind"] == "page"}
+        if len({fp[0] for fp in page_fingerprints}) < 16:
+            raise ValueError("UNVERIFIED: incomplete historical v2 parent-page sample")
+        result["historical_v2_pixels"] = audit_historical_proof(historical, reserved["v2_val"]["works"], rows)
+    return result
 
 
 def resolve_image(pack: Path, row: dict) -> Path:
@@ -250,7 +325,8 @@ def preflight(pack: Path) -> dict:
                         or row["work_key"].startswith("synthetic:")):
                     raise ValueError("unreviewed definition crop")
         reserved = json.loads((pack / "reserved.json").read_text())
-        audit = dataset_audit(manifests, sources, reserved)
+        historical = json.loads((pack / HISTORICAL_PROOF).read_text()) if HISTORICAL_PROOF in files else None
+        audit = dataset_audit(manifests, sources, reserved, historical)
         if json.loads((pack / "admission.json").read_text()) != audit:
             raise ValueError("admission receipt drift")
         report["admission"] = audit
@@ -383,7 +459,11 @@ def freeze_pack(root: Path, name: str, mode: str, seed: int, intake: Path | None
             rows = {role: task.load_rows(intake / f"{role}.jsonl") for role in ("train", "val")}
             sources = json.loads((intake / "source-registry.json").read_text())
             reserved = json.loads((intake / "reserved.json").read_text())
-            write_json(pack / "admission.json", dataset_audit(rows, sources, reserved))
+            historical = None
+            if "v2_val_full_crops" not in reserved:
+                historical = make_historical_proof()
+                write_json(pack / HISTORICAL_PROOF, historical)
+            write_json(pack / "admission.json", dataset_audit(rows, sources, reserved, historical))
             for name_in in ("train.jsonl", "val.jsonl", "source-registry.json", "reserved.json"):
                 shutil.copyfile(intake / name_in, pack / name_in)
             for row in rows["train"] + rows["val"]:

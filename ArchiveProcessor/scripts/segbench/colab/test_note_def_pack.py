@@ -1,8 +1,10 @@
 """Zero-CU regression checks for Priority 1B."""
 import hashlib
+import io
 import json
 from pathlib import Path
 import sys
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -70,6 +72,69 @@ class DefinitionReaderTests(unittest.TestCase):
             self.assertEqual(report["admission"]["pools"]["v2_val_full_crops"]["crops"], 177)
             self.assertEqual(len({row["shift_parent_id"] for row in task.load_rows(pack / "shifted.jsonl")}), 6)
             self.assertEqual(remote.stage_note_link_vlm_v2_local(pack, root / "remote")[2], report["input_id"])
+
+            del reserved["v2_val_full_crops"]
+            historical = reserved["v2_val"]
+            for work in historical["works"]:
+                historical["fingerprints"].append(fingerprint(work["attachment_key"], "page", 1))
+            packs.write_json(intake / "reserved.json", reserved)
+            works = sorted(sorted(packs.split.identities(work)) for work in historical["works"])
+            crops = [fingerprint("historical", "crop", i) for i in range(100)]
+            proof = {"recovered": crops[:70], "trials": [
+                {"archive_sha256": digest("trial30"), "crops": crops[10:40]},
+                {"archive_sha256": digest("trial60"), "crops": crops[40:]},
+            ]}
+            with (patch.object(packs, "make_historical_proof", return_value=proof),
+                  patch.object(packs, "HISTORICAL_WORK_SHA", packs.canonical_sha(works)),
+                  patch.object(packs, "HISTORICAL_RECOVERED_SHA", packs.canonical_sha(crops[:70]))):
+                partial_name = "archival-partial-unit"
+                partial = packs.freeze_pack(root, partial_name, packs.ARCHIVAL_DRY_RUN, 42, intake)
+                partial_pack = root / "packs" / partial_name
+                self.assertEqual(packs.preflight(partial_pack), partial)
+                summary = partial["admission"]["historical_v2_pixels"]
+                self.assertEqual(summary["unavailable_original_crops"], 107)
+                self.assertEqual(summary["comparisons"], 2800)
+                staged, _, identity = remote.stage_note_link_vlm_v2_local(partial_pack, root / "remote")
+                self.assertEqual(identity, partial["input_id"])
+                self.assertEqual(packs.preflight(staged), partial)
+                proof["trials"].pop()
+                with self.assertRaisesRegex(ValueError, "both frozen v2 trial archives"):
+                    packs.audit_historical_proof(proof, historical["works"], {})
+                proof["trials"].append({"archive_sha256": digest("trial60"), "crops": crops[40:]})
+                with self.assertRaisesRegex(ValueError, "train crop collision with v2 historical"):
+                    packs.audit_historical_proof(proof, historical["works"], {"train": [crops[99]], "val": []})
+                with self.assertRaisesRegex(ValueError, "historical v2 work roster differs"):
+                    packs.audit_historical_proof(proof, historical["works"][:-1], {})
+                (partial_pack / packs.HISTORICAL_PROOF).write_text("{}")
+                with self.assertRaisesRegex(ValueError, "frozen file mismatch"):
+                    packs.preflight(partial_pack)
+
+    def test_historical_trial_fingerprints_are_built_from_verified_archive_bytes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            recovered = root / "recovered"
+            (recovered / "images").mkdir(parents=True)
+            path = recovered / "images" / "legacy-name.png"
+            image = Image.new("RGB", (16, 16), "black")
+            image.save(path)
+            packs.write_rows(recovered / "historical_val_candidates.jsonl", [{"image_rel": "images/legacy-name.png"}])
+            trial = root / "v2-pack-fixture"
+            trial.mkdir()
+            archive = trial / "images.tar"
+            data = path.read_bytes()
+            with tarfile.open(archive, "w") as tar:
+                member = tarfile.TarInfo("images/crop.png")
+                member.size = len(data)
+                tar.addfile(member, io.BytesIO(data))
+            packs.write_json(trial / "freeze.json", {"files": {"images.tar": task.sha256(archive)}})
+            with (patch.object(packs, "HISTORICAL_RECOVERY", recovered),
+                  patch.object(packs, "HISTORICAL_TRIALS", root)):
+                proof = packs.make_historical_proof()
+                self.assertEqual(proof["recovered"], [packs.fingerprints(path, image)])
+                self.assertEqual(proof["trials"][0]["crops"], proof["recovered"])
+                archive.write_bytes(b"changed")
+                with self.assertRaisesRegex(ValueError, "differs from its freeze"):
+                    packs.make_historical_proof()
 
     def test_freeze_preflight_and_tamper(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(packs.os, "uname") as uname:
