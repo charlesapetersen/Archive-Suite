@@ -10,10 +10,37 @@ It reduces checking load substantially, but its raw grouping regression on non-p
 explicit promotion bar requiring no material regression in non-magazine exact grouping. No app wiring,
 packaging, or live-owner sanity check was performed because those steps apply only if the challenger wins.
 
-This is not a borderline result requiring an owner choice: on the sealed shelf, `seed-47` drops raw exact
+This was first written as not a borderline result requiring an owner choice (measurement review pass 23 found
+that the plan sent this shape to the owner; see the owner blind check below): on the sealed shelf, `seed-47` drops raw exact
 pages from 100.0% to 84.6% on the historical-papers box and adds a false split. The pooled raw exact-page
 drop is 5.75 points. After simulated checking both arms reach 100.0%, but the review-load gain does not
 cancel the stated raw-quality guardrail.
+
+## Owner blind check, 2026-12-16 (W46.seg-seed47-blind-check)
+
+Measurement review pass 23 found that the decision above should have gone to the owner, so the owner made a
+blind check of the sealed shelf on 2026-12-16. It covered 12 gaps: the 6 where either arm differs from the
+cloud reference, plus 6 seeded controls. No arm, reference or model answer was shown. The owner ruled 7 gaps and
+marked 5 unsure. On the ruled gaps, each arm made one false split and neither missed a start:
+
+| Gap | Reference | shipped-c1 | seed-47 | Owner |
+|---|---|---|---|---|
+| box-02 59/60 | same | same | new | same (seed-47's extra split confirmed) |
+| box-03 40/41 | new | new | same | same (shipped-c1 error, reference wrong) |
+| box-03 22/23 | new | same | same | same (covering letter and its enclosure; reference wrong) |
+| box-03 44/45 | new | same | new | unsure ("part of a larger handbook") |
+| box-01 55/56, 56/57 | new | same | same | unsure (handwritten notes) |
+
+So the box-02 regression above is real but is offset by a shipped-c1 false split that the reference
+hid. The reference itself made two false splits on the ruled gaps, which means the exactness figures above
+understate both arms somewhat. The 34.26-checks saving counts flags, not agreement with the reference, so the
+check leaves it unchanged. Controls: 4 of 6 agreed with the reference; the other 2 were marked unsure.
+
+Owner call, 2026-12-16: no default change on this evidence. Instead, run both arms side by side on the large
+collections the owner processes over the next two weeks (W46.seg-seed47-ab-owner-collections), then decide.
+`shipped-c1` stays the default until then. The answers, key and rulings are kept out of Git as labels, at
+`/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W46.seg-general-eval-ship/seed47-blind-check-2026-12-16/`
+(SHA256SUMS.txt), with the working copy in `~/Library/Caches/ArchiveSuiteRehearsal/W46.seg-seed47-blind-check/`.
 
 ## Frozen inputs and routes
 
