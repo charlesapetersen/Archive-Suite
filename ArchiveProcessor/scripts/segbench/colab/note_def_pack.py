@@ -25,12 +25,14 @@ import note_link_split as split
 
 PACK_TYPE = "note-def-reader"
 SMOKE_PACK = "w52-1b-0-definition-smoke"
+ARCHIVAL_DRY_RUN = "archival-dry-run"
 VOLUME = Path("/Volumes/Archive Test")
 OFFLOAD = VOLUME / "ArchiveSuiteRehearsal-offload/W52.note-link-def-1b-pack"
 SUPPORT = ("note_def_pack.py", "note_def_contract.py", "note_def_train.py",
            "note_link_split.py", "note_link_vlm_common.py", "note_link_vlm_v2_train.py")
 MIN_RESERVE = 45_000_000_000
-MODES = {"smoke": (20, 8), "standalone": (2000, 250)}
+MODES = {"smoke": (20, 8), ARCHIVAL_DRY_RUN: (20, 8), "standalone": (2000, 250)}
+SHIFT_OFFSETS = ((25, -17), (-25, 17))
 # The historical crops and reserved source-page sample are distinct proofs.
 RESERVED_POOL_NAMES = (
     "v2_val", "prior_diagnostic_5", "w52_sealed8_diagnostic_only",
@@ -210,19 +212,33 @@ def preflight(pack: Path) -> dict:
         stats = report["splits"][name]
         if not 0.25 <= stats["hard_negatives"] / stats["crops"] <= 0.35:
             raise ValueError("hard negatives must make up roughly 30% of each split")
-    if mode == "smoke":
+    if mode in {"smoke", ARCHIVAL_DRY_RUN}:
         parents = {r["id"]: r for r in train}
-        if len(shifted) != 12 or sum(r.get("body_empty_control", False) for r in val) < 1:
-            raise ValueError("smoke needs 12 shifts and an identical-crop validation control")
+        if len(shifted) != 12 or not any(r.get("body_empty_control") for r in val):
+            raise ValueError("dry run needs 12 shifts and an identical-crop validation control")
         for row in shifted:
             verify_shift(pack, row, parents[row["shift_parent_id"]])
+    if mode == "smoke":
         if any(not row["work_key"].startswith("synthetic:") for rows in manifests.values() for row in rows):
             raise ValueError("smoke packs accept generated fixtures only")
     else:
         for name in ("source-registry.json", "reserved.json", "admission.json"):
             if name not in files:
                 raise ValueError(f"unfrozen proof: {name}")
-        if shifted:
+        if mode == ARCHIVAL_DRY_RUN:
+            if (len(train), len(val)) != MODES[mode]:
+                raise ValueError("archival dry run needs exactly 20 train and 8 validation crops")
+            if not any(row.get("body_empty_control") and row["targets"] for row in val):
+                raise ValueError("archival dry run needs a positive identical-crop validation control")
+            by_parent = {}
+            for row in shifted:
+                parent = parents[row["shift_parent_id"]]
+                if not parent["targets"] or row["work_key"] != parent["work_key"]:
+                    raise ValueError("dry-run shift parent must be a positive crop from the same work")
+                by_parent.setdefault(parent["id"], []).append(tuple(row["shift"]))
+            if len(by_parent) != 6 or any(sorted(shifts) != sorted(SHIFT_OFFSETS) for shifts in by_parent.values()):
+                raise ValueError("archival dry run needs both fixed offsets for each of six parents")
+        elif shifted:
             raise ValueError("shifted rehearsal rows may not enter standalone training")
         sources = json.loads((pack / "source-registry.json").read_text())
         for role in ("train", "val"):
@@ -230,7 +246,8 @@ def preflight(pack: Path) -> dict:
                 source = sources[role][row["work_key"]]
                 if row["source_pdf_sha256"] != source["sha256"] or row["physical_page"] < 1:
                     raise ValueError("source lineage mismatch")
-                if row["review"] != "independently_pixel_reviewed" or not row["lineage"]:
+                if (row["review"] != "independently_pixel_reviewed" or not row["lineage"]
+                        or row["work_key"].startswith("synthetic:")):
                     raise ValueError("unreviewed definition crop")
         reserved = json.loads((pack / "reserved.json").read_text())
         audit = dataset_audit(manifests, sources, reserved)
@@ -247,8 +264,8 @@ def recipe(mode: str, seed: int) -> dict:
         "pack_type": PACK_TYPE, "mode": mode, "model": task.MODEL, "revision": task.REVISION,
         "task_id": task.TASK, "coord_mode": task.COORD_MODE, "min_pixels": task.MIN_PIXELS,
         "max_pixels": task.MAX_PIXELS, "patch_size": task.PATCH_SIZE, "seed": seed,
-        "epochs": 8 if mode == "smoke" else 2, "rank": 16, "lora_alpha": 32,
-        "grad_accum": 4 if mode == "smoke" else 8, "save_every": 8,
+        "epochs": 2 if mode == "standalone" else 8, "rank": 16, "lora_alpha": 32,
+        "grad_accum": 8 if mode == "standalone" else 4, "save_every": 8,
         "learning_rate": 0.0001, "max_new_tokens": 512, "resume": True,
     }
 
@@ -262,6 +279,36 @@ def add_image(pack: Path, image, row: dict) -> dict:
         shutil.copyfile(path, pack / row["image_rel"])
     row.update(task_id=task.TASK, prompt_sha256=task.PROMPT_HASHES[task.TASK])
     return {**row, "id": canonical_sha(row)}
+
+
+def make_archival_shifts(pack: Path, train: list[dict]) -> list[dict]:
+    """Translate six reviewed training crops while keeping every target fully visible."""
+    shifted = []
+    for row in train:
+        if not row["targets"]:
+            continue
+        image = task.common.load_image_rgb(resolve_image(pack, row))
+        margin_x, margin_y = SHIFT_OFFSETS[0]
+        if any(
+            x0 < margin_x or y0 < abs(margin_y) or x1 > image.width - margin_x
+            or y1 > image.height - abs(margin_y)
+            for x0, y0, x1, y1 in (target["box"] for target in row["targets"])
+        ):
+            continue
+        for dx, dy in SHIFT_OFFSETS:
+            canvas = Image.new("RGB", image.size, "white")
+            canvas.paste(image, (dx, dy))
+            targets = [
+                {"label": target["label"], "box": [n + d for n, d in zip(target["box"], (dx, dy) * 2)]}
+                for target in row["targets"]
+            ]
+            shifted.append(add_image(pack, canvas, {
+                "split": "shifted", "work_key": row["work_key"], "targets": targets,
+                "shift_parent_id": row["id"], "shift": [dx, dy],
+            }))
+        if len(shifted) == 12:
+            return shifted
+    raise ValueError("fewer than six reviewed positive crops support both translations")
 
 
 def make_smoke(pack: Path) -> None:
@@ -296,7 +343,7 @@ def make_smoke(pack: Path) -> None:
             })
             rows[name].append(row)
             if name == "train" and negatives <= index < negatives + 6:
-                for dx, dy in ((25, -17), (-25, 17)):
+                for dx, dy in SHIFT_OFFSETS:
                     canvas = Image.new("RGB", image.size, "white")
                     canvas.paste(image, (dx, dy))
                     targets = [{"label": t["label"], "box": [n+d for n, d in zip(t["box"], (dx, dy)*2)]}
@@ -332,7 +379,7 @@ def freeze_pack(root: Path, name: str, mode: str, seed: int, intake: Path | None
             make_smoke(pack)
         else:
             if intake is None:
-                raise ValueError("standalone needs a reviewed private intake")
+                raise ValueError("archival pack needs a reviewed private intake")
             rows = {role: task.load_rows(intake / f"{role}.jsonl") for role in ("train", "val")}
             sources = json.loads((intake / "source-registry.json").read_text())
             reserved = json.loads((intake / "reserved.json").read_text())
@@ -342,7 +389,8 @@ def freeze_pack(root: Path, name: str, mode: str, seed: int, intake: Path | None
             for row in rows["train"] + rows["val"]:
                 path = resolve_image(intake, row)
                 shutil.copyfile(path, pack / row["image_rel"])
-            write_rows(pack / "shifted.jsonl", [])
+            shifted = make_archival_shifts(pack, rows["train"]) if mode == ARCHIVAL_DRY_RUN else []
+            write_rows(pack / "shifted.jsonl", shifted)
         for filename in SUPPORT:
             source = HERE / filename
             shutil.copyfile(source if source.is_file() else HERE.parent / filename, pack / filename)
@@ -368,7 +416,12 @@ def main() -> None:
     a = ap.parse_args()
     os.umask(0o077)
     if a.command == "build":
-        name = SMOKE_PACK if a.mode == "smoke" else f"w52-1b-1-definition-seed-{a.seed}"
+        names = {
+            "smoke": SMOKE_PACK,
+            ARCHIVAL_DRY_RUN: f"w52-1b-0-definition-archival-seed-{a.seed}",
+            "standalone": f"w52-1b-1-definition-seed-{a.seed}",
+        }
+        name = names[a.mode]
         report = freeze_pack(a.root, name, a.mode, a.seed, a.intake)
     else:
         report = preflight(a.pack)

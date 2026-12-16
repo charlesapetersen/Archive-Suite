@@ -90,7 +90,14 @@ TMPDIR="$pack_root/tmp" python3 -B "$colab_dir/colab_cli_run.py" run "$smoke" \
   --max-wall-s 1800 --env W52_MAX_SLICE_SECONDS=1100
 ```
 
-After the real dry run passes and the firewall admits the reviewed intake, build and launch the standalone seed 42 pack with the commands below. The reviewed intake supplies `train.jsonl`, `val.jsonl`, `images/`, `source-registry.json`, and `reserved.json`. The builder requires 2,000–2,500 training crops, 250–275 validation crops, roughly 30% hard negatives in each split, and nonzero pixel coverage in each required pool. The synthetic run cannot substitute for the real dry-run and parity receipts. Reprice the slice against the 12.00 CU standalone cap before launching.
+Build the archival dry run from a pixel-reviewed intake of 20 train and 8 validation crops, including six and two hard negatives, respectively. Include a positive validation crop whose printed content was also checked for the Task A empty control. The builder verifies the source and reserved fingerprints and makes two fixed translations for each of six positive training crops. This mode passed the offline fixture and remote staging preflight. Its first run on archival images awaits reviewed intake.
+
+```bash
+python3 -B "$colab_dir/note_def_pack.py" build --mode archival-dry-run --seed 42 \
+  --root "$pack_root" --intake "$pack_root/reviewed-archival-dry-run"
+```
+
+After the archival dry run passes and the firewall admits the reviewed full intake, build and launch the standalone seed 42 pack with the commands below. Each reviewed intake supplies `train.jsonl`, `val.jsonl`, `images/`, `source-registry.json`, and `reserved.json`. The standalone builder requires 2,000–2,500 training crops, 250–275 validation crops, roughly 30% hard negatives in each split, and nonzero pixel coverage in each required pool. Reprice the slice against the 12.00 CU standalone cap before launching.
 
 ```bash
 python3 -B "$colab_dir/note_def_pack.py" build --mode standalone --seed 42 \

@@ -1,4 +1,5 @@
 """Zero-CU regression checks for Priority 1B."""
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -17,6 +18,59 @@ import note_link_vlm_mlx_eval as mlx
 
 
 class DefinitionReaderTests(unittest.TestCase):
+    def test_archival_dry_run_keeps_lineage_and_both_shifts(self):
+        def digest(value):
+            return hashlib.sha256(value.encode()).hexdigest()
+
+        def fingerprint(key, kind, number=0):
+            stem = f"{key}:{kind}:{number}"
+            return {
+                "work_key": key, "kind": kind, "png_sha256": digest(stem),
+                "decoded_rgb_sha256": digest(stem + ":rgb"), "dhash": digest(stem + ":dhash")[:16],
+            }
+
+        with tempfile.TemporaryDirectory() as temp, patch.object(packs.os, "uname") as uname:
+            uname.return_value.sysname = "Linux"
+            root = Path(temp)
+            intake = root / "intake"
+            (intake / "images").mkdir(parents=True)
+            packs.make_smoke(intake)
+            sources = {}
+            for role in ("train", "val"):
+                path = intake / f"{role}.jsonl"
+                rows = task.load_rows(path)
+                sources[role] = {}
+                for index, row in enumerate(rows):
+                    key = f"{role}-{index}"
+                    source_sha = digest(f"pdf:{key}")
+                    sources[role][key] = {"attachment_key": key, "sha256": source_sha}
+                    row.pop("id")
+                    row.update(work_key=key, source_pdf_sha256=source_sha, physical_page=1,
+                               parent_fingerprints=fingerprint(key, "page"),
+                               review="independently_pixel_reviewed", lineage=["test fixture"])
+                    row["id"] = packs.canonical_sha(row)
+                packs.write_rows(path, rows)
+            reserved = {}
+            for name in packs.RESERVED_POOL_NAMES:
+                keys = [f"{name}-{i}" for i in range(packs.MASTER_POOL_MINIMUMS.get(name, 1))]
+                kinds = ("crop",) if name.endswith("_crops") else ("page", "crop")
+                count = {"diagnostic_44_crops": 44, "v2_val_full_crops": 177}.get(name, 1)
+                reserved[name] = {
+                    "works": [{"attachment_key": key} for key in keys],
+                    "fingerprints": [fingerprint(key, kind, number)
+                                     for key in keys for kind in kinds for number in range(count)],
+                }
+            packs.write_json(intake / "source-registry.json", sources)
+            packs.write_json(intake / "reserved.json", reserved)
+            name = "archival-unit"
+            report = packs.freeze_pack(root, name, packs.ARCHIVAL_DRY_RUN, 42, intake)
+            pack = root / "packs" / name
+            self.assertEqual(report["splits"]["shifted"]["crops"], 12)
+            self.assertEqual(report["admission"]["status"], "DISJOINT")
+            self.assertEqual(report["admission"]["pools"]["v2_val_full_crops"]["crops"], 177)
+            self.assertEqual(len({row["shift_parent_id"] for row in task.load_rows(pack / "shifted.jsonl")}), 6)
+            self.assertEqual(remote.stage_note_link_vlm_v2_local(pack, root / "remote")[2], report["input_id"])
+
     def test_freeze_preflight_and_tamper(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(packs.os, "uname") as uname:
             uname.return_value.sysname = "Linux"
