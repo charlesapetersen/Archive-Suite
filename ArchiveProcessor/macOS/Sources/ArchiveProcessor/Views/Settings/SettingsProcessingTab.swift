@@ -46,11 +46,6 @@ struct SettingsProcessingTab: View {
                                  approach: SegmentationApproach(rawValue: segmentationApproachRaw) ?? .defaultApproach,
                                  datingEnabled: datingEnabled)
     }
-    private var isDirect: Bool { !useAppleVision && !useGateway && !useLocalAgent }
-    /// A downloaded reader can send handwritten pages to a stronger model on this Mac.
-    private var readsWithDownload: Bool {
-        useGateway && !useAppleVision && !useLocalAgent && ManagedOCRModel(rawValue: gatewayManagedModel) != nil
-    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -84,14 +79,13 @@ struct SettingsProcessingTab: View {
             SettingsReaderPicker(keyed: keyed, grayOffMac: ReaderChoice.grayOffMac(staysOnMac: scope.resolve(.staysOnMac).value.bool == true))
             // Shown only where it applies: a dimmed switch measured 1.25:1 in the accessibility audit.
             // W49.proc-kind-split-mac: Apple Vision has the split too, to a reader downloaded on this Mac.
-            if isDirect || useAppleVision || readsWithDownload || ocrPageKindRouting {
+            // W50.beta2-proc-r5-page-kind-subscription-gateway: every reader has the split now, each on its own terms.
             Toggle(isOn: $ocrPageKindRouting) {
-                HelpLabel("Use a different reader for handwritten pages", help: "Before a run, this Mac tells each dropped photo's kind with Apple Vision, free (about 0.6 s a page). Typed, printed and form pages keep the reader above; a handwritten page goes to the best measured handwriting reader you have a key or a download for. With a downloaded model or Apple Vision above, that is a stronger reader downloaded on this Mac (Settings › Models), so the pages never leave it and cost nothing; it takes about 35 s a page, one page at a time. A page whose kind is unsure keeps the reader above. You can change the reader for one page in the file list, and the estimate follows. Needs macOS 26.")
+                HelpLabel("Use a different reader for handwritten pages", help: "Before a run, this Mac tells each dropped photo's kind with Apple Vision, free (about 0.6 s a page). Typed, printed and form pages keep the reader above; a handwritten page goes to a reader measured better at handwriting. With a cloud reader that is the best handwriting model you have a key for. With a downloaded model, a gateway or Apple Vision above, it is a stronger reader downloaded on this Mac (Settings › Models), so the pages never leave it and cost nothing; it takes about 35 s a page, one page at a time, and a page it cannot read goes back to the reader above. With your AI subscription, the signed-in app (Claude Code, Gemini CLI or Codex) reads handwriting with its maker's best handwriting model, on the same subscription. A page whose kind is unsure keeps the reader above. You can change the reader for one page in the file list, and the estimate follows. Needs macOS 26.")
             }
             .accessibilityIdentifier("ap.settings.pageKindRouting")
-            }
-            if !isDirect && !useAppleVision && !readsWithDownload {
-                Text("Handwritten pages go to a second reader only with a cloud reader, a model downloaded to this Mac or Apple Vision above.")
+            if ocrPageKindRouting, useLocalAgent, !useAppleVision, localAgentTool != .gemini {
+                Text("\(localAgentTool.displayName) has no measured handwriting model of its own, so handwritten pages stay on its model. Gemini CLI has one.")
                     .font(.caption2).foregroundStyle(.primary)
             }
             if ReaderChoice.current(store: modelStore) == .appleVision {

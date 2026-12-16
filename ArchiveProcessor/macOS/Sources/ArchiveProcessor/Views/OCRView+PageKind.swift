@@ -72,9 +72,12 @@ final class PageKindStore: ObservableObject {
 
     func kind(for url: URL) -> PageKind?? { kinds[PageReaderPlan.key(url)] }
 
-    /// The readers a run can send pages to: the models on this Mac for a run on Apple Vision, which keeps its pages on
-    /// the Mac; the keyed cloud models otherwise.
+    /// The readers a run can send pages to: the models on this Mac for a run on Apple Vision (or a gateway), which keeps
+    /// its pages on the Mac; the CLI's maker's models for a Local Agent run; the keyed cloud models otherwise.
     func candidates(for runDefault: PageKindRouting.Candidate) -> Set<PageKindRouting.Candidate> {
+        // A subscription run's pages stay on the subscription (the CLI's own maker's models, no key), and a gateway's
+        // may go to this Mac; neither goes to a keyed API the run did not choose.
+        if case .localAgent(let tool) = runDefault.route { return PageKindRouting.agentCandidates(tool) }
         guard runDefault.provider == .appleVision else { return available }
         return local.filter { PageKindRouting.allowsLocalChoice(modelID: $0.modelID, runModelID: runDefault.modelID) }
     }

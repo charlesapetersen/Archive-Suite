@@ -1907,8 +1907,9 @@ extension OCRProcessor {
         let metrics = StageMetrics.current
         metrics?.transition(to: datesOnly ? "dating" : "tagging")
         defer { metrics?.transition(to: nil) }
-        let datingEnabled = (runConfig ?? activeRunConfig)?.datingEnabled ?? taggingMode.legacyDatingEnabled
-        let localDating = (runConfig ?? activeRunConfig)?.dateLocalImage == true
+        let dropsDating = resumeSkips.dropsDating(datesOnly: datesOnly)   // Skip Dating & Resume on a tagging pass
+        let datingEnabled = !dropsDating && ((runConfig ?? activeRunConfig)?.datingEnabled ?? taggingMode.legacyDatingEnabled)
+        let localDating = !dropsDating && (runConfig ?? activeRunConfig)?.dateLocalImage == true
         let preservesInputDates = preserveExistingTags || (activeRunHistory?.preOCRedInput == true && !datingEnabled)
         let generator = TagGenerator()
         let snapshot = segments
@@ -1918,9 +1919,8 @@ extension OCRProcessor {
         taggingCallFailures = []   // W49.proc-fix-s042: this pass re-tags every segment
         guard total > 0 else { return }
         // W50.beta2-proc-r5-progress-and-skip-stage: Skip on the interrupted run's card passes this stage over.
-        if skipTaggingOnResume {
-            skipTaggingOnResume = false
-            statusMessage = "Skipped \(datesOnly ? "dating" : "tagging"). Writing PDFs…"
+        if let skipped = resumeSkips.consume(datesOnly: datesOnly) {
+            statusMessage = skipped
             return
         }
         skippableStageName = datesOnly ? "Dating" : "Tagging"

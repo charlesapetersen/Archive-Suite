@@ -96,8 +96,10 @@ class OCRProcessor: ObservableObject {
     @Published var skippableStageName: String?
     /// Set by Skip while that stage runs: the stage stops asking for more work and the run goes on to write the PDFs.
     var skipActiveStageRequested = false
-    /// Set by Skip on an interrupted run's card: the resumed run passes over tagging and goes on to write the PDFs.
-    var skipTaggingOnResume = false
+    /// Set by the buttons on an interrupted run's card: which optional stages the resumed run passes over.
+    var resumeSkips = ResumeStageSkips()
+    /// False when the interrupted run has no tagging pass (only dating, or neither), so its card leaves out Skip Tagging.
+    @Published var pendingRunTags = true
     var detectedContainerLabels: [String: ContainerLabelGemma.Detection] = [:]
     var upfrontCollectionExtractions: [String: String] = [:]
     var upfrontCollectionClusters: [String: [String: String]] = [:]

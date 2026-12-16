@@ -246,6 +246,10 @@ struct SettingsAdvancedTab: View {
                 Text("Save an OpenRouter key in Settings › APIs to use this stage.")
                     .font(.caption).foregroundStyle(.primary)
             }
+            if ocrPostCorrection, useGateway || useLocalAgent {
+                Text("Not used while the Reader is a gateway or your AI subscription: those pages stay on that route.")
+                    .font(.caption).foregroundStyle(.primary)
+            }
             if ocrPostCorrection {
                 SheetDisclosure("Which pages qualify", identifier: "ap.settings.postCorrection.details") {
                     Text("Uses Qwen3.6 27B via OpenRouter (Chutes) with your OpenRouter key, in standard Process Files runs with a direct API or Apple Vision. Batch jobs, gateway and CLI reads, imported text, multi-page PDF rebuilds, custom OCR prompts and pages read in regions are excluded. The collection's sharing settings can block this step.")

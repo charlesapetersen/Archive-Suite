@@ -751,6 +751,75 @@ enum OCRPageKindTestDriver {
         check("14 its reader is the other download's gateway, free, named as that download",
               downloadReader.gateway?.modelID == q8.modelID && downloadReader.record.estimatedCost == 0
               && downloadReader.record.provider == localGW.displayName, "\(downloadReader.record)")
+        // W50.beta2-proc-r5-page-kind-subscription-gateway: the split on the AI subscription and on a gateway.
+        let geminiCLI = LocalAgentConfig(tool: .gemini)
+        let geminiRun = PageKindRouting.runCandidate(localAgent: geminiCLI)
+        let geminiPool = PageKindRouting.agentCandidates(.gemini)
+        let handwrittenPlan = PageReaderPlan.Entry(
+            kind: PageKind(kind: .handwritten, confidence: 0.9),
+            choice: choose(.handwritten, available: geminiPool, run: geminiRun))
+        check("15 a subscription run's handwritten page goes to the CLI maker's handwriting pick, no key needed",
+              handwrittenPlan.choice.provider == .gemini && handwrittenPlan.choice.modelID == "gemini-3.8-flash"
+              && handwrittenPlan.choice.reason == .kind && geminiPool.allSatisfy { $0.provider == .gemini },
+              "\(handwrittenPlan.choice)")
+        check("15 a typed page and an unsure page keep the CLI's own model",
+              choose(.typewritten, available: geminiPool, run: geminiRun).reason == .same
+              && choose(.handwritten, 0.5, available: geminiPool, run: geminiRun).reason == .uncertain)
+        let claudeRun = PageKindRouting.runCandidate(localAgent: LocalAgentConfig(tool: .claude))
+        check("15 Claude Code and Codex have no measured handwriting pick, so their pages stay (no_pick)",
+              choose(.handwritten, available: PageKindRouting.agentCandidates(.claude), run: claudeRun).reason == .noPick
+              && choose(.handwritten, available: PageKindRouting.agentCandidates(.codex),
+                        run: PageKindRouting.runCandidate(localAgent: LocalAgentConfig(tool: .codex))).reason == .noPick)
+        let agentReader = PageKindRouting.reader(handwrittenPlan, provider: .anthropic, model: claude, apiKey: "",
+                                                 thinkingLevel: nil, imageScale: 1, localAgent: geminiCLI)
+        check("15 the page's reader is the run's CLI with the page's model, free, named as the CLI",
+              agentReader.localAgent?.tool == .gemini && agentReader.localAgent?.modelOverride == "gemini-3.8-flash"
+              && agentReader.gateway == nil && agentReader.record.estimatedCost == 0
+              && agentReader.record.provider == geminiCLI.provenanceDisplayName
+              && agentReader.record.model == "gemini-3.8-flash" && agentReader.record.isRouted,
+              "\(agentReader.record)")
+        let keptReader = PageKindRouting.reader(
+            .init(kind: PageKind(kind: .typewritten, confidence: 0.9), choice: choose(.typewritten, available: geminiPool, run: geminiRun)),
+            provider: .anthropic, model: claude, apiKey: "", thinkingLevel: nil, imageScale: 1, localAgent: geminiCLI)
+        check("15 a page that keeps the CLI's model is read exactly as before",
+              keptReader.localAgent == geminiCLI && !keptReader.record.isRouted && keptReader.record.reason == .same)
+        var pinned = geminiCLI
+        pinned.modelOverride = "gemini-3.8-flash"
+        check("15 a CLI already set to the pick reads the page as it was (same)",
+              choose(.handwritten, available: geminiPool, run: PageKindRouting.runCandidate(localAgent: pinned)).reason == .same)
+        let agentStore = PageKindStore()
+        PageKindStore.availableOverride = [cand(claude)]
+        agentStore.update([])
+        PageKindStore.availableOverride = nil
+        check("15 the menus of a subscription run offer only the CLI maker's models, never a keyed API's",
+              Set(agentStore.menuCandidates(for: geminiRun).map(\.0.provider)) == [.gemini]
+              && !agentStore.menuCandidates(for: geminiRun).contains { $0.0.provider == .anthropic })
+        let remote = GatewayConfig(baseURL: "https://gateway.kind.invalid/v1", modelID: "remote-reader", displayName: "Remote reader",
+                                   inputCostPer1M: nil, outputCostPer1M: nil)
+        let remoteRun = PageKindRouting.runCandidate(gateway: remote)
+        let remoteModel = OCRProcessor.gatewayRunModel(remote)
+        let remoteChoice = choose(.handwritten, available: [q8], run: remoteRun)
+        check("15 a remote gateway's handwritten page may go to a download on this Mac, free; a typed page stays",
+              remoteChoice == .init(provider: .appleVision, modelID: q8.modelID, reason: .kind)
+              && choose(.printed, available: [q8], run: remoteRun).reason == .same
+              && choose(.handwritten, available: [], run: remoteRun).reason == .noPick)
+        let remoteReader = PageKindRouting.reader(
+            .init(kind: PageKind(kind: .handwritten, confidence: 0.9), choice: remoteChoice),
+            provider: .appleVision, model: remoteModel, apiKey: "", thinkingLevel: nil, imageScale: 1)
+        check("15 its reader is the download's gateway, named as that download, priced at nothing",
+              remoteReader.gateway?.modelID == q8.modelID && remoteReader.record.estimatedCost == 0
+              && remoteReader.record.provider == localGW.displayName, "\(remoteReader.record)")
+        check("15 a page kept on a remote gateway keeps the gateway (no gateway of this Mac is attached)",
+              PageKindRouting.reader(.init(kind: PageKind(kind: .printed, confidence: 0.9),
+                                            choice: choose(.printed, available: [q8], run: remoteRun)),
+                                      provider: .appleVision, model: remoteModel, apiKey: "", thinkingLevel: nil,
+                                      imageScale: 1).gateway == nil)
+        check("15 the one-worker lane is for Vision runs and remote gateways, not a subscription or a model on this Mac",
+              OCRProcessor.splitsLocalLane(provider: .appleVision, gateway: nil, localAgent: nil)
+              && OCRProcessor.splitsLocalLane(provider: .appleVision, gateway: remote, localAgent: nil)
+              && !OCRProcessor.splitsLocalLane(provider: .appleVision, gateway: localGW, localAgent: nil)
+              && !OCRProcessor.splitsLocalLane(provider: .anthropic, gateway: nil, localAgent: geminiCLI)
+              && !OCRProcessor.splitsLocalLane(provider: .anthropic, gateway: nil, localAgent: nil))
         let dURL = URL(fileURLWithPath: "/tmp/w50-r5-parity-d.jpg")
         var groupPlan = PageReaderPlan()
         for (url, id, reason) in [(a, lightOn.modelID, PageKindRouting.Reason.same), (b, q8.modelID, .kind),

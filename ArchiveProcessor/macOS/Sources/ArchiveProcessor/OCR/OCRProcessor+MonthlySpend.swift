@@ -89,7 +89,9 @@ extension OCRProcessor {
         var cost = retry
             ? (estimate?.ocrCost ?? 0) + (estimate?.rotationCost ?? 0) + (estimate?.classificationCost ?? 0)
             : (estimate?.totalStandard ?? 0) - (history.imageEstimate(count: n)?.totalStandard ?? 0)
-        if let config = runConfig, let entry = config.pageReaders.entry(for: image) {
+        // A subscription's pages cost nothing extra whatever model the CLI reads them with, and a gateway's page on this Mac
+        // is free (`PageKindRouting.reader` names its price).
+        if let config = runConfig, history.localAgent == nil, let entry = config.pageReaders.entry(for: image) {
             let reader = PageKindRouting.reader(entry, provider: history.provider, model: history.model,
                 apiKey: config.apiKey, thinkingLevel: config.thinkingLevel, imageScale: history.imageScale,
                 sendPreviousImage: !retry && history.sendPreviousImage,

@@ -1839,6 +1839,7 @@ extension OCRProcessor {
                 pendingRunInfo = "Interrupted run from \(dateStr): results saved for \(completed)/\(total) files via \(Self.pendingRunRouteLabel(of: pending))."
                     + Self.pendingRunMissingNote(pending)
                 pendingRunBackend = Self.pendingRunBackend(of: pending)
+                pendingRunTags = pending.enableTagging
             } else if let mismatched = Self.sourceIdentityMismatch(urls: pending.fileURLs, recorded: pending.sourceIdentities) {
                 pendingRunBackend = nil
                 NSLog("[ArchiveProcessor] WARNING: pending RUN source file %@ failed source-identity check; journal preserved.", mismatched.lastPathComponent)
@@ -2294,6 +2295,8 @@ extension OCRProcessor {
         // Ignore a torn/tampered manifest rather than misapply it (Tier-2 rule e). `resumeRun` replays
         // the manifest's OWN persisted input set + output dir (never the current UI selection), so a
         // stale manifest can never cross-contaminate a different job.
+        // A skip chosen on the card lasts for this resume only, whether or not the run reached the stage.
+        defer { resumeSkips = ResumeStageSkips() }
         guard let pending = Self.loadPendingRun() else { return }
         if let mismatched = Self.sourceIdentityMismatch(urls: pending.fileURLs, recorded: pending.sourceIdentities) {
             statusMessage = "Interrupted run was not resumed: source file “\(mismatched.lastPathComponent)” changed identity or contents since the run started (source identity mismatch). Nothing was read or written."
@@ -2781,12 +2784,14 @@ extension OCRProcessor {
             // PDF write, so re-reading the live `jobs` there could subscript an array that Clear emptied.
             // Parallel to `indices`, so a slot number resolves both without an optional to unwrap.
             let jobIDs: [OCRJob.ID] = indices.map { jobs[$0].id }
-            let splitLocalLane = provider == .appleVision && gateway == nil && localAgent == nil && !ocrRun.readers.isEmpty
+            let splitLocalLane = Self.splitsLocalLane(provider: provider, gateway: gateway, localAgent: localAgent)
+                && !ocrRun.readers.isEmpty
             var primarySlots: [Int] = []
             var localSlots: [Int] = []
             primarySlots.reserveCapacity(remaining)
             for slot in 0..<remaining {
-                if splitLocalLane && ocrRun.readers.routesToLocal(fileURLs[indices[slot]], runProvider: provider, runModelID: model.id) {
+                if splitLocalLane && ocrRun.readers.routesToLocal(fileURLs[indices[slot]], runProvider: .appleVision,
+                                                                  runModelID: gateway?.modelID ?? model.id) {
                     localSlots.append(slot)
                 } else {
                     primarySlots.append(slot)
@@ -3899,7 +3904,9 @@ extension OCRProcessor {
         let visionReaders = provider == .appleVision && gatewayConfig == nil && localAgent == nil && !preOCRedInput
         // W50.beta2-proc-r5-local-pipeline-parity: a run through a downloaded model keeps its plan too; it had been
         // dropped here, so the page-kind split never reached a run on a model on this Mac.
-        let downloadedReaders = gatewayConfig?.managedOCR != nil && localAgent == nil && !preOCRedInput
+        // W50.beta2-proc-r5-page-kind-subscription-gateway: and so does every other gateway and the Local Agent. The batch
+        // path is direct-only, so a gateway or CLI run is always page by page.
+        let downloadedReaders = (gatewayConfig != nil || localAgent != nil) && !preOCRedInput
         runConfig.pageReaders = allowsPageReaders || visionReaders || downloadedReaders ? plannedReaders : .empty
         runConfig.institutionalComputeImport = allowsPageReaders ? plannedImport : nil
         if let resumingMixedPDF {

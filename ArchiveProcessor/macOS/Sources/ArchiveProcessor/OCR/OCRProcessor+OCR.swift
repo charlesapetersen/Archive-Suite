@@ -1868,12 +1868,14 @@ extension OCRProcessor {
         let jobIDs: [OCRJob.ID] = (0..<total).map { jobs[$0].id }
         // W49.proc-kind-split-mac-fu: on Apple Vision, handwritten pages routed to a model on this Mac run on their
         // own one-worker lane so typed pages never wait behind slow local-model reads.
-        let splitLocalLane = provider == .appleVision && gateway == nil && localAgent == nil && !ocrRun.readers.isEmpty
+        let splitLocalLane = Self.splitsLocalLane(provider: provider, gateway: gateway, localAgent: localAgent)
+            && !ocrRun.readers.isEmpty
         var primaryQueue: [Int] = []
         var localQueue: [Int] = []
         primaryQueue.reserveCapacity(total)
         for i in 0..<total {
-            if splitLocalLane && ocrRun.readers.routesToLocal(fileURLs[i], runProvider: provider, runModelID: model.id) {
+            if splitLocalLane && ocrRun.readers.routesToLocal(fileURLs[i], runProvider: .appleVision,
+                                                              runModelID: gateway?.modelID ?? model.id) {
                 localQueue.append(i)
             } else {
                 primaryQueue.append(i)
@@ -2405,12 +2407,21 @@ extension OCRProcessor {
             sizeFraction: imageScale,
             standardImageMB: standardImageMB)
 
-        // W41.app-page-kind: the reader the page's kind chose, on the direct-provider path, and (W50.beta2-proc-r5-local-
-        // pipeline-parity) on a run through a model downloaded to this Mac, whose handwritten pages go to the strongest
-        // other download. The AI subscription's Local Agent and a user-configured gateway are the user's single route.
-        // Rotation stays on the run's provider above.
-        let managedLocal = localAgent == nil ? gatewayConfig?.managedOCR : nil
-        let localRunModel = managedLocal.flatMap { PageKindRouting.model(.init(provider: .appleVision, modelID: $0.rawValue)) }
+        // W41.app-page-kind: the reader the page's kind chose, on the direct-provider path, on a run through a model
+        // downloaded to this Mac, whose handwritten pages go to the strongest other download, and (W50.beta2-proc-r5-
+        // page-kind-subscription-gateway) on the other two single routes: a user-configured gateway, whose handwritten
+        // pages may go to a download on this Mac, and the AI subscription's Local Agent, whose handwritten pages go to
+        // the CLI's handwriting model on the same subscription. Rotation stays on the run's provider above.
+        let agentRouted = localAgent.flatMap { agent in
+            readers.entry(for: imageURL).map {
+                PageKindRouting.reader($0, provider: provider, model: model, apiKey: apiKey, thinkingLevel: thinkingLevel,
+                                       imageScale: imageScale, sendPreviousImage: previousImageURL != nil,
+                                       contextCharCount: previousText?.count ?? 0, localAgent: agent) }
+        }
+        let readAgent = agentRouted?.localAgent ?? localAgent
+        let localRunModel: LLMModel? = gatewayConfig.flatMap { gateway in
+            localAgent == nil ? Self.gatewayRunModel(gateway) : nil
+        }
         let routed = localAgent == nil && (gatewayConfig == nil || localRunModel != nil)
             ? readers.entry(for: imageURL).map {
                 PageKindRouting.reader($0, provider: localRunModel == nil ? provider : .appleVision,
@@ -2419,7 +2430,7 @@ extension OCRProcessor {
                                        contextCharCount: previousText?.count ?? 0) }
             : nil
         let runProvider = provider, runModel = model, runKey = apiKey, runThinking = thinkingLevel
-        // A run through a downloaded model keeps its own gateway identity unless the page moved to another download.
+        // A run through a gateway keeps its own gateway identity unless the page moved to a download on this Mac.
         let adoptsRoute = localRunModel == nil
         let provider = adoptsRoute ? (routed?.provider ?? provider) : provider
         let model = adoptsRoute ? (routed?.model ?? model) : model
@@ -2427,9 +2438,9 @@ extension OCRProcessor {
         let thinkingLevel = adoptsRoute ? (routed.map { $0.thinkingLevel } ?? thinkingLevel) : thinkingLevel
         // W49.proc-kind-split-mac: a free run's handwritten page reads through the downloaded model's gateway.
         let localGatewayRoute = routed?.gateway
-        var routedRecord = routed?.record
+        var routedRecord = routed?.record ?? agentRouted?.record
         if !adoptsRoute, localGatewayRoute == nil, let record = routedRecord, let gatewayConfig {
-            // Kept on the run's own download: named as that download, not as the placeholder route.
+            // Kept on the run's own gateway: named as that gateway, not as the placeholder route.
             routedRecord = PageReaderRecord(kind: record.kind, confidence: record.confidence, reason: record.reason,
                                             provider: gatewayConfig.displayName, model: gatewayConfig.modelID,
                                             readingKind: record.readingKind)
@@ -2456,7 +2467,7 @@ extension OCRProcessor {
             // Agent CLI, then the gateway, then the direct provider).
             let reader = try PageReaders.reader(
                 provider: provider, model: model, apiKey: apiKey, thinkingLevel: thinkingLevel,
-                gateway: localGatewayRoute ?? gatewayConfig, localAgent: localAgent, visionSettings: visionSettings)
+                gateway: localGatewayRoute ?? gatewayConfig, localAgent: readAgent, visionSettings: visionSettings)
             networkResult = try await reader.read(PageReaderInput(
                 imageURL: readURL, previousText: previousText, previousImageURL: previousImageURL,
                 customPrompt: customPrompt, imageScale: scale, costScale: imageScale)).detail
@@ -2471,7 +2482,32 @@ extension OCRProcessor {
                 code = nil
             }
             return OCRResult(text: nil, classification: nil, errorMessage: error.localizedDescription, errorCode: code,
-                             pageReader: routed?.record)
+                             pageReader: routedRecord)
+        }
+
+        // W50.beta2-proc-r5-page-kind-subscription-gateway: a page a chosen reader failed is not lost to a pick the run
+        // never tested. A subscription's page the CLI would not read with the page's model, or a remote gateway's page the
+        // download on this Mac failed, is read once more by the run's own route, and the page's record says so.
+        if !Task.isCancelled, networkResult.text == nil, let first = routedRecord {
+            var again: (any PageReader<OCRResult>)?
+            if let agentRouted, let localAgent, agentRouted.localAgent != localAgent {
+                again = try? PageReaders.reader(provider: provider, model: model, apiKey: apiKey,
+                                                thinkingLevel: thinkingLevel, localAgent: localAgent,
+                                                visionSettings: visionSettings)
+            } else if localGatewayRoute != nil, let gatewayConfig, !gatewayConfig.isLocalModel {
+                again = try? PageReaders.reader(provider: provider, model: model, apiKey: apiKey,
+                                                thinkingLevel: thinkingLevel, gateway: gatewayConfig,
+                                                visionSettings: visionSettings)
+            }
+            if let again, let reading = try? await again.read(PageReaderInput(
+                imageURL: readURL, previousText: previousText, previousImageURL: previousImageURL,
+                customPrompt: customPrompt, imageScale: scale, costScale: imageScale)).detail {
+                networkResult = reading
+                let own = localAgent.map { ($0.provenanceDisplayName, $0.provenanceModelName) }
+                    ?? (gatewayConfig?.displayName ?? "", gatewayConfig?.modelID ?? "")
+                routedRecord = PageReaderRecord(kind: first.kind, confidence: first.confidence, reason: .pickFailed,
+                                                provider: own.0, model: own.1, readingKind: first.readingKind)
+            }
         }
 
         // A free run keeps every page it can: a page its reader on this Mac failed (a loop, a cut reply, a worker that
@@ -2543,6 +2579,24 @@ extension OCRProcessor {
                                             gateway: readGateway != nil, local: readGateway?.isLocalModel == true)
             : nil
         return await ReadQualityDisagreement.addingFlag(to: merged, route: route, imageURL: imageURL)
+    }
+    /// The model a gateway run is read with, named as the page plan's run default: a download or local server by its measured
+    /// pick, any other gateway by its own name. Provider Apple Vision, priced at nothing, so a page may go on to a reader on
+    /// this Mac (`PageKindRouting.reader`).
+    nonisolated static func gatewayRunModel(_ gateway: GatewayConfig) -> LLMModel {
+        PageKindRouting.model(PageKindRouting.runCandidate(gateway: gateway))
+            ?? LLMModel(id: gateway.modelID, displayName: gateway.displayName, provider: .appleVision,
+                        supportsThinking: false, returnsMd: false, inputCostPer1M: 0, outputCostPer1M: 0, batchDiscount: 1)
+    }
+
+    /// True when pages routed to a model on this Mac read on their own one-worker lane: an Apple Vision run, and a remote
+    /// gateway run whose handwritten pages go to a download (a gateway that is itself on this Mac visits its models in
+    /// groups instead).
+    nonisolated static func splitsLocalLane(provider: LLMProvider, gateway: GatewayConfig?,
+                                            localAgent: LocalAgentConfig?) -> Bool {
+        guard localAgent == nil else { return false }
+        guard let gateway else { return provider == .appleVision }
+        return !gateway.isLocalModel
     }
     /// The pure rule and its verdict live in ProcessorCore (W49.proc-unit-test-target).
     typealias RotationVerdict = ProcessorCore.RotationVerdict

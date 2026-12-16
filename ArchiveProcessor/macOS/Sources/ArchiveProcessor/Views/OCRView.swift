@@ -140,6 +140,7 @@ struct OCRView: View {
     // Local Agent CLI backend (persisted; mutually exclusive with the gateway)
     @AppStorage(DefaultsKeys.useLocalAgent) private var useLocalAgent: Bool = false
     @AppStorage(DefaultsKeys.localAgentTool) private var localAgentTool: LocalAgentTool = .claude
+    @AppStorage(DefaultsKeys.localAgentModel) private var localAgentModel: String = ""
     @AppStorage(DefaultsKeys.localAgentBinaryPath) private var localAgentBinaryPath = ""
     @ObservedObject private var claudeUsage = ClaudeCLIUsage.shared
 
@@ -341,25 +342,30 @@ struct OCRView: View {
     }
     /// Both reader selection and institutional computing imports apply to direct, non-batch OCR.
     private var allowsPageReaders: Bool { isDirectOCR && !effectiveBatchMode }
-    /// W41.app-page-kind applies to a direct API model reading pages one by one: not a paid batch (one model), the
-    /// gateway or the Local Agent (the user's single route), or pre-OCRed input. On Apple Vision it is the free split
-    /// (W49.proc-kind-split-mac): a handwritten page goes to a model downloaded on this Mac, never to a paid one, since
-    /// moving a free run's pages to a paid model is not what choosing Vision asks for.
+    /// W41.app-page-kind applies to a direct API model reading pages one by one: not a paid batch (one model) or pre-OCRed
+    /// input. On Apple Vision it is the free split (W49.proc-kind-split-mac): a handwritten page goes to a model
+    /// downloaded on this Mac, never to a paid one, since moving a free run's pages to a paid model is not what choosing
+    /// Vision asks for. W50.beta2-proc-r5-page-kind-subscription-gateway: it applies to the AI subscription (the CLI's
+    /// handwriting model, on the subscription) and to a gateway (a download on this Mac) too, on the same rule.
     private var pageKindsActive: Bool {
-        ocrPageKindRouting && (allowsPageReaders || (useAppleVision && !preOCRedInput) || (pageKindLocalRun != nil && !preOCRedInput))
+        ocrPageKindRouting && (allowsPageReaders || (useAppleVision && !preOCRedInput) || (pageKindRoute != nil && !preOCRedInput))
     }
-    /// W50.beta2-proc-r5-local-pipeline-parity: a run through a model downloaded to this Mac has the same split as the
-    /// free Apple Vision run: its handwritten pages go to the strongest other download.
-    private var pageKindLocalRun: ManagedOCRModel? {
-        currentGatewayConfig?.managedOCR.flatMap { selectedManagedReader == $0 ? $0 : nil }
+    /// The route of a run that is neither direct nor Apple Vision: the signed-in CLI, or a gateway (downloaded model,
+    /// local server or remote endpoint), as `PageKindRouting` names it.
+    private var pageKindRoute: PageKindRouting.Candidate? {
+        if useAppleVision { return nil }
+        if useLocalAgent, let agent = currentLocalAgentConfig { return PageKindRouting.runCandidate(localAgent: agent) }
+        if useGateway, let gateway = currentGatewayConfig { return PageKindRouting.runCandidate(gateway: gateway) }
+        return nil
     }
     private var pageKindRunDefault: PageKindRouting.Candidate {
-        if let m = pageKindLocalRun { return .init(provider: .appleVision, modelID: m.rawValue) }
-        return .init(provider: effectiveModel.provider, modelID: effectiveModel.id)
+        pageKindRoute ?? .init(provider: effectiveModel.provider, modelID: effectiveModel.id)
     }
     private var pageKindRunModel: LLMModel {
         PageKindRouting.model(pageKindRunDefault) ?? effectiveModel
     }
+    /// A subscription's pages cost nothing extra and a page on this Mac is free, so the plan adds to no estimate there.
+    private var pageKindPlanPricesOCR: Bool { !useLocalAgent }
     private var pageReaderPlan: PageReaderPlan {
         pageKindsActive ? pageKinds.plan(droppedFiles, guidance: .bundled, runDefault: pageKindRunDefault) : .empty
     }
@@ -479,7 +485,7 @@ struct OCRView: View {
     private var costEstimate: CostEstimate? {
         guard imageFileCount > 0 else { return nil }
         let model = usesVisionJudgmentForRun ? selectedModel : effectiveModel
-        let readersDelta = pageKindsActive
+        let readersDelta = pageKindsActive && pageKindPlanPricesOCR
             ? pageReaderPlan.ocrCostDelta(runModel: pageKindRunModel, imageScale: imageScale / 100.0,
                                           sendPreviousImage: sendPreviousImage && segmentationPlan.usesPerPageClassifier,
                                           contextCharCount: 0) : 0
@@ -726,7 +732,7 @@ struct OCRView: View {
         }
         // A download that finishes (or a model removed) while files are listed changes where handwriting goes.
         .onReceive(managedOCR.$states) { _ in
-            if pageKindsActive && useAppleVision { pageKinds.update(droppedFiles) }
+            if pageKindsActive && (useAppleVision || useGateway) { pageKinds.update(droppedFiles) }
         }
         .onChange(of: localSegmenterModelID) { _, _ in
             segmentationRoutes.localModelUnavailableReason = LocalSegmenter.refusal(modelID: LocalSegmenter.modelID())
@@ -736,7 +742,11 @@ struct OCRView: View {
             refreshSystemReaderAvailability()
         }
         .onChange(of: "\(gatewayReadsOnThisMac)|\(gatewayBaseURL)|\(gatewayModelID)") { _, _ in
-            if pageKindsActive && useAppleVision { pageKinds.update(droppedFiles) }
+            if pageKindsActive && (useAppleVision || useGateway) { pageKinds.update(droppedFiles) }
+        }
+        .onChange(of: "\(useGateway)|\(useLocalAgent)|\(localAgentTool)|\(localAgentModel)") { _, _ in
+            pageKinds.clearChoices()
+            if pageKindsActive { pageKinds.update(droppedFiles) }
         }
         .onChange(of: useAppleVision) { _, _ in
             pageKinds.clearChoices()
@@ -1004,14 +1014,24 @@ struct OCRView: View {
                                     .prominentButtonStyle()
                                     .disabled(processor.isProcessing || !processor.canScheduleProcessing || pendingRunResumeBlockReason != nil)
                                     .accessibilityIdentifier("ap.ocr.resumeRun")
-                                Button("Skip Tagging & Resume") {
-                                    processor.skipTaggingOnResume = true
+                                if processor.pendingRunTags {
+                                    Button("Skip Tagging & Resume") {
+                                        processor.resumeSkips = ResumeStageSkips(tagging: true)
+                                        resumePendingRun()
+                                    }
+                                        .buttonStyle(.bordered)
+                                        .disabled(processor.isProcessing || !processor.canScheduleProcessing || pendingRunResumeBlockReason != nil)
+                                        .help("Continue the saved run without tagging, going straight on to writing the PDFs.")
+                                        .accessibilityIdentifier("ap.ocr.skipTaggingResume")
+                                }
+                                Button("Skip Dating & Resume") {
+                                    processor.resumeSkips = ResumeStageSkips(dating: true)
                                     resumePendingRun()
                                 }
                                     .buttonStyle(.bordered)
                                     .disabled(processor.isProcessing || !processor.canScheduleProcessing || pendingRunResumeBlockReason != nil)
-                                    .help("Continue the saved run without tagging or dating, going straight on to writing the PDFs.")
-                                    .accessibilityIdentifier("ap.ocr.skipTaggingResume")
+                                    .help("Continue the saved run without dating documents. Tagging, if the run has it, still happens.")
+                                    .accessibilityIdentifier("ap.ocr.skipDatingResume")
                                 Button("Dismiss") { processor.dismissPendingRun() }
                                     .buttonStyle(.bordered)
                                     .disabled(processor.isProcessing)

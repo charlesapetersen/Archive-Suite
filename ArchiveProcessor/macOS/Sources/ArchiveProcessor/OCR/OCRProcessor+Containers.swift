@@ -6,6 +6,14 @@ import ArchiveCore
 /// proposals (source `label`) for the operator to confirm in Archive Reader. Process Files has no card to confirm
 /// them on during the run.
 extension OCRProcessor {
+    /// The photos offered to `BoxFolderDetector` and Gemma: every page OCR read, plus every photo whose OCR failed.
+    static func containerDetectionJobs(_ jobs: [OCRJob]) -> [OCRJob] {
+        jobs.filter {
+            ContainerDetectionInputs.isOffered(ocrSucceededWithResult: $0.status == .succeeded && $0.result != nil,
+                                               ocrFailed: $0.status == .failed)
+        }
+    }
+
     func detectLocalContainerLabels(files: [URL], gateway: GatewayConfig) async {
         guard jobs.map(\.sourceURL) == files else { return }
         let saved = savedPostOCRProgress
@@ -16,7 +24,9 @@ extension OCRProcessor {
             guard ContainerLabelCapture.enabled, saved.fullSegmentationReview == nil, saved.boxFolderConfirmation == nil,
                   saved.manualTagging == nil, saved.manualSegmentAndTag == nil, saved.collectionReview == nil,
                   saved.automaticReview == nil, savedWindowAnswers.isEmpty, savedWindowReplies.isEmpty else { return }
-            let pages = jobs.filter { $0.status == .succeeded && $0.result != nil }
+            // W50.beta2-proc-r5-gaps-before-r6: a sparse label photo whose page OCR failed has no text to classify
+            // it, so it is exactly the kind the detector must still see.
+            let pages = Self.containerDetectionJobs(jobs)
             guard !pages.isEmpty else { return }
             // W50.beta2-proc-r5-fast-box-folder-detector: a ~20 ms router flags the sparse, label-like photos and
             // Gemma 3 12B (about 14 s a photo) reads only those. A photo the router clears is a document page.
@@ -61,8 +71,13 @@ extension OCRProcessor {
 
         for index in jobs.indices {
             let key = jobs[index].sourceURL.standardizedFileURL.path
-            guard jobs[index].status == .succeeded, let result = jobs[index].result,
-                  let kind = detectedContainerLabels[key]?.classification else { continue }
+            guard let kind = detectedContainerLabels[key]?.classification else { continue }
+            if jobs[index].status == .failed {
+                // No OCR result to rewrite and no output PDF; the detection is kept for the resume record.
+                jobs[index].classification = kind
+                continue
+            }
+            guard jobs[index].status == .succeeded, let result = jobs[index].result else { continue }
             jobs[index].classification = kind
             jobs[index].result = result.with(classification: kind, rotationDegrees: result.rotationDegrees)
         }

@@ -38,6 +38,8 @@ enum PageKindRouting {
         case localFailed = "local_failed"
         /// The Vision-first pilot kept the installed OvisOCR3 reading of this photo.
         case lowVisionConfidence = "low_vision_confidence"
+        /// A subscription or gateway run's page whose chosen reader failed it; read by the run's own route instead.
+        case pickFailed = "pick_failed"
 
         /// The page leaves the run's model for a reader chosen for it (the kind's pick, the user's or the switch's).
         var routes: Bool { self == .kind || self == .override || self == .handwriting }
@@ -53,6 +55,44 @@ enum PageKindRouting {
     struct Candidate: Sendable, Hashable {
         let provider: LLMProvider
         let modelID: String
+        /// How the run reaches its models (W50.beta2-proc-r5-resume-skip-dating's sibling, W50.beta2-proc-r5-page-kind-
+        /// subscription-gateway). A candidate of a Local Agent run is read through that CLI; a gateway run's own model
+        /// is named by its gateway. Plain API-key runs and Apple Vision runs leave it at `.direct`.
+        var route: Route = .direct
+    }
+
+    /// The kind of route a run reads through.
+    enum Route: Sendable, Hashable {
+        case direct
+        /// The AI subscription's CLI: pages stay on the subscription, only the CLI's model changes.
+        case localAgent(LocalAgentTool)
+        /// A user-configured gateway: a handwritten page may go to a reader downloaded to this Mac, never to a paid key.
+        case gateway
+    }
+
+    /// The API provider whose models a CLI serves (Claude Code, Gemini CLI, Codex).
+    static func provider(of tool: LocalAgentTool) -> LLMProvider {
+        switch tool {
+        case .claude: return .anthropic
+        case .gemini: return .gemini
+        case .codex: return .openai
+        }
+    }
+
+    /// The built-in models a Local Agent CLI can read a page with: its maker's, no key needed (the CLI is signed in).
+    static func agentCandidates(_ tool: LocalAgentTool) -> Set<Candidate> {
+        let maker = provider(of: tool)
+        return Set(OCRCascade.candidates.filter { $0.provider == maker }
+            .map { Candidate(provider: maker, modelID: $0.id, route: .localAgent(tool)) })
+    }
+
+    /// The run's own reader as a candidate: the CLI's model override (blank = the CLI's default), a gateway's model id.
+    static func runCandidate(localAgent: LocalAgentConfig) -> Candidate {
+        Candidate(provider: provider(of: localAgent.tool), modelID: localAgent.modelOverride ?? "",
+                  route: .localAgent(localAgent.tool))
+    }
+    static func runCandidate(gateway: GatewayConfig) -> Candidate {
+        Candidate(provider: .appleVision, modelID: gateway.managedOCR?.rawValue ?? gateway.modelID, route: .gateway)
     }
 
     /// The page's reader. `available` is every built-in model the user can run now (a keyed provider, or a local
@@ -77,7 +117,7 @@ enum PageKindRouting {
         // The two-way split: typed and printed pages are the run's model's.
         guard kind.routingKind == .handwritten else { return keep(.same) }
         if runDefault.provider == .appleVision {
-            // A free run: the downloaded reader with the best measured handwriting, if it reads it better than Vision.
+            // A free run (or a gateway's, which may hand a page to this Mac): the downloaded reader with the best measured handwriting, if it reads it better than Vision.
             guard let c = bestLocal(available) else { return keep(.noPick) }
             return Choice(provider: c.provider, modelID: c.modelID, reason: .kind)
         }
@@ -181,12 +221,18 @@ enum PageKindRouting {
         let thinkingLevel: ThinkingLevel?
         /// Set for a model on this Mac (W49.proc-kind-split-mac): the page is read through this gateway.
         var gateway: GatewayConfig? = nil
+        /// Set for a subscription run's page: the run's CLI with the page's model (W50.beta2-proc-r5-page-kind-...).
+        var localAgent: LocalAgentConfig? = nil
         let record: PageReaderRecord
     }
 
     static func reader(_ entry: PageReaderPlan.Entry, provider: LLMProvider, model: LLMModel, apiKey: String,
                        thinkingLevel: ThinkingLevel?, imageScale: Double, sendPreviousImage: Bool = false,
-                       contextCharCount: Int = 0) -> Reader {
+                       contextCharCount: Int = 0, localAgent: LocalAgentConfig? = nil) -> Reader {
+        if let localAgent {
+            return agentReader(entry, run: localAgent, provider: provider, model: model, apiKey: apiKey,
+                               thinkingLevel: thinkingLevel)
+        }
         func price(_ m: LLMModel) -> Double {
             pagePrice(m, imageScale: imageScale, sendPreviousImage: sendPreviousImage, contextCharCount: contextCharCount)
         }
@@ -233,6 +279,34 @@ enum PageKindRouting {
                       record: record(c.reason, target.provider, target, cost: price(target)))
     }
 
+    /// A subscription run's page: the run's CLI, with the page's model when the kind chose one the CLI's maker serves.
+    /// Nothing is billed (the CLI is signed in to the subscription), so the record carries a zero price and a page never
+    /// leaves the subscription for a keyed API.
+    private static func agentReader(_ entry: PageReaderPlan.Entry, run: LocalAgentConfig, provider: LLMProvider,
+                                    model: LLMModel, apiKey: String, thinkingLevel: ThinkingLevel?) -> Reader {
+        let c = entry.choice
+        let maker = Self.provider(of: run.tool)
+        func record(_ reason: Reason, modelID: String?) -> PageReaderRecord {
+            let named = modelID.flatMap { $0.isEmpty ? nil : $0 } ?? run.provenanceModelName
+            return PageReaderRecord(kind: entry.kind?.kind.rawValue, confidence: entry.kind?.confidence, reason: reason,
+                                    provider: run.provenanceDisplayName, model: named,
+                                    estimatedCost: reason.routes ? 0 : nil, replacedCost: reason.routes ? 0 : nil,
+                                    readingKind: entry.kind?.readingKind)
+        }
+        func keep(_ reason: Reason) -> Reader {
+            Reader(provider: provider, model: model, apiKey: apiKey, thinkingLevel: thinkingLevel, localAgent: run,
+                   record: record(reason, modelID: run.modelOverride))
+        }
+        guard c.reason.routes else { return keep(c.reason) }
+        guard c.provider == maker, c.modelID != (run.modelOverride ?? ""), !c.modelID.isEmpty else {
+            return keep(c.reason.routes && c.provider == maker ? .same : .noPick)
+        }
+        var routed = run
+        routed.modelOverride = c.modelID
+        return Reader(provider: provider, model: model, apiKey: apiKey, thinkingLevel: thinkingLevel, localAgent: routed,
+                      record: record(c.reason, modelID: c.modelID))
+    }
+
     /// One page's OCR price on a model, with the context and previous image it is sent with.
     static func pagePrice(_ m: LLMModel, imageScale: Double, sendPreviousImage: Bool, contextCharCount: Int) -> Double {
         CostEstimator.estimate(fileCount: 1, model: m, enableTagging: false, sendPreviousImage: sendPreviousImage,
@@ -268,6 +342,7 @@ enum PageKindRouting {
         case .handwriting: return "\(k) → \(modelName), for its handwriting"
         case .lowVisionConfidence: return "\(k) → \(modelName), after a low-confidence Apple Vision reading"
         case .localFailed: return "\(k) → \(modelName), the run's model, after the reader on this Mac failed"
+        case .pickFailed: return "\(k) → \(modelName), the run's model, after the page's reader failed it"
         }
     }
 }
