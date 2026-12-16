@@ -23570,3 +23570,10 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
   Verified by the Debug build, Solver and Settings Sheet tests, light and dark renders, and the key-free Vision hybrid and deferred-output contracts.
   No bench cache created.
   <!-- /W50.beta2-proc-r6-wizard-frontier-display -->
+
+- [x] **W50.beta2-proc-r6-reread-folder-labels — Check why re-read failed photos came back classified as folders [S]** · §Closed Beta operations and the 1.1 fold-in — W50.beta (lane: processor) (uses: build,light) · SHIPPED 2026-12-16 (this commit).
+  **Awaiting the combined in-app check.** W50.beta2-proc-r6-combined-app-check can verify the current flow on scratch copies with a label-only photo, a tab beside a document page, and a document without a tab.
+  Round 6 build 5566 (87afba829), finding 23. Compared the saved 23:13 snapshot with all eight photos in question. All five results marked `folder_label` depict real folder labels (four label-only photos and one also showing a document). The three still unread all show a folder tab beside a document page.
+  The Mac log shows LightOnOCR-3 4B loading at 23:00:36, then Qwen3-VL 8B at 23:12:03 during automatic OCR retry. Qwen received the standard image classification, rotation and transcription prompt, with no prior-page context or custom text. The five saved OCR results already carried the folder classification before the separate box/folder pass. That pass offered both successful and failed photos to the Core ML detector and sent its candidates to Gemma 3 12B with the dedicated label prompt. Gemma loaded at 23:15:04 as that pass began. The surviving snapshot does not record which individual photos Gemma subsequently read.
+  The early, reusable label pass is covered by W50.beta2-proc-r6-label-read-once. The key-free OCR prompt contract passed 314 checks. No bench cache was created.
+  <!-- /W50.beta2-proc-r6-reread-folder-labels -->
