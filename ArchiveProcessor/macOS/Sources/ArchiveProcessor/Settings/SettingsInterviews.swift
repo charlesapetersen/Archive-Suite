@@ -358,7 +358,7 @@ struct KindMeasurement: Equatable, Sendable {
         return result
     }
 
-    /// The classifier takes about 0.6 s a page on photographs (`kind-classifier.md` §6).
+    /// Default number of pages sampled across the file list.
     static let sampleLimit = 40
     private static let imageExtensions: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "tif", "tiff"]
 }

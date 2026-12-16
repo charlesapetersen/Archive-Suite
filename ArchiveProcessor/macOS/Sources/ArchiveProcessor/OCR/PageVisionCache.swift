@@ -14,10 +14,9 @@ import Vision
 /// stage's result. A pass still running is joined, not started again (rotation runs beside the reading).
 ///
 /// Passes with DIFFERENT request settings are not merged here: rotation reads a 1,000-pixel thumbnail with language
-/// correction and a minimum text height, page kind reads the full page without correction (the bundled model was
-/// fitted on those features), the straightening slope reads at 1,600 pixels, and the transcription uses the run's
-/// languages and vocabulary. Each of those was measured as it is; sharing one pass across them changes what each
-/// stage sees and is settled by measurement, not by this cache.
+/// correction and a minimum text height, and the straightening slope reads at 1,600 pixels. The kind classifier's
+/// image path uses the default transcription profile. A later Vision read uses that pass when the image,
+/// orientation, speed, languages and vocabulary all match.
 struct PageVisionSnapshot: Sendable, Equatable {
     struct Line: Sendable, Equatable {
         let text: String

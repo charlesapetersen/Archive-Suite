@@ -2153,9 +2153,12 @@ when the managed Qwen3.5 4B model is absent and storage is internal. [Local AI o
 
 Settings › Processing › Reading › **Send handwritten pages to a handwriting reader** (off by default; `PageKindRouting`) classifies dropped
 photos before a run and splits them two ways (owner, 2026-11-24, `W49.proc-pipeline-prune-ok` 2): typed, printed and
-form pages keep the run's model, handwritten and mixed pages take the guide's first runnable handwriting pick. Open: the **0.8 confidence floor is a choice, not a measurement** — the
-bench's probabilities come from weights fitted on the pages they were scored on, so there is no held-out calibration
-yet; **PDFs are not classified** (their pages become images only during the run) and keep the run's model, as does
+form pages keep the run's model, handwritten and mixed pages take the guide's first runnable handwriting pick.
+The **0.8 confidence floor** has [folder-held-out evidence](segbench-results/kind-floor.md). Round 6 kept it after
+replaying the [40 scratch photos and the public three-way sample](segbench-results/kind-classifier-round6.md).
+The old unreadable count included missing classifier results. All 40 scratch copies opened, including the 21 Motion
+Photos. The trigger for the 37 earlier abstentions was never captured.
+**PDFs are not classified for reader routing** (their pages become images only during the run) and keep the run's model, as does
 a page **Rotate-and-rerun** re-reads (its temporary image is not in the plan); it applies only to a direct, non-batch
 run, never a paid batch, the gateway, the Local Agent or **Apple Vision** (the Mac half of the split is W49.proc-kind-split-mac); a routed page that its reader **refuses or
 fails** can buy a second read (the refusal readers, the cascade), and the pre-run second-reader and cascade lines are
@@ -2163,8 +2166,8 @@ still worded for the run's model only; there is **no
 low-resolution kind** (the bench found no signal that catches it), so the guide's low-resolution pick is never
 chosen; classification needs **macOS 26** (Vision's document request and feature-print revision) and keeps the run's
 model elsewhere; the weights come from 144 pages of one corpus, so refit as labelled pages grow
-(`segbench-results/kind-classifier.md` §6). The classifier's inputs are measured exactly as the bench's
-`kind-signals.swift` measures them — change the two together.
+(`segbench-results/kind-classifier.md` §6). The image-file classifier and default Vision OCR share a text pass.
+The collection wizard skips the separate newspaper-layout read because it counts newspapers as print.
 
 **The one list of kinds** (W42.int-s3, `OCR/PageKinds.swift`; `segbench-results/page-kinds.md`). A whole newspaper page
 is told by the engine's own banded Vision reading, only on a page the classifier calls printed (30 of 32 whole pages,

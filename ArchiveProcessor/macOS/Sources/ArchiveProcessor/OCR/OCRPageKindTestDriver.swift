@@ -199,9 +199,9 @@ enum OCRPageKindTestDriver {
         check("6 a corrupt JPEG is unreadable even without classifier weights",
               FileManager.default.fileExists(atPath: badJPEG.path) && corrupt == .unreadable)
         let firstCall = await PageKindClassifier.classifyFile(image)
-        let afterFirst = PageVisionCache.shared.statistics
+        let afterFirst = PageKindClassifier.cacheStatistics
         let secondCall = await PageKindClassifier.classify(url: image)
-        let afterSecond = PageVisionCache.shared.statistics
+        let afterSecond = PageKindClassifier.cacheStatistics
         check("6 classifying the same file again gives the same call", firstCall == .init(secondCall),
               "\(String(describing: firstCall)) vs \(String(describing: secondCall))")
         check("6 and runs no Vision pass of its own", afterSecond.computed == afterFirst.computed
@@ -209,6 +209,14 @@ enum OCRPageKindTestDriver {
         let forMix = await KindMeasurement.Page(url: image, pdfIndex: nil).classify()
         check("6 collection measurement and full classification count the same page kind",
               KindMeasurement.tally([forMix]).counts == KindMeasurement.tally([firstCall]).counts)
+        let beforeVisionOCR = PageVisionCache.shared.statistics
+        _ = try? await VisionClient(settings: .default).ocr(imageURL: image)
+        let afterVisionOCR = PageVisionCache.shared.statistics
+        check("6 default Vision OCR reuses the classifier's transcription pass",
+              afterVisionOCR.computed == beforeVisionOCR.computed && afterVisionOCR.reused > beforeVisionOCR.reused)
+        _ = try? await VisionClient(settings: .default, rotationDegrees: 90).ocr(imageURL: image)
+        check("6 a changed turn needs its own transcription pass",
+              PageVisionCache.shared.statistics.computed == afterVisionOCR.computed + 1)
         let motionJPEG = root.appendingPathComponent("page.MP.jpg")
         if var still = try? Data(contentsOf: image) {
             // A synthetic MP4 file-type box after the JPEG end marker, as in a Motion Photo.
@@ -559,6 +567,7 @@ enum OCRPageKindTestDriver {
                 let f = row.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
                 guard f.count >= 3, let pageNumber = Int(f[2]) else { continue }
                 let url = URL(fileURLWithPath: f[1])
+                let file = PageVisionCache.FileIdentity(url)
                 var image: CGImage?, properties: [CFString: Any]?
                 if PageKindStore.isPDF(url) {
                     image = PDFDocument(url: url)?.page(at: pageNumber - 1).flatMap(PDFToImageConverter.renderPageImage)
@@ -567,7 +576,17 @@ enum OCRPageKindTestDriver {
                     properties = CGImageSourceCreateWithURL(url as CFURL, nil)
                         .flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] }
                 }
-                guard let image, let s = await PageKindClassifier.measure(image) else {
+                guard let image else {
+                    outRows.append("\(f[0])\tunread"); continue
+                }
+                let signals = if env["OCRPAGEKIND_KINDS_LEGACY_SIGNALS"] == "1" {
+                    await PageKindClassifier.measure(image)
+                } else {
+                    await PageKindClassifier.measureForClassification(
+                        image, file: PageKindStore.isPDF(url) ? nil : file, model: model
+                    )
+                }
+                guard let s = signals else {
                     outRows.append("\(f[0])\tunread"); continue
                 }
                 var call: PageKind?

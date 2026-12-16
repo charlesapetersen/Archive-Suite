@@ -70,6 +70,7 @@ NOTE_LINK_HOLDOUTS = RESULTS / "note-link-final-check.json"
 NOTE_LINK_VLM_HOLDOUTS = RESULTS / "note-link-vlm-holdout-eval.json"
 NOTE_LINK_CROPS = RESULTS / "note-link-vlm-localize.json"
 KIND_CLASSIFIER = RESULTS / "kind-classifier.json"  # W41.bench-kind-classifier: kind_classifier.py report
+KIND_ROUND6 = HERE / "data" / "kind-classifier-round6.json"
 KIND_ATRIUM = RESULTS / "kind-atrium.json"  # W46.kind-mixed-support: covered estimates and full-call bounds
 MIXED_SWITCH = RESULTS / "mixed-switch-score.json"
 KIND_FLOOR = RESULTS / "kind-floor.json"  # W47.wh-kinds-floor: the routing floor at each cut, with a prior (kind_floor.py)
@@ -3072,6 +3073,7 @@ def main():
              "farmshare": farmshare(op, own["routes"]), "difficulty": diff, "headline": ranking, "rerun_noise": rerun_noise(),
              "regions_orderfree": regions_orderfree(), "public_segmentation": public_segmentation(),
              "kind_classifier": json.loads(KIND_CLASSIFIER.read_text()) if KIND_CLASSIFIER.exists() else None,
+             "kind_round6": json.loads(KIND_ROUND6.read_text()),
              "kind_atrium": json.loads(KIND_ATRIUM.read_text()) if KIND_ATRIUM.exists() else None,
              "mixed_switch": json.loads(MIXED_SWITCH.read_text()) if MIXED_SWITCH.exists() else None,
              "page_kinds": json.loads(PAGE_KINDS.read_text()) if PAGE_KINDS.exists() else None,

@@ -1,0 +1,33 @@
+{
+  "source": "ArchiveProcessor/segbench-results/kind-classifier-round6.md",
+  "photos": {
+    "pages": 40,
+    "before_seconds": 35.24,
+    "after_seconds": 21.25,
+    "uncertain": 19
+  },
+  "kinds": [
+    {
+      "kind": "Typewritten",
+      "pages": 24,
+      "right": 20,
+      "fallback": 8,
+      "wrong_above_cutoff": 0
+    },
+    {
+      "kind": "Printed",
+      "pages": 54,
+      "right": 44,
+      "fallback": 22,
+      "wrong_above_cutoff": 4
+    },
+    {
+      "kind": "Handwritten",
+      "pages": 90,
+      "right": 74,
+      "fallback": 9,
+      "wrong_above_cutoff": 13
+    }
+  ],
+  "fallback_seconds": 470.92
+}

@@ -1,3 +1,4 @@
+import Accelerate
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -8,8 +9,8 @@ import VisionOCRKit
 /// Tells a page's kind before OCR (W41.app-page-kind), with the classifier W41.bench-kind-classifier recommended:
 /// Apple Vision's signals and its image feature print, a logistic regression for the hand (handwritten, typewritten,
 /// printed) and one for forms and tables. The weights are `segbench-results/kind-classifier-model.json`, bundled
-/// straight from the bench; the features are measured exactly as the bench's `scripts/segbench/kind_signals/
-/// kind-signals.swift` measures them, so the two must change together. On-device, no download, about 0.6 s a page.
+/// straight from the bench. Image files use the default Vision reader's line boxes, with the bench's own
+/// text request for rendered pages or when sharing isn't possible. The other features use the bench definitions.
 ///
 /// The bench scored it leaving each folder out: the hand right on 139 of 144 pages, 13 of 14 forms found with 2
 /// false calls. Its weights come from those pages, so a page the classifier is not sure of keeps the user's default
@@ -107,6 +108,14 @@ extension PageKind {
 }
 
 enum PageKindClassifier {
+    private static let visionQueue = VisionQueue(name: "ArchiveProcessor.PageKindClassifier.vision", width: 2)
+    // These small feature summaries must not evict the transcription snapshots they were derived from.
+    private static let kindCache = PageVisionCache()
+
+    #if DEBUG
+    static var cacheStatistics: PageVisionCache.Counts { kindCache.statistics }
+    #endif
+
     enum Outcome: Equatable, Sendable {
         case classified(PageKind)
         case unclassified
@@ -122,25 +131,16 @@ enum PageKindClassifier {
     /// the image file's camera metadata, which tells whether it is a photograph.
     static func classify(_ image: CGImage, properties: [CFString: Any]? = nil,
                          model: PageKindModel? = PageKindModel.bundled) async -> PageKind? {
-        await classify(image, page: nil, properties: properties, model: model)
+        await classify(image, file: nil, properties: properties, model: model)
     }
 
-    /// `page` is the image file `image` was loaded from upright: its Vision passes (the signals and the newspaper
+    /// `file` identifies the version `image` was loaded from upright: its Vision passes (the signals and the newspaper
     /// reading, neither of which depends on the model) are shared with every other classification of the
     /// same unchanged file (W49.proc-vision-page-cache; the pre-run classification and the newspaper reader both ask).
-    private static func classify(_ image: CGImage, page: URL?, properties: [CFString: Any]?,
+    private static func classify(_ image: CGImage, file: PageVisionCache.FileIdentity?, properties: [CFString: Any]?,
                                  model: PageKindModel?, includeLayout: Bool = true) async -> PageKind? {
-        guard let model else { return nil }
-        let measured: PageKindSignals? = if let page {
-            // Kept only when every request ran: a failed pass is measured again by the next stage, as before.
-            await PageVisionCache.shared.value(PageVisionCache.key(page, profile: "page-kind-signals"),
-                                               keeps: { $0.complete }) {
-                await measured(image)
-            }.signals
-        } else {
-            await measure(image)
-        }
-        guard let s = measured else { return nil }
+        guard #available(macOS 26, *), let model else { return nil }
+        guard let s = await measureForClassification(image, file: file, model: model) else { return nil }
         var call: PageKind?
         if s.print.count == model.printLength, let hand = model.hand.probabilities(s.handFeatures()),
            let form = model.form.probabilities(s.formFeatures()) {
@@ -151,13 +151,14 @@ enum PageKindClassifier {
         guard includeLayout else { return call }
         var newspaper = false
         if PageKind.readsForNewspaper(call) {
-            let read: Bool? = if let page {
-                await PageVisionCache.shared.value(PageVisionCache.key(page, profile: "page-kind-newspaper"),
-                                                   keeps: { $0 != nil }) {
-                    EnginePageKind.readNewspaper(image)?.isNewspaper
+            let read: Bool? = if let file {
+                await kindCache.value(
+                    PageVisionCache.Key(file: file, rotation: 0, profile: "page-kind-newspaper"), keeps: { $0 != nil }
+                ) {
+                    await visionQueue.run { EnginePageKind.readNewspaper(image)?.isNewspaper }
                 }
             } else {
-                EnginePageKind.readNewspaper(image)?.isNewspaper
+                await visionQueue.run { EnginePageKind.readNewspaper(image)?.isNewspaper }
             }
             newspaper = read == true
         }
@@ -175,13 +176,17 @@ enum PageKindClassifier {
     /// Keep a file that failed to decode distinct from a decoded image whose page kind could not be determined.
     static func classifyFile(_ url: URL, model: PageKindModel? = PageKindModel.bundled,
                              includeLayout: Bool = true) async -> Outcome {
+        let file = PageVisionCache.FileIdentity(url)
         guard let loaded = loadUprightImage(url) else { return .unreadable }
-        return Outcome(await classify(loaded.image, page: url, properties: loaded.properties,
-                                      model: model, includeLayout: includeLayout))
+        guard file == PageVisionCache.FileIdentity(url) else { return .unclassified }
+        let kind = await classify(loaded.image, file: file, properties: loaded.properties,
+                                  model: model, includeLayout: includeLayout)
+        guard file == PageVisionCache.FileIdentity(url) else { return .unclassified }
+        return Outcome(kind)
     }
 
     static func classifyForMeasurement(_ image: CGImage) async -> PageKind? {
-        await classify(image, page: nil, properties: nil, model: PageKindModel.bundled, includeLayout: false)
+        await classify(image, file: nil, properties: nil, model: PageKindModel.bundled, includeLayout: false)
     }
 
     /// The image at the given path at its own size, upright by its EXIF orientation (as the bench loads it).
@@ -224,47 +229,90 @@ enum PageKindClassifier {
 
     /// kind-signals.swift's measurements, minus its timings and the table counts the regressions do not read.
     static func measure(_ image: CGImage) async -> PageKindSignals? {
-        await measured(image).signals
+        guard #available(macOS 26, *), var signals = await visionQueue.run({ measureHand(image) }) else { return nil }
+        if let tables = await measureTables(image) {
+            signals.tableShare = tables.share
+            signals.tableCells = tables.cells
+        }
+        return signals
     }
 
-    /// `measure`'s signals, and whether every request in it ran (a nil, or a table pass that threw, is not complete).
-    private static func measured(_ image: CGImage) async -> (signals: PageKindSignals?, complete: Bool) {
-        guard #available(macOS 26, *), var s = measureHand(image) else { return (nil, false) }
-        guard let obs = try? await RecognizeDocumentsRequest().perform(on: image) else { return (s, false) }
+    /// The signals for an upright image, with its file version when available. The same Vision reading can serve OCR.
+    static func measureForClassification(_ image: CGImage, file: PageVisionCache.FileIdentity?,
+                                         model: PageKindModel) async -> PageKindSignals? {
+        guard #available(macOS 26, *) else { return nil }
+        let hand: PageKindSignals? = if let file {
+            await kindCache.value(
+                PageVisionCache.Key(file: file, rotation: 0, profile: "page-kind-hand"), keeps: { $0 != nil }
+            ) {
+                let url = URL(fileURLWithPath: file.path)
+                let reading = await VisionClient.pageKindSnapshot(imageURL: url)
+                guard PageVisionCache.FileIdentity(url) == file else { return nil }
+                return await visionQueue.run { measureHand(image, reading: reading) }
+            }
+        } else {
+            await visionQueue.run { measureHand(image) }
+        }
+        guard var signals = hand else { return nil }
+        // Run the expensive table request on dense pages and when the form model sees any appreciable evidence.
+        // On the shipped weights, starting below 0.005 would take over 1,450 detected cells even at full-page
+        // table coverage to change the winning kind. See kind-classifier-round6.md for the screen's replay.
+        if signals.lines < 100, let form = model.form.probabilities(signals.formFeatures()),
+           form.count == 2, form[1] < 0.005 {
+            return signals
+        }
+        let key = file.map { PageVisionCache.Key(file: $0, rotation: 0, profile: "page-kind-tables") }
+        if let tables = await kindCache.value(key, keeps: { $0 != nil }, compute: {
+            await measureTables(image)
+        }) {
+            signals.tableShare = tables.share
+            signals.tableCells = tables.cells
+        }
+        return signals
+    }
+
+    @available(macOS 26, *)
+    private static func measureTables(_ image: CGImage) async -> (share: Double, cells: Int)? {
+        guard let obs = try? await RecognizeDocumentsRequest().perform(on: image) else { return nil }
         var share = 0.0
+        var cells = 0
         for o in obs {
             for t in o.document.tables {
-                s.tableCells += t.rows.reduce(0) { $0 + $1.count }
+                cells += t.rows.reduce(0) { $0 + $1.count }
                 let b = t.boundingRegion.boundingBox
                 share += Double(b.width * b.height)
             }
         }
-        s.tableShare = min(share, 1)
-        return (s, true)
+        return (min(share, 1), cells)
     }
 
-    private static func measureHand(_ image: CGImage) -> PageKindSignals? {
+    private static func measureHand(_ image: CGImage, reading: PageVisionSnapshot? = nil) -> PageKindSignals? {
         let W = Double(image.width), H = Double(image.height)
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
         func perform(_ request: VNRequest) -> Bool {
             performVisionRequest(request, with: handler) { VNImageRequestHandler(cgImage: image, options: [:]) }
         }
-        let gray = Gray(image)
         var s = PageKindSignals()
 
-        let text = VNRecognizeTextRequest()
-        text.recognitionLevel = .accurate
-        text.usesLanguageCorrection = false
-        guard perform(text) else { return nil }
+        let lines: [PageVisionSnapshot.Line]
+        if let reading, reading.width == image.width, reading.height == image.height {
+            lines = reading.lines
+        } else {
+            let text = VNRecognizeTextRequest()
+            text.recognitionLevel = .accurate
+            text.usesLanguageCorrection = false
+            guard perform(text) else { return nil }
+            lines = PageVisionSnapshot(observations: text.results ?? [], width: image.width, height: image.height).lines
+        }
+        lazy var gray = Gray(image)
         var heights: [Double] = [], confs: [Double] = [], periodic: [Double] = [], harmonic: [Double] = []
-        for o in text.results ?? [] {
-            guard let top = o.topCandidates(1).first else { continue }
+        for o in lines where !o.text.isEmpty {
             let bw = Double(o.boundingBox.width) * W, bh = Double(o.boundingBox.height) * H
             let short = min(bw, bh)
             guard short > 0 else { continue }
             heights.append(short)
-            confs.append(Double(top.confidence))
-            if top.string.count >= 15, bw > bh, periodic.count < 60, let g = gray,
+            confs.append(Double(o.confidence))
+            if o.text.count >= 15, bw > bh, periodic.count < 60, let g = gray,
                let r = periodicity(g, x0: Double(o.boundingBox.minX) * W, x1: Double(o.boundingBox.maxX) * W,
                                    y0: (1 - Double(o.boundingBox.maxY)) * H, y1: (1 - Double(o.boundingBox.minY)) * H) {
                 periodic.append(r.0); harmonic.append(r.1)
@@ -331,13 +379,16 @@ enum PageKindClassifier {
         for y in ya..<yb { let row = y * g.w; for x in xa..<xb { p[x - xa] += Double(255 - g.px[row + x]) } }
         let mean = p.reduce(0, +) / Double(p.count)
         for i in p.indices { p[i] -= mean }
-        let r0 = p.reduce(0) { $0 + $1 * $1 }
+        let r0 = vDSP.sumOfSquares(p)
         guard r0 > 0 else { return nil }
         func r(_ k: Int) -> Double {
             guard k < p.count else { return 0 }
-            var s = 0.0
-            for i in 0..<(p.count - k) { s += p[i] * p[i + k] }
-            return s / r0
+            return p.withUnsafeBufferPointer { buffer in
+                let first = buffer.baseAddress!
+                var sum = 0.0
+                vDSP_dotprD(first, 1, first + k, 1, &sum, vDSP_Length(buffer.count - k))
+                return sum / r0
+            }
         }
         let lo = max(2, Int(0.3 * lineH)), hi = max(lo + 1, Int(0.9 * lineH))
         var best = lo, bestR = -1.0

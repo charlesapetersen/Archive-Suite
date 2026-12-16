@@ -81,11 +81,33 @@ struct VisionClient: Sendable {
             return OCRResult(text: nil, classification: nil,
                              errorMessage: "Apple Vision OCR settings are invalid.", errorCode: "vision_settings")
         }
-        // W49.proc-vision-page-cache: the cascade's word count, the read-poorly check and the Vision reader read the
-        // same page at the same turn with the same settings; the first pass answers the others.
+        switch await recognition(imageURL: imageURL, onRecognition: onRecognition) {
+        case .snapshot(let snapshot): return Self.result(snapshot, settings: settings)
+        case .imageLoadFailed: throw OCRError.imageLoadFailed
+        case .requestFailed(let message):
+            return OCRResult(text: nil, classification: nil,
+                             errorMessage: OCRFailurePresentation.visionRequestErrorMessage(
+                                 for: message,
+                                 usesFastRecognition: settings.usesFastRecognition
+                             ),
+                             errorCode: "vision_request_failed")
+        }
+    }
+
+    /// Classify an upright photo with the ordinary Vision reading. A later OCR read can consume this pass
+    /// when it uses the same settings and the same orientation.
+    static func pageKindSnapshot(imageURL: URL) async -> PageVisionSnapshot? {
+        guard case .snapshot(let snapshot) = await Self(settings: .default).recognition(imageURL: imageURL)
+        else { return nil }
+        return snapshot
+    }
+
+    // The cascade, read-poorly check, kind classifier and Vision reader can all consume the first pass for
+    // this file identity, turn and recognition profile.
+    private func recognition(imageURL: URL, onRecognition: (@Sendable () -> Void)? = nil) async -> Read {
         let (settings, rotationDegrees) = (settings, rotationDegrees)
         let key = PageVisionCache.key(imageURL, rotation: rotationDegrees, profile: Self.profile(settings))
-        let read: Read = await PageVisionCache.shared.value(key, keeps: { if case .snapshot = $0 { true } else { false } }) {
+        return await PageVisionCache.shared.value(key, keeps: { if case .snapshot = $0 { true } else { false } }) {
             onRecognition?()
             do {
                 return .snapshot(try await Self.visionQueue.run {
@@ -96,17 +118,6 @@ struct VisionClient: Sendable {
             } catch {
                 return .requestFailed(error.localizedDescription)
             }
-        }
-        switch read {
-        case .snapshot(let snapshot): return Self.result(snapshot, settings: settings)
-        case .imageLoadFailed: throw OCRError.imageLoadFailed
-        case .requestFailed(let message):
-            return OCRResult(text: nil, classification: nil,
-                             errorMessage: OCRFailurePresentation.visionRequestErrorMessage(
-                                 for: message,
-                                 usesFastRecognition: settings.usesFastRecognition
-                             ),
-                             errorCode: "vision_request_failed")
         }
     }
 

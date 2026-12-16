@@ -483,6 +483,10 @@ footer p { font-size: 13px; }
     <p class="note">Routed by the model guide's first pick for the kind each classifier says, on the 96 accuracy pages; lost is the mean NES below routing by the true kind:</p>
     <div class="tbl"><table><thead><tr><th>Classifier</th><th>Routed as labelled</th><th>Mean NES</th><th>Lost</th></tr></thead><tbody id="kind-clf-route"></tbody></table></div>
     <div class="tbl"><table><thead><tr><th>Step</th><th>Seconds a page</th><th>Peak memory</th></tr></thead><tbody id="kind-clf-speed"></tbody></table></div>
+    <div id="kind-round6" hidden>
+    <p class="note" id="kind-round6-note"></p>
+    <div class="tbl"><table><thead><tr><th>Page kind</th><th>Right</th><th>Fallback pages</th><th>Wrong above the cutoff</th></tr></thead><tbody id="kind-round6-rows"></tbody></table></div>
+    </div>
     <div id="kind-floor" hidden>
     <p class="note" id="kind-floor-note"></p>
     <div class="tbl"><table><thead><tr><th>Run model</th><th>Keep it for every page</th><th>Floor 0.8 (the app)</th><th>Route every page (cut 0)</th><th>Cut 0 against the floor</th><th>Floor with a folder prior</th><th>True kinds</th></tr></thead><tbody id="kind-floor-rows"></tbody></table></div>
@@ -25152,6 +25156,39 @@ true,
 }
 ],
 "oracle_nes":97.26
+},
+"kind_round6":{
+"source":"ArchiveProcessor/segbench-results/kind-classifier-round6.md",
+"photos":{
+"pages":40,
+"before_seconds":35.24,
+"after_seconds":21.25,
+"uncertain":19
+},
+"kinds":[
+{
+"kind":"Typewritten",
+"pages":24,
+"right":20,
+"fallback":8,
+"wrong_above_cutoff":0
+},
+{
+"kind":"Printed",
+"pages":54,
+"right":44,
+"fallback":22,
+"wrong_above_cutoff":4
+},
+{
+"kind":"Handwritten",
+"pages":90,
+"right":74,
+"fallback":9,
+"wrong_above_cutoff":13
+}
+],
+"fallback_seconds":470.92
 },
 "kind_atrium":{
 "run":{
@@ -114141,6 +114178,12 @@ if (KC) {
   document.getElementById('kind-clf-route').innerHTML = '<tr><td>True kinds</td><td>—</td><td>' + f2(KC.oracle_nes) + '</td><td>—</td></tr>' + KC.routing.map(r => '<tr><td>' + r.classifier + '</td><td>' + r.as_labelled + ' of ' + r.n + '</td><td>' + f2(r.mean_nes) + '</td><td>' + (r.lost >= 0 ? '−' : '+') + Math.abs(r.lost).toFixed(2) + '</td></tr>').join('');
   document.getElementById('kind-clf-speed').innerHTML = KC.speed.map(s => '<tr><td>' + s.step + '</td><td>' + s.s_page.toFixed(2) + '</td><td>' + (s.peak_gb ? s.peak_gb.toFixed(1) + ' GB' : 'OS model') + '</td></tr>').join('');
 } else document.getElementById('kind-clf').hidden = true;
+const K6 = DATA.kind_round6;
+if (K6) {
+  document.getElementById('kind-round6').hidden = false;
+  document.getElementById('kind-round6-note').textContent = 'Round 6 headless replay. Measuring ' + K6.photos.pages + ' scratch photos took ' + f2(K6.photos.before_seconds) + ' s before and ' + f2(K6.photos.after_seconds) + ' s after. The sample had ' + K6.photos.uncertain + ' uncertain calls. Using LightOnOCR for uncertain pages in the public sample below adds an estimated ' + f2(K6.fallback_seconds / 60) + ' minutes. Detail in ' + K6.source + '.';
+  document.getElementById('kind-round6-rows').innerHTML = K6.kinds.map(k => '<tr><td>' + k.kind + '</td><td>' + k.right + ' of ' + k.pages + '</td><td>' + k.fallback + '</td><td>' + k.wrong_above_cutoff + '</td></tr>').join('');
+}
 const KF = DATA.kind_floor;
 if (KF) {
   document.getElementById('kind-floor').hidden = false;
