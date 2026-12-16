@@ -214,3 +214,36 @@ CER beside the relevant local results as context. For the extension,
 use the original publisher transcription or approved expert reference
 and retain its source, edition and training-split provenance. Use
 book- or manuscript-level intervals when the sample spans several works.
+
+## December 16, 2026 · Compact BHL OCR routes
+
+The `board-2026-12-15` release uses 2,165 pages from six books, including
+428 sparse or blank pages. The table records the board's results. Sparse CER
+can exceed 100% when predictions add more characters than the reference contains.
+The sparse set includes plates and pages with legitimate small amounts of text,
+so the aggregate measures excess character edits across that slice. It cannot
+establish how often a genuinely empty page receives text.
+
+| BHL route | All-page reading CER | Diplomatic CER | Sparse reading CER | Looped |
+|---|---:|---:|---:|---:|
+| PaddleOCR-VL-1.8 | 2.36% | 12.05% | 378.11% | 0/2,165 |
+| Granite Docling V2 2B | 3.02% | 5.64% | 202.67% | 0/2,165 |
+| OvisOCR2 | 3.25% | 5.70% | 279.40% | 55/2,165 |
+| MiniCPM-OCR-1.0 | 3.33% | 6.04% | 228.89% | 0/2,165 |
+| Kraken BLLA + PP-OCRv6 medium | 3.38% | 4.05% | 233.66% | 0/2,165 |
+| LiteParse + OCRia-nano-1 | 4.62% | 7.65% | 227.36% | 0/2,165 |
+| Indra OCR 1.2 | 5.13% | 10.66% | 226.86% | 0/2,165 |
+| Indra Tiny | 5.37% | 11.26% | 234.79% | 0/2,165 |
+
+Reading CER folds distinctions such as long s, case and ligatures. Diplomatic
+CER preserves those distinctions. Observed OvisOCR2 reading CER on completed
+outputs was 3.00%, while treating its 55 capped repetition loops as empty
+raised it to 3.25%. Report both views with explicit counts for looping caps,
+other caps, blank responses and producer errors. Retain page furniture in the
+reference when measuring added text so faithful headers and folios do not count
+as hallucinations. For blank pages, report the number receiving text and the
+number of inserted characters separately. Resample whole volumes for uncertainty
+when multiple pages share a source. The lowest reading CER in this group belongs
+to PaddleOCR-VL-1.8, and the lowest diplomatic CER to Kraken + PP-OCRv6.
+[Board release](https://github.com/finebooks/bhl-ocr-eval/releases/tag/board-2026-12-15) ·
+[Scoring methodology](https://github.com/finebooks/bhl-ocr-eval/blob/main/DESIGN.md).
