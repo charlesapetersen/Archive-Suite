@@ -175,10 +175,10 @@ struct LocalAIPlanner: View {
         switch feature {
         case .reading:
             let reader = LocalAIPlan.Model.allCases.first { $0.batchReader && plan.selected.contains($0) }
-            let hint = reader.map(status) ?? (plan.selected.contains(.ovis) ? "Individual photos only" : status(.lightOn))
-            return ("Page reading", hint)
+            let hint = reader.map(status) ?? (plan.selected.contains(.ovis) ? "Choose OvisOCR3 from a photo’s menu" : status(.lightOn))
+            return ("Read text from pages", hint)
         case .newspapers: return ("Newspaper layout", status(.layout))
-        case .breaks: return ("Document breaks", status(.segmenter))
+        case .breaks: return ("Find where documents start", status(.segmenter))
         case .dates:
             let hint: String
             switch (plan.selected.contains(.qwenVL), plan.selected.contains(.publication)) {
@@ -191,7 +191,7 @@ struct LocalAIPlanner: View {
             }
             return ("Dates & item details", hint)
         case .labels: return ("Box & folder labels", status(.gemma))
-        case .alternatives: return ("Additional readers", "Individual photos, handwriting and alternative readings")
+        case .alternatives: return ("Additional readers", "Read handwriting or try another reader on a photo")
         }
     }
 

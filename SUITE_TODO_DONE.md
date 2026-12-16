@@ -23463,3 +23463,10 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
   Check Flagged Boundaries gives every photo the same canvas, fits the central pair across the window, and shares Manual Tagging's zoom controls. Each photo can zoom on its own, or Zoom All can set the whole strip together. Larger label photos use the same viewer. Key hints are visible in the review windows. Review Rotation labels the starting view 0° and measures the other choices from there, passing the resulting absolute angle to the existing review action.
   Verified the Debug build, 269 passing unit tests (2 skipped) including the headless scan render, and the two-synthetic-page Processor smoke test. Updated the UI journeys for the native review windows, relative rotation and shared zoom.
   <!-- /W50.beta2-proc-r6-review-windows -->
+
+- [x] **W50.beta2-proc-r6-wizard-copy — Setup Wizard and reader-list wording: plain names, no stray notes, no reader details on the Features page [S]** · §Closed Beta operations and the 1.1 fold-in — W50.beta (lane: processor) (uses: build,vm) · SHIPPED 2026-12-16 (this commit).
+  **Awaiting the combined in-app check.** W50.beta2-proc-r6-combined-app-check will verify the wizard and the two installed-reader lists before the next dogfood build.
+  Round 6 findings 3, 13, 14, 16 and 22. The materials page drops the cloud-drive storage note. Model setup uses “Read text from pages” and “Find where documents start,” and explains that extra readers can read handwriting or offer another reading of a photo. When OvisOCR3 is the only planned reader, the wizard points to the photo’s menu. Installed-reader lists in Process Files and its Setup Wizard card show OvisOCR3 by name.
+  The Features page drops the reader and model summaries, including the live recommendation strip. Earlier steps still show the recommendation. Features keeps the pending download size, location, and download-later choice.
+  Verified the Debug app and UI-test build, 269 passing unit tests (2 skipped), and the headless Processor smoke test on two synthetic pages.
+  <!-- /W50.beta2-proc-r6-wizard-copy -->

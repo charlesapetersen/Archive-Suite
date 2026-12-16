@@ -1204,7 +1204,7 @@ struct OCRView: View {
         let others = LocalAIPlan.Model.allCases.compactMap { model -> String? in
             guard inventory.installed.contains(model), !inventory.needsSoftware.contains(model),
                   let reader = model.reader, reader != primary else { return nil }
-            return reader.canBeDefaultReader ? reader.model.name : reader.model.name + " (individual photos)"
+            return reader.model.name
         }
         return others.isEmpty ? nil : "Also installed · " + others.joined(separator: ", ")
     }

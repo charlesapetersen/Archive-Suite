@@ -54,7 +54,7 @@ extension LocalAIPlan.Model {
     @MainActor var title: String {
         switch self {
         case .layout: "Newspaper layout"
-        case .segmenter: "Document breaks"
+        case .segmenter: "Document grouping"
         case .gemma: ManagedGemma.model.name
         case .publication: ManagedSpecialist.publication.model.name
         default: reader?.model.name ?? ""

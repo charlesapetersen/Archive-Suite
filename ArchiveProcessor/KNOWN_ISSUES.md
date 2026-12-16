@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-16) — Setup Wizard showed storage advice and reader details out of place
+
+- The materials page drops the cloud-drive storage note, the model setup page describes what each capability does, and Features focuses on feature choices and any pending download. Process Files and its Setup Wizard card list OvisOCR3 by name. The combined Round 6 in-app check will verify the wording on those screens. (accepted: fixed by W50.beta2-proc-r6-wizard-copy)
+
 ## FIXED (2026-12-16) — Process Files review windows were hard to resize and inspect
 
 - Box and folder confirmation and collection naming open in movable, resizable windows with saved placement. Collection photos are larger and zoomable. Flagged boundaries has equal photo canvases and individual and shared zoom. Review Rotation shows the starting view as 0°. The combined Round 6 in-app check will verify the window behavior and keyboard hints. (accepted: fixed by W50.beta2-proc-r6-review-windows)

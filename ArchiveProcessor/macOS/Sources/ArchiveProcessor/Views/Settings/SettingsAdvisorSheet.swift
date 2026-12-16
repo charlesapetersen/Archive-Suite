@@ -226,8 +226,6 @@ struct SettingsAdvisorSheet: View {
                                 pageField
                                 kindsRow
                                 AdvisorMaterialChoices(draft: $draft).disabled(busy)
-                                Text(CloudDriveWarning.catalogueAdvice).font(.caption).foregroundStyle(.primary)
-                                    .accessibilityIdentifier("ap.quickStart.cloudStorage")
                             case .limits:
                                 limitsStep
                             case .review, .connection:
@@ -242,13 +240,6 @@ struct SettingsAdvisorSheet: View {
                                     selectReader(mode, estimate: recommendations.cards[mode])
                                 }
                             case .features:
-                                if let mode = reader.choice {
-                                    Text("Page reader · " + readerName(mode, estimate: recommendations.selected)).fontWeight(.medium)
-                                        .accessibilityIdentifier("ap.features.reader")
-                                }
-                                if reader.choice == .higherAccuracyMac, let local = recommendations.selected?.local {
-                                    localModelSummary(plan: plan, primary: local)
-                                }
                                 FeatureChoicesView(features: $features)
                                 if !draft.choices.isEmpty {
                                     Text("Finish saves your Advanced choices for estimates. To switch Process Files to those exact choices, use Apply in Advanced.")
@@ -332,15 +323,6 @@ struct SettingsAdvisorSheet: View {
         reader.select(mode, suggestion: estimate)
     }
 
-    @ViewBuilder private func localModelSummary(plan: LocalAIPlan, primary: ManagedOCRModel) -> some View {
-        let others = LocalAIPlan.Model.allCases.filter { plan.selected.contains($0) && $0.reader != primary }
-        if !others.isEmpty {
-            Text("Local model plan also includes " + others.map(\.title).joined(separator: ", "))
-                .font(.callout).foregroundStyle(.primary)
-                .accessibilityIdentifier("ap.features.localModels")
-        }
-    }
-
     private var header: some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
@@ -386,7 +368,7 @@ struct SettingsAdvisorSheet: View {
         let download = downloadLater ? nil : pending
         let saveByDefault = directBatch || isPostIntake || m.map(SettingsAdvisor.noReadingMatch) != false
         return VStack(alignment: .leading, spacing: 7) {
-            if loaded && wizard.advancedTab == nil {
+            if loaded && wizard.advancedTab == nil && wizard.step != .features {
                 AdvisorRecommendation(suggestion: recommendations.selected, name: readerName(mode, estimate: recommendations.selected),
                                       mode: mode, limit: previewDraft.answers.weeklyPlanLimit,
                                       storage: mode == .higherAccuracyMac ? plan : nil,
@@ -402,11 +384,9 @@ struct SettingsAdvisorSheet: View {
             }
             if let pending {
                 if !pending.plan.downloads.isEmpty {
-                    Text(pending.plan.downloads.map(\.title).joined(separator: " · "))
-                        .font(.callout).fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("ap.features.downloadSummary")
-                    Text("About \(LocalAIDownload.size(pending.plan.downloadMB)) in \(pending.destination)")
+                    Text("Download about \(LocalAIDownload.size(pending.plan.downloadMB)) to \(pending.destination)")
                         .lineLimit(1).truncationMode(.middle).help(pending.destination)
+                        .accessibilityIdentifier("ap.features.downloadSummary")
                 } else {
                     Text("Existing models will be reused. This Mac needs their support software.")
                         .accessibilityIdentifier("ap.features.downloadSummary")
