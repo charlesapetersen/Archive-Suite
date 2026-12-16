@@ -35,13 +35,18 @@ def manifest(path):
     return [json.loads(line) for line in path.read_text().splitlines() if line]
 
 
-def score_panel(ocr, panel, truth, limit):
+def score_panel(ocr, panel, truth, limit, sample):
     rows = manifest(panel)
     ids = {row['id'] for row in rows}
     if len(rows) != 99 or len(ids) != 99 or not scorer.P.AGREEMENT <= ids:
         raise ValueError('expected the complete frozen truth99 manifest')
+    usable = {row['id']: row for row in rows if row['id'] not in scorer.P.AGREEMENT}
+    sample_ids = sample.read_text().split() if sample else list(usable)
+    if not sample_ids or len(sample_ids) != len(set(sample_ids)) or not set(sample_ids) <= usable.keys():
+        raise ValueError('sample must contain distinct adjudicated panel IDs')
     results = []
-    for row in [r for r in rows if r['id'] not in scorer.P.AGREEMENT][:limit]:
+    for pid in sample_ids[:limit]:
+        row = usable[pid]
         image = read_image(panel.parent / 'images' / Path(row['image']).name, row['sha256'])
         start = perf_counter()
         try:
@@ -66,6 +71,9 @@ def score_panel(ocr, panel, truth, limit):
 def score_rotation(ocr, entries, limit):
     groups = {}
     for row in manifest(entries)[:limit]:
+        stored = row.get('stored_correction_clockwise', 0)
+        if stored not in (0, 90, 180, 270):
+            raise ValueError('expected a stored clockwise correction in quarter turns')
         image = read_image(Path(row['path']), row['sha256'])
         turns = groups.setdefault(row['stratum'], [])
         for k in range(4):
@@ -79,7 +87,7 @@ def score_rotation(ocr, entries, limit):
             guessed = int(np.argmax(probs))
             # Indra applies the predicted class as a clockwise correction.
 
-            gold = (row.get('stored_correction_clockwise', 0) // 90 - k) % 4
+            gold = (stored // 90 - k) % 4
             turns.append((gold, guessed, float(probs[guessed]), seconds))
     return {group: {
         'turns': len(turns),
@@ -105,6 +113,7 @@ def main():
     parser.add_argument('rotation', type=Path)
     parser.add_argument('--variant', choices=('tiny', 'default'), required=True)
     parser.add_argument('--pilot', action='store_true')
+    parser.add_argument('--sample', type=Path, help='optional file of adjudicated page IDs')
     parser.add_argument('--rotation-only', action='store_true')
     args = parser.parse_args()
     cv2.setNumThreads(1)
@@ -117,7 +126,7 @@ def main():
     print(json.dumps({
         'variant': args.variant, 'revision': model_dir.name, 'package': version('indra-ocr'),
         'onnxruntime': version('onnxruntime'), 'load_s': load_s,
-        'panel': None if args.rotation_only else score_panel(ocr, args.panel, args.truth, limit),
+        'panel': None if args.rotation_only else score_panel(ocr, args.panel, args.truth, limit, args.sample),
         'rotation': score_rotation(ocr, args.rotation, limit),
     }, indent=2))
 
