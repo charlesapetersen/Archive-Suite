@@ -3540,3 +3540,421 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Status:** `open`
 - **History:**
   - 2026-12-16 W50.beta2-proc-gemini-agy-route — raised.
+
+### S-298 · A Skip Tagging or Skip Dating request can leak into a later run
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3` (routine Claude pass; Sonnet readers, each finding confirmed by the reviewer on the code unless marked inferred).
+- **Suspected behaviour:** the Process Files card sets `processor.resumeSkips` before calling `resumePendingRun()`, but the only reset is `defer { resumeSkips = ResumeStageSkips() }` placed after `resumeRun`'s early returns (`guard !isProcessing, !catalogueStopUnwinding`, and the whole catalogue-filing recovery branch), and `resumePendingRun()` itself returns silently on an unreadable API key or a missing resume key. Nothing resets the struct on `startProcessing`, a plain Resume Run or `cancel()`. The next run, resumed or fresh, then skips tagging or dating the user never asked to skip ("Skipped tagging. Writing PDFs…").
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/OCRProcessor+Pipeline.swift` `resumeRun` (~L2282–2306); `Views/OCRView.swift` `resumePendingRun` and the card buttons (~L1026–1042, ~L2682–2707); `OCR/OCRProcessor+Tagging.swift` `resumeSkips.consume` (~L1926). Introduced by `66a62edcb` (Skip Dating) on top of `51e3d4fdc`.
+- **Would confirm it:** in `RunQuitResumeContract` on scratch input, click Skip Tagging & Resume with an empty API key (or on a run whose journal only needs catalogue-filing recovery), then start a fresh run with tagging on; confirmed if the fresh run's tagging phase consumes the stale skip.
+- **Would clear it:** `resumeSkips` is empty at the start of every `startProcessing`, `resumeRun` and `cancel()`, and the fresh run tags.
+- **Status:** `open` · verification queued as `W49.proc-s298-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-299 · The run summary still says “N segments tagged.” after Skip Tagging
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `completeRun` appends `taggedSegmentsSuffix(segments: segments.count, …)` whenever `enableTagging && !passSourceTags`. After a mid-run or resume skip the segments that never got an answer are only recorded in `staged?.skippedTaggingKeys` (buffered reviews only); the `resumeSkips.consume` path records nothing. The user reads "50 segments tagged." over PDFs written without subject tags.
+- **Where:** `OCR/OCRProcessor+PostOCRFinalizer.swift` `completeRun` (~L558); `OCR/OCRProcessor+Tagging.swift` (~L2199–2235). From `51e3d4fdc` and `66a62edcb`.
+- **Would confirm it:** scratch run with tagging on, Skip Tagging at the review, read `statusMessage` at completion; confirmed if it claims the full segment count tagged.
+- **Would clear it:** the summary names the skipped count ("tagging skipped for N segments") or omits the tagged claim.
+- **Status:** `open` · covered by `W49.proc-s298-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-300 · Skip Tagging and Skip Dating are honoured only by the automatic tagging phase, and Skip Dating is offered for every saved run
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `resumeSkips` is read only in `performTaggingPhase`; `performManualTaggingPhase`, `performManualSegmentAndTag` and the retained-window manual path never consult it, so on a `.human` or `.autoDate` run the request is cleared by the `defer` with no effect and no message. "Skip Dating & Resume" has no gate at all (Skip Tagging is gated on `pendingRunTags`), so a saved run with neither tagging nor dating shows two Skip buttons beside Resume Run that do nothing different.
+- **Where:** `OCR/OCRProcessor+Tagging.swift` (~L668, L1912, L1926); `Views/OCRView.swift` (~L1025–1045). From `66a62edcb`.
+- **Would confirm it:** scratch manual-tagging run interrupted before review, click Skip Dating & Resume; confirmed if the manual flow still asks for dates. Second check: a saved run with tagging and dating off still shows Skip Dating & Resume.
+- **Would clear it:** every resume path honours the skip or the button is hidden when the run has no such stage.
+- **Status:** `open` · covered by `W49.proc-s298-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-301 · Skip Dating re-keys the saved tag answers and buys every tag call again
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `taggingProgressKey` appends `"dating-off"` to the context when `!datingEnabled`; Skip Dating forces `datingEnabled = false` through `dropsDating`, so every saved answer (keyed without the marker) misses and `reused[i]` is nil for every segment. A run that only meant to drop dating re-sends every paid tag request. Possibly intended (the saved answers carry dates), but it contradicts the resume anti-double-cost guarantee and nothing tests or says it.
+- **Where:** `OCR/OCRProcessor+Tagging.swift` (~L2038, `taggingProgressKey`; `dropsDating` ~L1912). From `66a62edcb`.
+- **Would confirm it:** scratch run with a stub reader, tag two segments, quit, Skip Dating & Resume; confirmed if the stub sees the tag requests again.
+- **Would clear it:** the saved answers are reused with their dates dropped, or an owner call accepts the re-buy and the card's help text says so.
+- **Status:** `open` · covered by `W49.proc-s298-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-302 · The Box & Folder detector now scores un-rotated photos although its recall was measured upright
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `1a38141a1` passed `job.result?.rotationDegrees ?? 0` to `BoxFolderDetector.read`; `f3e41ab1c` (label-read-once) moved detection ahead of OCR and now passes `rotation: 0`. The model's doc comment says the input is the upright page squashed to 224×224, and `segbench-results/box-folder-detector.md` reports 99.49 % held-out recall on rendered upright pages; `processor-round5-memory.md` notes three of four sparse folder tabs were photographed upside down. A sideways label photo under the 0.04 threshold is never offered to Gemma and is filed as an ordinary document with no note.
+- **Where:** `OCR/OCRProcessor+Containers.swift` `readBoxFolderDetector` (~L111–114); `OCR/BoxFolderDetector.swift`. Whether `prepareLocalRotations` runs before the detector on every route is part of the check.
+- **Would confirm it:** score the held-out container set at 90°, 180° and 270° with the shipped Core ML model; confirmed if recall at 0.04 falls materially below the upright 99.49 %, or if the detector runs before any upright pass on a route.
+- **Would clear it:** recall holds at all four orientations, or the detector receives the upright turn on every route.
+- **Status:** `open` · verification queued as `W49.proc-s302-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-303 · A failed Core ML router load or a failed Gemma label stage is swallowed, and resume never retries the labels
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `BoxFolderDetector` loads with `try? MLModel(...)` and `guard let reading else { return true }` makes every photo a candidate (about 4× the Gemma calls, logged as "Core ML" anyway). The Gemma stage is `_ = try? await LocalModelSupervisor.serving.withStage(ManagedGemma.model, identify)` followed unconditionally by `detectedContainerLabels = readings`; on resume `saved.detectedContainerLabels == nil` is false so the stage is skipped, and at filing `if let detectedContainerLabels` takes the text fallback and skips the gateway label read. `RotationIndraTiny` returns false on a load failure with no log. Nothing tells the user the label reader failed to start.
+- **Where:** `OCR/BoxFolderDetector.swift` (~L36, L73–74); `OCR/OCRProcessor+Containers.swift` (~L19, L104–108, L219); `OCR/RotationIndraTiny.swift` (~L19–29). From `1a38141a1`, `f3e41ab1c`, `7d0328038`.
+- **Would confirm it:** on scratch photos with the supervisor refused (no runtime) run the container stage; confirmed if the run completes with empty `detectedContainerLabels`, no failure message, and a resume skips the stage.
+- **Would clear it:** a failed stage leaves `detectedContainerLabels` nil (so resume retries) and the run reports that the label reader did not start.
+- **Status:** `open` · covered by `W49.proc-s302-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-304 · Live Capture received none of the Round 5 and 6 local-pipeline changes
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `LiveCaptureProcessor.ocrTask` calls `OCRProcessor.performOCRCall` without `readers:` or `preparedRotation`, has no `prepareLocalRotations`, no `fallbackUnreadPagesOnThisMac`, no Box & Folder detector and no `StageMetrics`. A phone-relay session on a managed local reader therefore gets no per-kind reader routing and no upright-before-read pass, and pages the local reader misses go to the OCR Failures sheet rather than through the retry cascade Process Files now has. `ROUTE_GUARDS.md` records the label pass as a kept difference but says nothing about page-kind routing or the local fallback.
+- **Where:** `Capture/LiveCaptureProcessor.swift` (~L2398–2423). Drift from `4fdf0fd32` and `66a62edcb`.
+- **Would confirm it:** the Live Capture E2E on the emulator with a managed local reader and one sideways handwritten page; confirmed if the page is read un-rotated by the default reader and lands in OCR Failures without a fallback attempt.
+- **Would clear it:** Live Capture shares the prepared-rotation, per-kind plan and fallback calls, or `ROUTE_GUARDS.md` records each omission as intended with the reason.
+- **Status:** `open` · verification queued as `W49.proc-s304-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-305 · The main window stays live under a parked Manual Tagging review window
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** since the review moved from a sheet to its own window (`33508fddf`), `isInReviewMode` is only `processor.awaitingFinalReview`, and the tagging loop sets `isProcessing = false` while it waits on `manualTaggingContinuation`. Clear is `.disabled(processor.isProcessing || startingMigration)`, so it is enabled mid-review and empties `jobs` and `segments` under the parked run; the row actions retry and change rotation pass their `!isProcessing || isInReviewMode` guard; `activeRunProgress` (which holds Cancel) is hidden; Start is disabled with `startBlockedReason == nil`, so no reason shows; a minimized review window has no cue in the main window.
+- **Where:** `Views/OCRView.swift` (`isInReviewMode` ~L1569, Clear ~L1653, Cancel gating ~L1669, `performFileAction` ~L2282–2291, `runControls` ~L1486–1496); `OCR/OCRProcessor+Tagging.swift` (~L880). From `33508fddf`, `d58e51ce9`.
+- **Would confirm it:** VM XCUITest on scratch input: reach Manual Tagging, click Clear in the main window; confirmed if the list empties while the review window stays up, or if a retry runs mid-review.
+- **Would clear it:** the main window's mutating controls are disabled while a review window is up, with a visible "Review in progress" state and a way to bring the window forward.
+- **Status:** `open` · verification queued as `W49.proc-s305-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-306 · The “Reading pages” bar restarts for every PDF and drops to a spinner within one stage
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** the per-PDF path sets `stageProgress = .init(.readingPages)` (a spinner) before rendering each PDF, then `.init(.readingPages, completed: p, total: pageImages.count)` per page; the retry passes restart `.readingPages` at 0 after the first pass reached its total. With N PDFs the bar fills, becomes a spinner, and returns to 0 for the next file, all under the same stage. The owner's rule (2026-12-15, Round 6): a progress bar never goes backwards.
+- **Where:** `OCR/OCRProcessor+OCR.swift` (~L360, L455, L1112, L1491); `OCR/OCRProcessor+Pipeline.swift` (~L4431, L4471); `Views/ProcessingStageMeter.swift`. From `97cd174b9` and `51e3d4fdc`.
+- **Would confirm it:** a contract that records every `stageProgress` value during a two-PDF scratch run; confirmed if `completed/total` decreases or the fraction becomes nil and then non-nil within `.readingPages`.
+- **Would clear it:** the stage counts pages across the whole run (or files), and the fraction is monotone.
+- **Status:** `open` · verification queued as `W49.proc-s306-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-307 · Review windows are keyed by title, so the rotation-to-segmentation handoff closes and recreates the window
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `OCRView` computes the title as `processor.reviewRotationOnly ? "Review Rotation" : "Document Segmentation Review"`; the presenter's `sync` has `guard window?.title != title else { return }; closeWindow()` and derives the frame autosave name from the title. `prepareFullSegmentationReview` flips `reviewRotationOnly` while `awaitingDocumentReview` stays true, so the window the user sized is destroyed and a new one appears at another saved or default frame, and the sheet's `@State` (zoom, filter, focus) resets.
+- **Where:** `Views/OCRView.swift` (~L901–903); `Views/ManualSegmentTagView.swift` `sync` (~L768–790); `OCR/OCRProcessor+ReviewFlows.swift` `prepareFullSegmentationReview` (~L1700–1715). From `47997dca5`.
+- **Would confirm it:** VM XCUITest: resize the rotation review window, press Return to continue to segmentation; confirmed if the window's frame or identity changes.
+- **Would clear it:** one window survives the handoff with its frame, and only its title changes.
+- **Status:** `open` · covered by `W49.proc-s305-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-308 · A 2-up PDF spread is split with no Keep Whole proposal, and silently not split on batch, pre-OCRed and resume runs
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** photographs get the `facingSpreadProposal` sheet with Keep Whole; a PDF page that `FacingSpread.detectPDFSpread` accepts is split with no proposal. `spreadOrder` becomes nil when `preOCRedInput`, `useBatch`, `resumingMixedPDF != nil`, pre-grouped boundaries, a capture handoff, `passSourceTags` or `exportOriginals` apply, and nothing tells the user even with Split facing pages on. The Settings help still describes photographs only.
+- **Where:** `OCR/OCRProcessor+Pipeline.swift` `spreadOrder` (~L3752–3757); `OCR/PDFToImageConverter.swift` `renderAllPages(of:facingSpreadOrder:)`; `Views/Settings/SettingsAdvancedTab.swift` (~L221–232); `ProcessorCore/FacingSpread+PDF.swift`. From `5d86b32a8`.
+- **Would confirm it:** a scratch 2-up PDF through a fresh run (split, no proposal) and through a batch run with the setting on (not split, no message).
+- **Would clear it:** PDF spreads get the same proposal as photographs, and an excluded route says why the setting did not apply.
+- **Status:** `open` · verification queued as `W49.proc-s308-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-309 · Digit keys mean different things in the labels window and the segmentation review
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `BoxFolderConfirmSheet` maps 1/b → Box, 2/f → Folder, 3/d/x → Not a label; `DocumentSegmentReviewSheet` maps 1 → New Doc, 2 → Continuation, 3 → Box, 4 → Folder, X → Remove. A reviewer who has just pressed 3 for Box in one window marks a photo "Not a label" in the next.
+- **Where:** `Views/BoxFolderConfirmSheet.swift` (~L134–136); `Views/OCRView+DocumentSegmentReviewSheet.swift` (~L271–304). From `0fb325858`.
+- **Would confirm it:** read-only: the two key maps at origin/main differ for 3 and 4.
+- **Would clear it:** one key map for Box, Folder and Not-a-label across both windows (letters can stay).
+- **Status:** `open` · covered by `W49.proc-s305-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-310 · The wizard's Features step starts with tagging, dating and naming all on, whatever the user saved
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `c130fe36d` gave `SetupFeatures` an `init()` (tagging `.automatic`, dating and naming true) and an `init(savedIn:)`, but `SettingsAdvisorSheet` holds `@State private var features = SetupFeatures()` and never loads the saved flags. The time estimate on Limits and Review (`SetupProcessEstimate(features:)`, about 42 s per document for tags and 12.7 s per page for naming with local readers) therefore includes features the user never chose; a user who picks the free on-device reader hits "Dates, Tags and naming need an AI model…" on Finish until they untick three pre-ticked boxes; finishing with a model reader silently turns on automatic tags, dating and box-label naming (and `confirmCollectionIDs`). A fresh install saved tagging `.none` in `prepareFirstRun`.
+- **Where:** `Views/Settings/SettingsAdvisorSheet.swift` (~L41, L149, L1072–1083); `Views/FeatureChoicesView.swift` (~L10–14); `Settings/SetupProcessEstimate.swift` (~L36–49). From `c130fe36d`, `147f5dba6`.
+- **Would confirm it:** `SettingsSheetTestDriver` on a scratch defaults suite with tagging `.none` and dating off: show the wizard; confirmed if the Features checkboxes are all on and the estimate includes the tag term.
+- **Would clear it:** the wizard seeds `features` from `SetupFeatures(savedIn:)` (or an owner call says the wizard proposes all features and the estimate says so).
+- **Status:** `open` · verification queued as `W49.proc-s310-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-311 · Settings has eight tabs, and the Subscriptions and APIs tabs show chrome and billing claims for services never configured
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `SettingsTab` is now `general, processing, output, capture, models, subscriptions, apis, advanced` (eight; the budget in CLAUDE.md §Progressive disclosure is 5–6 balanced tabs) plus a segmented "Storage & capabilities | Advanced" layer inside Models. The Subscriptions tab always prints a cost headline for the chosen CLI ("Claude Code billing could not be confirmed." with no CLI; "Included in your subscription — usage limits apply" hard-coded for Codex and Gemini even when not installed or signed in) and always shows Detect & Verify and Set up (guided)…; the APIs tab lists six providers each with a "Not set" chip and an "Enter Key…" button.
+- **Where:** `Settings/SettingsTabs.swift` (~L5–6); `Views/Settings/SettingsSubscriptionsTab.swift` (~L33–66); `OCR/ClaudeCLIUsage.swift` (~L89–95); `Views/Settings/SettingsAPIsTab.swift` (~L21–66); `Views/Settings/SettingsLocalAI.swift` (~L10–17). From `d54613ac4`, `9de4eac19`.
+- **Would confirm it:** read-only count of `SettingsTab.allCases`, plus a VM screenshot of Subscriptions and APIs on a clean defaults suite.
+- **Would clear it:** six tabs or fewer, with unconfigured services behind one "Add…" affordance and no billing claim for a tool that is not installed.
+- **Status:** `open` · verification queued as `W49.proc-s311-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-312 · The wizard's time estimate and the Settings/Process Files estimate use different formulas and batch sizes for the same reader
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `SetupProcessEstimate` computes a local reader as `readSeconds × localReadCalibration (≈1.24) + pages × localOutput (≈3.5 s)` plus tag, segmenter and naming terms over the whole answered batch; `SettingsEstimateFooter` uses `defaultCount × secondsPerPage` with no calibration or output term at a fixed 1,000 files; for the on-device reader the wizard shows about 3.4 s per page while the footer shows no time. After Finish, Settings › Processing and the sidebar quote a clearly different time for the same reader and batch.
+- **Where:** `Settings/SetupProcessEstimate.swift` (~L25–49); `Views/Settings/SettingsEstimateFooter.swift` (~L185–199); `Models/TimeEstimator.swift` (~L92–95); `Models/LocalModelRoute.swift` (~L91–104). From `147f5dba6`.
+- **Would confirm it:** a unit check that feeds the same reader and page count to both estimators; confirmed if they differ by more than the rounding shown.
+- **Would clear it:** one estimator behind both surfaces, or the two surfaces label what each includes.
+- **Status:** `open` · covered by `W49.proc-s310-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-313 · The writing-system answer given in the wizard never reaches the reader's language setting in Processing
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** the wizard's world writing-system picker stores `answers.languages` as a layered solver answer only; `DefaultsKeys.visionLanguages` is written by the Processing tab's "Languages" field alone (default `en-US`) and read by the on-device reader. A user who tells the wizard "Japanese" and is recommended the on-device reader still has Processing read pages as English, and two language controls exist with neither updating the other. (Design the fix for every reader's language input, not around one reader's list: owner, 2026-12-14.)
+- **Where:** `Views/Settings/SettingsAdvisorSheet.swift` (~L1031); `Views/Settings/AdvisorWizardPages.swift` (~L55); `Views/Settings/SettingsProcessingTab.swift` (~L103–106); `OCR/VisionClient.swift` (~L22); `Settings/SettingsInterviews.swift` (~L473, L760). From `589aeb07f`.
+- **Would confirm it:** `SettingsSheetTestDriver` on a scratch suite: answer Japanese in the wizard, finish with the on-device reader; confirmed if `visionLanguages` is still unset or `en-US`.
+- **Would clear it:** the wizard's answer feeds the reader-language setting on Finish, and Processing shows the same value.
+- **Status:** `open` · verification queued as `W49.proc-s313-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-314 · A permanent Setup Wizard card duplicates the Setup box in the Process Files sidebar
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `WorkflowCards` adds a card whose summary is `"\(reader) · \(resolver.advisorSummary)"` directly above the older Setup GroupBox that shows "Reader:" with the same `setupReaderSummary` and the same `additionalLocalReaders` line ("Also installed · Qwen3.5 9B, LightOnOCR-3 4B" on a default surface). Its opt-out is a toggle on the General tab; the wizard has five entry points (card, footer, three Advanced buttons, Processing menu). No disclosure home is declared.
+- **Where:** `Views/Settings/WorkflowCards.swift` (~L47–60); `Views/OCRView.swift` (~L977–982, L1074–1090, L1191–1214); `Views/Settings/SettingsGeneralTab.swift` (~L196–203). From `7f66cb9fc`, `445300b9f`, `9764ed01d`.
+- **Would confirm it:** VM screenshot of Process Files after setup; confirmed if two stacked boxes name the same reader.
+- **Would clear it:** one Setup box (card or GroupBox) with model names in its `?` popover and the wizard reachable from it.
+- **Status:** `open` · covered by `W49.proc-s311-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-315 · The wizard's Review step shows two parallel reader selectors whose figures disagree
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** "Reading plans" rows call `selectReader(option.mode, estimate: option)` and highlight by `selectedPlanID`; the four "Choose a reader mode" cards call `selectReader(mode, estimate: recommendations.cards[mode])`, re-solved without the clicked plan, and highlight by `reader.choice ?? recommended`. Both set `manuallySelectedReader`. The same page shows two time-and-cost lines per reader that differ.
+- **Where:** `Views/Settings/SettingsAdvisorSheet.swift` (~L256–273). From `ad76f5e94` over `6df314b5a`, `724058387`.
+- **Would confirm it:** `SettingsSheetTestDriver`: pick a plan row and read the card for the same mode; confirmed if the figures differ or the highlights disagree.
+- **Would clear it:** one selector, or the cards derive from the selected plan.
+- **Status:** `open` · covered by `W49.proc-s310-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-316 · A weekly subscription budget typed in Settings has no plan tier, so the solver blocks the Claude plan route that the wizard estimates
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** the Subscriptions tab writes only `weeklyPlanLimit`; `subscriptionTier` is defaulted only inside the wizard (`.low`). `weeklyRate` returns nil for Claude with no tier and no calibration, `access.viaPlan` requires it when a limit is set, so Advanced › Per-stage models and Range show Claude Code as unavailable ("no weekly subscription estimate for this route") while the wizard's preview prices the same route. Inferred from the code path, not run.
+- **Where:** `Views/Settings/SettingsSubscriptionsTab.swift` (~L96–131); `Settings/SettingsSolver.swift` (~L317–340, L395–397); `Views/Settings/SettingsAdvisorSheet.swift` (~L103–105). From `d54613ac4`, `427fea9cc`.
+- **Would confirm it:** `SettingsSolverTestDriver` with `weeklyPlanLimit` set, no tier, no calibration; confirmed if the plan route carries that blocker while the wizard path yields an estimate.
+- **Would clear it:** both paths default the tier the same way, or Settings asks for the tier beside the budget.
+- **Status:** `open` · verification queued as `W49.proc-s316-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-317 · An over-limit or missing reading plan is shown as the default and can be saved; unknown estimates print “$0 · 0% weekly”
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** when no plan fits, `readingRecommendations` returns one over-limit option; the list says "No measured reading plan fits your limits…" while `selected = automatic = options.first` drives the live strip, Next and Finish stay enabled and `finish()` never tests `withinLimits`. With a missing or faulty bundled route table the same text appears and Next is dead with no reason; Advanced "Apply" with no reading route calls `onDone(.applied)` having changed nothing. `unknownFigures` renders "Time unknown · $0 · 0% weekly" for a card marked "No matching estimate".
+- **Where:** `Views/GeneralInterviewView.swift` (~L14–20, L255–262, L477); `Views/Settings/SettingsAdvisorSheet.swift` (~L84–87, L170, L203–216, L506, L1054–1103); `Views/Settings/AdvisorWizardPages.swift` (~L159–162, L263). From `2ee13ff00`, `6df314b5a`.
+- **Would confirm it:** `SettingsSheetTestDriver` with limits no plan meets; confirmed if Finish saves the over-limit plan without a warning, or a card shows "0% weekly" for an unknown estimate.
+- **Would clear it:** Finish asks before saving an over-limit plan, a missing route table is named, and unknown figures print as unknown.
+- **Status:** `open` · covered by `W49.proc-s310-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-318 · Two CLI path resolutions disagree: the wizard and OCR use the login-shell PATH, billing, the retry picker and Codex segmentation do not
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `LocalAgentClient.ocr`/`textCompletion`, `LocalAgentValidator` and the wizard scan call `scan.binary(for:override:)` over the login-shell PATH plus defaults; `ClaudeCLIUsage` (billing), `OCRRetryBackend` (the retry picker's subscription choice) and `CodexWindowTransport` call `LocalAgentClient.resolveBinaryPath`, which is `LocalAgentDiscovery.binary(for:override:directories: nil)` over the process PATH, `~/.volta` and nvm only. Under a Finder launch a CLI reachable only through pnpm, bun, asdf, mise or fnm shims verifies in the wizard and reads pages, yet billing reads `.unknown`, the retry picker omits the subscription reader and Codex segmentation says "Codex CLI was not found". With two installs the two lookups can pick different binaries.
+- **Where:** `OCR/LocalAgentClient.swift` (~L66–67, L122–123, L158–160); `OCR/LocalAgentDiscovery.swift` (~L17–58); `OCR/ClaudeCLIUsage.swift` (~L31); `OCR/OCRRetryBackend.swift` (~L68); `Segmentation/CodexWindowTransport.swift` (~L18). From `9f6118da8`.
+- **Would confirm it:** `LocalAgentDiscovery.fixtureDirectory` holding a fake CLI outside the process PATH but inside the scan's directories; confirmed if `scan.binary` finds it and `resolveBinaryPath` returns nil.
+- **Would clear it:** every consumer resolves through the same scan.
+- **Status:** `open` · verification queued as `W49.proc-s318-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-319 · The Settings tool picker keeps the previous tool's CLI path and model override, which the wizard clears
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** the wizard removes `localAgentBinaryPath` and `localAgentModel` when the tool changes; the Subscriptions tab's `Picker(selection: $localAgentTool)` changes only the tool. `LocalAgentBinary.resolve` treats any absolute executable override as authoritative without checking its name, so switching Claude → Codex or Antigravity with a path override launches `claude` with the new tool's arguments and passes a stale model such as `sonnet` as `--model`. The tab's caption only says the path and model can be overridden in Advanced.
+- **Where:** `Views/Settings/SettingsSubscriptionsTab.swift` (~L35–66); `Views/GeneralInterviewView.swift` (~L325–327); `Models/LocalAgentConfig.swift` (~L73–77); `OCR/LocalAgentBinary.swift` (~L14–18). From `d54613ac4` beside `9f6118da8`.
+- **Would confirm it:** `SettingsTabsTestDriver` on a scratch suite: set a path override and model for Claude, switch the picker to Codex; confirmed if both keys survive.
+- **Would clear it:** the picker clears or re-validates the override and model when the tool changes, as the wizard does.
+- **Status:** `open` · covered by `W49.proc-s316-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-320 · Individual Download buttons skip the free-space check, and a failed volume query passes it silently
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `LocalAIDownload.confirm` is the only capacity check (it reads `volumeAvailableCapacityKey` for the internal disk and the weights volume) and is reached from the wizard and the Models tab's planner only. `SettingsModelsTab` (`gemma.download()`, `managedOCR.download(m)`, `helper.download()`) and `SettingsCaptureTab` call the managers directly, and `supervisor.install` never checks space, so a 6–8 GB download can fill the disk with the generic "Check your connection and free disk space". Inside `confirm`, `availableBytes(at:)` is `try?` and its callers are `if let`, so a nil reading skips the check.
+- **Where:** `LocalModels/LocalAIInventory.swift` (~L199–235); `Views/Settings/SettingsModelsTab.swift` (~L25, L32, L278); `Views/Settings/SettingsCaptureTab.swift` (~L52); `LocalModels/LocalModelSupervisor.swift` `install` (~L282–363). From `9de4eac19`, `707e7fdd6`.
+- **Would confirm it:** `LocalModelSupervisorContract` with a stubbed volume reporting less free space than the model; confirmed if a direct `download()` starts.
+- **Would clear it:** every download entry point passes through `confirm`, and an unreadable capacity is reported rather than skipped.
+- **Status:** `open` · verification queued as `W49.proc-s320-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-321 · Quitting mid-run can leave subscription CLI children running
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `applicationShouldTerminate` cancels the running tasks and returns `.terminateNow`; `applicationWillTerminate` stops the supervisor, Gemma and downloads but has no registry of live CLI processes. `ProcessCanceller` sends SIGTERM and schedules SIGKILL 3 s later with `DispatchQueue.asyncAfter`, which never fires once the app has exited, and both it and the timeout path signal only the direct pid, not the process group. A child that ignores SIGTERM (a Node CLI with its own children) keeps running on the subscription until its own 240 s timeout. Inferred from the code path.
+- **Where:** `ProcessorAppDelegate.swift` (~L45–54, L109); `OCR/LocalAgentClient.swift` `ProcessCanceller` (~L513–546, L665–667). Pre-existing mechanism; exposed by the new Antigravity route (`864bd4bb5`) and stage batching (`c1da0249c`).
+- **Would confirm it:** `localagent-fake-cli.sh` ignoring SIGTERM, start a run, quit the app from a contract; confirmed if the fake CLI (or its child) survives the quit.
+- **Would clear it:** quit waits for or SIGKILLs the process group before exiting.
+- **Status:** `open` · verification queued as `W49.proc-s321-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-322 · Measured tagging and Gemma worker footprints exceed the guide's “none over 10 GB” claim
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `segbench-results/processor-round5-memory.md` (from `321d004cc`) records the tagging worker's peak physical footprint at 10,146 MB and the Gemma 3 12B label worker at 9,573 MB on the 18 GB M3 Pro, with system swap in use at 7.1–7.8 GiB and swap-in over the tagging interval rising from 2.08 to 4.68 GB. `ArchiveProcessor/CLAUDE.md` (~L41) still says "none over 10 GB", `memoryCeilingGB` is 10.0, and `box-folder-detector.md` quotes 8 GB for Gemma. Either the claim or the ceiling is wrong, and the memory KNOWN_ISSUES item is listed as fixed while the 1.94 GB app peak the owner reported was not reproduced.
+- **Where:** `ArchiveProcessor/CLAUDE.md` (~L41); `LocalModels/LocalModelSupervisor.swift` (`memoryCeilingGB`); `ArchiveProcessor/segbench-results/processor-round5-memory.md`; `ArchiveProcessor/KNOWN_ISSUES.md` memory entry.
+- **Would confirm it:** read-only: the figures above against the claim.
+- **Would clear it:** the guide and ceiling state the measured peaks (and what they mean on a 16 GB Mac), or a re-measurement shows the peaks under 10 GB.
+- **Status:** `open` · verification queued as `W49.proc-s322-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-323 · A fresh install defaults to a managed reader that is not downloaded
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `ReaderChoice.prepareFirstRun` picks `offered.first(where: installed) ?? offered.first` and applies `ReaderChoice.managed(reader)` even when nothing is downloaded (and `.onDevice`, labelled experimental, on Macs with no offered reader). Settings › Processing then starts on a reader tagged "— not downloaded" with the "not in the current folder" warning, and a run before the download stops with a download-or-choose message. Possibly intended as a nudge toward the wizard; it sits on the default surface for every new user.
+- **Where:** `Views/Settings/SettingsReaderPicker.swift` `prepareFirstRun` (~L80–92); `ArchiveProcessorApp.swift` (~L68). From `724058387`.
+- **Would confirm it:** a clean defaults suite with no models installed; confirmed if the selected reader is a managed model with state ≠ installed.
+- **Would clear it:** a fresh install selects an installed reader (or none, with the wizard offered), or an owner call keeps the nudge and the warning names the wizard.
+- **Status:** `open` · covered by `W49.proc-s311-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-324 · A paid or API reader chosen in the retry picker skips the monthly-limit pre-check
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `retryOne` has `guard usesExplicitBackend || reserveMonthlyImage(ocrURL, …)`, so any explicit backend from the picker skips `reserveMonthlyImage` and `history.newspaperSpend.add`. The ledger-level `beginPaidRequest(limit:)` probably still refuses, so this is likely a missing early message rather than uncapped spend. Inferred; the ledger refusal path was not traced.
+- **Where:** `OCR/OCRProcessor+Pipeline.swift` `retryOne` (~L4566); `OCR/OCRRetryBackend.swift` (~L36–96); `Views/OCRView+OCRRetrySheet.swift` (~L131–134). From `8b3c1c770`, `4fdf0fd32`.
+- **Would confirm it:** scratch retry with an API backend and a monthly limit already reached; confirmed if the request is attempted or refused only after the call.
+- **Would clear it:** the explicit-backend path reserves against the same monthly limit before sending.
+- **Status:** `open` · covered by `W49.proc-s298-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-325 · Back in Manual Tagging is not gated on an unreadable date, and the warning clears on return
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** Back is disabled only at index 0; an unreadable entry leaves `date` at the last valid keystroke reading and sets `unreadable`; after Back and Next the field reseeds from `date`, the text reads fine and the "It will not be saved" warning vanishes, so the card carries an older or partial date with no hint. Inferred from reading the path.
+- **Where:** `Views/ManualTaggingReviewView.swift` (~L82–86); `Views/TypedDateField.swift` `apply`/`seed`; `OCR/OCRProcessor+Tagging.swift` `persistManualTaggingCursor`. From `33508fddf`.
+- **Would confirm it:** VM XCUITest: type an unreadable date, Back, Next; confirmed if the warning is gone and the stored date differs from the typed text.
+- **Would clear it:** the warning persists until the text is valid or cleared, or Back keeps the typed text.
+- **Status:** `open` · covered by `W49.proc-s305-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-326 · “Set aside. It will be tried with another reader” is shown for every mid-run failure, on routes with no fallback pass
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `OCRView` passes `isReadingFiles: processor.isProcessing && !isInReviewMode` and `ProcessableItemRow` then shows `OCRFailurePresentation.setAsideNote` whatever the route; only the local pipeline has an automatic fallback pass, so on a cloud or subscription run the failure is hidden behind a promise, and the end-of-run retry sheet asks the user to choose a reader.
+- **Where:** `Views/OCRView.swift` (~L2024); `Views/Shared/ProcessableItemRow.swift` (~L150–152); `ProcessorCore/OCRFailurePresentation.swift`. From `4fdf0fd32`.
+- **Would confirm it:** scratch cloud run with a stubbed failure; confirmed if the row shows the set-aside note.
+- **Would clear it:** the note appears only when a fallback pass is actually scheduled for the route.
+- **Status:** `open` · covered by `W49.proc-s306-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-327 · Rotation radio labels are relative to a base recaptured each time the review appears
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `captureDisplayedRotation` runs on appear, so the base is the item's rotation when the window appears; re-entering the rotation review (Back from labels, a replay, or the S-307 recreate) makes "0°" mean the already-edited angle, and restoring the original orientation needs a different radio than the first time. Sign and base otherwise agree with the written PDF (clockwise absolute degrees).
+- **Where:** `Views/OCRView+DocumentSegmentReviewSheet.swift` (~L105, L532–536). From `47997dca5`.
+- **Would confirm it:** VM: rotate a page 90°, leave and re-enter the rotation review; confirmed if the selected radio reads 0°.
+- **Would clear it:** the base is captured once per run (or labels are absolute).
+- **Status:** `open` · covered by `W49.proc-s305-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-328 · Saved review-window frames are restored without an on-screen clamp
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** the presenter calls `setFrameUsingName` then `setFrameAutosaveName`; `MainWindowSetup` clamps the main window after a display change but the review windows have no equivalent, so a frame saved on a larger display could land with its Next or Finish bar off-screen unless AppKit's default constraining covers it. Lower confidence.
+- **Where:** `Views/ManualSegmentTagView.swift` (~L779–786); `ContentView.swift` `MainWindowSetup`. From `d58e51ce9`.
+- **Would confirm it:** write a frame for `Processor Review Document Segmentation Review` outside the VM screen into the defaults, reach the review; confirmed if the window appears partly off-screen.
+- **Would clear it:** AppKit constrains it, or the presenter clamps to `visibleFrame`.
+- **Status:** `open` · covered by `W49.proc-s305-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-329 · Three routes to Improve OCR on a flagged page
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `flaggedPageActions` adds an "Improve OCR…" button beside "Inspect <page>" for each flagged page, duplicating the Processing menu's "Improve OCR on Flagged Files…" and the inspector sheet's own `onImproveOCR` button (rule 4: menus and popovers before new buttons).
+- **Where:** `Views/OCRView.swift` (~L1905). From the Round 4/5 recovery work (`8b3c1c770` or adjacent; hash not pinned).
+- **Would confirm it:** read-only: the three call sites at origin/main.
+- **Would clear it:** one per-row action (Inspect, with Improve OCR inside it) plus the menu.
+- **Status:** `open` · covered by `W49.proc-s306-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-330 · The wizard's “Space for local models” answer is dropped unless a local reader is finished
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** the Limits-step picker shapes the recommendation, but `finish` saves `weightBudget` only when `reader.choice == .higherAccuracyMac`; a deliberate "None" answer followed by Finish with another reader is lost, the next wizard pass resets to the stored 10 GB default and local plans reappear. The same budget is also bound to the 0–32 GB slider in `LocalAIPlanner` on the Connection step, so one budget has two controls in the wizard.
+- **Where:** `Views/Settings/SettingsAdvisorSheet.swift` (~L324, L688–700, L1091–1094); `Views/Settings/SettingsLocalAI.swift` (~L84). From `9f105c5e2`, `445300b9f`.
+- **Would confirm it:** `SettingsSheetTestDriver`: choose None, finish with the on-device reader, start the wizard again; confirmed if the budget shows 10 GB.
+- **Would clear it:** the answer is saved whatever reader is chosen.
+- **Status:** `open` · covered by `W49.proc-s310-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-331 · The 90 s model-load timeout is fixed although weights can now live on an external drive
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `loadTimeout = .seconds(90)` waits for the worker's port announcement, which comes only after 5–8 GB of weights are read; on a slow USB, HDD or network volume the load can exceed it, `worker(for:)` throws `Failure.start`, `withWorker` unloads and rethrows, and with stage batching every document would pay another 90 s attempt (no backoff outside `ManagedGemma.read`). No external-drive load time was measured in the range.
+- **Where:** `LocalModels/LocalModelSupervisor.swift` (~L62, L478–483, L821–825); `LocalModels/LocalModelStorage.swift`. External store from `9de4eac19`.
+- **Would confirm it:** time a 9B load from an external volume; confirmed if it approaches or exceeds 90 s, or if a timed-out stage retries per document.
+- **Would clear it:** the timeout scales with the weights' volume (or measured first-load time), and a failed load fails the stage once.
+- **Status:** `open` · covered by `W49.proc-s320-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-332 · The managed-model fallback to the user's own local server bypasses the external-server turn
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `ManagedOCRModel.sendImageCall` and `sendItemFieldTextCall` fall back to `NetworkSession.data` against 127.0.0.1:8080 when the model is not installed on internal storage, without `withExternalServerTurn` (which the other loopback callers use). After `c1da0249c` the metadata batch runs right after the reader stage, so a managed 9B worker in its keep-alive window can be resident while the user's server loads its own model: two large models at once. `ItemFieldExtractor+Run.macReply` wraps the send in `try?`, so a failure yields a document with no catalogue fields and no message.
+- **Where:** `OCR/ManagedLocalOCR.swift` (~L112–142); `OCR/ItemFieldExtractor+Run.swift` `macReply`; compare `OCR/OpenAICompatibleClient.swift` (~L303, L440), `Segmentation/LocalSegmenter.swift` (~L351). Pre-existing path; the external-store guard is from `9de4eac19`/`707e7fdd6`.
+- **Would confirm it:** `LocalModelSupervisorContract` with a resident worker and a stubbed loopback server; confirmed if the fallback call proceeds without the worker unloading.
+- **Would clear it:** the fallback takes `withExternalServerTurn`, and a failed send is reported.
+- **Status:** `open` · covered by `W49.proc-s320-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-333 · The runtime install's subprocess PATH is no longer hermetic
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `environment(model)` sets `PATH=/usr/bin:/bin` for uv, Python and the download, but the install's `run()` goes through `LocalAgentClient.runProcess`, which rewrites PATH with `LocalAgentBinary.environment` (the binary's own directory first, then `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin`, `~/.npm-global/bin`). uv is pinned (`--no-config --managed-python`) and Python runs with `-I`, so exposure is small; the comment and design intent say hermetic and the code is not.
+- **Where:** `LocalModels/LocalModelSupervisor.swift` (~L194); `OCR/LocalAgentClient.swift` `runProcess` (~L615). From `fcd923616`, `9f6118da8`.
+- **Would confirm it:** a contract that records the PATH the install child receives; confirmed if it contains anything beyond `/usr/bin:/bin`.
+- **Would clear it:** the install path bypasses the PATH rewrite or passes the hermetic environment through.
+- **Status:** `open` · covered by `W49.proc-s320-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-334 · `concurrencyCap` is dead, so subscription CLIs always run two calls at once
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `LocalAgentConfig.concurrencyCap` defaults to 1 and `effectiveConcurrencyCap` has no call site; the only control is the static `RequestLimiter(limit: 2)` shared by every caller and tool, and `schedulingWorkerCount` feeds four workers, so two `claude`, `codex` or `agy` calls run at once against a personal subscription although the config documents 1 as the default. Pre-existing (outside the reviewed range), recorded under the no-unqueued-candidates rule.
+- **Where:** `Models/LocalAgentConfig.swift` (~L27, L44); `OCR/LocalAgentClient.swift` (~L46); `OCR/OCRProcessor+OCR.swift` (~L32–37).
+- **Would confirm it:** read-only: zero references to `effectiveConcurrencyCap` outside its definition.
+- **Would clear it:** the limiter reads the configured cap, or the dead setting is removed.
+- **Status:** `open` · covered by `W49.proc-s321-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-335 · The Antigravity route relies on a deny-list over a tool that auto-approves, and its probe never exercises the denied tools
+
+- **Raised:** 2026-12-16 · W49.proc-arch-review · Claude Fable 5.1 at `9c7df2ba3`.
+- **Suspected behaviour:** `LocalAgentTool` denies `command(*)`, `write_file(*)`, `mcp(*)`, `read_url(*)` and `execute_url(*)` for `agy`, whose print mode "runs tools without asking" (commit `864bd4bb5`); any other mutating or network tool the CLI exposes (edit, delete, browser, search) stays allowed, the prompt carries untrusted page text, and the call runs with cwd in the shared temporary directory. The verification probe is prompt-only and never confirms the deny settings are honoured. The commit itself notes the route was not yet run in the VM.
+- **Where:** `ProcessorCore/LocalAgentTool.swift` (~L55–56); `OCR/LocalAgentClient.swift` (~L238); `ProcessorCore/LocalAgentVerification.swift`. From `864bd4bb5`.
+- **Would confirm it:** list `agy`'s tool inventory in print mode and compare with the deny list; confirmed if a mutating tool is missing from it, or if a probe with an instruction to write a file succeeds.
+- **Would clear it:** an allow-list of read-only tools (or a documented full deny set) and a probe that proves a denied tool is refused.
+- **Status:** `open` · covered by `W49.proc-s318-verify`.
+- **History:**
+  - 2026-12-16 W49.proc-arch-review — raised.
