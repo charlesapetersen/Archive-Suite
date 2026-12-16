@@ -1,0 +1,40 @@
+# Throwaway preference domains that Archive Suite test runs create in ~/Library/Preferences.
+# One extended regular expression per line, matched against the whole file name without `.plist`.
+# U stands for a canonical UUID and N for a run of digits (sweep.sh expands them).
+# W52.suite-test-userdefaults-cleanup (owner, 2026-12-14). Most come from the Processor's test
+# drivers under ArchiveProcessor/macOS/Sources, which the Closed Beta freeze keeps as they are;
+# test bundles use ThrowawayDefaults and leave nothing here. Add a line when a new driver suite appears.
+#
+# Processor test drivers
+APOCRCascade-U(-batch)?
+APSegPlanTest-N
+SegmentationChooserTestDriver\.(preselect|freshLocal)\.N
+settings-(advisor|tabs-test|runconfig-test|reader-test|localhd-test|dating-test|sheet|layers|interviews)-U
+s[0-9]+(-[a-z0-9]+)*-U
+SetupTest-U
+ocr-page-kind-ext-U
+w49-managed-ocr(-[a-z]+)?-U
+ovisocr3-preset-U
+local-storage-U
+LocalModelsTest-U
+APSettingsLayersTest-U
+seg-(partner|engine)-test-U
+NewspaperWeights-U
+ImproveOCR(\.test|\.handoff)?[.-]U
+AP[A-Za-z]+-U
+ap-chatgpt-test-U
+archive-processor-uitest-history-U
+W49\.proc-suspects-messages\.N
+local\.settings-plain\.render\.N
+local\.pk-render\.N
+org\.archivesuite\.test\.[A-Za-z0-9.]+
+# Test bundles and host tests from before ThrowawayDefaults
+archive-capture-hosttest-U
+capture-U
+cq-U
+AppAppearanceTests-U
+TagChangeLogTests-U
+localagent-wiring-test-U
+[A-Z][A-Za-z0-9]*Tests\.test[A-Za-z0-9_]*\(\)
+# VisionOCRKit's test run, which also clears its own (Tests/main.swift)
+local\.visionocr-tests\..+

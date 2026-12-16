@@ -5,13 +5,13 @@ import XCTest
 final class FlagStoreTests: XCTestCase {
 
     private func makeStore() -> (FlagStore, UserDefaults, String) {
-        let name = "ArchiveReaderTests-\(UUID().uuidString)"
+        let name = ThrowawayDefaults.name("ArchiveReaderTests-\(UUID().uuidString)")
         let d = UserDefaults(suiteName: name)!
         return (FlagStore(defaults: d), d, name)
     }
 
     func testSetFlagPersists() {
-        let (s, d, name) = makeStore(); defer { d.removePersistentDomain(forName: name) }
+        let (s, d, name) = makeStore(); defer { ThrowawayDefaults.discard(name) }
         s.setFlag(true, for: "/a.pdf")
         XCTAssertTrue(s.isFlagged("/a.pdf"))
         XCTAssertFalse(s.isFlagged("/b.pdf"))
@@ -23,7 +23,7 @@ final class FlagStoreTests: XCTestCase {
     }
 
     func testGroupToggleFlag() {
-        let (s, d, name) = makeStore(); defer { d.removePersistentDomain(forName: name) }
+        let (s, d, name) = makeStore(); defer { ThrowawayDefaults.discard(name) }
         s.setFlag(true, for: "/a.pdf")
         s.toggleFlag(["/a.pdf", "/b.pdf"])   // one unflagged → flag all
         XCTAssertTrue(s.isFlagged("/a.pdf")); XCTAssertTrue(s.isFlagged("/b.pdf"))

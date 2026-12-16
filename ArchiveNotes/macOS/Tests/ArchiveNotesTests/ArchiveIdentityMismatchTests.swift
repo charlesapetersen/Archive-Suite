@@ -46,8 +46,7 @@ struct ArchiveIdentityMismatchTests {
     }
 
     private func scratchDefaults() -> UserDefaults {
-        let suite = "ArchiveNotesTests.ArchiveIdentityMismatch.\(UUID().uuidString)"
-        UserDefaults.standard.removePersistentDomain(forName: suite)
+        let suite = ThrowawayDefaults.name("ArchiveNotesTests.ArchiveIdentityMismatch.\(UUID().uuidString)")
         return UserDefaults(suiteName: suite)!
     }
 

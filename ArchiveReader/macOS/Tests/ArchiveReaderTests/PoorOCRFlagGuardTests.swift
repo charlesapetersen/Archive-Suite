@@ -352,7 +352,8 @@ final class PoorOCRFlagGuardTests: XCTestCase {
                                         beforeSHA256: String(repeating: "a", count: 64),
                                         afterSHA256: String(repeating: "b", count: 64), outcome: .published)
         try receipt.write(to: support)
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: "PoorOCRGuardTests-\(UUID().uuidString)"))
+        let (defaults, suite) = ThrowawayDefaults.make("PoorOCRGuardTests-\(UUID().uuidString)")
+        defer { ThrowawayDefaults.discard(suite) }
         let scan = ImproveOCRReceiptInbox(defaults: defaults).scan(in: support, skipping: [],
                                                                  archives: [(root, []), (copy, [])])
         XCTAssertTrue(scan.gone.isEmpty)
@@ -360,7 +361,8 @@ final class PoorOCRFlagGuardTests: XCTestCase {
     }
 
     func testSeenReceiptsAreKeptAllAndSkippedOnesAreNotRead() throws {
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: "PoorOCRGuardTests-\(UUID().uuidString)"))
+        let (defaults, suite) = ThrowawayDefaults.make("PoorOCRGuardTests-\(UUID().uuidString)")
+        defer { ThrowawayDefaults.discard(suite) }
         let inbox = ImproveOCRReceiptInbox(defaults: defaults)
         let folder = support.appendingPathComponent(ImproveOCRReceipt.folder)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

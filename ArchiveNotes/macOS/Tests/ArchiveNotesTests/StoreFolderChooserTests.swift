@@ -22,12 +22,12 @@ final class StoreFolderChooserTests: XCTestCase {
         scratch = FileManager.default.temporaryDirectory
             .appendingPathComponent("StoreFolderChooserTests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
-        suiteName = "com.archivenotes.tests.store-folder.\(UUID().uuidString)"
+        suiteName = ThrowawayDefaults.name("com.archivenotes.tests.store-folder.\(UUID().uuidString)")
         defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
     }
 
     override func tearDown() async throws {
-        defaults.removePersistentDomain(forName: suiteName)
+        ThrowawayDefaults.discard(suiteName)
         try? FileManager.default.removeItem(at: scratch)
     }
 

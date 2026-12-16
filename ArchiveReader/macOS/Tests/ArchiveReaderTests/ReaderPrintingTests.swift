@@ -77,9 +77,9 @@ final class ReaderPrintingTests: XCTestCase {
         let index = JPEGPartnerIndex(jpegRoot: jpegs, scan: CorpusWalker.scanFingerprints(root: jpegs))
         let marker = RootMarker(guid: UUID(), name: "scratch", kind: .reader, createdAt: Date())
         let target = ArchiveLinkTarget(rootPath: dir.path, marker: marker, mainRootPath: main.path)
-        let suiteName = "ReaderPrinting-\(UUID())"
+        let suiteName = ThrowawayDefaults.name("ReaderPrinting-\(UUID())")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { ThrowawayDefaults.discard(suiteName) }
         let reader = DocumentViewerModel(persists: true, imageSourcePreferences: DocumentImageSourcePreferences(defaults: defaults),
                                          thumbnailer: nil)
         XCTAssertNil(reader.printFileURL, "nothing open, nothing to print")

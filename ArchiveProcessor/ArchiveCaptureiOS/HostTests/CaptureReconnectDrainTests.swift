@@ -91,9 +91,9 @@ private struct CaptureReconnectDrainTests {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: dir) }
         let store = SessionStore(url: dir.appendingPathComponent("session.json"), photoDirectory: dir)
-        let suite = "capture-\(UUID())"
+        let suite = ThrowawayDefaults.name("capture-\(UUID())")
         let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         let jpeg = Data(base64Encoded:
             "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwg" +
             "JC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAA" +
@@ -180,9 +180,9 @@ private struct CaptureReconnectDrainTests {
         }
         let manifestURL = dir.appendingPathComponent("capture-session.json")
         let store = SessionStore(url: manifestURL, photoDirectory: photoDir)
-        let suite = "s266-surviving-\(UUID())"
+        let suite = ThrowawayDefaults.name("s266-surviving-\(UUID())")
         let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
 
         let jpegURL = photoDir.appendingPathComponent("img_cleared.jpg")
         try minimalJPEG.write(to: jpegURL)
@@ -238,9 +238,9 @@ private struct CaptureReconnectDrainTests {
         defer { try? FileManager.default.removeItem(at: dir) }
         let manifestURL = dir.appendingPathComponent("capture-session.json")
         let store = SessionStore(url: manifestURL, photoDirectory: photoDir)
-        let suite = "s266-clean-\(UUID())"
+        let suite = ThrowawayDefaults.name("s266-clean-\(UUID())")
         let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
 
         let jpegURL = photoDir.appendingPathComponent("img_clean.jpg")
         try minimalJPEG.write(to: jpegURL)
@@ -283,9 +283,9 @@ private struct CaptureReconnectDrainTests {
         }
         let manifestURL = dir.appendingPathComponent("capture-session.json")
         let store = SessionStore(url: manifestURL, photoDirectory: photoDir)
-        let suite = "s266-s224-\(UUID())"
+        let suite = ThrowawayDefaults.name("s266-s224-\(UUID())")
         let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
 
         let jpegURL = photoDir.appendingPathComponent("img_s224.jpg")
         try minimalJPEG.write(to: jpegURL)
@@ -317,9 +317,9 @@ private struct CaptureReconnectDrainTests {
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
             defer { try? FileManager.default.removeItem(at: dir) }
             let store = SessionStore(url: dir.appendingPathComponent("session.json"), photoDirectory: dir)
-            let suite = "s286-\(UUID())"
+            let suite = ThrowawayDefaults.name("s286-\(UUID())")
             let defaults = UserDefaults(suiteName: suite)!
-            defer { defaults.removePersistentDomain(forName: suite) }
+            defer { ThrowawayDefaults.discard(suite) }
 
             let heldURL = dir.appendingPathComponent("img_held.jpg")
             try minimalJPEG.write(to: heldURL)

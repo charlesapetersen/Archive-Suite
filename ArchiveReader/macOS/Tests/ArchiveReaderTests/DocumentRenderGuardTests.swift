@@ -163,9 +163,9 @@ final class DocumentRenderGuardTests: XCTestCase {
         let index = JPEGPartnerIndex(jpegRootPath: jpegRoot.path, candidates: [candidate],
                                      isClean: true, filesSeen: 1)
         let target = ArchiveLinkTarget(rootPath: parent.path, marker: marker, mainRootPath: mainRoot.path)
-        let suiteName = "JPEGViewer-\(UUID().uuidString)"
+        let suiteName = ThrowawayDefaults.name("JPEGViewer-\(UUID().uuidString)")
         let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { ThrowawayDefaults.discard(suiteName) }
         let preferences = DocumentImageSourcePreferences(defaults: defaults)
 
         let model = DocumentViewerModel(persists: true, imageSourcePreferences: preferences, thumbnailer: nil)

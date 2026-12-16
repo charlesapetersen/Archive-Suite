@@ -14,14 +14,14 @@ import ArchiveNotesCore
 struct NotesAppearanceSettingTests {
 
     private func scratchDefaults() -> (UserDefaults, String) {
-        let name = "notes-appearance-\(UUID().uuidString)"
+        let name = ThrowawayDefaults.name("notes-appearance-\(UUID().uuidString)")
         return (UserDefaults(suiteName: name)!, name)
     }
 
     @Test("nothing stored reads as System; a stored choice reads back")
     func storedValueAndDefault() {
         let (defaults, name) = scratchDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { ThrowawayDefaults.discard(name) }
         #expect(AppAppearance.stored(in: defaults) == .system)
         defaults.set(AppAppearance.dark.rawValue, forKey: AppAppearance.defaultsKey)
         #expect(AppAppearance.stored(in: defaults) == .dark)
@@ -32,7 +32,7 @@ struct NotesAppearanceSettingTests {
     @Test("a fixture UI-test launch starts from System unless it asks to keep the choice")
     func uiTestResetClearsOnlyFixtureLaunches() {
         let (defaults, name) = scratchDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { ThrowawayDefaults.discard(name) }
         let key = AppAppearance.defaultsKey
 
         defaults.set("dark", forKey: key)

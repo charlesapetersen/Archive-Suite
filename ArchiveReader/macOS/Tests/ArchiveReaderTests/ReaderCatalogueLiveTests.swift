@@ -27,9 +27,9 @@ final class ReaderCatalogueLiveTests: XCTestCase {
     func testCatalogueOnlyRootAdoptsAndRemembersModeUnlessExplicitlyDisabled() async throws {
         let root = try makeRoot()
         try item("Box 1/Letter.pdf", subjects: ["From the catalogue"], in: root)
-        let suite = "ReaderCatalogueColdStart-\(UUID())"
+        let suite = ThrowawayDefaults.name("ReaderCatalogueColdStart-\(UUID())")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         let model = NavigationModel(defaults: defaults, thumbnailer: nil)
         XCTAssertNil(model.rootStore.setRoot(root))
         model.startLibrary(root)
@@ -52,9 +52,9 @@ final class ReaderCatalogueLiveTests: XCTestCase {
         _ = try plainPDF("Legacy.PDF", in: root)
         let legacy = root.appendingPathComponent("Legacy.PDF")
         try (legacy as NSURL).setResourceValue(["Unread"], forKey: .tagNamesKey)
-        let suite = "ReaderCatalogueMixedRoot-\(UUID())"
+        let suite = ThrowawayDefaults.name("ReaderCatalogueMixedRoot-\(UUID())")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         let model = NavigationModel(defaults: defaults, thumbnailer: nil)
         XCTAssertNil(model.rootStore.setRoot(root))
         model.startLibrary(root)

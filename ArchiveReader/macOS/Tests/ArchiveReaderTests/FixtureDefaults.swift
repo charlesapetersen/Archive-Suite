@@ -17,9 +17,8 @@ import Foundation
 /// The fix is not a better teardown — no teardown runs on `SIGKILL`. It is to write the pin somewhere
 /// production never reads, so that a leak is inert by construction rather than by cleanup.
 ///
-/// The suite is named after the test, and cleared **on the way in as well as out**: a deterministic name
-/// means a killed host leaves at most one stale plist instead of one per run, and clearing on entry means
-/// that stale plist cannot bleed into the next run of the same test.
+/// The suite is named after the test and lives in a fresh folder of its own (`ThrowawayDefaults`), so a
+/// killed host leaves nothing in `~/Library/Preferences` and nothing can bleed into the next run.
 extension XCTestCase {
 
     /// A throwaway defaults domain for this test, optionally pinning the fixture root.
@@ -31,18 +30,17 @@ extension XCTestCase {
     func fixtureDefaults(pinnedTo root: URL? = nil,
                          _ testName: String = #function,
                          file: StaticString = #filePath, line: UInt = #line) -> UserDefaults {
-        let suiteName = "\(type(of: self)).\(testName)"
+        let suiteName = ThrowawayDefaults.name("\(type(of: self)).\(testName)")
         // A suite named after the app's bundle identifier IS `.standard`, which would silently
         // reintroduce the whole defect behind an API that promises the opposite.
         XCTAssertNotEqual(suiteName, Bundle.main.bundleIdentifier,
                           "a fixture suite must never be the app's own domain", file: file, line: line)
-        UserDefaults.standard.removePersistentDomain(forName: suiteName)
-        addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: suiteName) }
+        addTeardownBlock { ThrowawayDefaults.discard(suiteName) }
         guard let suite = UserDefaults(suiteName: suiteName) else {
             XCTFail("could not open the throwaway suite \(suiteName)", file: file, line: line)
             // Never `.standard`: returning it would put the writes this exists to contain straight
             // back into the owner's domain. An empty volatile domain fails the test loudly instead.
-            return UserDefaults(suiteName: "\(suiteName).fallback-\(UUID().uuidString)")!
+            return UserDefaults(suiteName: ThrowawayDefaults.name("fallback"))!
         }
         if let root { suite.set(root.path, forKey: "ARUITestRootPath") }
         return suite

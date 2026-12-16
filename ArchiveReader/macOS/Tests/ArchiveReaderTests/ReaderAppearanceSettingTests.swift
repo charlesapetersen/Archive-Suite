@@ -11,13 +11,13 @@ import ArchiveCore
 final class ReaderAppearanceSettingTests: XCTestCase {
 
     private func scratchDefaults() -> (UserDefaults, String) {
-        let name = "reader-appearance-\(UUID().uuidString)"
+        let name = ThrowawayDefaults.name("reader-appearance-\(UUID().uuidString)")
         return (UserDefaults(suiteName: name)!, name)
     }
 
     func testNothingStoredReadsAsSystemAndAStoredChoiceReadsBack() {
         let (defaults, name) = scratchDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { ThrowawayDefaults.discard(name) }
         XCTAssertEqual(AppAppearance.stored(in: defaults), .system)
         defaults.set(AppAppearance.dark.rawValue, forKey: AppAppearance.defaultsKey)
         XCTAssertEqual(AppAppearance.stored(in: defaults), .dark)
@@ -29,7 +29,7 @@ final class ReaderAppearanceSettingTests: XCTestCase {
 
     func testAFixtureUITestLaunchStartsFromSystemUnlessItAsksToKeepTheChoice() {
         let (defaults, name) = scratchDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { ThrowawayDefaults.discard(name) }
         let key = AppAppearance.defaultsKey
 
         defaults.set("dark", forKey: key)
@@ -50,7 +50,7 @@ final class ReaderAppearanceSettingTests: XCTestCase {
     /// W40.fix-reader-vm-suite-red: a test that stopped with the sidebar hidden hid it from every later test.
     func testAFixtureUITestLaunchRestoresTheDefaultPanesAndColumns() {
         let (defaults, name) = scratchDefaults()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { ThrowawayDefaults.discard(name) }
         func store() {
             defaults.set(false, forKey: "ar.showSidebar")
             defaults.set(true, forKey: "ar.showTagCloud")

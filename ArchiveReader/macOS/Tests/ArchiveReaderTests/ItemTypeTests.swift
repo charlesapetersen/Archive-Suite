@@ -79,9 +79,9 @@ final class ItemTypeTests: XCTestCase {
     }
 
     func testMarkerColoursRemainDisplayOnly() throws {
-        let suite = "ItemTypeTests-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("ItemTypeTests-\(UUID().uuidString)")
         let d = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { d.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         XCTAssertEqual(ItemTypePreferences.markerColours(d), ItemTypeColors.none, "no marker colour by default")
         ItemTypePreferences.setMarkerColour(.blue, for: .box, d)
         XCTAssertEqual(ItemTypePreferences.markerColours(d), ItemTypeColors(box: .blue))

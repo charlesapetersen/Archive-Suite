@@ -51,7 +51,7 @@ struct NotesTagRenameTests {
     private func cleanup(_ env: Env) async {
         await env.index.close()
         chmod(env.archive.appendingPathComponent(ContainerFile.folderName).path, 0o755)
-        UserDefaults().removePersistentDomain(forName: env.suite)
+        ThrowawayDefaults.discard(env.suite)
         try? FileManager.default.removeItem(at: env.root)
     }
 

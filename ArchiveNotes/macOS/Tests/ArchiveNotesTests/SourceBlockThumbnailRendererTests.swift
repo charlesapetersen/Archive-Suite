@@ -28,8 +28,7 @@ struct SourceBlockThumbnailRendererTests {
     }
 
     private func scratchDefaults() -> UserDefaults {
-        let suite = "ArchiveNotesTests.SourceBlockThumbnailRenderer.\(UUID().uuidString)"
-        UserDefaults.standard.removePersistentDomain(forName: suite)
+        let suite = ThrowawayDefaults.name("ArchiveNotesTests.SourceBlockThumbnailRenderer.\(UUID().uuidString)")
         return UserDefaults(suiteName: suite)!
     }
 

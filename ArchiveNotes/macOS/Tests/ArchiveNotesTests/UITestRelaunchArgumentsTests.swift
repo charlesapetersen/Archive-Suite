@@ -12,13 +12,13 @@ struct UITestRelaunchArgumentsTests {
                                   "-ANUITestStoreBookmarkSuite", "scratch.suite"]
 
     private func scratch() -> (UserDefaults, String) {
-        let name = "com.archivenotes.tests.relaunch-args.\(UUID().uuidString)"
+        let name = ThrowawayDefaults.name("com.archivenotes.tests.relaunch-args.\(UUID().uuidString)")
         return (UserDefaults(suiteName: name)!, name)
     }
 
     @Test func aHarnessLaunchHandsItsArgumentsToTheNextBareLaunch() {
         let (defaults, name) = scratch()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { ThrowawayDefaults.discard(name) }
         let now = Date()
         UITestRelaunchArguments.saveForRelaunch(Self.harness, isHarnessLaunch: true, defaults: defaults, now: now)
         #expect(UITestRelaunchArguments.take(own: [], defaults: defaults, now: now.addingTimeInterval(3)) == Self.harness)
@@ -28,14 +28,14 @@ struct UITestRelaunchArgumentsTests {
 
     @Test func aNormalLaunchSavesNothing() {
         let (defaults, name) = scratch()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { ThrowawayDefaults.discard(name) }
         UITestRelaunchArguments.saveForRelaunch(["-SomeSetting", "1"], isHarnessLaunch: false, defaults: defaults)
         #expect(defaults.object(forKey: UITestRelaunchArguments.key) == nil)
     }
 
     @Test func aLeftOverHandoverIsDroppedNotTaken() {
         let (defaults, name) = scratch()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { ThrowawayDefaults.discard(name) }
         let then = Date()
         UITestRelaunchArguments.saveForRelaunch(Self.harness, isHarnessLaunch: true, defaults: defaults, now: then)
         let late = then.addingTimeInterval(UITestRelaunchArguments.maxAge + 1)
@@ -45,7 +45,7 @@ struct UITestRelaunchArgumentsTests {
 
     @Test func aLaunchWithArgumentsOfItsOwnKeepsThem() {
         let (defaults, name) = scratch()
-        defer { defaults.removePersistentDomain(forName: name) }
+        defer { ThrowawayDefaults.discard(name) }
         UITestRelaunchArguments.saveForRelaunch(Self.harness, isHarnessLaunch: true, defaults: defaults)
         #expect(UITestRelaunchArguments.take(own: ["-ANUITestStorePath", "/tmp/other"], defaults: defaults, now: Date()) == nil)
         #expect(defaults.object(forKey: UITestRelaunchArguments.key) == nil)

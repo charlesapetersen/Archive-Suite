@@ -12,9 +12,8 @@ struct NotesAppSettingsTests {
 
     /// A fresh, empty defaults domain unique to each test.
     private func scratchDefaults(_ name: String = UUID().uuidString) -> UserDefaults {
-        let suite = "test.notes.layout.\(name)"
+        let suite = ThrowawayDefaults.name("test.notes.layout.\(name)")
         let d = UserDefaults(suiteName: suite)!
-        d.removePersistentDomain(forName: suite)
         return d
     }
 

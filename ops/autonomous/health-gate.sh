@@ -194,6 +194,9 @@ step processor-release-drivers-lint-proof bash "$ROOT/ArchiveProcessor/scripts/l
 # or (asked: GATE), and no queued tag has shipped while its bullet stays (CLAUDE.md "Definition of done").
 step known-issues-lint       bash "$ROOT/ops/autonomous/lint-known-issues.sh"
 step known-issues-lint-proof bash "$ROOT/ops/autonomous/lint-known-issues.sh" --self-test
+# W52.suite-test-userdefaults-cleanup: test bundles open throwaway UserDefaults only through ThrowawayDefaults,
+# so a run leaves no plist in ~/Library/Preferences (5,611 had wedged cfprefsd with EMFILE by 2026-12-14).
+step test-prefs-lint         bash "$ROOT/ops/test-prefs/lint.sh"
 # PYTHONDONTWRITEBYTECODE: this one imports `finder_tags.py` from the source tree, so CPython would
 # leave a `__pycache__` dir in ArchiveProcessor/scripts on every gate run. The repo ignores that path
 # now as well, but the gate should not be dirtying the checkout it is judging in the first place.
@@ -225,6 +228,10 @@ if [ -n "$(git status --porcelain --untracked-files=no 2>/dev/null)" ]; then
 else
   echo "  ✓ coherence (clean tree)"
 fi
+
+# The Processor's test drivers under Sources/ (frozen for the Closed Beta) still leave throwaway plists in
+# ~/Library/Preferences; clear those older than 30 minutes. Housekeeping, never a verdict.
+bash "$ROOT/ops/test-prefs/sweep.sh" || true
 
 # Tracker sync: the plan's WORK QUEUE and SUITE_TODO must agree about what is already done. WARN-ONLY, for
 # the same reason as coherence above — a doc mismatch must not park a run whose builds and suites are green.

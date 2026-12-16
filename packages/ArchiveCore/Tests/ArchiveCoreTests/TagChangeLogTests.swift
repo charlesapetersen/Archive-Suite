@@ -396,8 +396,8 @@ final class TagChangeLogTests: XCTestCase {
     // MARK: The handled list
 
     func testHandledListPersistsPerRootAndIsBounded() {
-        let suiteName = "TagChangeLogTests-\(UUID().uuidString)"
-        defer { UserDefaults().removePersistentDomain(forName: suiteName) }
+        let suiteName = ThrowawayDefaults.name("TagChangeLogTests-\(UUID().uuidString)")
+        defer { ThrowawayDefaults.discard(suiteName) }
         let a = TagChangeHandled(rootGUID: "root-a", suiteName: suiteName)
         let b = TagChangeHandled(rootGUID: "root-b", suiteName: suiteName)
         let ids = (0..<(TagChangeHandled.limit + 3)).map { _ in UUID() }

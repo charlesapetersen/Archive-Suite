@@ -26,7 +26,7 @@ final class TagChangeLogReaderTests: XCTestCase {
     override func tearDown() async throws {
         AuditLedger.shared.fileURL = savedLedgerURL
         try? FileManager.default.removeItem(at: ledgerURL.deletingLastPathComponent())
-        UserDefaults().removePersistentDomain(forName: suite)
+        ThrowawayDefaults.discard(suite)
         try await super.tearDown()
     }
 

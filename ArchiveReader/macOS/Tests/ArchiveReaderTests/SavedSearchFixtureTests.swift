@@ -170,7 +170,7 @@ enum SavedSearchFixtures {
 @MainActor
 final class SavedSearchFixtureTests: XCTestCase {
     private func makeDefaults() -> (UserDefaults, String) {
-        let name = "ArchiveReaderTests-\(UUID().uuidString)"
+        let name = ThrowawayDefaults.name("ArchiveReaderTests-\(UUID().uuidString)")
         return (UserDefaults(suiteName: name)!, name)
     }
 
@@ -182,7 +182,7 @@ final class SavedSearchFixtureTests: XCTestCase {
 
     private func assertLoads(_ fixtureName: String, as expected: [SavedSearch],
                              file: StaticString = #filePath, line: UInt = #line) throws {
-        let (d, name) = makeDefaults(); defer { d.removePersistentDomain(forName: name) }
+        let (d, name) = makeDefaults(); defer { ThrowawayDefaults.discard(name) }
         d.set(try fixture(fixtureName), forKey: "savedSearches")
         let store = SavedSearchStore(defaults: d)
         XCTAssertEqual(store.searches.count, expected.count, "every smart folder in \(fixtureName) loads",
@@ -234,7 +234,7 @@ final class SavedSearchFixtureTests: XCTestCase {
     /// W40.reader-quality-levels: the November fixture saved Quality rows with 0, 2 and 5; they load, keeping
     /// none and 2. A row of only 4 and 5 loads too, empty, so it is inactive rather than undecodable.
     func testQualityLevelsTheSuiteNeverWritesAreDroppedOnLoad() throws {
-        let (d, name) = makeDefaults(); defer { d.removePersistentDomain(forName: name) }
+        let (d, name) = makeDefaults(); defer { ThrowawayDefaults.discard(name) }
         d.set(try fixture("saved-searches-2026-11"), forKey: "savedSearches")
         let rules = SavedSearchStore(defaults: d).searches.first { $0.name == "Every operator" }?.search.rules ?? []
         let quality = rules.filter { $0.field == .quality }
@@ -295,7 +295,7 @@ final class SavedSearchFixtureTests: XCTestCase {
     }
 
     func testAnUnreadableEntryIsKeptAndTheUserToldOnce() throws {
-        let (d, name) = makeDefaults(); defer { d.removePersistentDomain(forName: name) }
+        let (d, name) = makeDefaults(); defer { ThrowawayDefaults.discard(name) }
         let original = try listWithOneUnreadable(d)
 
         let store = SavedSearchStore(defaults: d)
@@ -316,14 +316,14 @@ final class SavedSearchFixtureTests: XCTestCase {
     }
 
     func testTheNoticeStaysUntilDismissed() throws {
-        let (d, name) = makeDefaults(); defer { d.removePersistentDomain(forName: name) }
+        let (d, name) = makeDefaults(); defer { ThrowawayDefaults.discard(name) }
         _ = try listWithOneUnreadable(d)
         _ = SavedSearchStore(defaults: d)
         XCTAssertEqual(SavedSearchStore(defaults: d).unreadableNotice, 1, "a relaunch before dismissing still says it")
     }
 
     func testTheKeptCopyIsNeverOverwrittenWhileItHoldsData() throws {
-        let (d, name) = makeDefaults(); defer { d.removePersistentDomain(forName: name) }
+        let (d, name) = makeDefaults(); defer { ThrowawayDefaults.discard(name) }
         let first = try listWithOneUnreadable(d)
         SavedSearchStore(defaults: d).dismissUnreadableNotice()
         _ = try listWithOneUnreadable(d)   // a second loss, later
@@ -333,7 +333,7 @@ final class SavedSearchFixtureTests: XCTestCase {
     }
 
     func testAListThatCannotBeReadAtAllIsKept() throws {
-        let (d, name) = makeDefaults(); defer { d.removePersistentDomain(forName: name) }
+        let (d, name) = makeDefaults(); defer { ThrowawayDefaults.discard(name) }
         let junk = Data("{\"not\": \"a list\"}".utf8)
         d.set(junk, forKey: "savedSearches")
         let store = SavedSearchStore(defaults: d)
@@ -345,7 +345,7 @@ final class SavedSearchFixtureTests: XCTestCase {
     }
 
     func testAReadableListKeepsNothingAside() {
-        let (d, name) = makeDefaults(); defer { d.removePersistentDomain(forName: name) }
+        let (d, name) = makeDefaults(); defer { ThrowawayDefaults.discard(name) }
         let store = SavedSearchStore(defaults: d)
         store.add(name: "A", search: AdvancedSearch())
         let reloaded = SavedSearchStore(defaults: d)

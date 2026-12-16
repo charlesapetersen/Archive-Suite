@@ -31,13 +31,13 @@ final class SavedSearchCodableTests: XCTestCase {
 @MainActor
 final class SavedSearchStoreTests: XCTestCase {
     private func makeStore() -> (SavedSearchStore, UserDefaults, String) {
-        let name = "ArchiveReaderTests-\(UUID().uuidString)"
+        let name = ThrowawayDefaults.name("ArchiveReaderTests-\(UUID().uuidString)")
         let d = UserDefaults(suiteName: name)!
         return (SavedSearchStore(defaults: d), d, name)
     }
 
     func testAddDeletePersist() {
-        let (store, d, name) = makeStore(); defer { d.removePersistentDomain(forName: name) }
+        let (store, d, name) = makeStore(); defer { ThrowawayDefaults.discard(name) }
         var f = LibraryFilter(); f.subjects = ["Cold War"]; f.qualities = [3]; f.read = .unread
         store.add(name: "Cold War Q3 Unread", search: AdvancedSearch(filter: f, fullTextQuery: "proposition 13"))
         XCTAssertEqual(store.searches.count, 1)
@@ -54,13 +54,13 @@ final class SavedSearchStoreTests: XCTestCase {
     }
 
     func testBlankNameIgnored() {
-        let (store, d, name) = makeStore(); defer { d.removePersistentDomain(forName: name) }
+        let (store, _, name) = makeStore(); defer { ThrowawayDefaults.discard(name) }
         store.add(name: "   ", search: AdvancedSearch())
         XCTAssertTrue(store.searches.isEmpty)
     }
 
     func testRenamePersists() {
-        let (store, d, name) = makeStore(); defer { d.removePersistentDomain(forName: name) }
+        let (store, d, name) = makeStore(); defer { ThrowawayDefaults.discard(name) }
         store.add(name: "Old", search: AdvancedSearch())
         let id = store.searches[0].id
         store.rename(id, to: "  New Name  ")
@@ -71,7 +71,7 @@ final class SavedSearchStoreTests: XCTestCase {
     }
 
     func testDuplicateNameOnAddIsDisambiguated() {
-        let (store, d, name) = makeStore(); defer { d.removePersistentDomain(forName: name) }
+        let (store, _, name) = makeStore(); defer { ThrowawayDefaults.discard(name) }
         store.add(name: "Work", search: AdvancedSearch())
         store.add(name: "Work", search: AdvancedSearch())   // exact dup
         store.add(name: "  work  ", search: AdvancedSearch()) // case/whitespace dup
@@ -82,7 +82,7 @@ final class SavedSearchStoreTests: XCTestCase {
     }
 
     func testRenameToDuplicateIsDisambiguatedButSelfRenameKeepsName() {
-        let (store, d, name) = makeStore(); defer { d.removePersistentDomain(forName: name) }
+        let (store, _, name) = makeStore(); defer { ThrowawayDefaults.discard(name) }
         store.add(name: "A", search: AdvancedSearch())
         store.add(name: "B", search: AdvancedSearch())
         let bID = store.searches[1].id
@@ -93,7 +93,7 @@ final class SavedSearchStoreTests: XCTestCase {
     }
 
     func testMoveReordersAndPersists() {
-        let (store, d, name) = makeStore(); defer { d.removePersistentDomain(forName: name) }
+        let (store, d, name) = makeStore(); defer { ThrowawayDefaults.discard(name) }
         for n in ["One", "Two", "Three"] { store.add(name: n, search: AdvancedSearch()) }
         store.move(fromOffsets: IndexSet(integer: 0), toOffset: 3)   // move "One" to the end
         XCTAssertEqual(store.searches.map(\.name), ["Two", "Three", "One"])
@@ -102,7 +102,7 @@ final class SavedSearchStoreTests: XCTestCase {
     }
 
     func testSaveApplyRoundTripReloads() {
-        let (store, d, name) = makeStore(); defer { d.removePersistentDomain(forName: name) }
+        let (store, d, name) = makeStore(); defer { ThrowawayDefaults.discard(name) }
         var f = LibraryFilter()
         f.subjects = ["Economics"]; f.qualities = [2, 1]
         f.read = .read; f.searchText = "memo"; f.pathPrefix = "/root/Box 3"; f.needsAttentionOnly = true
@@ -116,7 +116,7 @@ final class SavedSearchStoreTests: XCTestCase {
     }
 
     func testUpdateReplacesTheRulesInPlace() {
-        let (store, d, name) = makeStore(); defer { d.removePersistentDomain(forName: name) }
+        let (store, d, name) = makeStore(); defer { ThrowawayDefaults.discard(name) }
         store.add(name: "A", search: AdvancedSearch()); store.add(name: "B", search: AdvancedSearch())
         let id = store.searches[0].id
         var rule = SearchRule(field: .tags, op: .hasNone); rule.tags = ["Press"]
@@ -129,7 +129,7 @@ final class SavedSearchStoreTests: XCTestCase {
 
     /// An entry this build cannot read (one saved before the rule tree) is dropped alone, not the whole list.
     func testAnUnreadableEntryIsDroppedAlone() throws {
-        let (_, d, name) = makeStore(); defer { d.removePersistentDomain(forName: name) }
+        let (_, d, name) = makeStore(); defer { ThrowawayDefaults.discard(name) }
         let good = try JSONSerialization.jsonObject(with: JSONEncoder().encode(SavedSearch(name: "Good", search: AdvancedSearch())))
         let old: [String: Any] = ["id": UUID().uuidString, "name": "Old", "filter": [:], "fullTextQuery": "x"]
         d.set(try JSONSerialization.data(withJSONObject: [old, good]), forKey: "savedSearches")

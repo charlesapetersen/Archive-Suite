@@ -126,7 +126,7 @@ struct ReaderLinkResolverTests {
         return (tmp, marker)
     }
 
-    /// A throwaway defaults domain, one per test, wiped before use.
+    /// A throwaway defaults domain, one per test, in a fresh folder of its own (`ThrowawayDefaults`).
     ///
     /// These tests called `grantRoot` against `UserDefaults.standard` — the app's REAL set of granted
     /// Reader roots — with no snapshot of any kind, unlike the three sibling suites that at least
@@ -134,8 +134,7 @@ struct ReaderLinkResolverTests {
     /// pointing at a deleted temp directory. Injection (W26.notesabsence-fu1) is what makes that
     /// avoidable rather than merely tidied up afterwards.
     private func scratchDefaults(_ name: String = #function) -> UserDefaults {
-        let suite = "ArchiveNotesTests.ReaderLinkResolver.\(name)"
-        UserDefaults.standard.removePersistentDomain(forName: suite)
+        let suite = ThrowawayDefaults.name("ArchiveNotesTests.ReaderLinkResolver.\(name)")
         return UserDefaults(suiteName: suite)!
     }
 
@@ -463,9 +462,8 @@ enum ScratchDefaults {
     @MainActor
     static func with(_ name: String = #function,
                      _ body: (UserDefaults) async throws -> Void) async throws {
-        let suite = "ArchiveNotesTests.ReaderRootStore.\(name).\(UUID().uuidString)"
-        UserDefaults.standard.removePersistentDomain(forName: suite)
-        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        let suite = ThrowawayDefaults.name("ArchiveNotesTests.ReaderRootStore.\(name).\(UUID().uuidString)")
+        defer { ThrowawayDefaults.discard(suite) }
         guard let defaults = UserDefaults(suiteName: suite) else {
             Issue.record("could not create a throwaway UserDefaults suite")
             return

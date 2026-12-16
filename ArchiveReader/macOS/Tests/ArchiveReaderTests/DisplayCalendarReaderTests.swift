@@ -66,9 +66,9 @@ final class DisplayCalendarReaderTests: XCTestCase {
     // MARK: The per-document store
 
     private func scratchDefaults() -> UserDefaults {
-        let name = "DisplayCalendarReaderTests.\(UUID().uuidString)"
+        let name = ThrowawayDefaults.name("DisplayCalendarReaderTests.\(UUID().uuidString)")
         let d = UserDefaults(suiteName: name)!
-        addTeardownBlock { d.removePersistentDomain(forName: name) }
+        addTeardownBlock { ThrowawayDefaults.discard(name) }
         return d
     }
 

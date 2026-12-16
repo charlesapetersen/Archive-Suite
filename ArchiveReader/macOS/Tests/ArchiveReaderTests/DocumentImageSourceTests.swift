@@ -19,9 +19,9 @@ final class DocumentImageSourceTests: XCTestCase {
         let index = JPEGPartnerIndex(jpegRoot: jpegs, scan: CorpusWalker.scanFingerprints(root: jpegs))
         let marker = RootMarker(guid: UUID(), name: "scratch", kind: .reader, createdAt: Date())
         let target = ArchiveLinkTarget(rootPath: parent.path, marker: marker, mainRootPath: main.path)
-        let suiteName = "TileJPEG-\(UUID())"
+        let suiteName = ThrowawayDefaults.name("TileJPEG-\(UUID())")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { ThrowawayDefaults.discard(suiteName) }
         let preferences = DocumentImageSourcePreferences(defaults: defaults)
         let reader = DocumentViewerModel(persists: true, imageSourcePreferences: preferences, thumbnailer: nil)
         reader.updateArchiveContext(target: target, index: index)
@@ -62,9 +62,9 @@ final class DocumentImageSourceTests: XCTestCase {
     }
 
     func testImageSourcePreferenceIsPerArchiveAndPerPDF() {
-        let suiteName = "DocumentImageSourceTests-\(UUID().uuidString)"
+        let suiteName = ThrowawayDefaults.name("DocumentImageSourceTests-\(UUID().uuidString)")
         let defaults = UserDefaults(suiteName: suiteName)!
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { ThrowawayDefaults.discard(suiteName) }
         let preferences = DocumentImageSourcePreferences(defaults: defaults)
         let firstRoot = UUID()
         let secondRoot = UUID()

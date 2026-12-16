@@ -23,7 +23,7 @@ struct NotesReopenLastItemTests {
         await index.close(); try? FileManager.default.removeItem(at: root)
     }
     private func scratchDefaults() -> (UserDefaults, String) {
-        let suite = "com.archivenotes.tests.reopen.\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("com.archivenotes.tests.reopen.\(UUID().uuidString)")
         return (UserDefaults(suiteName: suite)!, suite)
     }
     private func sum(_ title: String, kind: Item.Kind = .note, id: UUID = UUID()) -> ItemSummary {
@@ -40,7 +40,7 @@ struct NotesReopenLastItemTests {
     @Test func theNoteOpenAtQuitIsOpenAgainAtLaunch() async throws {
         let (model, index, root) = try await makeModel()
         let (defaults, suite) = scratchDefaults()
-        defer { defaults.removePersistentDomain(forName: suite); Task { await cleanup(root, index) } }
+        defer { ThrowawayDefaults.discard(suite); Task { await cleanup(root, index) } }
         let a = sum("a"), b = sum("b")
         model.replaceItems([a, b])
 
@@ -55,7 +55,7 @@ struct NotesReopenLastItemTests {
     @Test func theReopenWaitsForTheStoreToBeRead() async throws {
         let (model, index, root) = try await makeModel()
         let (defaults, suite) = scratchDefaults()
-        defer { defaults.removePersistentDomain(forName: suite); Task { await cleanup(root, index) } }
+        defer { ThrowawayDefaults.discard(suite); Task { await cleanup(root, index) } }
         let a = sum("a")
         NotesAppSettings.setLastOpenItem(a.id, for: .note, into: defaults)
 
@@ -68,7 +68,7 @@ struct NotesReopenLastItemTests {
     @Test func aChoiceMadeBeforeTheItemsArriveWins() async throws {
         let (model, index, root) = try await makeModel()
         let (defaults, suite) = scratchDefaults()
-        defer { defaults.removePersistentDomain(forName: suite); Task { await cleanup(root, index) } }
+        defer { ThrowawayDefaults.discard(suite); Task { await cleanup(root, index) } }
         let a = sum("a"), b = sum("b")
         NotesAppSettings.setLastOpenItem(a.id, for: .note, into: defaults)
 
@@ -82,7 +82,7 @@ struct NotesReopenLastItemTests {
     @Test func aNoteNoLongerInTheStoreOpensNothing() async throws {
         let (model, index, root) = try await makeModel()
         let (defaults, suite) = scratchDefaults()
-        defer { defaults.removePersistentDomain(forName: suite); Task { await cleanup(root, index) } }
+        defer { ThrowawayDefaults.discard(suite); Task { await cleanup(root, index) } }
         NotesAppSettings.setLastOpenItem(UUID(), for: .note, into: defaults)
         let later = sum("later")
 
@@ -98,7 +98,7 @@ struct NotesReopenLastItemTests {
     @Test func closingTheNoteForgetsItAndAMultipleSelectionKeepsTheLastOne() async throws {
         let (model, index, root) = try await makeModel()
         let (defaults, suite) = scratchDefaults()
-        defer { defaults.removePersistentDomain(forName: suite); Task { await cleanup(root, index) } }
+        defer { ThrowawayDefaults.discard(suite); Task { await cleanup(root, index) } }
         let a = sum("a"), b = sum("b")
         model.replaceItems([a, b])
         let nav = window(model, defaults)
@@ -114,7 +114,7 @@ struct NotesReopenLastItemTests {
     @Test func eachWindowReopensItsOwnItem() async throws {
         let (model, index, root) = try await makeModel()
         let (defaults, suite) = scratchDefaults()
-        defer { defaults.removePersistentDomain(forName: suite); Task { await cleanup(root, index) } }
+        defer { ThrowawayDefaults.discard(suite); Task { await cleanup(root, index) } }
         let note = sum("n"), extract = sum("e", kind: .extract)
         model.replaceItems([note, extract])
 
@@ -128,7 +128,7 @@ struct NotesReopenLastItemTests {
     @Test func anItemOfAKindTheWindowDoesNotShowIsLeftClosed() async throws {
         let (model, index, root) = try await makeModel()
         let (defaults, suite) = scratchDefaults()
-        defer { defaults.removePersistentDomain(forName: suite); Task { await cleanup(root, index) } }
+        defer { ThrowawayDefaults.discard(suite); Task { await cleanup(root, index) } }
         let extract = sum("e", kind: .extract)
         model.replaceItems([sum("n"), extract])
         // The Note window shows notes only, so an extract saved for it has no row there.

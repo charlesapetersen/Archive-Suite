@@ -9,9 +9,8 @@ struct ZoteroSettingsTests {
 
     /// A fresh, empty defaults domain unique to each test.
     private func scratchDefaults(_ name: String = UUID().uuidString) -> UserDefaults {
-        let suite = "test.zotero.settings.\(name)"
+        let suite = ThrowawayDefaults.name("test.zotero.settings.\(name)")
         let d = UserDefaults(suiteName: suite)!
-        d.removePersistentDomain(forName: suite)
         return d
     }
 

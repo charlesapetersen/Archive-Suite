@@ -2,6 +2,15 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## OPEN (2026-12-16) — Test drivers leave empty preference files in ~/Library/Preferences
+
+- The headless test drivers under `Sources/` name their throwaway `UserDefaults` suites with plain strings, so each
+  run leaves 42-byte `{}` plists in `~/Library/Preferences` even after `removePersistentDomain(forName:)`. 5,611 of
+  these, with the test bundles' share, had wedged `cfprefsd` with `EMFILE` by 2026-12-14. The test bundles now use
+  `ThrowawayDefaults` and leave none; the health gate's `ops/test-prefs/sweep.sh` deletes the drivers' files after
+  30 minutes (727 removed on 2026-12-16). The beta freeze keeps the driver source unchanged for now.
+  (queued: W52.suite-test-userdefaults-drivers)
+
 ## FIXED (2026-12-16) — Complete after active Skip Tagging interrupts the run
 
 - Complete now files the PDFs after Skip Tagging. The saved review keeps the metadata applied before Skip

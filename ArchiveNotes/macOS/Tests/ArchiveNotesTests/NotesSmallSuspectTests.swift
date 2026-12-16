@@ -282,9 +282,9 @@ struct NotesSmallSuspectTests {
     /// S-014: the archive folder is renamed while Notes runs, after a link in it has been opened once.
     @Test("S-014: renaming the archive during a session leaves the search incomplete")
     func s014MovedRoot() async throws {
-        let suiteName = "NotesSmallSuspectTests-S014-\(UUID().uuidString)"
+        let suiteName = ThrowawayDefaults.name("NotesSmallSuspectTests-S014-\(UUID().uuidString)")
         let defaults = try #require(UserDefaults(suiteName: suiteName))
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { ThrowawayDefaults.discard(suiteName) }
         let fm = FileManager.default
         let parent = fm.temporaryDirectory.appendingPathComponent("NotesSmallSuspectTests-S014-\(UUID().uuidString)",
                                                                   isDirectory: true)

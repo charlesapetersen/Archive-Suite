@@ -1026,7 +1026,8 @@ final class CorpusWatcherLibraryTests: XCTestCase {
     /// `W26.fixturehang`'s trigger: every later launch, including the owner's actual app, then starts in
     /// fixture mode pinned to a deleted `mktemp` directory.
     private func throwawayDefaults(pinning root: URL?) -> UserDefaults {
-        let suite = UserDefaults(suiteName: "ar.fixture.\(UUID().uuidString)")!
+        let (suite, name) = ThrowawayDefaults.make("ar.fixture.\(UUID().uuidString)")
+        addTeardownBlock { ThrowawayDefaults.discard(name) }
         if let root { suite.set(root.path, forKey: "ARUITestRootPath") }
         return suite
     }

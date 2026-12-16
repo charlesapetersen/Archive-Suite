@@ -38,8 +38,7 @@ struct SourceArchiveInfoTests {
     }
 
     private func scratchDefaults() -> UserDefaults {
-        let suite = "ArchiveNotesTests.SourceArchiveInfo.\(UUID().uuidString)"
-        UserDefaults.standard.removePersistentDomain(forName: suite)
+        let suite = ThrowawayDefaults.name("ArchiveNotesTests.SourceArchiveInfo.\(UUID().uuidString)")
         return UserDefaults(suiteName: suite)!
     }
 

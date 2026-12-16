@@ -58,9 +58,8 @@ final class RootFolderStoreTests: XCTestCase {
 
     /// A fresh throwaway defaults suite, removed at the end of the test.
     private func scratchDefaults(_ name: String = #function) -> UserDefaults {
-        let suite = "RootFolderStoreTests.\(name)"
-        UserDefaults.standard.removePersistentDomain(forName: suite)
-        addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        let suite = ThrowawayDefaults.name("RootFolderStoreTests.\(name)")
+        addTeardownBlock { ThrowawayDefaults.discard(suite) }
         return UserDefaults(suiteName: suite)!
     }
 

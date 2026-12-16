@@ -23655,3 +23655,28 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 ### W49.proc-arch-review · 2026-12-16 · delta through `9c7df2ba3`
 Claude Fable 5.1 reviewed the 65 Processor source commits after `7929f1177` (Closed Beta Rounds 4–6: unified Setup Wizard, local models per GB, review windows, resume skips, the Box & Folder router, Indra Tiny, the Antigravity route). S-298–S-335 record 38 suspects grouped into 14 verification items (`W49.proc-s298-verify` … `W49.proc-s322-verify`, routed to Codex). The four architecture checks passed; no app source changed; no paid requests or bench cache were used. Measured figures carried from the Round 5 audit: tagging 965 → 709 s on a matched 50-page run with loads 42 → 9; tagging worker peak 10,146 MB and Gemma worker 9,573 MB against the guide's "none over 10 GB". [Review record](old/W49.proc-arch-review-20261216-9c7df2ba3.md).
 <!-- /W49.proc-arch-review-20261216-9c7df2ba3 -->
+
+- [x] **W52.suite-test-userdefaults-cleanup — Clean up throwaway `UserDefaults(suiteName:)` domains in Swift test suites so `cfprefsd` never hits `Too many open files` [S]** · §Broader historian adoption & 1.1 feature batch — W52 · SHIPPED 2026-12-16
+  **Owner, 2026-12-14:** test runs had leaked 5,611 UUID-named plists into `~/Library/Preferences`, wedging `cfprefsd`
+  with `EMFILE`. **Cause, measured 2026-12-16:** nearly every test already called `removePersistentDomain(forName:)`,
+  but that only empties the domain. `cfprefsd` writes it back out as a 42-byte `{}` plist when the process lets go,
+  after any delete the test can make: 80 of 80 probe suites came back with remove + synchronize + delete, in every
+  variant tried (`CFPreferencesAppSynchronize`, per-key removal, short waits). A suite named by an absolute path keeps
+  the domain in that file instead; with the file in a fresh folder that is deleted at teardown, 0 of 20 came back.
+  **Fix:** a test-only `ThrowawayDefaults` (`name`/`make`/`discard`; prunes its own folders older than six hours) copied
+  identically into the Reader, Notes and ArchiveCore test targets and the iOS host tests (compiled in by
+  `test-ios-capture-queue.sh`). 39 test files now name their suites through it, and the creation sites that had no
+  cleanup (Reader `CorpusWatcherTests`, `PoorOCRFlagGuardTests`) discard theirs. `localagent-wiring-test.swift` uses a
+  per-run temporary folder. VisionOCRKit's runner already clears its own named domain and is unchanged.
+  **Regression check:** `ops/test-prefs/lint.sh` (new health-gate step `test-prefs-lint`) refuses a literal suite name
+  or a `UserDefaults(suiteName:)` without `ThrowawayDefaults` in any app or package test folder, and keeps the copies
+  identical. **Sweep:** the Processor's ~30 test drivers under `Sources/` are frozen for the Closed Beta, so
+  `ops/test-prefs/sweep.sh` (run at the end of every health gate, never a verdict) deletes files matching
+  `ops/test-prefs/throwaway-domains.txt`, or empty UUID-named ones, older than 30 minutes. Its first run removed 727
+  leftovers (1,670 → 943 files). Follow-up for the drivers: `W52.suite-test-userdefaults-drivers` (blocked-on
+  W50.v2-release), with a Processor KNOWN_ISSUES entry.
+  **Verified:** Notes unit bundle 1,452 tests and Reader unit bundle 1,256 tests (DeepLinkTests skipped as usual) pass,
+  ArchiveCore `AppAppearanceTests|TagChangeLogTests` 31 pass, iOS capture-queue host tests pass, the wiring test 18/18;
+  across all of these runs `~/Library/Preferences` gained no file and the temporary root was empty afterwards. No new
+  warnings in touched files. Bench cache: none used.
+  <!-- /W52.suite-test-userdefaults-cleanup -->

@@ -144,9 +144,9 @@ final class ByteDistinctSearchPathTests: XCTestCase {
 
     /// S-243: the saved flags keep each spelling's bytes.
     func testSavedFlagsKeepEachSpelling() throws {
-        let suite = "ByteDistinctFlags-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("ByteDistinctFlags-\(UUID().uuidString)")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         let composed = "/scratch/Caf\u{E9}.pdf", decomposed = "/scratch/Cafe\u{301}.pdf"
         let store = FlagStore(defaults: defaults)
         store.toggleFlag([composed, decomposed])

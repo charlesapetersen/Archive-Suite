@@ -10,12 +10,12 @@ final class AppAppearanceTests: XCTestCase {
     private var defaults: UserDefaults!
 
     override func setUp() {
-        suiteName = "AppAppearanceTests-\(UUID().uuidString)"
+        suiteName = ThrowawayDefaults.name("AppAppearanceTests-\(UUID().uuidString)")
         defaults = UserDefaults(suiteName: suiteName)
     }
 
     override func tearDown() {
-        defaults.removePersistentDomain(forName: suiteName)
+        ThrowawayDefaults.discard(suiteName)
     }
 
     func testTheDefaultIsSystem() {

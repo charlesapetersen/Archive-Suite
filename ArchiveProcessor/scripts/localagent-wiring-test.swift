@@ -57,11 +57,14 @@ var pass = 0, fail = 0
 func check(_ name: String, _ cond: Bool) {
     if cond { pass += 1; print("  ✓ \(name)") } else { fail += 1; print("  ✗ FAIL: \(name)") }
 }
+// W52.suite-test-userdefaults-cleanup: a suite named by a path keeps its plist out of
+// ~/Library/Preferences, where removePersistentDomain leaves an empty file behind; this run's
+// folder is deleted at the end.
+let defaultsFolder = FileManager.default.temporaryDirectory
+    .appendingPathComponent("localagent-wiring-test-\(UUID().uuidString)", isDirectory: true)
+try? FileManager.default.createDirectory(at: defaultsFolder, withIntermediateDirectories: true)
 func freshDefaults() -> UserDefaults {
-    let name = "localagent-wiring-test-\(UUID().uuidString)"
-    let d = UserDefaults(suiteName: name)!
-    d.removePersistentDomain(forName: name)   // start clean (no inherited keys)
-    return d
+    UserDefaults(suiteName: defaultsFolder.appendingPathComponent(UUID().uuidString).path)!
 }
 
 print("=== LocalAgent wiring test (W13.cli-4) ===")
@@ -124,4 +127,5 @@ check("direct ⇒ LLM rotation allowed", llmRotationSkipped(gateway: false, loca
 print("")
 print("\(pass) passed, \(fail) failed")
 if fail == 0 { print("ALL PASS") } else { print("SOME FAILED") }
+try? FileManager.default.removeItem(at: defaultsFolder)
 exit(fail == 0 ? 0 : 1)

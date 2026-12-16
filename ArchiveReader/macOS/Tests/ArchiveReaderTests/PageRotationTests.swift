@@ -128,9 +128,9 @@ final class PageRotationTests: XCTestCase {
         }
         """.utf8).write(to: companion)
 
-        let suite = "PageRotationCatalogue.\(UUID())"
+        let suite = ThrowawayDefaults.name("PageRotationCatalogue.\(UUID())")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         let idxDir = makeTempDir("turn-catalogue-idx")
         let indexer = ContentIndexer(url: idxDir.appendingPathComponent("index.sqlite"))
         let navigation = NavigationModel(defaults: defaults, indexer: indexer)

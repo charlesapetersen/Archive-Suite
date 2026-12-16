@@ -137,9 +137,9 @@ final class ReaderCatalogueScanTests: XCTestCase {
              "documents":[{"id":"\(document)","ownerFileID":"\(identity.fileID)","fields":{}}],"fileFields":{}}
             """.utf8).write(to: sidecar)
 
-        let suite = "ReaderCatalogueMove.\(UUID())"
+        let suite = ThrowawayDefaults.name("ReaderCatalogueMove.\(UUID())")
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         let firstIndexer = ContentIndexer(url: folder.appendingPathComponent("original-index.sqlite"))
         let navigation = NavigationModel(defaults: defaults, indexer: firstIndexer)
         XCTAssertNil(navigation.rootStore.setRoot(original))

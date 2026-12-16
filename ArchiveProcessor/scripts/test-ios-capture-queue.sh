@@ -21,14 +21,14 @@ cp "$HOST_TESTS/CaptureQueueTests.swift" "$W/main.swift"
 
 echo "=== iOS CaptureQueue host tests (swiftc standalone) ==="
 if ! swiftc -module-cache-path "$W/module-cache" "${QUEUE_SOURCES[@]}" \
-     "$CAP/../Net/DriveTokenStore.swift" "$W/main.swift" \
+     "$CAP/../Net/DriveTokenStore.swift" "$HOST_TESTS/ThrowawayDefaults.swift" "$W/main.swift" \
      -o "$W/run" 2>"$W/swiftc.err"; then
   echo "  [FAIL] swiftc:"; head -20 "$W/swiftc.err"; echo ""; echo "IOS CAPTURE QUEUE: FAIL ❌"; exit 1
 fi
 if ! "$W/run"; then echo ""; echo "IOS CAPTURE QUEUE: FAIL ❌"; exit 1; fi
 if ! swiftc -module-cache-path "$W/module-cache" -parse-as-library "${QUEUE_SOURCES[@]}" \
      "$CAP/CaptureViewModel.swift" "$CAP/../Net/"{DriveClient,DriveRelayTransport,MacClient,SegmentTransport}.swift \
-     "$HOST_TESTS/CaptureReconnectDrainTests.swift" -o "$W/reconnect" 2>"$W/swiftc.err"; then
+     "$HOST_TESTS/CaptureReconnectDrainTests.swift" "$HOST_TESTS/ThrowawayDefaults.swift" -o "$W/reconnect" 2>"$W/swiftc.err"; then
   echo "  [FAIL] swiftc:"; head -40 "$W/swiftc.err"; echo ""; echo "IOS CAPTURE QUEUE: FAIL ❌"; exit 1
 fi
 if "$W/reconnect"; then echo ""; echo "IOS CAPTURE QUEUE: PASS ✅"; exit 0

@@ -70,9 +70,9 @@ struct DisplayCalendarToggleTests {
 
     @Test("the setting is off when nothing has been stored")
     func settingDefaultsOff() throws {
-        let suite = "an-cal-default-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("an-cal-default-\(UUID().uuidString)")
         let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         #expect(DisplayCalendarSettings.isEnabled(defaults) == false)
         defaults.set(true, forKey: DisplayCalendarSettings.enabledKey)
         #expect(DisplayCalendarSettings.isEnabled(defaults) == true)

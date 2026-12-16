@@ -48,7 +48,7 @@ struct NotesTagsWindowTests {
 
     private func cleanup(_ env: Env) async {
         await env.index.close()
-        UserDefaults().removePersistentDomain(forName: env.suite)
+        ThrowawayDefaults.discard(env.suite)
         try? FileManager.default.removeItem(at: env.root)
     }
 

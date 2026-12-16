@@ -1141,12 +1141,12 @@ final class MemoryVault: DriveTokenVault, @unchecked Sendable {
     func delete() -> Bool { if failDeletes { return false }; data = nil; return true }
 }
 func scratchDefaults() -> (UserDefaults, String) {
-    let name = "archive-capture-hosttest-\(UUID().uuidString)"
+    let name = ThrowawayDefaults.name("archive-capture-hosttest-\(UUID().uuidString)")
     return (UserDefaults(suiteName: name)!, name)
 }
 
 test("Drive tokens are kept in the vault, not in UserDefaults, and survive a relaunch") {
-    let vault = MemoryVault(); let (ud, name) = scratchDefaults(); defer { ud.removePersistentDomain(forName: name) }
+    let vault = MemoryVault(); let (ud, name) = scratchDefaults(); defer { ThrowawayDefaults.discard(name) }
     let exp = Date(timeIntervalSince1970: 2_000_000_000)
     let a = TokenStore(vault: vault, defaults: ud); a.load()
     a.update(accessToken: "AT1", refreshToken: "RT1", expiry: exp)
@@ -1158,7 +1158,7 @@ test("Drive tokens are kept in the vault, not in UserDefaults, and survive a rel
     check(b.accessToken == "AT1" && b.refreshToken == "RT1" && b.expiry == exp, "relaunch reads them back")
 }
 test("a refresh without a new refresh token keeps the old one in the vault") {
-    let vault = MemoryVault(); let (ud, name) = scratchDefaults(); defer { ud.removePersistentDomain(forName: name) }
+    let vault = MemoryVault(); let (ud, name) = scratchDefaults(); defer { ThrowawayDefaults.discard(name) }
     let s = TokenStore(vault: vault, defaults: ud); s.load()
     s.update(accessToken: "AT1", refreshToken: "RT1", expiry: Date())
     s.persist()
@@ -1168,7 +1168,7 @@ test("a refresh without a new refresh token keeps the old one in the vault") {
     check(r.accessToken == "AT2" && r.refreshToken == "RT1", "AT2 with RT1 kept")
 }
 test("sign-out deletes the vault item, so the next launch is signed out") {
-    let vault = MemoryVault(); let (ud, name) = scratchDefaults(); defer { ud.removePersistentDomain(forName: name) }
+    let vault = MemoryVault(); let (ud, name) = scratchDefaults(); defer { ThrowawayDefaults.discard(name) }
     let s = TokenStore(vault: vault, defaults: ud); s.load()
     s.update(accessToken: "AT1", refreshToken: "RT1", expiry: Date())
     s.persist()
@@ -1179,7 +1179,7 @@ test("sign-out deletes the vault item, so the next launch is signed out") {
     check(r.refreshToken == nil && r.accessToken == nil, "signed out after relaunch")
 }
 test("a vault failure is reported, not swallowed") {
-    let vault = MemoryVault(); let (ud, name) = scratchDefaults(); defer { ud.removePersistentDomain(forName: name) }
+    let vault = MemoryVault(); let (ud, name) = scratchDefaults(); defer { ThrowawayDefaults.discard(name) }
     let s = TokenStore(vault: vault, defaults: ud); s.load()
     vault.failWrites = true
     s.update(accessToken: "AT1", refreshToken: "RT1", expiry: Date())
@@ -1189,7 +1189,7 @@ test("a vault failure is reported, not swallowed") {
     check(!s.persist(), "failed delete returns false")
 }
 test("S-270: iOS commitSignIn/commitSignOut never announce success when the vault refuses") {
-    let vault = MemoryVault(); let (ud, name) = scratchDefaults(); defer { ud.removePersistentDomain(forName: name) }
+    let vault = MemoryVault(); let (ud, name) = scratchDefaults(); defer { ThrowawayDefaults.discard(name) }
     let s = TokenStore(vault: vault, defaults: ud); s.load()
     let exp = Date(timeIntervalSinceNow: 3600)
 
@@ -1233,7 +1233,7 @@ test("S-270: iOS commitSignIn/commitSignOut never announce success when the vaul
     check(alreadyOut.success && alreadyOut.error == nil && !alreadyOut.isSignedIn, "already-signed-out control succeeds")
 }
 test("tokens left in UserDefaults by an older build are removed at load, never read") {
-    let vault = MemoryVault(); let (ud, name) = scratchDefaults(); defer { ud.removePersistentDomain(forName: name) }
+    let vault = MemoryVault(); let (ud, name) = scratchDefaults(); defer { ThrowawayDefaults.discard(name) }
     ud.set("OLD-AT", forKey: "driveAccessToken"); ud.set("OLD-RT", forKey: "driveRefreshToken")
     ud.set(1_900_000_000.0, forKey: "driveTokenExpiry")
     let s = TokenStore(vault: vault, defaults: ud); s.load()
@@ -1241,7 +1241,7 @@ test("tokens left in UserDefaults by an older build are removed at load, never r
     check(s.refreshToken == nil, "not carried over (no migration: no production material)")
 }
 test("a reinstall drops the item a deleted copy of the app left in the Keychain") {
-    let vault = MemoryVault(); let (ud, name) = scratchDefaults(); defer { ud.removePersistentDomain(forName: name) }
+    let vault = MemoryVault(); let (ud, name) = scratchDefaults(); defer { ThrowawayDefaults.discard(name) }
     let s = TokenStore(vault: vault, defaults: ud); s.load()
     s.update(accessToken: "AT1", refreshToken: "RT1", expiry: Date()); s.persist()
     ud.removePersistentDomain(forName: name)   // the app is deleted: UserDefaults goes, the Keychain item stays
@@ -1253,7 +1253,7 @@ test("a reinstall drops the item a deleted copy of the app left in the Keychain"
     check(next.refreshToken == "RT2", "later launches of the same install keep their sign-in")
 }
 test("an unreadable vault record loads as signed out") {
-    let vault = MemoryVault(); let (ud, name) = scratchDefaults(); defer { ud.removePersistentDomain(forName: name) }
+    let vault = MemoryVault(); let (ud, name) = scratchDefaults(); defer { ThrowawayDefaults.discard(name) }
     ud.set(true, forKey: TokenStore.installMarkerKey); vault.data = Data("not json".utf8)
     let s = TokenStore(vault: vault, defaults: ud); s.load()
     check(s.refreshToken == nil && s.accessToken == nil && s.expiry == nil, "signed out")

@@ -9,9 +9,9 @@ import ArchiveNotesCore
 @Suite struct ZoteroInvalidHostTests {
 
     private func client(host: String, port: Int = 23119) -> (ZoteroClient, StubZoteroTransport) {
-        let suite = "test.zotero.s174.\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("test.zotero.s174.\(UUID().uuidString)")
         let d = UserDefaults(suiteName: suite)!
-        defer { d.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         d.set(host, forKey: ZoteroSettingsKey.host)
         d.set(port, forKey: ZoteroSettingsKey.port)
         let stub = StubZoteroTransport()
