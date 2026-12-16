@@ -27,7 +27,7 @@ struct ProcessingStageProgress: Equatable {
 
     init(_ stage: Stage, completed: Int = 0, total: Int = 0, detail: String? = nil) {
         self.stage = stage
-        self.fraction = total > 0 ? min(1, Double(completed) / Double(total)) : nil
+        self.fraction = total > 0 ? Double(min(total, max(0, completed))) / Double(total) : nil
         self.detail = detail
         let namesCount = stage == .taggingDocuments || stage == .datingDocuments
         self.completed = namesCount && total > 0 ? completed : nil
@@ -43,24 +43,29 @@ struct ProcessingStageMeter: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if showsProgress {
-                ProgressView(value: stage?.fraction)
-                    .progressViewStyle(.linear)
-                    .accessibilityLabel(stage?.stage.rawValue ?? status)
-                    .accessibilityIdentifier("ap.ocr.activeProgress")
-            }
-            // Keep the file list steady when a longer pause or diagnostic replaces the stage label.
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                // A slow stage moves its bar a hair at a time; the spinner shows the work is still going.
-                if showsProgress {
-                    ProgressView().controlSize(.small).scaleEffect(0.7)
-                        .frame(width: 14, height: 14)
-                        .accessibilityIdentifier("ap.ocr.activeSpinner")
+                Group {
+                    if let stage, let fraction = stage.fraction {
+                        ProgressView(value: fraction)
+                            .progressViewStyle(.linear)
+                            .accessibilityLabel(stage.stage.rawValue)
+                            .accessibilityIdentifier("ap.ocr.activeProgress")
+                            .id(stage.stage)
+                    } else {
+                        ProgressView()
+                            .progressViewStyle(.circular)
+                            .controlSize(.small)
+                            .scaleEffect(0.7)
+                            .accessibilityLabel(stage?.stage.rawValue ?? status)
+                            .accessibilityIdentifier("ap.ocr.activeSpinner")
+                    }
                 }
-                Text(status)
-                    .lineLimit(2, reservesSpace: true)
-                    .help(status)
-                    .accessibilityIdentifier("ap.ocr.activeStatus")
+                // Keep the Files pane steady when a stage gains or loses a count.
+                .frame(height: 16)
             }
+            Text(status)
+                .lineLimit(2, reservesSpace: true)
+                .help(status)
+                .accessibilityIdentifier("ap.ocr.activeStatus")
         }
     }
 }

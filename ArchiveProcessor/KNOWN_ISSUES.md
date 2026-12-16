@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-16) — Sweeping progress bars and a cost estimate in a Live Capture row
+
+- Software preparation, Migration Assistant filing without a total, and uncounted Process Files phases show a spinner. Downloads and processing phases with real counts show a progress bar. Live Capture shows “Reading item fields…” while it reads metadata. The combined Round 6 in-app check will verify these states. (accepted: fixed by W50.beta2-proc-r6-determinate-bars)
+
 ## FIXED (2026-12-16) — Setup Wizard feature choices and a slow Stop
 
 - Dates, AI subject tags and collection naming start on in Features. Settings › Output controls rotation review, which defaults to uncertain pages. Settings › General now holds the Setup Wizard card visibility toggle. Stop immediately restores the sample controls while the current file or page finishes in the background. The combined Round 6 in-app check covers these changes. (accepted: fixed by W50.beta2-proc-r6-wizard-features-and-settings)

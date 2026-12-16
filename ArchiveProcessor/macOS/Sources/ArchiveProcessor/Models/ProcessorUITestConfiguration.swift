@@ -363,9 +363,10 @@ enum ProcessorUITestConfiguration {
         while processor.isProcessing && !Task.isCancelled {
             if let value = try? String(contentsOf: statusFile, encoding: .utf8) {
                 let parts = value.split(separator: "|", maxSplits: 1)
-                if parts.count == 2, let stage = ProcessingStageProgress.Stage(rawValue: String(parts[0])),
-                   let completed = Int(parts[1]) {
-                    let next = ProcessingStageProgress(stage, completed: completed, total: 4)
+                if parts.count == 2, let stage = ProcessingStageProgress.Stage(rawValue: String(parts[0])) {
+                    let next = Int(parts[1]).map {
+                        ProcessingStageProgress(stage, completed: $0, total: 4)
+                    } ?? ProcessingStageProgress(stage)
                     if processor.stageProgress != next { processor.stageProgress = next }
                 }
             }

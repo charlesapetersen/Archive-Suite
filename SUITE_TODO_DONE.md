@@ -23484,3 +23484,11 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
   Scope stays in General pending further owner feedback.
   Verified the Debug app and UI-test build, 269 passing unit tests (2 skipped), the offscreen Settings checks, and the Processor smoke test on two synthetic pages.
   <!-- /W50.beta2-proc-r6-wizard-features-and-settings -->
+
+- [x] **W50.beta2-proc-r6-determinate-bars — No indeterminate progress bars anywhere: real counts or a spinner [M]** · §Closed Beta operations and the 1.1 fold-in — W50.beta (lane: processor,reader,notes) (uses: build,vm) · SHIPPED 2026-12-16 (this commit).
+  **Awaiting the combined in-app check.** W50.beta2-proc-r6-combined-app-check will verify downloads, the Process Files progress display, and the Live Capture label before the next dogfood build.
+  **Owner, 2026-12-15 (Round 6 dogfood, build 5566):** Owner rule (now in root AGENTS.md UI conventions): never a back-and-forth bar. Replace every indeterminate linear progress view in the Processor (downloads, initial reading, writing PDFs, proposing boundaries, re-reading labels, `ProcessingStageMeter`) with real counts, or a spinner where no count exists; check Reader and Notes; fix the Tagging cost string shown as the Live Capture item label (`LiveCaptureView.swift`). Finding 15; audit gap `W50.beta2-proc-all-stages-determinate-bars`. Detail: `execution-plans/items/W50.beta2-proc-r6-findings.md`.
+  Process Files shows the current stage's measured progress as a bar and uses a spinner during preparation, uncounted work, or Stop. The progress area holds its height as a stage gains a count. Local AI downloads and Migration Assistant filing also use spinners while no total is available. Reader and Notes already use determinate bars and spinners.
+  Live Capture uses the activity label “Reading item fields…”. The layout regression checks that the spinner and bar appear at the appropriate times and that the Files viewport stays in place when the display changes.
+  Verified the Debug app and UI-test build, 269 passing unit tests (2 skipped), and the headless Processor smoke test on two synthetic pages.
+  <!-- /W50.beta2-proc-r6-determinate-bars -->

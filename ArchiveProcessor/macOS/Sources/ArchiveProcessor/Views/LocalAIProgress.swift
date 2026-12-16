@@ -59,9 +59,17 @@ struct LocalAIProgress: View {
                 .font(.callout).monospacedDigit()
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier(identifier + suffix)
-            ProgressView(value: progress.fraction)
-                .progressViewStyle(.linear)
-                .accessibilityLabel("Downloading \(name)")
+            if let fraction = progress.fraction {
+                ProgressView(value: fraction)
+                    .progressViewStyle(.linear)
+                    .accessibilityLabel("Downloading \(name)")
+                    .id(name)
+            } else {
+                ProgressView()
+                    .progressViewStyle(.circular)
+                    .controlSize(.small)
+                    .accessibilityLabel("Preparing software for \(name)")
+            }
         }
     }
 }

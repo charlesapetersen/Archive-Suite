@@ -848,7 +848,9 @@ struct ArchiveMigrationWizardWindow: View {
                                 ProgressView(value: Double(progress.completed), total: Double(total))
                             } else {
                                 ProgressView()
-                                    .progressViewStyle(.linear)
+                                    .progressViewStyle(.circular)
+                                    .controlSize(.small)
+                                    .accessibilityLabel(progress.phaseTitle)
                             }
                             if let detail = progress.detail, !detail.isEmpty {
                                 Text(detail)

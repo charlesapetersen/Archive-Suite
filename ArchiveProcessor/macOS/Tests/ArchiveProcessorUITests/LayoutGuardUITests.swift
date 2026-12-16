@@ -71,8 +71,10 @@ final class LayoutGuardUITests: XCTestCase {
         let scroll = window.scrollViews["ap.files.scroll"]
         let cancel = window.buttons["ap.ocr.cancelRun"]
         let progress = window.descendants(matching: .any)["ap.ocr.activeProgress"].firstMatch
-        func show(_ message: String, completed: Int) throws {
-            try "\(message)|\(completed)".write(to: stageFile, atomically: true, encoding: .utf8)
+        let spinner = window.descendants(matching: .any)["ap.ocr.activeSpinner"].firstMatch
+        func show(_ message: String, completed: Int? = nil) throws {
+            let count = completed.map { String($0) } ?? "unknown"
+            try "\(message)|\(count)".write(to: stageFile, atomically: true, encoding: .utf8)
             XCTAssertTrue(status.waitForExistence(timeout: 8), window.debugDescription)
             let predicate = NSPredicate(format: "label == %@ OR value == %@", message, message)
             let stage = XCTNSPredicateExpectation(predicate: predicate, object: status)
@@ -94,7 +96,19 @@ final class LayoutGuardUITests: XCTestCase {
             return Double(text)
         }
         XCTAssertEqual(fraction(), 0.25)
-        for stage in ["Identifying box and folder photos…", "Proposing document boundaries…",
+        XCTAssertFalse(spinner.exists)
+
+        try show("Proposing document boundaries…")
+        XCTAssertTrue(spinner.waitForExistence(timeout: 5))
+        XCTAssertFalse(progress.exists)
+        XCTAssertEqual(scroll.frame, filesFrame, "Unknown progress keeps the Files viewport still")
+        try show("Proposing document boundaries…", completed: 2)
+        XCTAssertTrue(progress.waitForExistence(timeout: 5))
+        XCTAssertEqual(fraction(), 0.5)
+        XCTAssertFalse(spinner.exists)
+        XCTAssertEqual(scroll.frame, filesFrame)
+
+        for stage in ["Identifying box and folder photos…",
                       "Identifying collection names…", "Reading box and folder labels…",
                       "Writing PDFs and searchable text…"] {
             try show(stage, completed: 2)
@@ -106,6 +120,8 @@ final class LayoutGuardUITests: XCTestCase {
         cancel.click()
         XCTAssertEqual(cancel.label, "Stop Now")
         XCTAssertTrue(renderedText(status).contains("Stopping once the pages being read now are saved"))
+        XCTAssertTrue(spinner.exists)
+        XCTAssertFalse(progress.exists)
         assertVisible(cancel, in: window)
         XCTAssertLessThan(abs(cancel.frame.midY - status.frame.midY), 26)
         try capture(window, "stop-now-minimum-window")
