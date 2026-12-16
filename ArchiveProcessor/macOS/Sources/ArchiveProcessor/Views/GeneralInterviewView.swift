@@ -357,6 +357,7 @@ struct SetupReaderChoices: View {
         VStack(alignment: .leading, spacing: 10) {
             if configure { connection }
             else {
+                Text("Choose a reader mode").font(.headline).accessibilityAddTraits(.isHeader)
                 if localOnly {
                     Text("Keep pages on this Mac is on. To use a subscription or API key, turn it off on the Limits page.")
                         .font(.callout).accessibilityIdentifier("ap.quickStart.privacy")
@@ -461,22 +462,35 @@ struct SetupReaderChoices: View {
     }
 
     private func card(_ mode: QuickStartChoice, _ name: String) -> some View {
-        let suggested = mode == recommended
-        let chosen = mode == (reader.choice ?? recommended)
         let blocked = localOnly && (mode == .subscription || mode == .cloudAPI)
-        let detail = blocked ? "Pages stay on this Mac" : estimates[mode]?.figures ?? SetupReader.unknownFigures(for: mode)
+        let estimate = estimates[mode]
+        let status: String?
+        if blocked {
+            status = "Pages stay on this Mac"
+        } else if let estimate {
+            status = estimate.withinLimits ? nil : "Outside your limits"
+        } else {
+            status = "No matching estimate"
+        }
+        let suggested = mode == recommended && status == nil
+        let chosen = mode == (reader.choice ?? recommended)
+        let figures = blocked ? nil : estimate?.figures ?? SetupReader.unknownFigures(for: mode)
+        let detail = [status, figures].compactMap { $0 }.joined(separator: " · ")
         return Button {
             select(mode)
         } label: {
             HStack {
                 Image(systemName: chosen ? "checkmark.circle.fill" : "circle").foregroundStyle(Color.accentColor)
+                    .opacity(status == nil ? 1 : 0.60)
                 Text(name).font(.headline)
+                    .foregroundStyle(status == nil ? Color.primary : Color.secondary)
                 Spacer()
                 if suggested { Text("Recommended").fontWeight(.semibold).foregroundStyle(Color.accentColor) }
-                Text(detail).font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                Text(detail).font(.callout).monospacedDigit()
+                    .foregroundStyle(status == nil ? Color.secondary : Color.primary)
             }
             .padding(12)
-            .background(suggested ? Color.accentColor.opacity(0.10) : Color.secondary.opacity(0.06),
+            .background(suggested ? Color.accentColor.opacity(0.10) : Color.secondary.opacity(status == nil ? 0.06 : 0.03),
                         in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(chosen ? Color.accentColor : Color.clear, lineWidth: 2))
             .contentShape(Rectangle())

@@ -141,6 +141,74 @@ struct AdvisorPrivacyBanner: View {
     }
 }
 
+struct AdvisorReadingPlans: View {
+    let options: [SetupReader.Suggestion]
+    let recommended: String?
+    let selected: String?
+    let select: (SetupReader.Suggestion) -> Void
+
+    var body: some View {
+        let ordered = options.sorted {
+            ($0.candidate.hours, -$0.candidate.value, $0.candidate.usd, $0.planID)
+                < ($1.candidate.hours, -$1.candidate.value, $1.candidate.usd, $1.planID)
+        }
+        let best = ordered.max { $0.candidate.value < $1.candidate.value }?.planID
+        let lowest = ordered.min { $0.candidate.usd < $1.candidate.usd }?.planID
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Reading plans").font(.headline).accessibilityAddTraits(.isHeader)
+            if ordered.isEmpty {
+                Text("No measured reading plan fits your limits. Go back to change them, or choose a reader below.")
+                    .font(.callout)
+            }
+            ForEach(ordered, id: \.planID) { option in
+                let chosen = option.planID == selected
+                let title = label(for: option, fastest: ordered.first?.planID, best: best, lowest: lowest)
+                Button {
+                    select(option)
+                } label: {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: chosen ? "largecircle.fill.circle" : "circle")
+                            .foregroundStyle(Color.accentColor)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(title).fontWeight(.semibold)
+                            Text("\(SettingsSolver.num(option.candidate.value))% estimated accuracy · " + option.figures)
+                                .monospacedDigit()
+                            Text(option.kindSummary ?? "All pages — " + option.name)
+                                .foregroundStyle(.secondary)
+                        }
+                        .font(.callout)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(10)
+                    .background(chosen ? Color.accentColor.opacity(0.10) : Color.secondary.opacity(0.06),
+                                in: RoundedRectangle(cornerRadius: 8))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(chosen ? .isSelected : [])
+                .accessibilityIdentifier("ap.advisor.readingPlan." + option.planID)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("ap.advisor.readingFrontier")
+    }
+
+    private func label(for option: SetupReader.Suggestion, fastest: String?, best: String?, lowest: String?) -> String {
+        let id = option.planID
+        var labels: [String] = []
+        if id == recommended { labels.append("Recommended") }
+        if options.count > 1 {
+            if id == fastest { labels.append("Fastest") }
+            if id == best { labels.append("Most accurate") }
+            if id == lowest, options.contains(where: { $0.candidate.usd > option.candidate.usd }) {
+                labels.append("Lowest cost")
+            }
+        }
+        return labels.isEmpty ? "Speed and accuracy trade-off" : labels.joined(separator: " · ")
+    }
+}
+
 /// The recommendation follows the draft across steps and the estimate covers reading the batch.
 struct AdvisorRecommendation: View {
     let suggestion: SetupReader.Suggestion?

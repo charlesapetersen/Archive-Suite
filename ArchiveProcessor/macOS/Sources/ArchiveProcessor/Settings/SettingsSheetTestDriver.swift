@@ -759,6 +759,31 @@ enum SettingsSheetTestDriver {
                                          weeklyPlanLimit: 15, modelBudget: .constant(10), modelOmissions: .constant(""),
                                          keys: [], refreshKeys: {}, select: { _ in })
         check("7 the four reader choices and privacy note render", renderedInk(choices, saveAs: "wizard-readers") > 2_000)
+        var planAnswers = paid.answers
+        planAnswers.hours = 24
+        planAnswers.mix = ["typewritten": 50, "printed": 28, "handwritten": 16]
+        let plans = SetupReader.readingOptions(table: table, resources: paid.resources, answers: planAnswers,
+                                               profile: profile, available: available, localOnly: true,
+                                               timing: .init(), defaultShare: 0)
+        check("R6 the wizard can compare a few distinct plans within the limits",
+              (3...5).contains(plans.count) && Set(plans.map(\.planID)).count == plans.count
+                && plans.allSatisfy(\.withinLimits))
+        check("R6 selecting a displayed plan keeps its exact assignments in the connection step",
+              plans.allSatisfy { point in
+                  SetupReader.suggestion(table: table, resources: paid.resources, answers: planAnswers,
+                                         profile: profile, available: available, localOnly: true,
+                                         mode: point.mode, selectedPlanID: point.planID)?.planID == point.planID
+              })
+        check("R6 a mixed plan names each page kind and the reader for uncertain photos and PDFs",
+              fastLocal?.kindSummary.map { summary in
+                  ["Typewritten", "Printed", "Handwritten", "Uncertain, unclassified or PDF pages"]
+                      .allSatisfy { summary.contains($0) }
+              } == true)
+        let comparison = AdvisorReadingPlans(options: plans, recommended: plans.first?.planID,
+                                             selected: fastLocal?.planID, select: { _ in })
+        let comparisonLight = renderedInk(comparison, saveAs: "wizard-reading-plans")
+        let comparisonDark = renderedInk(comparison, saveAs: "wizard-reading-plans-dark", dark: true)
+        check("R6 the reading plan comparison renders in both appearances", min(comparisonLight, comparisonDark) > 2_000)
         for (name, suggestion) in [("local", bestLocal), ("fast", fastLocal), ("cheap", cheap), ("small", nil)] {
             let review = AdvisorRecommendation(suggestion: suggestion, name: suggestion?.name ?? "Local AI on this Mac",
                                                mode: suggestion?.mode ?? .higherAccuracyMac, limit: 15, storage: nil)

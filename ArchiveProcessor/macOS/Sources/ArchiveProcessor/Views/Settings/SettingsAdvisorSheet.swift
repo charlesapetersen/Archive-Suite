@@ -202,7 +202,7 @@ struct SettingsAdvisorSheet: View {
                                                 defaultShare: defaultShare)
         var result = ReadingRecommendations(automatic: options.first)
         if wizard.step == .review {
-            result.frontier = options.filter(\.withinLimits).sorted { $0.candidate.hours < $1.candidate.hours }
+            result.frontier = options.filter(\.withinLimits)
             for mode in QuickStartChoice.allCases { result.cards[mode] = suggest(mode) }
         }
         if let mode = reader.choice, wizard.step.rawValue >= AdvisorWizard.Step.review.rawValue {
@@ -253,6 +253,14 @@ struct SettingsAdvisorSheet: View {
                             case .limits:
                                 limitsStep
                             case .review, .connection:
+                                if wizard.step == .review {
+                                    AdvisorReadingPlans(options: recommendations.frontier,
+                                                        recommended: recommendations.automatic?.planID,
+                                                        selected: recommendations.selected?.planID) { option in
+                                        manuallySelectedReader = true
+                                        selectReader(option.mode, estimate: option)
+                                    }
+                                }
                                 SetupReaderChoices(reader: $reader, recommended: recommendations.mode,
                                                    estimates: recommendations.cards, selectedEstimate: recommendations.selected,
                                                    configure: wizard.step == .connection, localOnly: localOnly,
@@ -262,9 +270,6 @@ struct SettingsAdvisorSheet: View {
                                                    connectionEdited: { manuallySelectedReader = true }) { mode in
                                     manuallySelectedReader = true
                                     selectReader(mode, estimate: recommendations.cards[mode])
-                                }
-                                if wizard.step == .review, recommendations.frontier.count > 1 {
-                                    readingFrontier(recommendations)
                                 }
                             case .features:
                                 FeatureChoicesView(features: $features)
@@ -523,37 +528,6 @@ struct SettingsAdvisorSheet: View {
             Link(SettingsAdvisorIntake.guideTitle, destination: SettingsAdvisorIntake.guideURL)
                 .accessibilityIdentifier("ap.advisor.historicalOCRGuide")
         }
-    }
-
-    private func readingFrontier(_ recommendations: ReadingRecommendations) -> some View {
-        let options = recommendations.frontier
-        let fastest = options.first?.planID
-        let best = options.max { $0.candidate.value < $1.candidate.value }?.planID
-        let lowest = options.min { $0.candidate.usd < $1.candidate.usd }?.planID
-        let selected = recommendations.selected?.planID
-        return VStack(alignment: .leading, spacing: 8) {
-            Text("Compare reading plans").font(.headline)
-            ForEach(options, id: \.planID) { option in
-                let label = option.planID == fastest ? "Fastest" : option.planID == best ? "Best accuracy"
-                    : option.planID == lowest ? "Lowest cost" : "Faster with higher accuracy"
-                Button {
-                    manuallySelectedReader = true
-                    selectReader(option.mode, estimate: option)
-                } label: {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Label(label, systemImage: option.planID == selected ? "largecircle.fill.circle" : "circle")
-                        Text("\(SettingsSolver.num(option.candidate.value))% estimated accuracy · " + option.figures)
-                            .monospacedDigit()
-                        Text(option.kindSummary ?? option.name).font(.caption).foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(6)
-                }
-                .buttonStyle(.borderless)
-                .accessibilityAddTraits(option.planID == selected ? .isSelected : [])
-            }
-        }
-        .accessibilityIdentifier("ap.advisor.readingFrontier")
     }
 
     private var inputProblem: String? {

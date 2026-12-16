@@ -4522,3 +4522,8 @@ Finish setup saves the selected default and per-kind readers for Process Files. 
 photo or a PDF page uses the default. A manual page choice still wins. A mix stays within one
 connection, so an on-Mac plan stays on this Mac. The combined Round 6 app check covers the wizard
 and timing a real batch.
+
+Review now starts with the fastest-to-most-accurate reading plans and shows each plan’s estimated
+accuracy, time, cost and page-kind assignments. Reader modes that have no matching estimate,
+exceed the limits or conflict with the privacy choice are dimmed with a reason. The combined Round 6
+app check will verify the selection flow. (W50.beta2-proc-r6-wizard-frontier-display)
