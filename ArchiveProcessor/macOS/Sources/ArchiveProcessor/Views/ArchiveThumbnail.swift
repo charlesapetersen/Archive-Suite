@@ -57,23 +57,27 @@ struct ArchiveThumbnail: View {
     /// Decode a raster image to a downscaled thumbnail off the main actor (via a detached task) and
     /// return an NSImage on the caller's actor. Shared by `loadAsync` and the review-row loaders so a
     /// burst of thumbnails never blocks the UI. Callers handle PDFs themselves (page rendering differs).
+    /// The decoded bitmap itself crosses back (W50.beta2-proc-r5-interactive-memory-followup): a PNG copy kept beside a
+    /// lazily decoded one cost a 3000 px scan about 7 MB more, and re-encoding it took time on every page.
     static func loadImageThumbnail(url: URL, maxSize: Int) async -> NSImage? {
-        let data: Data? = await Task.detached(priority: .userInitiated) {
+        let decoded: DecodedThumbnail? = await Task.detached(priority: .userInitiated) {
             CloudDrivePolicy.withLocalFile(url) {
                 guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
                       let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                           kCGImageSourceThumbnailMaxPixelSize: maxSize,
                           kCGImageSourceCreateThumbnailFromImageAlways: true,
-                          kCGImageSourceCreateThumbnailWithTransform: true
+                          kCGImageSourceCreateThumbnailWithTransform: true,
+                          kCGImageSourceShouldCacheImmediately: true
                       ] as CFDictionary) else { return nil }
-                let out = NSMutableData()
-                guard let dest = CGImageDestinationCreateWithData(out, "public.png" as CFString, 1, nil) else { return nil }
-                CGImageDestinationAddImage(dest, cg, nil)
-                guard CGImageDestinationFinalize(dest) else { return nil }
-                return out as Data
+                return DecodedThumbnail(image: cg)
             }
         }.value
-        return data.flatMap { NSImage(data: $0) }
+        return decoded.map { NSImage(cgImage: $0.image, size: NSSize(width: $0.image.width, height: $0.image.height)) }
+    }
+
+    /// A finished, immutable bitmap handed from the decoding task to the caller's actor.
+    private struct DecodedThumbnail: @unchecked Sendable {
+        let image: CGImage
     }
 
     static func load(url: URL, maxSize: Int, pdfPageIndex: Int? = nil) -> NSImage? {

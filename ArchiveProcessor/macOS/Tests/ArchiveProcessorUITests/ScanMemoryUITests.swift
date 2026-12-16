@@ -59,26 +59,10 @@ final class ScanMemoryUITests: XCTestCase {
         try app.screenshot().pngRepresentation.write(to: shot)
         print("[shot] scan-memory-\(mode): wrote \(shot.path)")
         print("[scanmem] mode=\(mode) pages=\(pages) start_now_MB=\(start.now) end_now_MB=\(end.now) peak_MB=\(end.peak)")
-        print("[scanmem] footprint:\n\(footprintSummary())")
         XCTAssertGreaterThan(start.now, 0, "the app's memory readout")
         // One full-size scan decoded for display is about 27 MB; allow the current scan, its neighbour and framework
         // caches, but not one scan kept for every page passed (40 x 27 MB).
         XCTAssertLessThan(end.now - start.now, 250,
                           "stepping through \(pages) scans kept \(end.now - start.now) MB (start \(start.now), end \(end.now))")
-    }
-
-    /// The app's own `footprint` summary lines, best effort (the tool needs no privilege for one's own processes).
-    private func footprintSummary() -> String {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/footprint")
-        process.arguments = ["ArchiveProcessor"]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = pipe
-        guard (try? process.run()) != nil else { return "footprint unavailable" }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        let lines = String(decoding: data, as: UTF8.self).split(separator: "\n")
-        return lines.prefix(30).joined(separator: "\n")
     }
 }
