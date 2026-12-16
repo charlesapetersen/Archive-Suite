@@ -87,6 +87,21 @@ class PublicationTests(unittest.TestCase):
             self.check_scores(sid, draw, [(summary, page_scores)])
             self.assertEqual(report['diagnostics'][sid]['capped'], summary['pages'] - summary['with_text'])
 
+    def test_third_batch_scores_exact_rebuilt_draws(self):
+        rows = [json.loads(line) for line in (build.PUBLIC / build.extension_manifest.NAME).read_text().splitlines()]
+        report = json.loads((build.PUBLIC / 'ext-clean-print-b3.json').read_text())
+        floors = {'N8': 37, 'N9': 40, 'N16': 40, 'N20': 36}
+        self.assertEqual(sum(row['pages'] for row in report['rows']), 387)
+        self.assertEqual({row['stratum'] for row in report['rows']}, set(floors))
+        for sid, count in floors.items():
+            draw = [row for row in rows if row['stratum'] == sid]
+            self.assertEqual(len(draw), count)
+            self.assertTrue(all(row.get('reference_source_sha256') for row in draw))
+            scores = [scores for key, scores in report['pages'].items() if key.split('/')[0] == sid]
+            summaries = [summary for summary in report['rows'] if summary['stratum'] == sid]
+            self.assertTrue(scores)
+            self.check_scores(sid, draw, zip(summaries, scores, strict=True))
+
     def check_scores(self, sid, draw, routes):
         for summary, scores in routes:
             with self.subTest(draw=sid, reader=summary['reader'], setting=summary['setting']):

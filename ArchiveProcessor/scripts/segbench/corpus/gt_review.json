@@ -198,6 +198,22 @@
       "review_evidence": "Publisher marks all 40 pages Complete. Each published IIIF transcription annotation lists at least two individual contributors and links the matching manuscript canvas.",
       "publisher_work": "https://archival.sl.nsw.gov.au/Details/archive/110367926"
     },
+    "N8": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Persian Wikisource contributors",
+      "url_field": "item_url",
+      "host": "fa.wikisource.org",
+      "sha256": "e8d5fbff448ea44e1bde6a82961b21e6c30ddbde35a9b18584e6f8eb5f93485b",
+      "review_evidence": "37 validated leaves. Excluded the three with locally supplied issue headers."
+    },
+    "N9": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Korean Wikisource contributors",
+      "url_field": "item_url",
+      "host": "ko.wikisource.org",
+      "sha256": "d6f1096ba51936ace9385e0a658941b1228fed3b4bd0a914337f0d6a68f88eb1",
+      "review_evidence": "40 validated leaves. Rendered the published body without restored folios or running heads."
+    },
     "N10": {
       "gt_origin": "external-human-verified",
       "publisher": "Center for Language Engineering DUTI",
@@ -232,6 +248,22 @@
       "url_field": "reference_url",
       "host": "zenodo.org",
       "sha256": "984dfc57413ac4bc8424d6d23e27ac1911642afc65370c8665e3445994766f1f"
+    },
+    "N16": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Armenian Wikisource contributors",
+      "url_field": "item_url",
+      "host": "hy.wikisource.org",
+      "sha256": "f09b46f0700517935f0203b42dd5f7fe321c812d5c244ec8f0f71c931a0ee2a2",
+      "review_evidence": "40 proofread or validated leaves. Used the published verse without computed folios."
+    },
+    "N20": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Tamil Wikisource contributors",
+      "url_field": "item_url",
+      "host": "ta.wikisource.org",
+      "sha256": "eab7a386467e0d2fa67885cc1353c7182b4ebd43639077360a3af6bdc30a1d24",
+      "review_evidence": "36 proofread or validated leaves. Excluded four revisions with local changes."
     },
     "N22": {
       "gt_origin": "external-human-verified",
@@ -354,13 +386,15 @@
       "sha256": "59ee6f0379046c8d7374d841917126bfa978d12035ca3ba5db502d7c1686532d"
     }
   },
-  "readme_sha256": "68c0170b88999e9f08c5928be3cdbc7586c9f89d1efdf7a2b3bff7cdfa4118e5",
+  "readme_sha256": "6b92eefccfd1a5f6bc2205ffe51617fe266c60c9180e69b20e45adc7f32c9007",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
     "churro_overlap.py": "7c4837abb3f966a4c2ecc199c6ee7fcb07076252dbeb039b6aea319e754e78de",
     "clean_print.py": "fe6e314cde3310973abec38f2035e09ced3e78a2a97797dbf9264d9fb191c08a",
-    "clean_print_scores.py": "2009d56101853adda60c79fdc0038f88c8a3cd4b6ef6668a645496b9bffdf405",
+    "clean_print_b3.py": "415f0604fc2094bfe3a4e25dffafd4f802b84d58dffc07ee28972210e5f6badb",
+    "clean_print_scores.py": "7448476bf2d36edb5850dad5416244dd628553df748b75219c9af85fd1e3ad13",
+    "clean_print_scores_b3.py": "d4f34dc3d89786b05188955256cae232ebef489579f2056740e351497f2a99f6",
     "clean_print_wiki.py": "7b7406bbff458c4a61535ba84b2cfee3acd18c3398ee7cf16c7addbdb4f772ac",
     "common.py": "42cf87314ee51c3d192f15b971fbbfab7d3d20223fe12f04a58c9624858252c6",
     "dewarp_cluster.py": "a97834e5eb4ca595f23ce51b976967e407e8111b2e2437d01c6f485c2c2385dc",

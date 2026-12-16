@@ -234,6 +234,47 @@ done
 "$HOME/Library/Caches/ArchiveSuiteRehearsal/torch-env/bin/python" "$corpus/clean_print_scores.py" "$stage" --batch 2
 ```
 
+### Third batch of rebuilt print draws
+
+The [third batch audit](gt-audit.md#batch-3-rebuilt-draws) records 153
+pages from four draws. The active manifest links the pinned Persian,
+Korean, Armenian and Tamil Wikisource page revisions (CC BY-SA 4.0).
+The published source receipts bind revisions to the matching leaf IDs.
+The manifest stores the source receipt digests and rebuilt text digests.
+
+- **N8 · Qajar Persian.** Restore the 37 intact pages from four editions.
+  The three newspaper leaves with supplied headers stay outside the draw.
+  Use the validated Wikisource page objects in `sources/N8/<page_id>.wiki.json`.
+  Preserve the running heads the publisher already includes. The three print
+  facsimiles are public domain. The firman photograph is CC BY-SA 3.0 under its
+  [Commons record](https://commons.wikimedia.org/wiki/File:Fath_Ali_Shah_Qajar_Firman_in_Shikasta_Nastaliq_script_January_1831.jpg).
+- **N9 · Korean historical print.** Restore 40 pages using the validated
+  page objects in `sources/N9/<page_id>.wiki.json`. Read the published body.
+  The four facsimiles are public domain. The body preserves the Hangul
+  and Hanja in the pinned Korean Wikisource revisions.
+- **N16 · Armenian poetry.** Restore 40 pages from Shushanik Kurghinian's
+  1907 *The Bells of Dawn*. Use `sources/N16/pinned-revisions.json`;
+  five revisions are validated and 35 are proofread. The [Commons
+  facsimile](https://commons.wikimedia.org/wiki/Special:PermanentLink/921206428)
+  is public domain. Keep the published verse and headings.
+- **N20 · Tamil and English.** Restore 36 of the 40 vocabulary and dialogue
+  pages from Innocent Nicholas's 1840 edition. Use the offloaded item's
+  `source/pinned-<leaf>.html` receipts. The [Commons facsimile](https://commons.wikimedia.org/wiki/Special:PermanentLink/948089282)
+  is public domain. Four revisions with local changes stay outside the draw.
+
+Reconstruct using the corpus Python environment with
+`mwparserfromhell==0.7.2`. The historical manifest supplies only page
+identities, rights and original scan digests. All text is extracted from
+the pinned publisher files. The [offline measurements](ext-clean-print-b3.md)
+use the retained scan bytes and saved reader replies.
+
+```bash
+corpus=ArchiveProcessor/scripts/segbench/corpus
+git show f9cb764a4:ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl > "$scratch/retired.jsonl"
+python3 "$corpus/clean_print_b3.py" "$scratch/retired.jsonl" "$scratch/pairs"
+python3 "$corpus/clean_print_scores_b3.py" "$scratch/pairs" "$scratch/scores.json"
+```
+
 ### E1 · English administrative letterpress, 1651–1698
 
 The active draw has 40 long-s pages from four trade pamphlets and a London

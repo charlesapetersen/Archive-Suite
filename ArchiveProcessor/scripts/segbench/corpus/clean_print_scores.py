@@ -83,7 +83,8 @@ def vision_score(rows, route):
             raise ValueError(f'Unexpected Vision job for {image.name}')
     summary, pages = vision._score_stratum(score, sid, rows, cache)
     if route == 'vision-named':
-        language = {'E5': 'German de-DE', 'E6': 'Arabic ar-SA', 'E7': 'Russian ru-RU', 'L10': 'Polish pl-PL'}
+        language = {'E5': 'German de-DE', 'E6': 'Arabic ar-SA', 'E7': 'Russian ru-RU', 'L10': 'Polish pl-PL',
+                    'N9': 'Korean ko-KR'}
         summary['setting'] = f'{language[sid]} (macOS 27.2.1)'
     return summary, pages
 

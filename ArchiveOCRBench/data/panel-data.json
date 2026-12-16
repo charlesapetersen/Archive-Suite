@@ -40353,6 +40353,30 @@
     "pages": 40
    },
    {
+    "stratum": "N16",
+    "language": "Armenian",
+    "script": "Armn",
+    "era": "1907",
+    "kind": "Printed poetry",
+    "pages": 40
+   },
+   {
+    "stratum": "N20",
+    "language": "Tamil and English",
+    "script": "Taml+Latn",
+    "era": "1840",
+    "kind": "Printed bilingual dialogues",
+    "pages": 16
+   },
+   {
+    "stratum": "N20",
+    "language": "Tamil and English",
+    "script": "Taml+Latn",
+    "era": "1840",
+    "kind": "Printed bilingual vocabulary",
+    "pages": 20
+   },
+   {
     "stratum": "N22",
     "language": "Gujarati",
     "script": "Gujr",
@@ -40503,6 +40527,78 @@
     "era": "20th century",
     "kind": "Printed speech",
     "pages": 12
+   },
+   {
+    "stratum": "N8",
+    "language": "Persian",
+    "script": "Arab",
+    "era": "Qajar (1831)",
+    "kind": "Shikasta Nastaliq manuscript",
+    "pages": 1
+   },
+   {
+    "stratum": "N8",
+    "language": "Persian",
+    "script": "Arab",
+    "era": "Qajar (1851)",
+    "kind": "Lithographed newspaper",
+    "pages": 15
+   },
+   {
+    "stratum": "N8",
+    "language": "Persian",
+    "script": "Arab",
+    "era": "Qajar (1883)",
+    "kind": "Illustrated lithographed periodical",
+    "pages": 3
+   },
+   {
+    "stratum": "N8",
+    "language": "Persian",
+    "script": "Arab",
+    "era": "Qajar (1907)",
+    "kind": "Letterpress pamphlet",
+    "pages": 18
+   },
+   {
+    "stratum": "N9",
+    "language": "Korean",
+    "script": "Hang",
+    "era": "1923",
+    "kind": "Printed translated novella",
+    "pages": 7
+   },
+   {
+    "stratum": "N9",
+    "language": "Korean",
+    "script": "Kore",
+    "era": "1909",
+    "kind": "Printed elementary reader",
+    "pages": 10
+   },
+   {
+    "stratum": "N9",
+    "language": "Korean",
+    "script": "Kore",
+    "era": "1913",
+    "kind": "Woodblock book spread",
+    "pages": 10
+   },
+   {
+    "stratum": "N9",
+    "language": "Korean",
+    "script": "Kore",
+    "era": "1923",
+    "kind": "Printed translated novella",
+    "pages": 3
+   },
+   {
+    "stratum": "N9",
+    "language": "Korean",
+    "script": "Kore",
+    "era": "c. 1897",
+    "kind": "Wooden movable-type geography textbook",
+    "pages": 10
    }
   ],
   "extension_scores": [
@@ -40906,6 +41002,216 @@
     "word_f1_ci95": [
      0.8418380413028966,
      0.868173785368595
+    ]
+   },
+   {
+    "stratum": "N8",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Panel prompt, low effort",
+    "pages": 37,
+    "with_text": 37,
+    "nes": 0.8728335512043046,
+    "word_f1": 0.802148654257763,
+    "chars_read": 46707,
+    "truth_chars": 47493,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.8233757581404728,
+     0.9063144638414056
+    ],
+    "word_f1_ci95": [
+     0.7533273316050316,
+     0.8452448433609654
+    ]
+   },
+   {
+    "stratum": "N8",
+    "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+    "setting": "Card prompt OCR:, temperature 0",
+    "pages": 37,
+    "with_text": 19,
+    "nes": 0.3591132471884812,
+    "word_f1": 0.2005151021803567,
+    "chars_read": 11257,
+    "truth_chars": 47493,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.23764971574985294,
+     0.4809820788623324
+    ],
+    "word_f1_ci95": [
+     0.12488084152745171,
+     0.2786736720876099
+    ]
+   },
+   {
+    "stratum": "N8",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 37,
+    "with_text": 37,
+    "nes": 0.5505643391868921,
+    "word_f1": 0.16620307725615072,
+    "chars_read": 37676,
+    "truth_chars": 47493,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.4654334569603924,
+     0.632979480394859
+    ],
+    "word_f1_ci95": [
+     0.12565906711638544,
+     0.20755454554112598
+    ]
+   },
+   {
+    "stratum": "N9",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Panel prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.7364255435182248,
+    "word_f1": 0.9191436005580176,
+    "chars_read": 13903,
+    "truth_chars": 13114,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.6940214123231446,
+     0.7804832924798608
+    ],
+    "word_f1_ci95": [
+     0.9052149800724052,
+     0.9325183180781703
+    ]
+   },
+   {
+    "stratum": "N9",
+    "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+    "setting": "Card prompt OCR:, temperature 0",
+    "pages": 40,
+    "with_text": 17,
+    "nes": 0.30761621136778267,
+    "word_f1": 0.34763646009804317,
+    "chars_read": 4450,
+    "truth_chars": 13114,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.19332422778977337,
+     0.42637335368318985
+    ],
+    "word_f1_ci95": [
+     0.22388658822147495,
+     0.4767064581138757
+    ]
+   },
+   {
+    "stratum": "N9",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 33,
+    "nes": 0.020554066357338873,
+    "word_f1": 0.0860455797796401,
+    "chars_read": 2342,
+    "truth_chars": 13114,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.013759995443404385,
+     0.027449696354814934
+    ],
+    "word_f1_ci95": [
+     0.048135496920194525,
+     0.12812747591185017
+    ]
+   },
+   {
+    "stratum": "N9",
+    "reader": "Apple Vision",
+    "setting": "Korean ko-KR (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 34,
+    "nes": 0.021788558221996556,
+    "word_f1": 0.09001964856203984,
+    "chars_read": 2330,
+    "truth_chars": 13114,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.014982526033471073,
+     0.028720978536997087
+    ],
+    "word_f1_ci95": [
+     0.04986506037858822,
+     0.13496517435933655
+    ]
+   },
+   {
+    "stratum": "N16",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Panel prompt, low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.900863935894319,
+    "word_f1": 0.8168830964487933,
+    "chars_read": 19390,
+    "truth_chars": 19173,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.885085650090185,
+     0.9153244080406668
+    ],
+    "word_f1_ci95": [
+     0.794106411519364,
+     0.8399894206968073
+    ]
+   },
+   {
+    "stratum": "N16",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 38,
+    "nes": 0.07450910107701152,
+    "word_f1": 0.0,
+    "chars_read": 6255,
+    "truth_chars": 19173,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.05831703712520607,
+     0.09060145901851736
+    ],
+    "word_f1_ci95": [
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "stratum": "N20",
+    "reader": "GPT-6.2 Sol (Codex subscription)",
+    "setting": "Panel prompt, low effort",
+    "pages": 36,
+    "with_text": 36,
+    "nes": 0.6390441954253636,
+    "word_f1": 0.7758037026160629,
+    "chars_read": 36200,
+    "truth_chars": 33989,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.54317480142321,
+     0.7345158482831959
+    ],
+    "word_f1_ci95": [
+     0.7531834352672561,
+     0.7987571650560227
     ]
    },
    {
@@ -67751,6 +68057,477 @@
      "sample_image_url": null
     },
     {
+     "id": "N8",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "mena",
+     "region_label": "Middle East & North Africa",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1831\u20131907 (Qajar)",
+     "script": "Arabic (Perso-Arabic)",
+     "languages": "Persian",
+     "kind": "Periodicals, pamphlet and royal decree",
+     "medium": "newspaper",
+     "medium_label": "Newspapers",
+     "pages": 37,
+     "countries": [
+      "IR"
+     ],
+     "place": "Qajar Iran (Persian print & manuscript)",
+     "place_precision": "regional_anchor",
+     "place_basis": "Four Qajar sources: 1851 and 1883 periodicals, a 1907 Imperial Press pamphlet, and a 1831 royal firman",
+     "lon": 51.389,
+     "lat": 35.689,
+     "x": 606.13,
+     "y": 140.01,
+     "best_cloud": {
+      "nes": 87.28,
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_local": {
+      "nes": 55.06,
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 87.28,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 35.91,
+        "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 55.06,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": 32.22,
+     "verdict": "cloud_leads",
+     "note": "Thirty-seven pages from four Qajar sources. The validated Persian Wikisource references retain headings present in the published editions.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/204710"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/283895"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/283896"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/283897"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/283899"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/283900"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/283901"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/283902"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/283907"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/283908"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/283909"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/283910"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/283912"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/283913"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/283914"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/283915"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/283918"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/283922"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/283924"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/226303"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/282021"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/226306"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/198015"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/198035"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/198038"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/198055"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/198088"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/200611"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/199582"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/280847"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/200298"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/200621"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/207913"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/207891"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/261831"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/268947"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fa.wikisource.org/wiki/Special:PermanentLink/281630"
+      }
+     ],
+     "licences": [
+      "Scan: PHGCOM photograph of Metropolitan Museum of Art 1998.6 via Wikimedia Commons (CC BY-SA 3.0). Transcription: Persian Wikisource contributors (CC BY-SA 4.0).",
+      "Scan: National Library and Archives of Iran via Wikimedia Commons (public domain). Transcription: Persian Wikisource contributors (CC BY-SA 4.0).",
+      "Scan: University and State Library Bonn via Wikimedia Commons (public domain). Transcription: Persian Wikisource contributors (CC BY-SA 4.0).",
+      "Scan: Ketabnak facsimile via Wikimedia Commons (public domain). Transcription: Persian Wikisource contributors (CC BY-SA 4.0)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "N9",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "east_asia",
+     "region_label": "East Asia",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "c. 1897\u20131923",
+     "script": "Hangul / Hanja",
+     "languages": "Korean",
+     "kind": "Historical print and woodblock spreads",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "KR",
+      "KP"
+     ],
+     "place": "Korean Peninsula (historical print)",
+     "place_precision": "regional_anchor",
+     "place_basis": "Four Korean editions dated c.1897\u20131923, held by Korean national libraries and Kyujanggak; 40 pages",
+     "lon": 127.0,
+     "lat": 37.6,
+     "x": 789.41,
+     "y": 134.27,
+     "best_cloud": {
+      "nes": 73.64,
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_local": {
+      "nes": 30.76,
+      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 73.64,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 30.76,
+        "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 2.06,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 2.18,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": 42.88,
+     "verdict": "both_struggle",
+     "note": "Forty pages from four editions. The validated Korean Wikisource references preserve the published body, historical Hangul and Hanja.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/464730"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/464780"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/464786"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/464791"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/464844"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/464852"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/464860"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/464874"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/464943"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/464953"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/432531"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/432558"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/432559"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/432524"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/432527"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/432532"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/432537"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/432543"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/432548"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/432555"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/431101"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/431102"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/431103"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/431104"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/431105"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/431132"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/431130"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/431133"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/431150"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/431155"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/469157"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/469109"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/469159"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/469016"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/469021"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/469165"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/469123"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/469129"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/469141"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ko.wikisource.org/wiki/Special:PermanentLink/469091"
+      }
+     ],
+     "licences": [
+      "Scan: National Library of Korea, CNTS-00076805934 via Wikimedia Commons (public domain). Transcription: Korean Wikisource contributors (CC BY-SA 4.0).",
+      "Scan: National Library of Korea, KOL000003522 via Wikimedia Commons (public domain). Transcription: Korean Wikisource contributors (CC BY-SA 4.0).",
+      "Scan: Kyujanggak Institute for Korean Studies, Seoul National University via Wikimedia Commons (public domain). Transcription: Korean Wikisource contributors (CC BY-SA 4.0).",
+      "Scan: National Hangeul Museum, item 9302 via Wikimedia Commons (public domain). Transcription: Korean Wikisource contributors (CC BY-SA 4.0)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "N10",
      "corpus": "extension",
      "status": "scored",
@@ -68910,6 +69687,436 @@
      ],
      "licences": [
       "CC BY 4.0, Oreen Yousuf et al., Ajami Handwritten Text Recognition Dataset v2, scans and annotations."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "N16",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "central_eastern_europe",
+     "region_label": "Central & Eastern Europe",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1907",
+     "script": "Armenian",
+     "languages": "Armenian",
+     "kind": "Printed poetry (The Bells of Dawn)",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "RU"
+     ],
+     "place": "Nakhichevan-on-Don (now part of Rostov-on-Don, Russia)",
+     "place_precision": "provenance",
+     "place_basis": "The bilingual imprint in Shushanik Kurghinian\u2019s 1907 The Bells of Dawn names Serovbe Avagian\u2019s press in Nakhichevan-on-Don. The pin is at the former town.",
+     "lon": 39.75694,
+     "lat": 47.23139,
+     "x": 572.56,
+     "y": 105.54,
+     "best_cloud": {
+      "nes": 90.09,
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_local": {
+      "nes": 7.45,
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 90.09,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
+       {
+        "nes": 7.45,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": 82.64,
+     "verdict": "cloud_leads",
+     "note": "Forty pages from Shushanik Kurghinian\u2019s first fascicle, with published Armenian Wikisource references for the poetry and headings.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356207"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356173"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356179"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356178"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356177"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356418"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356181"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356182"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356183"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356184"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356185"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356187"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356190"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356191"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356192"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356193"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356194"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356195"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356235"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356197"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356199"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356213"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356214"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356220"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356221"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356222"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356224"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356230"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356229"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356228"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356242"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356238"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356239"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356241"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356468"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356244"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356245"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356246"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356248"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hy.wikisource.org/wiki/Special:PermanentLink/356288"
+      }
+     ],
+     "licences": [
+      "National Library of Armenia facsimile via Wikimedia Commons (public domain, PD-old-70); Armenian Wikisource contributors, pinned page revision (CC BY-SA 4.0)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "N20",
+     "corpus": "extension",
+     "status": "scored",
+     "region": "south_asia",
+     "region_label": "South Asia",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1840",
+     "script": "Tamil and Latin",
+     "languages": "Tamil and English",
+     "kind": "Printed vocabulary and dialogues",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 36,
+     "countries": [
+      "IN"
+     ],
+     "place": "Madras (now Chennai), India",
+     "place_precision": "provenance",
+     "place_basis": "The title-page imprint of Innocent Nicholas\u2019s A Vocabulary of English and Tamil Words gives Madras, Erabauloo Chitty Street, 1840. The pin marks the publication city.",
+     "lon": 80.2707,
+     "lat": 13.0827,
+     "x": 688.15,
+     "y": 208.42,
+     "best_cloud": {
+      "nes": 63.9,
+      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 63.9,
+        "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "both_struggle",
+     "note": "Thirty-six pages with published Tamil Wikisource references that read English and Tamil entries together.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642068"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642071"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642077"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1643427"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642094"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642097"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642191"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642196"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642163"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642168"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642167"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642169"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642170"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642173"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642174"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642175"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642176"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642179"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642180"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1642194"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1645200"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1645192"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1645199"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1645198"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1645203"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1645207"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1645210"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1645212"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1645214"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1645216"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1645220"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1645221"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1645222"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1645225"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1645303"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ta.wikisource.org/wiki/Special:PermanentLink/1645333"
+      }
+     ],
+     "licences": [
+      "Innocent Nicholas (1840), Wikimedia Commons facsimile uploaded by Info-farmer (Public Domain Mark 1.0); Tamil Wikisource contributors, pinned revision (CC BY-SA 4.0)."
      ],
      "has_sample": false,
      "sample_url": null,
@@ -72601,14 +73808,14 @@
     }
    ],
    "summary": {
-    "captured_strata": 66,
-    "captured_pages": 2743,
+    "captured_strata": 70,
+    "captured_pages": 2896,
     "frozen_pages": 895,
-    "extension_pages": 1853,
-    "total_pages": 2748,
+    "extension_pages": 2006,
+    "total_pages": 2901,
     "local_ready": 24,
-    "cloud_leads": 9,
-    "both_struggle": 17,
+    "cloud_leads": 11,
+    "both_struggle": 19,
     "awaiting_local": 16
    }
   }

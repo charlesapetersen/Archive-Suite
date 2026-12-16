@@ -246,6 +246,20 @@
       "precision": "provenance",
       "basis": "The 1923 title page gives Helsingfors (Helsinki) as the place of publication. The city coordinates follow GeoNames 658225."
     },
+    "N8": {
+      "lon": 51.389,
+      "lat": 35.689,
+      "place": "Qajar Iran (Persian print & manuscript)",
+      "precision": "regional_anchor",
+      "basis": "Four Qajar sources: 1851 and 1883 periodicals, a 1907 Imperial Press pamphlet, and a 1831 royal firman"
+    },
+    "N9": {
+      "lon": 127.0,
+      "lat": 37.6,
+      "place": "Korean Peninsula (historical print)",
+      "precision": "regional_anchor",
+      "basis": "Four Korean editions dated c.1897–1923, held by Korean national libraries and Kyujanggak; 40 pages"
+    },
     "N10": {
       "lon": 74.35,
       "lat": 31.55,
@@ -287,6 +301,20 @@
       "place": "Northern Nigeria (Zaria)",
       "precision": "regional_anchor",
       "basis": "Ajami Handwritten Text Recognition Dataset v2 and Boston University’s Infiraji catalogue connect Aliyu Namangi and the Infiraji tradition to Zaria. Coordinates follow Getty TGN 7000504. The photographed copy is undated."
+    },
+    "N16": {
+      "lon": 39.75694,
+      "lat": 47.23139,
+      "place": "Nakhichevan-on-Don (now part of Rostov-on-Don, Russia)",
+      "precision": "provenance",
+      "basis": "The bilingual imprint in Shushanik Kurghinian’s 1907 The Bells of Dawn names Serovbe Avagian’s press in Nakhichevan-on-Don. The pin is at the former town."
+    },
+    "N20": {
+      "lon": 80.2707,
+      "lat": 13.0827,
+      "place": "Madras (now Chennai), India",
+      "precision": "provenance",
+      "basis": "The title-page imprint of Innocent Nicholas’s A Vocabulary of English and Tamil Words gives Madras, Erabauloo Chitty Street, 1840. The pin marks the publication city."
     },
     "N21": {
       "lon": 91.13,

@@ -135,6 +135,37 @@ Batch 1 German convention. Readers returning extra material may lose points.
 newly extracted text. No reader output influenced eligibility or supplied
 a reference. Earlier scores on the withdrawn draws remain superseded.
 
+## Batch 3 rebuilt draws
+
+On 2026-12-16, **153 pages** from four withdrawn draws qualified. The
+extension now contains **2,006 pages in 52 strata**. With the separate 895-page
+baseline, it contains 2,901 pages. The initial withdrawal and earlier batch
+counts are historical snapshots.
+
+| Draw | Kept | Selection and extraction |
+|---|---:|---|
+| N8 Persian | 37 | Exclude Vaqaye leaves 063, 065 and 139, whose issue headers were supplied locally. |
+| N9 Korean | 40 | Use the published body for all four editions. The old extraction supplied running titles or folios on 29 pages. |
+| N16 Armenian | 40 | Keep the published verse and headings. Drop the computed folio on every page. |
+| N20 Tamil and English | 36 | Exclude Nicholas PDF leaves 145, 155, 156 and 158, whose published readings were changed locally. |
+
+The rebuild reproduced all 153 historical image digests. Eighty-four
+reference digests reproduce the earlier bytes directly from their publisher
+revisions. The other 69 differ after taking the Korean and Armenian bodies
+without local page furniture. The sources and licences appear in the
+[reconstruction instructions](README.md#third-batch-of-rebuilt-print-draws).
+No OCR reply or score influenced page selection or extraction.
+
+**N7 remains withdrawn.** The tracker requires a new independent draw for
+the Meiji vertical-print comparison and rules out rescoring the retired
+spreads. The available receipts are for those spreads. N7 needs at least
+20 distinct new pages with independently human-verified references and
+verified reuse terms, followed by a matched score replay when replies exist.
+
+[Offline results](ext-clean-print-b3.md) cover 387 existing replies.
+The cached data continue to describe the original attempt settings.
+The scores are calculated on the rebuilt references.
+
 ## Retained inventory at the initial audit
 
 The [review record](../../scripts/segbench/corpus/gt_review.json) maps each draw
