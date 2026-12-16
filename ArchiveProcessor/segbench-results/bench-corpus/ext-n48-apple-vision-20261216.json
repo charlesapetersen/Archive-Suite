@@ -1,0 +1,98 @@
+{
+  "report": "bench-corpus/ext-n48-apple-vision-20261216.md",
+  "runtime": "Apple Vision VNRecognizeTextRequest, system default revision, macOS 27.2.1 (26B131)",
+  "settings": {
+    "recognition": "accurate",
+    "language": "automatic",
+    "language_correction": true,
+    "input": "whole frozen page",
+    "text_order": "Vision observation order"
+  },
+  "input_and_runner_sha256": "e1b4d65a36780cd477a56c7f041a5db2bb8692f09268c5afb9b6bcda23380810",
+  "timing": {
+    "pages": 40,
+    "wall_seconds": 7.589
+  },
+  "real_spend_usd": 0,
+  "colab_units": 0,
+  "paired_comparison": {
+    "prior": "ext-paddle-cached-mlx.json",
+    "nes": {
+      "vision_minus_paddle": 0.14470474431577918,
+      "paired_ci95": [
+        0.11495134477146818,
+        0.17666193578238656
+      ],
+      "vision_higher": 36,
+      "paddle_higher": 4,
+      "ties": 0
+    },
+    "word_f1": {
+      "vision_minus_paddle": 0.00887828715516166,
+      "paired_ci95": [
+        0.006106229573108567,
+        0.011997781025038363
+      ],
+      "vision_higher": 29,
+      "paddle_higher": 3,
+      "ties": 8
+    }
+  },
+  "medium_breakdown": {
+    "Handwritten historical poetry": {
+      "vision": {
+        "pages": 28,
+        "with_text": 28,
+        "nes": 0.2697294433429058,
+        "word_f1": 0.009920277563120366
+      },
+      "paddle": {
+        "pages": 28,
+        "with_text": 21,
+        "nes": 0.12244973678677894,
+        "word_f1": 0.0020123745079521833
+      }
+    },
+    "Printed speech": {
+      "vision": {
+        "pages": 12,
+        "with_text": 12,
+        "nes": 0.35388799941314986,
+        "word_f1": 0.013583752684706315
+      },
+      "paddle": {
+        "pages": 12,
+        "with_text": 12,
+        "nes": 0.21519150032484857,
+        "word_f1": 0.0024412359628932134
+      }
+    }
+  },
+  "vision_pages_with_arabic_letters": 40,
+  "vision_arabic_letters": 22285,
+  "rows": [
+    {
+      "stratum": "N48",
+      "reader": "Apple Vision",
+      "setting": "Automatic language (macOS 27.2.1)",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.294977010163979,
+      "word_f1": 0.011019320099596152,
+      "chars_read": 28662,
+      "truth_chars": 52483,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.2680939379942981,
+        0.3206692426099691
+      ],
+      "word_f1_ci95": [
+        0.0076424515868425,
+        0.015150450177536212
+      ],
+      "report": "bench-corpus/ext-n48-apple-vision-20261216.md",
+      "route": "local"
+    }
+  ]
+}
