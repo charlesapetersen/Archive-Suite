@@ -246,6 +246,13 @@
       "precision": "provenance",
       "basis": "The 1923 title page gives Helsingfors (Helsinki) as the place of publication. The city coordinates follow GeoNames 658225."
     },
+    "N7": {
+      "lon": 139.7605,
+      "lat": 35.7075,
+      "place": "Hongō, Tokyo, Japan",
+      "precision": "provenance",
+      "basis": "The colophon of Endō Ryūkichi’s 1905 Kokkaron (Japanese Wikisource revision 149613) names the publisher Bunmeidō at Hongō 4-chōme 5, Tokyo. The pin is at Hongō."
+    },
     "N8": {
       "lon": 51.389,
       "lat": 35.689,

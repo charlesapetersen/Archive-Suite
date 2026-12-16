@@ -1709,3 +1709,39 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e18_paris_dispatches.py \
 ```
 
 [Pre-freeze audit and scoring checkpoint](../../../execution-plans/items/W52.bench-lang-script-expand.md#e18-paris-japanese-dispatches--2026-12-14).
+
+### N7 — Meiji vertical print: Endō's *Kokkaron* (1905)
+
+Twenty-three pages of Endō Ryūkichi's *Kokkaron* (*On the State*), a
+political treatise published by Bunmeidō in Tokyo in July 1905. The draw
+replaces the withdrawn Meiji spreads. The colophon names the publisher at
+Hongō 4-chōme, Tokyo, and the pin marks that address.
+[Work](https://ja.wikisource.org/wiki/%E5%9C%8B%E5%AE%B6%E8%AB%96) ·
+[Index revision](https://ja.wikisource.org/w/index.php?oldid=149644) ·
+[Colophon revision](https://ja.wikisource.org/w/index.php?oldid=149613).
+
+The public-domain Internet Archive facsimile comes from Wikimedia Commons.
+The references are the Japanese Wikisource page revisions linked from each
+manifest row: ten validated by two contributors and thirteen proofread by
+one (CC BY-SA 4.0). Each reference is the published revision without its
+page-status wrapper and the empty `{{nop}}` marker, with HTML entities
+decoded. No character is changed. Seventeen leaves of the 40-leaf candidate
+pool were left out because they were under 150 characters or carried markup
+other than plain text. The upload holds two identical DjVu containers; the
+first is rendered.
+[Scan record](https://commons.wikimedia.org/wiki/File:Kokkaron1905.djvu) ·
+[Wikimedia reuse terms](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content).
+
+Save the Commons upload as `Kokkaron1905.djvu`. Save the MediaWiki
+revisions response for the 23 pinned revisions as `pinned-revisions.json`:
+`action=query&prop=revisions&rvprop=ids|content&rvslots=main&format=json&formatversion=2`
+with the revision IDs in manifest order. With DjVuLibre 3.5.30 and
+Pillow 13.0.0, rebuild and compare the checksums against N7 in the
+extension manifest.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n7_kokkaron.py \
+  Kokkaron1905.djvu pinned-revisions.json /tmp/w52-n7-stage
+```
+
+[Draw audit](gt-audit.md#n7-replacement-draw).

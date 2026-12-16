@@ -40562,6 +40562,14 @@
     "pages": 12
    },
    {
+    "stratum": "N7",
+    "language": "Japanese",
+    "script": "Jpan",
+    "era": "Meiji (1905)",
+    "kind": "Printed vertical book text",
+    "pages": 23
+   },
+   {
     "stratum": "N8",
     "language": "Persian",
     "script": "Arab",
@@ -68310,6 +68318,143 @@
      "sample_image_url": null
     },
     {
+     "id": "N7",
+     "corpus": "extension",
+     "status": "frozen_unscored",
+     "region": "east_asia",
+     "region_label": "East Asia",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1905",
+     "script": "Japanese (kanji and kana)",
+     "languages": "Japanese",
+     "kind": "Printed vertical book text",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 23,
+     "countries": [
+      "JP"
+     ],
+     "place": "Hong\u014d, Tokyo, Japan",
+     "place_precision": "provenance",
+     "place_basis": "The colophon of End\u014d Ry\u016bkichi\u2019s 1905 Kokkaron (Japanese Wikisource revision 149613) names the publisher Bunmeid\u014d at Hong\u014d 4-ch\u014dme 5, Tokyo. The pin is at Hong\u014d.",
+     "lon": 139.7605,
+     "lat": 35.7075,
+     "x": 823.01,
+     "y": 139.96,
+     "best_cloud": null,
+     "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Twenty-three pages of End\u014d Ry\u016bkichi\u2019s Kokkaron, a 1905 Tokyo treatise on the state. The references are proofread or validated Japanese Wikisource page revisions.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149503"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=171899"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149507"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149511"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149512"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149513"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149629"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149518"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149519"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149520"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149521"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149526"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149527"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149627"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=171901"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149535"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149536"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149625"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149577"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149623"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149622"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149600"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://ja.wikisource.org/w/index.php?oldid=149612"
+      }
+     ],
+     "licences": [
+      "Public-domain Internet Archive facsimile via Wikimedia Commons; Japanese Wikisource contributors, pinned page revision (CC BY-SA 4.0)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "N8",
      "corpus": "extension",
      "status": "scored",
@@ -74085,11 +74230,11 @@
     }
    ],
    "summary": {
-    "captured_strata": 70,
-    "captured_pages": 2896,
+    "captured_strata": 71,
+    "captured_pages": 2919,
     "frozen_pages": 895,
-    "extension_pages": 2006,
-    "total_pages": 2901,
+    "extension_pages": 2029,
+    "total_pages": 2924,
     "local_ready": 24,
     "cloud_leads": 12,
     "both_struggle": 19,

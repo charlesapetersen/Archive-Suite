@@ -138,8 +138,8 @@ a reference. Earlier scores on the withdrawn draws remain superseded.
 ## Batch 3 rebuilt draws
 
 On 2026-12-16, **153 pages** from four withdrawn draws qualified. The
-extension now contains **2,006 pages in 52 strata**. With the separate 895-page
-baseline, it contains 2,901 pages. The initial withdrawal and earlier batch
+extension then contained **2,006 pages in 52 strata**. With N7 it contains
+2,029 pages in 53 strata, or 2,924 with the separate 895-page baseline. The initial withdrawal and earlier batch
 counts are historical snapshots.
 
 | Draw | Kept | Selection and extraction |
@@ -156,15 +156,39 @@ without local page furniture. The sources and licences appear in the
 [reconstruction instructions](README.md#third-batch-of-rebuilt-print-draws).
 No OCR reply or score influenced page selection or extraction.
 
-**N7 remains withdrawn.** The tracker requires a new independent draw for
-the Meiji vertical-print comparison and rules out rescoring the retired
-spreads. The available receipts are for those spreads. N7 needs at least
-20 distinct new pages with independently human-verified references and
-verified reuse terms, followed by a matched score replay when replies exist.
+**N7 was withdrawn on that date** and is replaced by the new draw below.
 
 [Offline results](ext-clean-print-b3.md) cover 387 existing replies.
 The cached data continue to describe the original attempt settings.
 The scores are calculated on the rebuilt references.
+
+## N7 replacement draw
+
+On 2026-12-16, a new **23-page** N7 draw replaced the withdrawn Meiji
+spreads. It comes from Endō Ryūkichi's 1905 *Kokkaron*, a different work and
+edition from the retired draw. The [reconstruction](README.md#n7--meiji-vertical-print-endōs-kokkaron-1905)
+lists the facsimile, revisions and rules. The pre-freeze checks were:
+
+1. **Source exposure.** A non-canonical political treatise. Web searches for
+   the title with the author and for a distinctive passage found the text only on
+   Japanese Wikisource. Undisclosed training exposure to Wikisource is
+   unknown, as for the other Wikisource draws.
+2. **Training splits.** The title, the NDL identifiers `783107` and `868693`
+   and `Kokkaron1905` gave no match in the NDL OCR dataset part 1 and part 2
+   inventories, the NDL historical metadata, or the CODH 2019 title list.
+   The CHURRO overlap checker found no exact or perceptual match among the
+   895 baseline images, the 40 retired N7 images and the 512 active extension
+   images recoverable from the cache.
+3. **Duplicates.** No image digest matches the active manifests or the
+   retired N7 manifest. The extension manifest tests pass with the draw
+   admitted, including the duplicate-work checks.
+4. **Coverage.** A like-for-like Japanese replacement in Japan. The two
+   other Japanese strata are different works.
+5. **Ground truth.** Unmodified publisher revisions, extracted by script. The
+   [review record](../../scripts/segbench/corpus/gt_review.json) pins the draw.
+
+Scoring waits for GPT-6.2 Sol replies on the new page images. The saved
+N7 replies belong to the retired spreads and are not used.
 
 ## Retained inventory at the initial audit
 

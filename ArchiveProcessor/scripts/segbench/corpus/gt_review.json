@@ -394,7 +394,7 @@
       "review_evidence": "23 leaves of the 1905 Kokkaron: 10 validated and 13 proofread. Pinned revisions, used as published without the page-status wrapper."
     }
   },
-  "readme_sha256": "6b92eefccfd1a5f6bc2205ffe51617fe266c60c9180e69b20e45adc7f32c9007",
+  "readme_sha256": "3cb88bf1d634e94e4d7339b20a937afc61db061cbf4c1c08d9f6502fce715476",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
