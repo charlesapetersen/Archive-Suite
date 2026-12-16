@@ -13,6 +13,7 @@ import fcntl
 import json
 import os
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 from fake_gateway import CYCLE, answer  # noqa: E402
@@ -37,4 +38,8 @@ if log:
         f.write(f'{kind}\t{" ".join(text.split())[:90]}\n')
 if dated_ocr and kind == 'ocr':
     reply += '\n' + fixture_date
+delay_variable = {'ocr': 'FAKE_AGENT_OCR_DELAY', 'tags': 'FAKE_AGENT_METADATA_DELAY',
+                  'date': 'FAKE_AGENT_METADATA_DELAY'}.get(kind)
+if delay_variable and (delay := os.environ.get(delay_variable, '0')) != '0':
+    time.sleep(float(delay))
 print(json.dumps({'type': 'result', 'subtype': 'success', 'is_error': False, 'result': reply}))

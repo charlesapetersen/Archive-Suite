@@ -368,14 +368,17 @@ final class MessageJourneyUITests: XCTestCase {
             shot("\(slug)-folder-labels")
 
             let started = Date()
+            print("transient-mark: \(started.timeIntervalSince1970) \(slug) confirms folder labels")
             saveLabels.click()
             let writing = text("Writing PDFs and searchable text…")
             XCTAssertTrue(writing.waitForExistence(timeout: 30), "The PDF stage should show live progress")
+            print("transient-mark: \(Date().timeIntervalSince1970) \(slug) writing PDFs and searchable text visible")
             XCTAssertTrue(writing.isHittable, "PDF progress should appear above the scrolling file list")
             XCTAssertTrue(element("ap.ocr.activeProgress").exists)
             let progress = writing.label
             shot("\(slug)-writing")
             waitForDone(succeeded: names.count)
+            print("transient-mark: \(Date().timeIntervalSince1970) \(slug) finished")
             print("[user-route] \(slug) completed in \(Date().timeIntervalSince(started)) s. Observed \(progress).")
             shot("\(slug)-complete")
 

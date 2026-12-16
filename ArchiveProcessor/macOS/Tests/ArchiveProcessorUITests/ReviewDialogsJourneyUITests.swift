@@ -1,4 +1,5 @@
 import AppKit
+import Darwin
 import PDFKit
 import XCTest
 
@@ -65,6 +66,188 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let shapeA = a3.imageShape.split(separator: " ").first, shapeB = b3.imageShape.split(separator: " ").first
         XCTAssertNotEqual(shapeA, "unknown")
         XCTAssertNotEqual(shapeA, shapeB, "the 90° chosen in Review rotation is baked into photo 3's PDF")
+    }
+
+    func testSegmentationKeysAfterDraggingThumbnailSlider() throws {
+        let fixture = try ReviewFixture(photos: 6, width: 800, height: 1200)
+        defer { fixture.remove() }
+        _ = try launch("slider-focus", [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "YES"
+        ], input: fixture.input)
+        clickStart()
+        let review = reviewWindow("Document Segmentation Review", timeout: 90)
+        let footer = review.staticTexts.matching(NSPredicate(
+            format: "label CONTAINS 'new document' OR value CONTAINS 'new document'"
+        )).firstMatch
+        let slider = review.sliders.firstMatch
+        XCTAssertTrue(slider.isHittable)
+        let original = review.staticTexts["400px"]
+        XCTAssertTrue(original.exists, "the review opens with 400 px thumbnails")
+        let left = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5))
+        let thumb = slider.coordinate(withNormalizedOffset: CGVector(dx: (400 - 60) / (800 - 60), dy: 0.5))
+        thumb.click(forDuration: 0.1, thenDragTo: left)
+        XCTAssertTrue(original.waitForNonExistence(timeout: 3), "the drag changes the displayed thumbnail size")
+        press(["3"], footer, reads: "1 box", "after the slider drag, 3 makes the focused row a Box")
+        press([.downArrow, "4"], footer, reads: "1 folder", "the next row can still be reached and changed")
+        XCTAssertTrue(text(of: footer).contains("1 box"), "the second change applies to a different row")
+        shot("round5-slider-keyboard")
+    }
+
+    func testBoxFolderReviewClassificationAndConfirmationByKeyboard() throws {
+        let fixture = try ReviewFixture(photos: 6, width: 800, height: 1200)
+        defer { fixture.remove() }
+        _ = try launch("box-folder-keys", [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "NO"
+        ], collectionID: true, classificationCycle: true, input: fixture.input)
+        clickStart()
+        let labels = app.windows["Confirm Box & Folder Labels"]
+        XCTAssertTrue(labels.staticTexts["1 box, 1 folder"].waitForExistence(timeout: 90))
+        let footer = labels.staticTexts.matching(NSPredicate(format: "label MATCHES %@ OR value MATCHES %@",
+            #"\d+ box(?:es)?, \d+ folders?"#, #"\d+ box(?:es)?, \d+ folders?"#)).firstMatch
+        app.typeKey("d", modifierFlags: [])
+        let onlyBox = "1 box, 0 folders"
+        let onlyFolder = "0 boxes, 1 folder"
+        let removed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            [onlyBox, onlyFolder].contains(self.text(of: footer))
+        }, object: footer)
+        XCTAssertEqual(XCTWaiter.wait(for: [removed], timeout: 5), .completed,
+                       "D changes the focused label to a document")
+        let firstWasFolder = text(of: footer) == onlyBox
+        press([.downArrow, firstWasFolder ? "f" : "1"], footer, reads: firstWasFolder ? onlyFolder : onlyBox,
+              "Down changes the other label's classification")
+        press([.upArrow, firstWasFolder ? "1" : "f"], footer, reads: "1 box, 1 folder",
+              "Up restores a label on the first row")
+        shot("round5-box-folder-keyboard")
+        app.typeKey(.return, modifierFlags: [])
+        waitGone(labels, "Return confirms the label review")
+    }
+
+    func testSkipTaggingFinishesProcessFiles() throws {
+        try verifyStageSkip(stage: "Tagging", resume: false)
+    }
+
+    func testSkipDatingFinishesProcessFiles() throws {
+        try verifyStageSkip(stage: "Dating", resume: false)
+    }
+
+    func testSkipTaggingAndResumeFinishesProcessFiles() throws {
+        try verifyStageSkip(stage: "Tagging", resume: true)
+    }
+
+    func testSkipDatingAndResumeFinishesProcessFiles() throws {
+        try verifyStageSkip(stage: "Dating", resume: true)
+    }
+
+    private func verifyStageSkip(stage: String, resume: Bool) throws {
+        let isTagging = stage == "Tagging"
+        let tagging = isTagging ? "automatic" : "none"
+        let dating = isTagging ? "NO" : "YES"
+        let fixture = try ReviewFixture(photos: 6, width: 800, height: 1200)
+        defer { fixture.remove() }
+        let name = "skip-\(stage.lowercased())\(resume ? "-resume" : "")"
+        let out = try launch(name, [
+            "-taggingModeRaw", tagging, "-datingEnabled", dating, "-segmentationApproach", "manual",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "NO"
+        ], input: fixture.input, datedOCR: true, metadataDelay: 8)
+        clickStart()
+        let skip = app.buttons["ap.ocr.skipStage"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 90), "Skip \(stage) appears while the optional stage runs")
+        XCTAssertEqual(skip.label, "Skip \(stage)")
+        XCTAssertTrue(skip.isHittable)
+        if resume {
+            app.buttons["ap.ocr.cancelRun"].click()
+            let recovery = app.buttons["ap.ocr.skip\(stage)Resume"]
+            let enabled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                recovery.exists && recovery.isEnabled
+            }, object: recovery)
+            XCTAssertEqual(XCTWaiter.wait(for: [enabled], timeout: 30), .completed)
+            XCTAssertEqual(recovery.label, "Skip \(stage) & Resume")
+            shot("round5-\(name)")
+            recovery.click()
+        } else {
+            shot("round5-\(name)")
+            skip.click()
+        }
+        if isTagging {
+            let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
+            let done = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Done.' OR value BEGINSWITH 'Done.'")).firstMatch
+            let finish = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in complete.exists || done.exists }, object: app)
+            XCTAssertEqual(XCTWaiter.wait(for: [finish], timeout: 60), .completed)
+            if complete.exists {
+                let files = app.scrollViews["ap.files.scroll"]
+                for _ in 0..<6 where !complete.isHittable { files.scroll(byDeltaX: 0, deltaY: -300) }
+                XCTAssertTrue(complete.isHittable)
+                complete.click()
+            }
+        }
+        let done = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Done.' OR value BEGINSWITH 'Done.'")).firstMatch
+        let reviewSaveError = app.staticTexts.matching(NSPredicate(format:
+            "label BEGINSWITH 'Could not save the review.' OR value BEGINSWITH 'Could not save the review.'"
+        )).firstMatch
+        let result = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in done.exists || reviewSaveError.exists },
+                                               object: app)
+        XCTAssertEqual(XCTWaiter.wait(for: [result], timeout: 40), .completed, app.debugDescription)
+        shot("round5-\(name)-result")
+        if isTagging && !resume {
+            // Keep the filing expectation strict so removing the bug also requires removing this marker.
+            XCTExpectFailure("W50.beta2-proc-r5-skip-tagging-review-save") {
+                XCTAssertTrue(done.exists, "active Skip Tagging must still allow Complete to file the batch")
+            }
+            XCTAssertTrue(reviewSaveError.exists)
+            XCTAssertTrue(app.buttons["ap.ocr.resumeRun"].exists)
+            XCTAssertEqual(try ocrCallCount(name), 6)
+            XCTAssertTrue(filedPDFs(in: out).isEmpty)
+            return
+        }
+        XCTAssertTrue(text(of: done).hasPrefix("Done. 6 succeeded, 0 failed."))
+        let files = filedPDFs(in: out)
+        XCTAssertEqual(files.count, 6, "the skipped stage does not cancel PDF output")
+        XCTAssertEqual(try ocrCallCount(name), 6, "each input was read once")
+        for file in files {
+            let tags = try file.resourceValues(forKeys: [.tagNamesKey]).tagNames ?? []
+            XCTAssertFalse(tags.contains("War Department"), "the stand-in subject was skipped")
+            XCTAssertFalse(tags.contains("1978"), "the stand-in date was skipped")
+        }
+    }
+
+    func testStopNowAndDismissReleaseTheCatalogueLock() throws {
+        let fixture = try ReviewFixture(photos: 6, width: 800, height: 1200)
+        defer { fixture.remove() }
+        let out = try launch("stop-now", [
+            "-taggingModeRaw", "none", "-datingEnabled", "NO", "-rotationModeRaw", "off"
+        ], input: fixture.input, ocrDelay: 20)
+        clickStart()
+        let cancel = app.buttons["ap.ocr.cancelRun"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 30))
+        let lockURL = scratchRoot.appendingPathComponent("state/catalogue-processing.lock")
+        let lock = open(lockURL.path, O_RDWR)
+        guard lock >= 0 else { return XCTFail("The processing lock file must exist during the run") }
+        defer { close(lock) }
+        XCTAssertEqual(flock(lock, LOCK_EX | LOCK_NB), -1, "Process Files holds the catalogue lock")
+        XCTAssertEqual(errno, EWOULDBLOCK)
+
+        cancel.click()
+        let stopNow = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Stop Now'"), object: cancel)
+        XCTAssertEqual(XCTWaiter.wait(for: [stopNow], timeout: 5), .completed)
+        shot("round5-stop-now")
+        cancel.click()
+        let dismiss = app.buttons["ap.ocr.dismissRun"]
+        XCTAssertTrue(dismiss.waitForExistence(timeout: 10))
+        XCTAssertEqual(flock(lock, LOCK_EX | LOCK_NB), 0, "Stop Now releases the catalogue lock")
+        XCTAssertEqual(flock(lock, LOCK_UN), 0)
+        XCTAssertTrue(filedPDFs(in: out).isEmpty, "the stopped run has published no PDFs")
+
+        dismiss.click()
+        XCTAssertTrue(dismiss.waitForNonExistence(timeout: 10))
+        XCTAssertEqual(flock(lock, LOCK_EX | LOCK_NB), 0, "Dismiss leaves the catalogue lock available")
+        XCTAssertEqual(flock(lock, LOCK_UN), 0)
+        let start = app.buttons["ap.ocr.start"]
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in start.exists && start.isEnabled },
+                                              object: start)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 20), .completed, "the same window can start another run")
+        shot("round5-dismissed-run")
     }
 
     func testAutomaticReviewUndoThroughFiling() throws {
@@ -2755,7 +2938,8 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
     private func launch(_ name: String, _ settings: [String], collectionID: Bool = false,
                         classificationCycle: Bool = false, agentClass: String? = nil,
                         preservePendingRun: Bool = false,
-                        input: URL? = nil, searchablePDF: URL? = nil, datedOCR: Bool = false) throws -> URL {
+                        input: URL? = nil, searchablePDF: URL? = nil, datedOCR: Bool = false,
+                        metadataDelay: Int = 0, ocrDelay: Int = 0) throws -> URL {
         let out = scratchRoot.appendingPathComponent("\(name)-out", isDirectory: true)
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         app.terminate()
@@ -2787,6 +2971,8 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
             "FAKE_AGENT_CLASS_CYCLE": classificationCycle ? "1" : "0",
             "FAKE_AGENT_CLASS": agentClass ?? "document_start",
             "FAKE_AGENT_DATED_OCR": datedOCR ? "1" : "0",
+            "FAKE_AGENT_METADATA_DELAY": String(metadataDelay),
+            "FAKE_AGENT_OCR_DELAY": String(ocrDelay),
             "FAKE_AGENT_LOG": scratchRoot.appendingPathComponent("\(name)-agent.log").path
         ]
         app.launch()

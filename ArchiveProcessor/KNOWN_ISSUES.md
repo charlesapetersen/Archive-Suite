@@ -2,6 +2,13 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## OPEN (2026-12-16) — Complete after active Skip Tagging interrupts the run
+
+- On a six-photo Local Agent scratch run with Automatic tagging, Skip Tagging opened the final review, but
+  Complete showed “Could not save the review” and returned to Interrupted Run with all six readings saved.
+  Skip Tagging & Resume reached Done in its separate check. The active-run failure reproduced twice in the VM
+  at `baaa7fae7`. Fix queued as W50.beta2-proc-r5-skip-tagging-review-save. [VM evidence](../verification/evidence/processor/round5-vm-2026-12-16.md#skip-tagging-and-dating).
+
 ## FIXED (2026-12-16) — Setup Wizard used OCR-only batch times
 
 - Time per page now includes PDF and catalogue output and estimates the automatic stages each reader can run. The Limits page adds 20 GB of model download space and a time slider with exact hour entry. Only parallel Apple Vision reading is adjusted for the Mac’s worker count. The interactive wizard check is part of the combined Round 6 pass. See [Process Files timings](segbench-results/processor-wizard-timing.md) (W50.beta2-proc-r6-wizard-estimates).
