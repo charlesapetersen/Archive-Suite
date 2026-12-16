@@ -56,6 +56,9 @@ ALLOW=(
   # attribute name so a change to the private recovery marker requires another review.
   "tagwrite${SEP}macOS/Sources/ArchiveProcessor/Capture/CaptureSession.swift${SEP}if setxattr(tempURL.path, Self.awaitingManifestAttribute, nil, 0, 0, XATTR_NOFOLLOW) == 0 {"
   "tagwrite${SEP}macOS/Sources/ArchiveProcessor/Capture/CaptureSession.swift${SEP}nonisolated private static let awaitingManifestAttribute = \"org.archivesuite.capture.awaiting-manifest\""
+  # W50.beta2-proc-r5-perf-memory-audit: exclude private regenerable scratch directories from Time Machine
+  # backup (isExcludedFromBackup = true only; never touches Finder tags or verified output files).
+  "tagwrite${SEP}macOS/Sources/ArchiveProcessor/Models/ProcessorScratch.swift${SEP}try? url.setResourceValues(attributes)"
 )
 
 PASS=0

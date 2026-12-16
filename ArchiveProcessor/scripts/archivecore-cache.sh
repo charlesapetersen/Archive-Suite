@@ -49,9 +49,9 @@ build() {   # $1 = output directory
 key="$(
   {
     printf 'flags:'; [ "${#FLAGS[@]}" -eq 0 ] || printf ' %s' "${FLAGS[@]}"; printf '\n'
-    xcrun swiftc --version 2>&1
-    xcrun --show-sdk-path 2>&1; xcrun --show-sdk-version 2>&1
-    sw_vers -buildVersion 2>&1
+    xcrun swiftc --version 2>/dev/null
+    xcrun --show-sdk-path 2>/dev/null; xcrun --show-sdk-version 2>/dev/null
+    sw_vers -buildVersion 2>/dev/null
     for f in "${SOURCES[@]}"; do
       printf 'file:%s\n' "${f#"$SRCROOT"/}"
       shasum -a 256 < "$f"
