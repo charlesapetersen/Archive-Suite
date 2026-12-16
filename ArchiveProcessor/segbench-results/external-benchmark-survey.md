@@ -64,7 +64,7 @@ The benchmarks below are surveyed specifically for **zero-audit borrowing**: we 
 |---|---|---|
 | **METATR** (May 2026, Boillet, Tarride & Kermorvant) | 17 public sources across **29 languages**, **63% handwritten / 37% printed** (historical manuscripts, administrative records, multi-column newspapers, personal correspondence). Compares specialized HTR engines, open-weight OCR VLMs, general VLMs, and proprietary models under uniform prompting and text normalization. Closest academic sibling to `ArchiveOCRBench`. [Paper (`arXiv:2605.26712`)](https://arxiv.org/abs/2605.26712) | **Borrow** its cross-script handwriting-vs-print routing conclusions, uniform VLM prompt hygiene, and evolving benchmark framing. **Skip** bulk dataset import (overlaps HTR-United/public HTR pools already audited separately). |
 | **socOCRbench** (2026, Noah Dasanaike, Harvard) | Private benchmark for messy social-science and historical administrative records: **handwritten census sheets, historical logbooks, degraded forms, and handwritten tables**. Combines **NES**, **`chrF`**, and **`TEDS`** (Tree Edit Distance Similarity for table structure). [Overview & tools](https://noahdasanaike.github.io/) · [GitHub](https://github.com/noahdasanaike) | **Borrow** its published model rankings for historical tables/ledgers/forms and its NES + `TEDS` scoring split. **Skip** dataset import (private by design; zero audit needed). |
-| **WildHandBench** (Aug 2026) | 500 real-world handwritten documents (including historical archives) across free text, tables, and formulas in 4 languages. Best model reached **71.85%** vs. **77.09%** human baseline; handwritten tables showed **~40% TEDS structural mismatch**. Introduces **Prior-Driven Error (PDE)**: **63.28%–91%** of model errors stem from language-prior guessing rather than visual misreading, versus **49.27%** for humans. [Paper (`arXiv:2608.22959`)](https://arxiv.org/abs/2608.22959) | **Borrow** the PDE concept and human-vs-model gap to warn historians about "fluent hallucinations" on degraded handwriting and to design a diplomatic/prior-sensitivity check. **Skip** image import. |
+| **WildHandBench** (Aug 2026) | 500 real-world handwritten documents (including historical archives) across free text, tables, and formulas in 4 languages. Best model reached **71.85%** vs. **77.09%** human baseline; handwritten tables showed **~40% TEDS structural mismatch**. Introduces **Prior-Driven Error (PDE)**: The authors classify **about 63–79%** of errors among functioning models as prior-driven under their metric, versus **49.27%** for humans. [Paper (`arXiv:2608.22959`)](https://arxiv.org/abs/2608.22959) | **Borrow** the PDE concept and human-vs-model gap to warn historians about "fluent hallucinations" on degraded handwriting and to design a diplomatic/prior-sensitivity check. **Skip** image import. |
 | **GlotOCR Bench** (Apr 2026, CIS LMU) | **158 Unicode scripts** (>2,000 languages; ~16,375 clean and aged/degraded rendered images). Finds that even frontier proprietary and open-weight models generalize well to **fewer than 10–30 scripts**, dropping to single-digit accuracy or cross-script hallucinations on low-resource/historical scripts. [Paper (`arXiv:2604.12978`)](https://arxiv.org/abs/2604.12978) | **Borrow** its script-capability boundaries to power Archive Processor's intake warnings for lower-resource scripts without building 40-page strata for all 158 scripts. **Skip** synthetic rendered images for `ArchiveOCRBench`. |
 | **KITAB-Bench** (Findings of ACL 2025) & **Misraj-DocOCR** | **KITAB-Bench** covers **8,809 Arabic samples** across 9 domains and 36 sub-domains (handwriting, tables, calligraphy, footnotes/marginalia, PDF-to-Markdown). VLMs beat classic OCR, but complex Arabic layout/PDF-to-Markdown still stalls near **~65%** due to elongation, numerals, and table structure. [KITAB-Bench (`arXiv:2502.14949`)](https://arxiv.org/abs/2502.14949) | **Borrow** Arabic layout, marginalia, and numeral failure caveats for `N1`/`E6` and intake guidance. **Skip** image import. |
 | **olmOCR-bench** (Allen AI / Ai2) | 1,400+ PDFs with **7,010–8,413 deterministic pass/fail unit-test assertions** checking old scans, multi-column reading order, tables (~84.9% for olmOCR-2), headers/footers, and tiny text. [Dataset & bench](https://huggingface.co/datasets/allenai/olmOCR-bench) | **Borrow** the unit-test assertion paradigm (cheap pass/fail checks for header/footer leakage, column order, and table integrity) alongside NES. **Skip** importing modern PDFs. |
@@ -87,7 +87,7 @@ Combining `ArchiveOCRBench` (the 96-page panel, 895-page public corpus, and the 
 | **Latin · Early print / Fraktur / degraded typescripts** (1500–1950; `E1`, `E3`, `L8`) | **Qwen3.5 9B** (4-bit) or **LightOnOCR-3 4B** (*Higher Accuracy on this Mac*) | **Gemini 4 Hydrogen / 3.8 Flash** or **GPT-6.2 Sol** | Apple Vision drops on Fraktur and carbon copies; cloud/local VLMs may modernize archaic spelling unless prompted diplomatically. |
 | **Latin · Multi-column newspapers & clippings** (1800–1950; `L9`, `E2`) | **Qwen3.5 9B** + newspaper layout mode | **Gemini / Claude / GPT** + newspaper layout mode | Text accuracy and reading order diverge (OmniDocBench, olmOCR-bench, `L9`); spot-check column breaks on 3–5 pages. |
 | **Any script · Tables, ledgers, census sheets, printed forms** (`L4`, socOCRbench, WildHandBench) | **Qwen3.5 9B** (verify column alignment) | **Cloud VLM** (Gemini / GPT / Claude) | Handwritten tables still see ~40% structural mismatch (WildHandBench); warn users to verify column alignment before quantitative export. |
-| **Latin · Modern cursive handwriting** (1850–present; `L1`, `L2`) | **Qwen3.5 9B** (91.95 NES on the 96-page panel vs. Apple Vision 83.07) | **Gemini 4 Hydrogen / 3.8 Flash** or **GPT-6.2 Sol** | High Prior-Driven Error risk (63–91% of model errors on WildHandBench); verify proper nouns and dates. |
+| **Latin · Modern cursive handwriting** (1850–present; `L1`, `L2`) | **Qwen3.5 9B** (91.95 NES on the 96-page panel vs. Apple Vision 83.07) | **Gemini 4 Hydrogen / 3.8 Flash** or **GPT-6.2 Sol** | High Prior-Driven Error shares (about 63–79% among functioning models on WildHandBench); verify proper nouns and dates. |
 | **Latin · Pre-1900 handwriting** (Kurrent, English secretary hand, Romance and Dutch hands, charters; `L5`, `L6`, `L7`, METATR, Kurrent Pages) | **Qwen3.5 9B** (for triage only) — **flag specialist HTR** (Kraken `german_handwriting` / `CATMuS` beat generic open VLMs by 11–25 NES pts on Mac CPU) | **Gemini 4 Hydrogen / 3.8 Flash** (best zero-shot) | Even humans disagree by ~6.4% CER on Kurrent (Kurrent Pages); for large single-archive runs, note specialist HTR (Kraken / Transkribus). |
 | **Non-Latin · Printed books & newspapers (horizontal)** (Arabic `E6`, Cyrillic `E7`, Greek `E8`, Hebrew/Yiddish `E9`, Devanagari `N6`, Korean `N9`) | **Qwen3.5 9B** (usable on clean print; weak on degraded/calligraphic) | **Cloud VLM** (`GPT-6.2 Sol` 95–98% NES on `E6`–`E9`, 73.64% on [rebuilt `N9`](bench-corpus/ext-clean-print-b3.md); `Gemini` strong across scripts) | Arabic marginalia/tables remain hard (KITAB-Bench ~65% PDF-to-MD); check RTL ordering and diacritic expectations. |
 | **East Asian · Vertical print or pre-modern cursive** | Compare a script-specific reader and a general local reader on a small sample from the collection. | Compare any cloud route on those same pages. | Check column order and historical letter forms. The [withdrawn Meiji draw](bench-corpus/gt-audit.md#batch-3-rebuilt-draws) supplies no routing recommendation. |
@@ -110,7 +110,7 @@ Published as a standalone plain-language guide at [`docs/HISTORICAL_OCR_GUIDE.md
 
 ### A. What `ArchiveOCRBench` can cite and integrate *without* auditing external images
 1. **Add an "External Evidence & Known Limits" sidebar/section in `ArchiveOCRBench`** (citing Pass 1–2 benchmarks beside our own charts):
-   - Beside **Handwriting (`L1`, `L2`, `L5`–`L7`)**: cite **WildHandBench** (63–91% Prior-Driven Errors vs. 49% human) and **Kurrent Pages** (6.4% inter-human CER floor) so readers understand *why* raw NES hides silent normalization and where human agreement ceilings sit.
+   - Beside **Handwriting (`L1`, `L2`, `L5`–`L7`)**: cite **WildHandBench** (about 63–79% Prior-Driven Error among functioning models vs. 49% human) and **Kurrent Pages** (6.4% inter-human CER floor) so readers understand *why* raw NES hides silent normalization and where human agreement ceilings sit.
    - Beside **Tables & Forms (`L4` / Part 1 tag charts)**: cite **socOCRbench** (NES + `TEDS`) and **WildHandBench** (~40% handwritten table mismatch) to clarify that text-only NES overstates table usability.
    - Beside **Part 7 (Non-Latin & Extension Strata)**: cite **GlotOCR Bench** (158-script drop-off), **METATR** (29-language HTR-vs-print spread), and **KITAB-Bench** (Arabic layout/marginalia ceiling) to situate our 40-page strata in the wider global landscape.
 2. **Borrow external reporting conventions directly:**
@@ -357,3 +357,64 @@ as an open-redistribution or model-independent test set.** The release
 uses CC BY-NC-SA, and its training subset is documented as such.
 [Dataset paper and metadata](https://reference-global.com/article/10.5334/johd.465?tab=article) ·
 [Versioned dataset deposit](https://doi.org/10.5281/zenodo.19861912)
+
+## December 16, 2026 · Vowel marks, writer splits and WildHandBench availability
+
+**Borrow IRHAS's vowel-mark diagnostic for Aljamiado** (Ibero-Romance
+written in Arabic script). The authors report 663 pages from 19
+manuscripts. Corrected predictions received a second review. In
+five-fold testing with manually corrected line masks, 57.30% of the
+reported edit errors concerned vowel marks or other combining
+diacritics. For ArchiveOCRBench, keep the mark-sensitive character score
+and add a diagnostic for mark errors. Record whether readers received
+full pages or corrected line crops. Preserve stable manuscript and
+folio IDs and hold out entire manuscripts when comparing with a
+fine-tune. Treat models trained on IRHAS extracts as exposed and general
+model exposure as unknown. **Skip importing or redistributing the
+bundle at this stage.** HTR-United lists CC BY-SA 4.0, while the data
+paper lists CC BY-NC-SA 4.0 and separate image terms by holding
+institution. The deposit could not be verified directly in this pass.
+Before freezing an extension, confirm the exact deposited terms and
+joins for at least 20 distinct eligible pages. Count folios after
+resolving any spreads.
+[Data paper and scoring protocol](https://reference-global.com/article/10.5334/johd.646?tab=article) ·
+[HTR-United catalogue](https://htr-united.github.io/catalog.html) ·
+[Deposit cited by the authors](https://doi.org/10.5281/zenodo.21824878)
+
+**Borrow BullingerDB's two writer splits for local handwriting tests.**
+Test on new letters from known writers and separately on letters from
+writers absent from training. Group by letter so pages from a single
+letter travel together. This measures whether gains on a familiar hand
+carry over to new correspondents. **Skip the bulk release for the
+extension's diplomatic page references.** The authors report
+automatically refined alignment of semidiplomatic scholarly
+transcriptions, including expanded abbreviations and added punctuation.
+The authors measured 6.5% character error in those references against
+50 manually annotated pages. The earlier writer-adaptation release
+offers 1,878 human-corrected lines, whose paired crops could serve as a
+line diagnostic once asset terms are confirmed. Keep this out of page
+scores and check letter IDs against earlier Bullinger training releases
+before calling a model comparison independent. Confirm the specific
+images' and references' terms at the deposit before reuse.
+[ICDAR paper, sections 3.2–3.3](https://arxiv.org/html/2605.30235v1) ·
+[Bulk deposit](https://doi.org/10.5281/zenodo.19728926) ·
+[Earlier corrected line set](https://tc11.cvc.uab.es/datasets/BullingerDB_1/gt_3_1)
+
+**Borrow WildHandBench's independent review protocol and distinguish
+error type from error frequency.** The authors describe a second
+annotator verifying each reference. Their Prior-Driven Error measure
+uses a reference language model to flag errors that substitute more
+probable text and also flags insertions. Report it alongside the
+overall error rate, with the reference model and task type named.
+The paper reports about 63–79% for functioning readers, versus 49.27%
+for the human baseline. Its wider
+range includes a system with 9.46% overall performance. **Skip data
+intake.** As of December 16, the paper and public searches for a linked
+dataset did not surface a download pairing images with human-verified
+references. The paper's historical-archives category has just 17
+samples, below the extension minimum even if each were a distinct
+page. On release, check for a larger eligible draw with stable source
+IDs, image and annotation rights, and known model-training overlap.
+Public web sourcing leaves possible pretraining exposure.
+[Paper, Table 2 and Appendix A](https://arxiv.org/html/2608.22959v1) ·
+[Hugging Face paper listing](https://huggingface.co/papers/2608.22959)
