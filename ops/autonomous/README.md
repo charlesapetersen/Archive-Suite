@@ -1531,6 +1531,16 @@ moved `2026-12-02-Long-Term-Storage-Backup` (with `MOVED-2026-12-02.md`) to OneD
 including the ten Oct 2026 `FarmShare-*` folders (~6.5 GB, including the 8-bit MLX `date-2b-8bit` and `seg-date-2b-8bit`
 builds) and the pre-rewrite `Preserved Bundles/` backups (330 MB); private `owner-answers/` and `On-Sherlock.md` moved
 to `.maintenance/`; 8 Dec: moved `2026-12-08` (8.5 GB, with `MOVED-2026-12-08.md`) to OneDrive, containing 28 completed Oct–Nov 2026 folders from `~/.local/state/archive-autonomous/artifacts/` (`layout-photo-20261030` zipped for OneDrive path length) and 12 completed folders from `ArchiveSuiteRehearsal/` (`date-tagging`, `date-image`, `seg-tabme`, `corpus-pairs`, `gateway-gpt-claude`, `ocr-rescore-cache` zipped, `seg-boxes`, `ct-truth`, `seg-adapt-lora`, `date-route-pipeline`, `enh-dewarp`, and `sherlock-results`), while trashing ~11.2 GB of orphaned/duplicate HF hub blobs and ~2.0 GB of rebuildable scratch). 9 Dec: the owner moved `2026-12-09` (14.3 GB, with `MOVED-2026-12-09.md`) to OneDrive: `rc2-vm-suites/`, the logs, screenshots and Xcode result bundles of the finished W50.rc2-reverify-full-vm-suites from `~/.local/state/archive-autonomous/verification-artifacts/` (one `uitest.xcresult` zipped for OneDrive path length); `verification/evidence/core/W50.rc2-reverify-full-vm-suites.md` cites those folders by their original paths. 10 Dec: the owner moved `W50.rc2-uitest-drift-reader/` (438 MB, with `MOVED-2026-12-10.md`; both sit at the backup's root, not in a dated folder) to OneDrive: the VM run logs and Xcode results (run1–run3) of the finished W50.rc2-uitest-drift-reader from `~/.local/state/archive-autonomous/verification-artifacts/`; its DONE entry in SUITE_TODO_DONE.md describes those runs.
+**The external drive (owner, 2026-12-15).** The owner asked that what can move go to the Archive Test drive, and that
+Agent Manager work assume the drive is generally connected. A moved folder goes to the drive and its original path
+becomes a symlink, so scripts keep working while the drive is mounted; a missing drive shows as a dangling link, and the
+item reports it rather than downloading again. Bench cache folders go to `/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/<name>`
+(as on 14 Dec); others go to `/Volumes/Archive Test/AgentManager-offload/`, whose `MOVED-2026-12-15.md` lists each
+original path. 15 Dec: `bench-corpus`, `ocr-truth`, `W52.proc-note-link-def-and-router`, the local
+`W52.bench-lang-script-expand-2026121{3,4}-*` folders, `ArchiveSuite-Colab` and `bench-corpus-frozen` from Application
+Support, and the engine's `artifacts` and `model-files`, about 28 GB. The VM (`~/.tart`) and its share root
+(`~/.tart-mirror/vm-artifacts`) stay on the internal disk.
+
 The walkthrough moves what is movable now (`~/Claude/CLAUDE.md`, "The walkthrough", step 7). Sessions cannot
 read OneDrive (macOS blocks `~/Library/CloudStorage`), so an item that needs a moved folder reports it and asks the
 owner to copy it back to its original path, rather than failing or downloading it again. Sizes 29 Oct; each when nothing open reads it:
