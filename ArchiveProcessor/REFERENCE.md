@@ -325,6 +325,9 @@ can be compared on the same chart. Hover over a mark for that route's conditions
 
 ### Local model benchmarks
 
+The [local model integration proposal](LOCAL_MODEL_INTEGRATION.md) maps future offline OCR,
+script specialists, layout, tables and review routes to the existing pipeline.
+
 **Local AI on this Mac** lives in **Settings › Models**. Set the space for model weights, then
 check the tasks you want to cover. On a supported Mac with an empty model folder, 10 GB covers
 page reading, newspaper layout, document breaks and item details from images. Allow 12 GB to add
