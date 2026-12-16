@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 import sys
 from typing import Any
@@ -19,6 +20,14 @@ def load_spec(spec_path: Path = DEFAULT_SPEC_PATH) -> dict[str, Any]:
     if not spec_path.is_file():
         raise FileNotFoundError(f"Gate-2 v3 spec missing: {spec_path}")
     return json.loads(spec_path.read_text(encoding="utf-8"))
+
+
+def _number(value: Any) -> float | None:
+    """A finite real number, or None. NaN, infinities, booleans and strings never satisfy a bar."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    return number if math.isfinite(number) else None
 
 
 def verify_gate2_v3(
@@ -35,38 +44,38 @@ def verify_gate2_v3(
     failures: list[str] = []
 
     row_count = receipt.get("row_count")
-    if row_count != cfg["exact_row_count"]:
+    if _number(row_count) is None or row_count != cfg["exact_row_count"]:
         failures.append(f"row_count={row_count} != exact_row_count={cfg['exact_row_count']}")
 
     hn_count = receipt.get("hard_negative_count")
-    if hn_count is None or int(hn_count) < int(cfg["min_hard_negatives"]):
+    if _number(hn_count) is None or not (hn_count >= int(cfg["min_hard_negatives"])):
         failures.append(f"hard_negative_count={hn_count} < min_hard_negatives={cfg['min_hard_negatives']}")
 
     fn_hn_count = receipt.get("footnote_block_hard_negative_count")
-    if fn_hn_count is None or int(fn_hn_count) < int(cfg["min_footnote_block_hard_negatives"]):
+    if _number(fn_hn_count) is None or not (fn_hn_count >= int(cfg["min_footnote_block_hard_negatives"])):
         failures.append(
             f"footnote_block_hard_negative_count={fn_hn_count} < "
             f"min_footnote_block_hard_negatives={cfg['min_footnote_block_hard_negatives']}"
         )
 
     final_loss = receipt.get("final_loss")
-    if final_loss is None or not (float(final_loss) < float(cfg["max_final_loss"])):
+    if _number(final_loss) is None or not (final_loss < float(cfg["max_final_loss"])):
         failures.append(f"final_loss={final_loss} >= max_final_loss={cfg['max_final_loss']}")
 
     valid_schema = receipt.get("valid_schema_rate")
-    if valid_schema is None or float(valid_schema) < float(cfg["min_valid_schema_rate"]):
+    if _number(valid_schema) is None or not (valid_schema >= float(cfg["min_valid_schema_rate"])):
         failures.append(f"valid_schema_rate={valid_schema} < {cfg['min_valid_schema_rate']}")
 
     label_recall = receipt.get("label_recall")
-    if label_recall is None or float(label_recall) < float(cfg["min_label_recall"]):
+    if _number(label_recall) is None or not (label_recall >= float(cfg["min_label_recall"])):
         failures.append(f"label_recall={label_recall} < {cfg['min_label_recall']}")
 
     center_recall = receipt.get("center_recall")
-    if center_recall is None or float(center_recall) < float(cfg["min_center_recall"]):
+    if _number(center_recall) is None or not (center_recall >= float(cfg["min_center_recall"])):
         failures.append(f"center_recall={center_recall} < {cfg['min_center_recall']}")
 
     hn_fps = receipt.get("hard_negative_fps")
-    if hn_fps is None or int(hn_fps) > int(cfg["max_hard_negative_fps"]):
+    if _number(hn_fps) is None or not (hn_fps <= int(cfg["max_hard_negative_fps"])):
         failures.append(f"hard_negative_fps={hn_fps} > max_hard_negative_fps={cfg['max_hard_negative_fps']}")
 
     se_cfg = cfg["shift_equivariance"]
@@ -86,21 +95,21 @@ def verify_gate2_v3(
                 continue
             dx = d_rec.get("dx_px")
             dy = d_rec.get("dy_px")
-            if dx is None or not (dx_lo <= abs(float(dx)) <= dx_hi):
+            if _number(dx) is None or not (dx_lo <= abs(dx) <= dx_hi):
                 failures.append(f"shift_equivariance.{direction}.dx_px={dx} outside abs range [{dx_lo}, {dx_hi}]")
-            if dy is None or not (dy_lo <= abs(float(dy)) <= dy_hi):
+            if _number(dy) is None or not (dy_lo <= abs(dy) <= dy_hi):
                 failures.append(f"shift_equivariance.{direction}.dy_px={dy} outside abs range [{dy_lo}, {dy_hi}]")
-            if direction == "positive" and dx is not None and float(dx) <= 0:
+            if direction == "positive" and _number(dx) is not None and dx <= 0:
                 failures.append(f"shift_equivariance.positive.dx_px={dx} must be > 0")
-            if direction == "negative" and dx is not None and float(dx) >= 0:
+            if direction == "negative" and _number(dx) is not None and dx >= 0:
                 failures.append(f"shift_equivariance.negative.dx_px={dx} must be < 0")
             rec = d_rec.get("recall")
-            if rec is None or float(rec) < min_dir_recall:
+            if _number(rec) is None or not (rec >= min_dir_recall):
                 failures.append(
                     f"shift_equivariance.{direction}.recall={rec} < min_per_direction_recall={min_dir_recall}"
                 )
             nocopy = d_rec.get("no_copy_parent_baseline_rate")
-            if nocopy is None or float(nocopy) > max_nocopy:
+            if _number(nocopy) is None or not (nocopy <= max_nocopy):
                 failures.append(
                     f"shift_equivariance.{direction}.no_copy_parent_baseline_rate={nocopy} > {max_nocopy}"
                 )

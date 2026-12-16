@@ -72,6 +72,14 @@ B13_MAX_P90_BOX_DELTA_PT = 3.5
 B13_MIN_CENTER_F1_DELTA = -0.05
 B13_MAX_PAIRED_LOSS_EXCESS = 2
 B13_MIN_PAIRED_BOX_AGREEMENT = 0.90
+B13_PARITY_MODES = ("b13_quant", "b13_v3_strict")
+# Dec 27 plan v3 (§3.5): the binding dry-run check is the independent Gate-2 v3 verifier, and the legacy
+# 100% unseen-schema check is replaced by Gate 3's >= 99.0% valid-schema bar on the 400 unseen validation
+# strips (measurement review pass 23, finding 5: reported before train_full unblocks).
+GATE2_V3_SPEC_VERSION = "gate2_v3_spec.v1"
+GATE3_MIN_SCHEMA_STRIPS = 400
+GATE3_MIN_VALID_SCHEMA_RATE = 0.99
+GATE2_V3_SUPERSEDED_DRY_RUN_CHECKS = frozenset({"unseen_valid_schema"})
 COMMIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 
@@ -863,6 +871,85 @@ def validate_split_manifest(
     return manifest
 
 
+def _load_gate2_v3_verifier() -> tuple[Any, Path]:
+    """Import `verify_gate2_v3.py` and its spec from beside this trainer (a Colab pack ships both next to it)."""
+    import importlib.util
+
+    here = Path(__file__).resolve().parent
+    # A staged pack keeps both files beside the trainer (frozen in freeze.json). The repo layout
+    # (segbench/colab/ trainer, segbench/ verifier) is the only other place searched.
+    folders = (here, here.parent) if here.name == "colab" else (here,)
+    for folder in folders:
+        script, spec_path = folder / "verify_gate2_v3.py", folder / "gate2_v3_spec.json"
+        if script.is_file() and spec_path.is_file():
+            module_spec = importlib.util.spec_from_file_location("verify_gate2_v3", script)
+            module = importlib.util.module_from_spec(module_spec)
+            assert module_spec.loader is not None
+            module_spec.loader.exec_module(module)
+            return module, spec_path
+    raise ValueError("gate_receipts.json[gate2_v3] requires verify_gate2_v3.py and gate2_v3_spec.json beside the trainer")
+
+
+def _validate_gate2_v3_and_gate3_schema(
+    receipts: dict[str, Any], dry_run: dict[str, Any], *, pack_dir: Path
+) -> frozenset[str]:
+    """Re-verify the independent Gate-2 v3 receipt and the Gate-3 schema report, both bound to the dry run.
+
+    Returns the legacy dry-run checks this evidence supersedes. The spec is read from the pack, never
+    from the receipts, so a receipt cannot loosen its own bar.
+    """
+    section = receipts["gate2_v3"]
+    if not isinstance(section, dict) or not isinstance(section.get("input"), dict):
+        raise ValueError("gate_receipts.json[gate2_v3] must carry the verifier 'input' receipt object")
+    verifier, spec_path = _load_gate2_v3_verifier()
+    spec = verifier.load_spec(spec_path)
+    result = verifier.verify_gate2_v3(section["input"], spec=spec)
+    if result.get("spec_version") != GATE2_V3_SPEC_VERSION:
+        raise ValueError(f"gate_receipts.json[gate2_v3] spec_version {result.get('spec_version')!r} != {GATE2_V3_SPEC_VERSION!r}")
+    if result.get("passed") is not True:
+        raise ValueError(f"gate_receipts.json[gate2_v3] failed independent re-verification: {result.get('failures')}")
+
+    if _parity_field(receipts.get("mlx_parity_b13") or {}, "parity_mode", label="mlx_parity_b13") != "b13_v3_strict":
+        raise ValueError("gate_receipts.json[gate2_v3] requires mlx_parity_b13 parity_mode == 'b13_v3_strict'")
+    dry_input_id = dry_run.get("input_id") or dry_run.get("dry_run_input_id")
+    dry_adapter = _extract_adapter_sha256(dry_run, label="dry_run")
+    # The verifier input must describe the same dry run the trainer recorded.
+    train_metrics = dry_run.get("train_metrics") or {}
+    for field, metric in (("valid_schema_rate", "valid_schema_rate"), ("label_recall", "label_recall"),
+                          ("center_recall", "center_recall"), ("hard_negative_fps", "hard_negative_fp"),
+                          ("row_count", "rows")):
+        a, b = section["input"].get(field), train_metrics.get(metric)
+        if a is None or b is None or isinstance(a, bool) or isinstance(b, bool) or not math.isclose(float(a), float(b), abs_tol=1e-9):
+            raise ValueError(f"gate_receipts.json[gate2_v3.input].{field}={a!r} disagrees with dry_run.train_metrics.{metric}={b!r}")
+    for label, evidence in (("gate2_v3.input", section["input"]), ("gate3_schema", receipts.get("gate3_schema"))):
+        if not isinstance(evidence, dict):
+            raise ValueError(f"gate_receipts.json[{label}] receipt object is required with gate2_v3")
+        if str(evidence.get("input_id") or "").lower() != str(dry_input_id or "").lower():
+            raise ValueError(f"gate_receipts.json[{label}] input_id does not match dry_run")
+        if _extract_adapter_sha256(evidence, label=label) != dry_adapter:
+            raise ValueError(f"gate_receipts.json[{label}] adapter_sha256 does not match dry_run")
+    if float(section["input"].get("final_loss", math.inf)) != float(dry_run["final_loss"]):
+        raise ValueError("gate_receipts.json[gate2_v3.input] final_loss does not match dry_run")
+
+    gate3 = receipts["gate3_schema"]
+    strips = _strict_int(gate3.get("compared_strips"), "gate_receipts.json[gate3_schema].compared_strips")
+    valid = _strict_int(gate3.get("valid_schema_count"), "gate_receipts.json[gate3_schema].valid_schema_count")
+    if strips < GATE3_MIN_SCHEMA_STRIPS or not 0 <= valid <= strips:
+        raise ValueError(
+            f"gate_receipts.json[gate3_schema] needs >= {GATE3_MIN_SCHEMA_STRIPS} strips with a valid count (got {valid}/{strips})"
+        )
+    if valid / strips < GATE3_MIN_VALID_SCHEMA_RATE:
+        raise ValueError(
+            f"gate_receipts.json[gate3_schema] valid_schema_rate={valid / strips:.4f} < {GATE3_MIN_VALID_SCHEMA_RATE}"
+        )
+    val_path = pack_dir / "val.jsonl"
+    if not val_path.is_file() or str(gate3.get("val_jsonl_sha256") or "").lower() != file_sha256(val_path).lower():
+        raise ValueError("gate_receipts.json[gate3_schema].val_jsonl_sha256 does not match pack val.jsonl")
+    if len(load_jsonl(val_path)) != strips:
+        raise ValueError("gate_receipts.json[gate3_schema].compared_strips does not match pack val.jsonl rows")
+    return GATE2_V3_SUPERSEDED_DRY_RUN_CHECKS
+
+
 def _extract_adapter_sha256(section: dict[str, Any], *, label: str) -> dict[str, str]:
     digests = section.get("adapter_sha256")
     if digests is None and isinstance(section.get("adapter_manifest"), dict):
@@ -1008,10 +1095,16 @@ def _validate_b13_quant_parity_section(
             f"parity_passed={parity_passed!r}, passed={section.get('passed')!r}"
         )
     pmode = _parity_field(section, "parity_mode", label=label)
-    if pmode != "b13_quant":
+    if pmode not in B13_PARITY_MODES:
         raise ValueError(
-            f"gate_receipts.json[{label}] requires parity_mode == 'b13_quant' (got {pmode!r})"
+            f"gate_receipts.json[{label}] requires parity_mode in {B13_PARITY_MODES} (got {pmode!r})"
         )
+    if pmode == "b13_v3_strict":
+        catastrophic = _parity_field(section, "catastrophic_displacements", label=label)
+        if catastrophic is None or _strict_int(catastrophic, f"gate_receipts.json[{label}].catastrophic_displacements") != 0:
+            raise ValueError(
+                f"gate_receipts.json[{label}] b13_v3_strict requires catastrophic_displacements == 0 (got {catastrophic!r})"
+            )
 
     raw_bw = section.get("bit_width")
     if raw_bw is None and "mlx_bits" in section:
@@ -1176,10 +1269,15 @@ def validate_gate_receipts(
             )
         parity_sections = [("mlx_parity", mlx_parity)]
 
-    if dry_run.get("passed") is not True:
-        raise ValueError(f"gate_receipts.json dry_run gate did not pass: passed={dry_run.get('passed')!r}")
-    if isinstance(dry_run.get("gate"), dict) and dry_run["gate"].get("passed") is not True:
-        raise ValueError(f"gate_receipts.json dry_run.gate did not pass: {dry_run['gate'].get('failures')}")
+    superseded: frozenset[str] = frozenset()
+    if "gate2_v3" in receipts:
+        # v3 path: the trainer's legacy flags may be False; the binding checks are re-run below.
+        superseded = _validate_gate2_v3_and_gate3_schema(receipts, dry_run, pack_dir=pack_dir)
+    else:
+        if dry_run.get("passed") is not True:
+            raise ValueError(f"gate_receipts.json dry_run gate did not pass: passed={dry_run.get('passed')!r}")
+        if isinstance(dry_run.get("gate"), dict) and dry_run["gate"].get("passed") is not True:
+            raise ValueError(f"gate_receipts.json dry_run.gate did not pass: {dry_run['gate'].get('failures')}")
     # Re-evaluate the binding dry-run gate directly from the recorded metrics (never trust a bare passed=True flag).
     if (
         dry_run.get("final_loss") is None
@@ -1199,8 +1297,9 @@ def validate_gate_receipts(
         allow_no_shifted=False,
         allow_no_unseen=False,
     )
-    if not rechecked["passed"]:
-        raise ValueError(f"gate_receipts.json[dry_run] failed independent gate re-verification: {rechecked['failures']}")
+    remaining = [f for f in rechecked["failures"] if str(f).split(":", 1)[0].strip() not in superseded]
+    if remaining:
+        raise ValueError(f"gate_receipts.json[dry_run] failed independent gate re-verification: {remaining}")
 
     pinned_rev = require_pinned_revision(model_id, revision)
     expected: dict[str, Any] = {
@@ -1214,6 +1313,13 @@ def validate_gate_receipts(
         expected["enable_thinking"] = bool(enable_thinking)
 
     all_sections: list[tuple[str, dict[str, Any]]] = [("dry_run", dry_run), *parity_sections]
+    if "gate2_v3" in receipts:
+        # Gate 3 must be measured under the same model, processor and decode configuration.
+        all_sections.append(("gate3_schema", receipts["gate3_schema"]))
+        gate2_input = receipts["gate2_v3"]["input"]
+        for key in ("model_id", "revision"):
+            if str(gate2_input.get(key)) != str(expected[key]):
+                raise ValueError(f"gate_receipts.json[gate2_v3.input] config mismatch: {key}")
     seen_patch_sizes: dict[str, int] = {}
     for section_name, section in all_sections:
         sec_model = section.get("model_id") if "model_id" in section else section.get("model")

@@ -140,6 +140,20 @@ class TestGate2V3Validator(unittest.TestCase):
         res = verify_gate2_v3.verify_gate2_v3(self._passing_receipt())
         self.assertTrue(res["passed"], res)
 
+    def test_gate2_v3_rejects_nan_bool_and_string_metrics(self) -> None:
+        for path, value in ((("valid_schema_rate",), float("nan")), (("label_recall",), True),
+                            (("center_recall",), "1"), (("final_loss",), float("-inf")),
+                            (("shift_equivariance", "positive", "recall"), float("nan")),
+                            (("shift_equivariance", "negative", "no_copy_parent_baseline_rate"), float("nan")),
+                            (("hard_negative_fps",), float("nan")), (("row_count",), 20.0001)):
+            with self.subTest(path=path, value=value):
+                bad = self._passing_receipt()
+                target = bad
+                for key in path[:-1]:
+                    target = target[key]
+                target[path[-1]] = value
+                self.assertFalse(verify_gate2_v3.verify_gate2_v3(bad)["passed"])
+
     def test_gate2_v3_rejects_90_percent_shifted_recall_fixture(self) -> None:
         bad = self._passing_receipt()
         bad["passed"] = True  # Even if trainer claimed passed=True, independent validator MUST reject!

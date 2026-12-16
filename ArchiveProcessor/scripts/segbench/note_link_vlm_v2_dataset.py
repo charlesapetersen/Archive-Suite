@@ -3046,6 +3046,9 @@ def build_pack(
         # Copy canonical runtime modules into the frozen pack.
         shutil.copy2(HERE / "note_link_vlm_common.py", build_root / "note_link_vlm_common.py")
         shutil.copy2(COLAB_DIR / "note_link_vlm_v2_train.py", build_root / "note_link_vlm_v2_train.py")
+        # The trainer re-runs the independent Gate-2 v3 verifier from inside the pack (gate_receipts gate2_v3).
+        shutil.copy2(HERE / "verify_gate2_v3.py", build_root / "verify_gate2_v3.py")
+        shutil.copy2(HERE / "gate2_v3_spec.json", build_root / "gate2_v3_spec.json")
 
         diag_keys = sorted({str(k).strip() for k in diagnostic_work_keys if str(k).strip()})
         fresh_keys = sorted({str(k).strip() for k in sealed_fresh_test_keys if str(k).strip()})
@@ -3074,6 +3077,8 @@ def build_pack(
             "colab-pack.json",
             "note_link_vlm_common.py",
             "note_link_vlm_v2_train.py",
+            "verify_gate2_v3.py",
+            "gate2_v3_spec.json",
             "split_manifest.json",
             "images.tar",
         ]

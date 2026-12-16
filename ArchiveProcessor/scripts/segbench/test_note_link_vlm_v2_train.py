@@ -2486,6 +2486,136 @@ class Gate2AuditFixTests(unittest.TestCase):
             (m8 / "conversion_meta.json").write_text(json.dumps({"bits": 4}))
             self.assertEqual(mlx_eval._resolve_model_bit_width(m8, None), 4)
 
+    def test_validate_gate_receipts_v3_gate2_and_gate3_schema_path(self) -> None:
+        """Plan v3: independent Gate 2 + Gate-3 schema report replace the legacy 100% unseen-schema check."""
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp)
+            parity_path = p / "parity.jsonl"
+            parity_path.write_text("\n".join(json.dumps({"strip_id": f"p{i}", "key": "W_VAL1"}) for i in range(30)) + "\n")
+            val_path = p / "val.jsonl"
+            val_path.write_text("\n".join(json.dumps({"strip_id": f"v{i}", "key": "W_VAL1"}) for i in range(400)) + "\n")
+            dry_input_id = "a" * 64
+            adapter_sha = {"adapter_config.json": "b" * 64, "adapter_model.safetensors": "c" * 64}
+            base_cfg = {
+                "model_id": v2.DEFAULT_MODEL_ID, "revision": v2.DEFAULT_REVISION, "coord_mode": "qwen25_abs",
+                "patch_size": 14, "min_pixels": common.V2_MIN_PIXELS, "max_pixels": common.V2_MAX_PIXELS,
+                "enable_thinking": False, "input_id": dry_input_id, "adapter_sha256": adapter_sha,
+            }
+            unseen = _good_unseen_receipts(4)
+            unseen.append(_make_receipt("unseen-schema", status="schema", raw_text="**",
+                                         gt_boxes=[{"label": "9", "bbox_2d": [100.0, 200.0, 107.0, 207.0]}]))
+            config = {k: base_cfg[k] for k in ("model_id", "revision", "coord_mode", "patch_size", "min_pixels",
+                                               "max_pixels", "enable_thinking")}
+
+            def _receipts(unseen_rows: list | None = None) -> dict:
+                dry = {
+                    **base_cfg, "passed": False, "final_loss": 0.03,
+                    "train_metrics": v2.aggregate_receipt_metrics(_good_train_receipts(16, 4)),
+                    "shifted_metrics": _good_shifted_metrics(4),
+                    "unseen_metrics": v2.aggregate_receipt_metrics(unseen if unseen_rows is None else unseen_rows),
+                    "gate": {"passed": False, "failures": ["unseen_valid_schema: rate=0.8000"]},
+                }
+                tm = dry["train_metrics"]
+                gate2 = {
+                    "input_id": dry_input_id, "adapter_sha256": dict(adapter_sha), "row_count": tm["rows"],
+                    "model_id": config["model_id"], "revision": config["revision"],
+                    "hard_negative_count": 4, "footnote_block_hard_negative_count": 2, "final_loss": 0.03,
+                    "valid_schema_rate": tm["valid_schema_rate"], "label_recall": tm["label_recall"],
+                    "center_recall": tm["center_recall"], "hard_negative_fps": tm["hard_negative_fp"],
+                    "shift_equivariance": {
+                        "positive": {"dx_px": 40, "dy_px": 30, "recall": 0.96, "no_copy_parent_baseline_rate": 0.0},
+                        "negative": {"dx_px": -42, "dy_px": -28, "recall": 0.95, "no_copy_parent_baseline_rate": 0.0},
+                    },
+                }
+                b7 = {**base_cfg, "parity_jsonl_sha256": "7" * 64, "parity_mode": "b7_strict", "parity_passed": True,
+                      "compared_strips": 4, "matched_gt_tp_boxes": 4, "unmatched_mlx_boxes": 0,
+                      "unmatched_torch_boxes": 0, "grid_match_rate": 1.0, "max_box_delta_pt": 0.4, "parity_tol_pt": 2.0}
+                b13 = {**base_cfg, "bit_width": 8, "parity_jsonl_sha256": v2.file_sha256(parity_path),
+                       "parity_mode": "b13_v3_strict", "parity_passed": True, "compared_strips": 30,
+                       "matched_gt_tp_boxes": 22, "matched_pred_boxes": 23, "unmatched_mlx_boxes": 1,
+                       "unmatched_torch_boxes": 0, "grid_match_rate": 1.0, "median_box_delta_pt": 0.0,
+                       "p90_box_delta_pt": 0.5, "center_f1_delta": 0.016, "mlx_hard_negative_fp": 2,
+                       "torch_hard_negative_fp": 2, "paired_center_gains": 1, "paired_center_losses": 0,
+                       "paired_box_agreement": 23.0 / 24.0, "catastrophic_displacements": 0}
+                gate3 = {**config, "input_id": dry_input_id, "adapter_sha256": dict(adapter_sha), "compared_strips": 400,
+                         "valid_schema_count": 397, "val_jsonl_sha256": v2.file_sha256(val_path)}
+                return {"dry_run": dry, "mlx_parity_b7": b7, "mlx_parity_b13": b13,
+                        "gate2_v3": {"input": gate2}, "gate3_schema": gate3}
+
+            def _check(payload: dict) -> dict:
+                (p / "gate_receipts.json").write_text(json.dumps(payload))
+                return v2.validate_gate_receipts(
+                    p, model_id=v2.DEFAULT_MODEL_ID, revision=v2.DEFAULT_REVISION, coord_mode="qwen25_abs",
+                    min_pixels=common.V2_MIN_PIXELS, max_pixels=common.V2_MAX_PIXELS, enable_thinking=False,
+                    patch_size=14,
+                )
+
+            _check(_receipts())
+
+            # Without the v3 evidence, the legacy path still refuses the failed trainer gate.
+            legacy = _receipts()
+            legacy.pop("gate2_v3")
+            with self.assertRaisesRegex(ValueError, "dry_run gate did not pass"):
+                _check(legacy)
+
+            cases = [
+                (lambda r: r.pop("gate3_schema"), "gate3_schema\\] receipt object is required"),
+                (lambda r: r["gate3_schema"].update(valid_schema_count=395), "valid_schema_rate=0.9875 < 0.99"),
+                (lambda r: r["gate3_schema"].update(compared_strips=60), "needs >= 400 strips"),
+                (lambda r: r["gate3_schema"].update(val_jsonl_sha256="d" * 64), "val_jsonl_sha256 does not match"),
+                (lambda r: r["gate3_schema"].update(input_id="e" * 64), "gate3_schema\\] input_id does not match"),
+                (lambda r: r["gate2_v3"]["input"]["shift_equivariance"]["negative"].update(recall=0.90),
+                 "failed independent re-verification"),
+                (lambda r: r["gate2_v3"]["input"].update(final_loss=0.02), "final_loss does not match"),
+                (lambda r: r["gate2_v3"]["input"]["adapter_sha256"].update({"adapter_model.safetensors": "f" * 64}),
+                 "gate2_v3.input\\] adapter_sha256 does not match"),
+                (lambda r: r["mlx_parity_b13"].update(catastrophic_displacements=1), "catastrophic_displacements == 0"),
+                (lambda r: r["mlx_parity_b13"].update(parity_mode="b13_loose"), "parity_mode"),
+                (lambda r: r["gate2_v3"]["input"].update(label_recall=float("nan")), "failed independent re-verification"),
+                (lambda r: r["gate2_v3"]["input"].update(center_recall=True), "failed independent re-verification"),
+                (lambda r: r["gate2_v3"]["input"].update(label_recall=0.97),
+                 "disagrees with dry_run.train_metrics"),
+                (lambda r: r["mlx_parity_b13"].update(parity_mode="b13_quant"), "requires mlx_parity_b13 parity_mode"),
+                (lambda r: r["gate3_schema"].update(coord_mode="qwen3_norm1000"), "gate3_schema\\] config mismatch"),
+                (lambda r: r["gate3_schema"].update(compared_strips=401, valid_schema_count=400),
+                 "does not match pack val.jsonl rows"),
+                (lambda r: r["gate2_v3"]["input"].update(revision="0" * 40), "gate2_v3.input\\] config mismatch"),
+            ]
+            for mutate, pattern in cases:
+                with self.subTest(pattern=pattern):
+                    bad = _receipts()
+                    mutate(bad)
+                    with self.assertRaisesRegex(ValueError, pattern):
+                        _check(bad)
+
+            # Only the unseen-schema check is superseded: with valid v3 evidence, any other legacy
+            # dry-run failure (here an unscored unseen strip) still refuses.
+            unscored = _good_unseen_receipts(4) + [_make_receipt("unseen-unscored", status="schema", raw_text="**")]
+            with self.assertRaisesRegex(ValueError, "unseen_all_rows_scored"):
+                _check(_receipts(unscored))
+
+    def test_gate2_v3_verifier_loads_from_a_staged_pack_not_from_outside_it(self) -> None:
+        import importlib.util
+        import shutil
+
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp) / "w52-1a1-train-full"
+            pack.mkdir()
+            shutil.copy2(Path(v2.__file__), pack / "note_link_vlm_v2_train.py")
+            spec = importlib.util.spec_from_file_location("staged_trainer", pack / "note_link_vlm_v2_train.py")
+            staged = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(staged)
+            # Files placed beside the pack (its parent) are never used.
+            shutil.copy2(HERE / "verify_gate2_v3.py", Path(tmp) / "verify_gate2_v3.py")
+            shutil.copy2(HERE / "gate2_v3_spec.json", Path(tmp) / "gate2_v3_spec.json")
+            with self.assertRaisesRegex(ValueError, "beside the trainer"):
+                staged._load_gate2_v3_verifier()
+            shutil.copy2(HERE / "verify_gate2_v3.py", pack / "verify_gate2_v3.py")
+            shutil.copy2(HERE / "gate2_v3_spec.json", pack / "gate2_v3_spec.json")
+            module, spec_path = staged._load_gate2_v3_verifier()
+            self.assertEqual(spec_path, (pack / "gate2_v3_spec.json").resolve())
+            self.assertEqual(module.load_spec(spec_path)["spec_version"], staged.GATE2_V3_SPEC_VERSION)
+
     def test_validate_gate_receipts_structured_b7_and_b13_enforcement(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp)
