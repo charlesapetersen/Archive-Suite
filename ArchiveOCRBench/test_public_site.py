@@ -416,8 +416,19 @@ class PublicPageTests(unittest.TestCase):
                 self.assertEqual((sol["pages"], hydrogen["pages"]), (40, 40))
                 if setting := matched_settings.get(item["id"]):
                     self.assertEqual((sol["setting"], hydrogen["setting"]), (setting, setting))
-                best_nes = round(100 * max(row["nes"] for row in scores), 2)
-                self.assertGreaterEqual(item["best_cloud"]["nes"], best_nes)
+                cloud_scores = item["score_details"]["cloud"]
+                for hosted in (sol, hydrogen):
+                    self.assertIn((hosted["reader"], round(100 * hosted["nes"], 2)),
+                                  [(row["reader"], row["nes"]) for row in cloud_scores])
+                self.assertEqual(item["best_cloud"]["nes"], max(row["nes"] for row in cloud_scores))
+        vision = next(row for row in extension_scores
+                      if row["stratum"] == "N15" and row["reader"] == "Apple Vision")
+        ajami_local = ajami["score_details"]["local"]
+        self.assertIn(("Apple Vision", round(100 * vision["nes"], 2)),
+                      [(row["reader"], row["nes"]) for row in ajami_local])
+        self.assertEqual(ajami["best_local"]["nes"], max(row["nes"] for row in ajami_local))
+        self.assertEqual(ajami["cloud_local_gap"],
+                         round(ajami["best_cloud"]["nes"] - ajami["best_local"]["nes"], 2))
         nahuatl = next(row for row in world_era["items"] if row["id"] == "L16")
         self.assertEqual((nahuatl["pages"], nahuatl["region"], nahuatl["era"], nahuatl["medium"],
                           nahuatl["countries"], nahuatl["place"]),

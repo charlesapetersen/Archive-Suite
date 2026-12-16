@@ -92,8 +92,12 @@ the scans before using the readings in a family history or dataset.
 *Infiraji 4*, GPT-6.2 Sol reached 9.42% character sequence similarity
 and 0.28% word F1. Removing combining marks raised Sol’s similarity to
 11.40%. Gemini 4 Hydrogen Low scored 21.40% similarity and 1.55% word F1
-on the same scans. Use a manually checked sample before relying on keyword
-search for similar material. [ArchiveOCRBench N15, measured 2026-12-14](../ArchiveProcessor/segbench-results/bench-corpus/ext-n15-gpt-6.2-sol.md) · [Wave 8 comparison](../ArchiveProcessor/segbench-results/bench-corpus/ext-wave8-hydrogen-20261214.md).
+on the same scans. Apple Vision reached 26.51% similarity on the Mac, but
+scored 0.21% word F1 and recovered exact words on only five of 40 pages.
+Use a manually checked sample before relying on keyword search for similar
+material. [Sol measurement](../ArchiveProcessor/segbench-results/bench-corpus/ext-n15-gpt-6.2-sol.md) ·
+[Hydrogen comparison](../ArchiveProcessor/segbench-results/bench-corpus/ext-wave8-hydrogen-20261214.md) ·
+[Apple Vision measurement](../ArchiveProcessor/segbench-results/bench-corpus/ext-n15-apple-vision-20261216.md).
 
 ---
 
