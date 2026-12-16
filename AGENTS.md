@@ -164,6 +164,9 @@ plan's `## WORK QUEUE` (`ops/autonomous/next-queue-item.sh` walks only that).
 
 ## UI conventions (all three apps)
 
+- **No indeterminate progress bars (owner, 2026-12-15, Round 6).** Never a bar that sweeps back and forth. Show a real
+  bar with actual progress, or a spinner where no count is possible. A progress bar never goes backwards.
+  (queued: `W50.beta2-proc-r6-determinate-bars` replaces the existing ones.)
 - **No Set, Clear or Add button beside a field (owner, 2026-11-05, notes-1 row 25).** A field applies on Return
   or on leaving it, and an emptied field clears its value; a tag field adds on Return. A field left untouched
   writes nothing, so tabbing past a group's mixed value never overwrites it, and an invalid entry stays in the

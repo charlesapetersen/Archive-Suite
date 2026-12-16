@@ -580,6 +580,38 @@ the new PNGs after looking at them. Not covered: the CameraX preview and QR deco
 
 ---
 
+## Owner dogfood rounds — the standard setup
+
+A dogfood round is the owner using a signed local Release build by hand. The build session stages it as
+`~/Downloads/ArchiveLab-<version>-proc-dogfood/ArchiveProcessor.app` with a `README.txt` (build, git SHA,
+executable SHA-256) and records it as `W50.beta2-proc-dogfood-build-rN` (`W50.beta2-proc-dogfood-build-r5` and earlier).
+Then, just before the owner opens it:
+
+1. **Start fresh.** `ArchiveProcessor/scripts/dogfood-fresh-start.sh` prints the plan; `--apply` does it. It moves the
+   previous round's preferences, interrupted run, catalogue queue, general settings, paid-requests ledger, downloaded
+   local models, Improve OCR records and the output folder's `.archivesuite` into
+   `~/Downloads/ArchiveProcessor-state-<date-time>/` with a `MOVED-*.md` manifest, deletes only the web caches, and
+   registers the test copy for `archiveprocessor://` links. API keys stay in the Keychain unless `--clear-keys` is
+   passed (that cannot be undone; the owner re-pastes them). `--keep-models` skips the 1.3 GB model download.
+   It refuses while any Processor copy is running.
+2. **Run it last.** Debug builds share the bundle ID `com.archivelabapp.processor`, so a Debug Processor launched on
+   this Mac after the reset writes settings back.
+3. **No big model runs during the session (owner, 2026-12-15).** Quick app builds may continue, but no heavy local
+   model run (MLX, torch and the like) may run beside the owner's session. Do not take the exclusive heavy lock for
+   the whole session: that also stops builds. Before the owner starts, run
+   `~/Claude/Agent\ Manager/bin/heavy-lock reserve --hours 3 --note 'Processor dogfood rN'` (builds and jobs under
+   2 GB keep running; model runs, VM jobs and larger or unknown jobs wait; it ends by itself after the hours given, at
+   most 12, and `heavy-lock status` shows it and any job already running), and
+   `~/Claude/Agent\ Manager/bin/heavy-lock release` when the session ends.
+4. **During the session, log; don't diagnose (owner, 2026-12-15).** Treat the owner's reports as a running user
+   report in `execution-plans/items/W50.beta2-proc-rN-findings.md`: the owner's words, the build, the time, the screen
+   and what was clicked, plus evidence that disappears (a `sample` of a hang while it is hanging, memory while it is
+   high). Finding causes is for the sessions that take the items, unless the owner asks a specific question. At the end,
+   turn the findings into `W50.beta2-proc-rN-*` items in `SUITE_TODO.md` and the plan, each citing the findings it covers; the notes file stays as their shared detail until the last of them ships.
+5. Old backup folders in `~/Downloads` can be deleted once the round's findings are filed.
+
+---
+
 ## Tier 3 — Release gate
 Before any DMG/GitHub release, run the `CLAUDE.md` Tier-3 flow: a multi-agent **adversarial review of the
 whole accumulated diff** since the last release (find → refute; only survivors are real) **plus** a live
