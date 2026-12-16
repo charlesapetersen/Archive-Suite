@@ -1415,3 +1415,103 @@ This pass read public documentation through two Sonnet subagents, and
 TraPrInq and the By the People documentation were checked directly. It
 froze zero pages and used no Colab compute, no Mac heavy lock, no OCR
 model calls and $0 API spend.
+
+## December 16, 2026 · Southeast Asia: Thai, Burmese and Khmer, Chữ Nôm and the maritime scripts
+
+This pass looked for second sources for the Southeast Asian rows: N23
+(Thai, open for an independent replacement), N24 (Burmese and Khmer,
+pending), the Chữ Nôm and Vietnamese manuscript gap left beside N12, and
+N25 (Jawi, Javanese and the Philippines). The bar was unchanged: page
+images paired with transcriptions that people made and published, under
+open terms. No row gained an intake-ready source.
+
+### Thai (N23)
+
+- **Hold the Thai Wikisource Royal Gazette indexes.** Special:IndexPages
+  lists *Ratchakitcha Ratchakan Thi Ha (1).pdf* (444 pages) and
+  *Ratchakitcha Ratchakan Thi Si 2433.djvu* (247 pages), plus law
+  volumes such as *Kot Mai* and *Prachum Phongsawadan*. The page does not
+  show proofread or validated counts, and the per-level counts were not
+  read. These are the same source family as the current N23 pages, so
+  they would add Gazette print but not an independent source. Next step:
+  count level-3 and level-4 pages per index through the API.
+  [Index list](https://th.wikisource.org/wiki/Special:IndexPages)
+- **Skip ThaiOCRBench (AACL 2025) as a source; borrow its split of
+  tasks.** It has 2,808 samples in 13 tasks, 197 of them full-page OCR
+  and 209 handwritten. The card is CC BY-SA 4.0 and lists no historical
+  subset. The question–answer references were drafted by GPT-4o, Gemini
+  2.5 Pro and Azure, then chosen or rewritten by annotators, which fails
+  our truth rule. Its published full-page figure (Gemini 2.5 Pro 0.897
+  on its own metric) is a modern-document number and not comparable with
+  N23. [Paper](https://arxiv.org/abs/2511.04479) ·
+  [Card](https://huggingface.co/datasets/typhoon-ai/ThaiOCRBench)
+- **Skip:** the Thai–Mon palm-leaf projects EAP1123 and EAP1432 (images
+  and catalogue only), OpenThai OCR (a model), and the commercial Thai
+  sets. No samut khoi set with transcriptions was found.
+
+### Burmese, Khmer, Lao and Tai Tham (N24)
+
+- **Hold the SleukRith Set for Khmer palm leaf.** 657 pages (110 in the
+  beta) with character, word and line annotations by volunteer students
+  and professional ground-truthers. Neither the GitHub page nor the
+  SEACrowd mirror states a licence, and the 2018 palm-leaf benchmark paper
+  describes some Khmer annotation as semi-automatic. Before use: a licence
+  from the authors and which subsets were keyed by hand. The ICFHR 2018
+  palm-leaf competition used the same data, so it is not a second source.
+  [Set](https://github.com/donavaly/SleukRith-Set) ·
+  [Benchmark paper](https://www.mdpi.com/2313-433X/4/2/43)
+- **Hold the EFEO and BDRC Khmer manuscript portals.** Images and
+  catalogue records; no page-level transcriptions or reuse terms found.
+- **Skip:** DREAMSEA (129,478 pages of images and metadata, no
+  transcriptions), Fragile Palm Leaves EAP1150 and the Lao and Tai Tham
+  surveys EAP1319 and EAP691 (images only), the synthetic Burmese line
+  sets (myOCR and others) and BurmeseOCR-1.6K (source unstated). Burmese
+  Wikisource (6,162 pages in all, six active users) is probably too
+  small and was not counted by quality level. Khmer has no Wikisource of
+  its own.
+
+### Chữ Nôm and Vietnamese manuscripts
+
+- **Hold NomNaOCR.** 2,953 Nôm woodblock pages from the Vietnamese Nôm
+  Preservation Foundation's scans: *Lục Vân Tiên* (104 pages), *Truyện
+  Kiều* in its 1866, 1871 and 1872 editions (399) and *Đại Việt Sử Ký
+  Toàn Thư* (2,445). People typed the text, but boxes were first drawn by
+  a detector in PPOCRLabel, and whether any text was pre-filled is
+  unconfirmed. The licence is unsettled: MIT on GitHub, a reported
+  CC BY-NC-SA on Kaggle, and no image terms from the Foundation, which
+  closed in 2018. **Borrow its figures, as summarised and not read in
+  the paper's table:** 84.6% character accuracy for its best recogniser
+  on supplied patches, and end-to-end F 0.62.
+  [Repository](https://github.com/ds4v/NomNaOCR)
+- **Skip Columbia's nom-ocr-data.** 334 pages, CC BY 4.0, but the
+  Kandianguji engine drafted every line before one person corrected it.
+  [Card](https://huggingface.co/datasets/Aerbote88/nom-ocr-data)
+- **Skip:** the Digitizing Việt Nam hub (a mirror with OCR tools) and
+  Vietnamese Wikisource for Nôm (no Proofread Page Nôm index found). No
+  Quốc ngữ manuscript set was found.
+
+### Maritime Southeast Asia (N25)
+
+- **Hold OpenITI MAKHZAN for Jawi.** 208 documents with human
+  segmentation and transcription and a Malay-in-Arabic-script tag; the
+  number of Jawi pages and whether OCR pre-filled any text are unread.
+  [Data paper](https://openhumanitiesdata.metajnl.com/articles/10.5334/johd.465)
+- **Hold:** AMADI_LontarSet (Balinese palm leaf, about 100 pages in 2016,
+  "for scientific use", no licence; N37 already has a Balinese source),
+  the FromThePage Jawi project on British Library Mss Malay B 9 (crowd
+  pilot, completeness and text licence unread), Jawi-OCR-v1 (one 1930s
+  newspaper, card closed to us, method unknown), and Javanese, Sundanese,
+  Indonesian and Tagalog Wikisource, whose validated-page counts were not
+  read.
+- **Skip** Jawi Lens (pseudo-labels).
+- **Not searched:** the Malay Concordance Project, KITLV and Leiden, the
+  National Library of the Philippines, Baybayin, Batak and Lontara.
+
+### WildHandBench
+
+Rechecked. Search shows only the August 2026 arXiv paper; the data is
+still unreleased.
+
+This pass read public documentation through two Sonnet research
+subagents and one Sonnet page fetcher. It froze zero pages and used no
+Colab compute, no Mac heavy lock, no OCR model calls and $0 API spend.
