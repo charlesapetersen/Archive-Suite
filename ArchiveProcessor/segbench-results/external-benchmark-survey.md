@@ -921,3 +921,119 @@ This pass used public documentation and published results, with two
 Sonnet research subagents reading the web and three arXiv pages checked
 directly. It froze zero pages and used no Colab compute, no Mac heavy
 lock, no OCR model calls and $0 API spend.
+
+## December 16, 2026 · Japanese and Korean second sources, and memorisation probes
+
+### Japanese print and kuzushiji
+
+N7 now holds 23 pages from Endō's 1905 *Kokkaron*, so it needs at least
+17 more from an independent source. E13 holds 40 openings of one
+handwritten earthquake chronicle.
+
+- **N7 · borrow NDL pdmocrdataset-part2, with two checks.** 3,997 NDL
+  page images from 1870–1960, filed by decade, with PAGE-style XML
+  (blocks, lines, characters and their boxes). The NDL commissioned it
+  from Morpho AI Solutions, and Toppan Printing built the dataset. NDL Lab
+  describes the text as keyed by hand. Images and text carry the Public
+  Domain Mark (expired-copyright items only). Before a draw:
+  (1) the text already has character-variant consolidation (字種包摂) applied, with a published
+  mapping table and `〓` for unreadable characters, so confirm that the
+  table and our scoring normalisation agree, and drop pages with `〓`;
+  (2) take only vertical Meiji print from the 1870s–1910s folders. The
+  set has been public since 2022 and trained NDLOCR, so mark the pages as
+  public training data and report them apart from the Endō pages.
+  Part 1 (2,713 images, line-level, annotated by LINE Corp.) is
+  **held**: use it only if whole pages can be rebuilt deterministically.
+  [part 2](https://github.com/ndl-lab/pdmocrdataset-part2) ·
+  [part 1](https://github.com/ndl-lab/pdmocrdataset-part1) ·
+  [NDL Lab project](https://lab.ndl.go.jp/data_set/ocr/r3_software/)
+- **E13 · hold the CODH Pre-modern Japanese Text dataset.** 700 works,
+  about 160,000 images, CC BY-SA. Some works include transcriptions.
+  Whether they align to pages, and how they were checked, could not be
+  confirmed because the site refused automated fetches. It is the most
+  promising second source for E13. Open one work's transcription by hand
+  first. The character-box Kuzushiji Dataset (CC BY-SA 4.0) is also
+  **held**: pages could be rebuilt from its boxes, but it was the Kaggle
+  competition set and is heavily trained on.
+  [PMJT](https://codh.rois.ac.jp/pmjt/) ·
+  [Kuzushiji Dataset](https://codh.rois.ac.jp/char-shape/)
+- **Skip:** Minna de Honkoku text (CC BY-SA, volunteer text the
+  project says has not been checked by experts) and
+  ndl-minhon-ocrdataset, which aligns that volunteer text to line
+  images automatically and admits alignment errors. Also skip NDL-DocL
+  (layout only), ocr-ndloneline (table-of-contents line crops) and
+  DKDS (seal detection). Aozora Bunko paired with NDL scans stays
+  unverified: Aozora usually keys a later edition, and no title was
+  checked edition by edition.
+  [ndl-minhon](https://github.com/ndl-lab/ndl-minhon-ocrdataset)
+
+### Korean 20th-century press and letters (E14)
+
+No source qualifies, so E14 stays open.
+
+- AI Hub's historical document sets are limited to residents of Korea,
+  with no transfer to third parties.
+- KMMOCR (1920s–60s magazines, vertical mixed script) has generative-model
+  labels with about 0.3% confirmed by people, and is CC BY-NC.
+- The NIKH colonial magazine texts have no page images and are
+  CC BY-NC-ND.
+- The National Library of Korea's September 2026 AI release is OCR text
+  under mixed licences. This was read through a secondary blog post.
+
+Not yet checked: the NLK Korean Newspaper Archive and the Korea Press
+Foundation's BIGKinds terms, for any human-keyed set.
+[KMMOCR](https://github.com/ByeongjooLee/OCR) ·
+[NIKH data paper](https://accesson.kr/kjdh/v.1/1/143/43510)
+
+### Memorisation probes, read in full
+
+- **Levchenko 2025 · borrow an archaic-insertion check.** 1,029 pages
+  from 428 Russian Civil-font books (1752–1801), CC BY 4.0. Its
+  references were drafted by a fine-tuned TrOCR and then fully reviewed
+  in eScriptorium, so the set fails our rule 5 and is **skipped** as
+  truth. The paper gives no formulas for its two glyph metrics. The
+  Historical Character Preservation Rate covers period letters the page
+  does have (ѣ, ъ, і). The Archaic Insertion Rate covers obsolete letters
+  it does not have (ѧ, ѡ, ꙋ, ѿ). GPT-4o inserted such letters in 59% of
+  files, in patterned places (ѧ in reflexive endings, ѡ in prefixes).
+  Full-page CER was 3.36% for Gemini 2.5 Pro and 9.23% for GPT-4o.
+  **Borrow** the idea as a per-stratum list of glyphs and spellings the
+  page cannot contain, counted in each reader's output beside NES. It
+  catches readers that write an older or a more modern form than the
+  print shows. The paper's contamination control rests only on
+  provenance (pages never published before) and was not tested.
+  [arXiv 2510.06743](https://arxiv.org/abs/2510.06743)
+- **ICLR 2026 multimodal perturbation probe · borrow the Δ test, not
+  the method.** Park et al. regenerate a benchmark image with a
+  diffusion model so that it supports a different answer. A clean model
+  holds its accuracy on the altered set, and a contaminated model drops
+  (−35 to −48 points after deliberate fine-tuning on the test set). The
+  paper does not cover OCR, and diffusion models render text poorly.
+  For ArchiveOCRBench the adaptation, which is our suggestion and not
+  the paper's, would be a deterministic pixel edit: swap a date, name
+  or word using glyphs from the same page, then count how often the
+  reading reverts to the original text. Only the edited span is scored
+  against its known change, so no reference text is written by a model.
+  [arXiv 2511.03774](https://arxiv.org/abs/2511.03774)
+- **Karamolegkou et al. 2026 · lead, closest to that adaptation.**
+  *Reading or Guessing?* applies controlled character-level perturbations
+  to Ancient Greek critical-edition pages. Its abstract reports that
+  VLMs drift from the perturbed text while classic OCR stays faithful,
+  and that specialist OCR models make fluent lexical errors with little
+  dependence on the image. Only the abstract was read. Read the method
+  before any probe is designed, and compare its Greek pages with N3 and
+  E8 for overlap.
+  [arXiv 2605.27750](https://arxiv.org/abs/2605.27750)
+
+A probe would need no new pages. It would be its own small item, filed
+only if the owner wants a memorisation check beyond the current
+source-exposure notes, so none is queued here.
+
+### WildHandBench
+
+Not rechecked; the earlier passes today found no release.
+
+This pass used public documentation and published results. Two Sonnet
+research subagents read the web, and the NDL repository and one arXiv
+abstract were checked directly. It froze zero pages and used no Colab
+compute, no Mac heavy lock, no OCR model calls and $0 API spend.
