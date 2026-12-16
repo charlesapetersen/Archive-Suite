@@ -9,6 +9,10 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
   six-photo failure reproduced twice at `baaa7fae7`. (accepted: fixed by W50.beta2-proc-r5-skip-tagging-review-save)
   [Round 5 VM evidence](../verification/evidence/processor/round5-vm-2026-12-16.md#skip-tagging-and-dating).
 
+## OPEN (2026-12-16) — Setup Wizard time-limit slider fails the 72-hour UI check
+
+- On the Limits page, the first-time copy audit at `7d0328038` twice attempted to move the time slider to its maximum and failed to read 72 in the hour field. The test stops there, so the rest of the audit is unverified. Check whether a pointer drag shows the same result before changing the app or test. (queued: W50.beta2-proc-wizard-time-slider-max)
+
 ## FIXED (2026-12-16) — Setup Wizard used OCR-only batch times
 
 - Time per page now includes PDF and catalogue output and estimates the automatic stages each reader can run. The Limits page adds 20 GB of model download space and a time slider with exact hour entry. Only parallel Apple Vision reading is adjusted for the Mac’s worker count. The interactive wizard check is part of the combined Round 6 pass. See [Process Files timings](segbench-results/processor-wizard-timing.md). (accepted: fixed by W50.beta2-proc-r6-wizard-estimates)
