@@ -330,6 +330,13 @@ enum ProcessorUITestConfiguration {
     static var showsManualSegTag: Bool {
         isActive && arguments.contains("-APUITestManualSegTag")
     }
+    /// `-APUITestScanMemory seg|tag|labels|docs <pages>`: one review window over synthetic full-size scans, with the
+    /// app's memory shown (W50.beta2-proc-r5-interactive-memory-followup).
+    static var scanMemory: (window: String, pages: Int)? {
+        guard isActive, let index = arguments.firstIndex(of: "-APUITestScanMemory"), arguments.indices.contains(index + 2),
+              let pages = Int(arguments[index + 2]), (1...200).contains(pages) else { return nil }
+        return (arguments[index + 1], pages)
+    }
     /// Shows the Interrupted Run box for a synthetic record (W40.fix-processor-resume-run-key):
     /// `-APUITestPendingRun localAgent`, `managed`, or a provider raw value. Nothing is written to the
     /// pending-run file, so Resume Run finds no record and does nothing; the test reads only the box.

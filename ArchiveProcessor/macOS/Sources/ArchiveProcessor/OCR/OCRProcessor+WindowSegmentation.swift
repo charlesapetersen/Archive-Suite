@@ -984,6 +984,85 @@ extension OCRProcessor {
 
 #if DEBUG
 extension OCRProcessor {
+    /// UI test only (`-APUITestScanMemory <window> <pages>`, W50.beta2-proc-r5-interactive-memory-followup): one review
+    /// window over `pages` synthetic 2448 x 3264 JPEG scans (the size of a phone scan) in this app's own temporary
+    /// directory, every second one turned a quarter, so a UI test can step through them and read what the app keeps.
+    /// `seg` Segment & Tag, `tag` Manual Tagging Review, `labels` Confirm Box & Folder Labels, `docs` Document
+    /// Segmentation Review. The app's current and lifetime-peak physical footprint, in MB, is shown in
+    /// `uiTestFlaggedResult` every half second. No run, OCR, model call or output is involved.
+    func _uiTestShowScanMemory(window: String, pages: Int) {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("APUITestScanMemory-\(ProcessInfo.processInfo.processIdentifier)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        Task { @MainActor in
+            let urls = await Task.detached(priority: .userInitiated) {
+                (1...pages).compactMap { Self.uiTestScan(number: $0, in: dir) }
+            }.value
+            func turn(_ index: Int) -> Int { index % 2 == 1 ? 90 : 0 }
+            func reviewItems(_ classification: DocumentClassification) -> [DocumentReviewItem] {
+                urls.enumerated().map {
+                    DocumentReviewItem(fileIndex: $0, fileName: $1.lastPathComponent, fileURL: $1,
+                                       classification: classification, rotationDegrees: turn($0))
+                }
+            }
+            switch window {
+            case "tag":
+                manualTagSegments = [ManualTagSegment(segmentIndex: 0, images: urls.enumerated().map {
+                    ManualTagImage(url: $1, rotationDegrees: turn($0), isContext: false)
+                })]
+                currentManualIndex = 0
+                awaitingManualTagging = true
+            case "labels":
+                boxFolderConfirmItems = reviewItems(.folderLabel)
+                awaitingBoxFolderConfirmation = true
+            case "docs":
+                documentReviewItems = reviewItems(.documentStart)
+                awaitingDocumentReview = true
+            default:
+                manualSegImages = urls.enumerated().map {
+                    ManualSegImage(fileIndex: $0, url: $1, rotationDegrees: turn($0), kind: .document)
+                }
+                manualSegFocus = 0
+                awaitingManualSegTag = true
+            }
+            while true {
+                var info = rusage_info_v4()
+                let status = withUnsafeMutablePointer(to: &info) { pointer in
+                    pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) {
+                        proc_pid_rusage(getpid(), RUSAGE_INFO_V4, $0)
+                    }
+                }
+                if status == 0 {
+                    uiTestFlaggedResult = "memory pages=\(urls.count) now=\(info.ri_phys_footprint / 1_000_000)"
+                        + " peak=\(info.ri_lifetime_max_phys_footprint / 1_000_000)"
+                }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+            }
+        }
+    }
+
+    /// One synthetic scan: a different tint and some drawn lines per page, so no two decode alike.
+    nonisolated private static func uiTestScan(number: Int, in dir: URL) -> URL? {
+        let width = 2448, height = 3264
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        let tint = CGFloat(number % 10) / 20
+        context.setFillColor(CGColor(red: 0.95 - tint / 4, green: 0.92, blue: 0.85 + tint / 4, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        context.setFillColor(CGColor(gray: 0.15, alpha: 1))
+        for line in 0..<60 {
+            let y = 200 + line * 48
+            context.fill(CGRect(x: 180, y: y, width: 1800 - ((line * 37 + number * 13) % 900), height: 22))
+        }
+        let url = dir.appendingPathComponent(String(format: "scan-%03d.jpg", number))
+        guard let image = context.makeImage(),
+              let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil)
+        else { return nil }
+        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
+        return CGImageDestinationFinalize(destination) ? url : nil
+    }
+
     /// UI test only (`-APUITestFlaggedReview`): the flagged pass over two adjacent synthetic gaps among nine drawn pages
     /// in this app's own temporary directory. No run, OCR, model call, manifest or output is involved; the
     /// answers are shown in `uiTestFlaggedResult` once Done is pressed.

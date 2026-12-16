@@ -113,6 +113,9 @@ struct ContentView: View {
             if ProcessorUITestConfiguration.showsManualSegTag {
                 processor._uiTestShowManualSegTag()
             }
+            if let memory = ProcessorUITestConfiguration.scanMemory {
+                processor._uiTestShowScanMemory(window: memory.window, pages: memory.pages)
+            }
 #endif
 #if DEBUG
             // W40.a5: the env-gated drivers are Debug-only; a Release build carries none of them.
