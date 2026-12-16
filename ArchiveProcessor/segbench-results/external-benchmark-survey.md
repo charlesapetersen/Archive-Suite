@@ -419,7 +419,7 @@ Public web sourcing leaves possible pretraining exposure.
 [Paper, Table 2 and Appendix A](https://arxiv.org/html/2608.22959v1) ·
 [Hugging Face paper listing](https://huggingface.co/papers/2608.22959)
 
-## December 16, 2026 · Colonial hands, image resolution and failure labels
+## December 16, 2026 · Colonial hands, typescripts, Tibetan and map sources
 
 ### Spanish, Portuguese and New France manuscripts
 
@@ -444,14 +444,17 @@ come from the archives' websites. Its 5.25% Redonda figure rests on one
 validation page.
 [Article, Table 1 and sections 4–5](https://doi.org/10.1080/20548923.2025.2484828)
 
-**Borrow the Montréal project's unseen-hand check.** *Donner le goût de
+**Borrow the Montréal project's fresh-page check.** *Donner le goût de
 l'archive* trained Transkribus models on 17th-century Montréal court and
 notarial records. Its combined model, trained on 1,013 pages from nine
 hands, scored 10.70% CER on its validation set and 7.17% on ten new
-pages written by six other hands. Harmonizing the transcription protocol
-lowered one clerk's model from 14.10% to 11.34% validation CER, and
-pages from negative microfilm were removed from training. For L25,
-report known-hand and unseen-hand pages separately, record microfilm
+bailliage pages written by six different hands. Two single-clerk models
+also scored lower on ten representative pages than on validation
+(5.88% against 11.34%, and 5.04% against 8.15%). Harmonizing the
+transcription protocol lowered one of them from 14.10% to 11.34%
+validation CER, and pages from negative microfilm were removed from
+training. For L25, quote specialist models on fresh pages rather than
+their own validation sets, label each page's hand, record microfilm
 polarity, and apply one transcription protocol to the reference before
 scoring. **Skip intake.** The authors state that they had made none of
 their models or datasets public, and the records are held by BAnQ.
@@ -489,10 +492,11 @@ open licence, and each archive grants facsimile reuse separately.
 **Borrow three failure labels from Beyene and Dancy's March 2026
 survey** (CC BY 4.0). On *The Weekly Advocate* (1837), Tesseract read
 across column rules and merged articles, Surya repeated character
-sequences, and olmOCR 2 replaced names and other entities with more probable text. Name
-these as column collapse, repetition loops and corrective hallucination
-in ArchiveOCRBench failure notes beside CER, and record "undisclosed"
-when a route publishes no training-data inventory. **Skip** the survey's
+sequences, and olmOCR 2 replaced names and other entities with more
+probable text. Name these as column collapse, repetition loops and
+corrective hallucination in ArchiveOCRBench failure notes beside CER,
+and record "undisclosed" when a route publishes no training-data
+inventory. **Skip** the survey's
 secondary accuracy figures as benchmark evidence. Its single-page case
 study is a diagnosis, not a score.
 [Survey, sections 2–5](https://arxiv.org/abs/2603.25761)
@@ -531,3 +535,141 @@ HTR-United set pairs about 150 French typewritten pages (1896–1984) with
 human-corrected PAGE XML. Only 26 pages carry dates from the 1960s or
 1980s, and the CHURRO-DS paper cites it as a source.
 [Tapuscorpus](https://github.com/HTR-United/tapuscorpus)
+
+### Tibetan, Cyrillic and Central Asian sources
+
+**Borrow the BDRC Tibetan OCR Benchmark for an N21 replacement draw.**
+Its 472 public pages were hand-transcribed by Dharmaduta, main text box
+only, with shorthand kept as written. Transcriptions are CC0. BDRC
+claims no copyright over the scans and leaves the underlying works'
+copyright to the user. BDRC withholds 598 more pages, 382 of them to
+detect overfitting. The pages span manuscripts, blockprints, metal type,
+typewriter and modern print in Uchen, Ume and cursive styles. On
+November 7, BDRC regenerated the references for 47 synthetic
+digital-font pages and 11 manuscript pages after manual review and a
+model-agreement analysis. For N21, pin the revision and draw 40 Uchen
+woodblock or manuscript pages, preferring local records and other
+non-canonical works, since canonical Buddhist texts invite recall.
+Exclude the synthetic pages and the 11 revised pages, and mark
+marginalia and pagination as outside the reference's coverage. BDRC's
+Yigdzin model held the benchmark pages out of training. Record other
+routes' exposure to these works as unknown unless their cards say
+otherwise. A third-party copy of the leaderboard (September 11) lists
+all-styles CER of 0.015 for Yigdzin-v1 and 0.31 for Gemini 3 Pro. The
+leaderboard itself did not load in this pass, so treat those figures as
+provisional.
+[Benchmark card, terms and changelog](https://huggingface.co/datasets/BDRC/tibetan-ocr-benchmark)
+
+**Hold the Divergent Discourses Tibetan ground truth for a
+late-20th-century draw.** Leipzig's December 2025 deposit has 1,533
+pages and 161,482 words from the 18th to 20th centuries: legal
+documents, books from the 1950s–1980s and newspapers from the
+1950s–1960s. Human transcribers keyed every page in Transkribus and a
+second annotator verified all of them. The record is CC BY 4.0 and does
+not state image rights separately. It is the full training set of the
+Tibetan Generic 0.1 model (3.58% CER) and has no held-out split, so
+treat that model and its derivatives as exposed. Draw 1950s–1960s
+newspaper pages once the newspapers' image rights are confirmed. The
+deposit does not give page counts by period.
+[Deposit, DOI 10.5281/zenodo.17802925](https://doi.org/10.5281/zenodo.17802925)
+
+**Borrow the historical-letter error rate from Levchenko's
+18th-century Russian study for E7.** The study used 1,029 pages from
+428 civil-script books (1750–1800) in the National Library of Russia.
+A TrOCR draft was fully reviewed by hand, and a second verifier's audit
+found 98.6% exact line matches. In full-page reading, Gemini-2.5-Pro
+scored 3.36% CER and 9.83% error on historical letters. Qwen-2.5-VL
+scored 5.81% and 16.40%, and GPT-4o 9.23% and 20.70%. The readers also
+inserted letters older than the print, such as ѧ for я, confused ѣ and
+е, and dropped or swapped ъ. For E7, report historical-letter errors
+separately and count both modernization and over-historicization. The
+specialist baselines (Surya 45.96%, Transkribus PyLaia 26.93%) were
+scored on a 100-page sample, so do not set them beside the full-page
+table. **Skip intake for now.** The full references are promised on
+publication, the public sample's data terms are unverified, and the
+draft came from a model.
+[Study, Tables 1–3](https://arxiv.org/abs/2510.06743)
+
+**Skip Perestoroha-OCR as a model comparison, and borrow its warning.**
+The CC BY 4.0 set has 430 index cards on which 20th-century scholars
+copied a 1605–1606 Old Ukrainian polemic by hand. Claude Opus 4.7 and
+4.6 drafted the references before human proofreading. The paper's best
+scores went to those same models: 2.51% and 4.16% CER on 152 cards,
+against 14.56% for Qwen3.6-27B. A reference drafted by one model family
+cannot fairly rank that family. ArchiveOCRBench's ground-truth rule
+already excludes such references.
+[Dataset card](https://huggingface.co/datasets/lang-uk/perestoroha-ocr)
+
+**Hold the Chagatai line set for N19.** The CC BY-SA 4.0 release pairs
+2,531 manually annotated lines from 230 pages of Jarring Collection
+manuscripts with the ATMO project's transcriptions. Lund University
+Library reproduced the scans by permission. With a page-level
+80/10/10 split, fine-tuned TrOCR-large scored 9.82% CER. **Borrow** the
+page-level split and use the crops as a line diagnostic. Hold a
+full-page draw until Lund's page terms and whole-page ATMO
+transcriptions are confirmed.
+[Line set and terms](https://huggingface.co/datasets/chagatai-htr/Chagatai-HTR-Snippets-v1.0) ·
+[Benchmark paper](https://www.mdpi.com/2078-2489/17/11/1085)
+
+No open page-level reference was found for traditional Mongolian. BDRC's
+1718–1720 Beijing Mongolian Kanjur is open access but has no
+transcriptions or copyright statement. A 2024 Inner Mongolia University set of
+771 pages from 1947–1952 Mongolian movable-type newspapers has
+unverified access and terms.
+N43 stays pending.
+
+### Maps and reading order
+
+**Borrow ICDAR MapText's task split if maps become a stratum.** The
+2024–2025 competitions score word detection, phrase linking and
+recognition separately. Their main score combines recall, precision,
+box tightness and character accuracy. Maps and plans would need
+word-level scoring rather than page similarity. Two open sources could
+supply such a draw. EPFL's Paris and Jerusalem City Maps Text Dataset
+has 82 maps (BnF, the Bibliothèque historique de la Ville de Paris, the
+National Library of Israel and Commons) with 7,528 words in English,
+French and German. Two paid master's students transcribed them
+diplomatically, and the images and labels are CC BY 4.0. IGN annotators
+labelled 253 Napoleonic cadastre tiles from the Val-de-Marne archive
+under CC BY-SA 4.0. **Skip** the competition test sets, whose labels
+stay private for later submissions. No map item is queued.
+[Scoring code](https://github.com/icdar-maptext/evaluation) ·
+[Paris and Jerusalem maps](https://zenodo.org/records/14982663) ·
+[IGN cadastre tiles](https://zenodo.org/records/14392548)
+
+**Borrow NewsBench's reading-order gap.** It subtracts one minus CER
+from an order-free bag-of-words F1. Text recognized but read in the
+wrong order widens the gap. Its 19 Library of Congress pages
+(1850s–1919, 15 scored) carry volunteer transcriptions corrected to a
+diplomatic standard, with 269 listed corrections. That is too few
+pages for a stratum. Report the gap on L9 and the newspaper extension
+strata.
+[NewsBench data, metric and errata](https://github.com/nealcaren/newsbench)
+
+**Borrow the Berlin State Library's article-coherence pages for L9
+order checks.** The December 1 release (CC BY 4.0) has 501 ZEFYS
+newspaper pages (1746–1944, 48 titles, in runs of three consecutive
+pages) plus 183 BnF and 200 National Library of Finland pages, with
+manual article boundaries and reading order. Score article order and
+boundaries apart from character accuracy. **Skip** it as a text
+reference. Its PAGE-XML carries Eynollah and PERO OCR output, and its
+Berlin pages need checking against the Europeana Newspapers deposits.
+[Dataset, DOI 10.5281/zenodo.20265989](https://doi.org/10.5281/zenodo.20265989)
+
+### WildHandBench, later check
+
+Still no release. arXiv has only the August 24 version, with no code or
+data link. The Hugging Face paper page links no dataset, model or
+Space, and GitHub and Hugging Face searches found none. The paper's
+method adds a detail: three multimodal models transcribed every
+document as suggestions before the primary annotator wrote the
+reference and a second annotator reviewed it. Model suggestions can
+pull a reference toward probable text, the error that its Prior-Driven
+Error measure counts. When the data appears, record that bias alongside
+the release checks above.
+[Paper, Section 3 and Appendix A](https://arxiv.org/html/2608.22959v1)
+
+This pass used public documentation and published results, with three
+Sonnet research subagents reading the web. It froze zero pages and used
+no Colab compute, no Mac heavy lock, no OCR model calls and $0 API
+spend.
