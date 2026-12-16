@@ -255,3 +255,55 @@ small pilot and the BHL release use different images, checkpoints and serving
 settings. Their different loop rates motivate keeping failure-inclusive
 scores visible alongside each route’s answered-page results.
 [Mac benchmark and deployment evidence](indra-bhl-compact-20261216.md).
+
+## December 16, 2026 · Diagnose reading order and overcorrection
+
+**Borrow separate scores for recognition and reading order.** On the most
+complex layout level in the National Diet Library's NDLOCR 2.0 evaluation,
+the within-line score was 0.075 and the line-order score was 0.2111. The
+two scores have different denominators. The library also traced weaker
+results on older print to missed text regions and retrained the layout
+detector for 2.1. For vertical or multicolumn pages, report detected-line
+coverage and order errors alongside character error rate. This requires
+published line geometry and order labels. **Skip using either NDL score as
+whole-page CER or evidence for a fresh Meiji draw.**
+[NDL evaluation and redevelopment report](https://lab.ndl.go.jp/data_set/r4ocr/r4_software/)
+
+**Borrow the prewar portion of honmono-ocr-test as a supplied-line
+comparison.** Its 8,768 NDL PDM crops are available under CC BY 4.0
+according to the dataset card. Keep the attribution and disclose its
+90-degree rotation of vertical crops and compatibility normalization
+(NFKC). The publisher's 87.5% whole-line exact match for honmono v6-small
+on that portion is a recognizer result with a crop already supplied.
+**Skip importing the crops as full-page ground truth or claiming an
+independent result for NDL-trained routes.** Trace crops back to their
+source books and exclude known training overlaps for each route. The
+ICDAR scene-text portion comes from public train and validation splits.
+[Dataset, results and reuse terms](https://huggingface.co/datasets/eridgd/honmono-ocr-test)
+
+**Borrow a compact Kurrent candidate and report its checked references
+separately.** The LightOnOCR-3-1B historical German fine-tune (CC BY-SA
+4.0) reports 4.74% CER and two runaway pages across 610 validation pages.
+Only 530 references were checked. The split holds out page IDs within
+sources. **Skip using that aggregate as an independent result on unseen
+writers.** For extension intake, look for unmodified scholarly texts and
+matched scans from a different collection, check both reuse terms, then
+compare the candidate against the base reader on whole pages from writers
+absent from its documented training sources.
+[Model and evaluation](https://huggingface.co/b-straub/LightOnOCR-3-1B-Historic-German-Handwriting#evaluation) ·
+[Training inventory and source rights](https://b-straub.github.io/historic-htr-ocr/data.html)
+
+**Borrow HIPE-OCRepair's unchanged OCR baseline and per-unit comparison.**
+Report how many units improve, tie or degrade, and show the breakdown by
+initial OCR quality. The competition found gains strongest on noisier
+inputs. Its normalized character match error rate gives a measure of
+search-text recovery. **Skip using it to rank scan readers or measure
+diplomatic fidelity.** The v0.9.5 references were manually revised after
+organizers inspected top system outputs and have since been published.
+Use that release for reproducibility and a fresh source-level holdout for
+independence. Keep previously public Overproof and NZZ splits out of any
+claim of a blind comparison, and use the original holding record for any
+scan reuse.
+[Scoring and split rules](https://hipe-eval.github.io/HIPE-OCRepair-2026/evaluation) ·
+[Competition findings](https://arxiv.org/abs/2607.08143) ·
+[Final data and reference changes](https://github.com/hipe-eval/HIPE-OCRepair-2026-data/releases/tag/v0.9.5)
