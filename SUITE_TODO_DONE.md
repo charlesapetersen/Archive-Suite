@@ -23605,3 +23605,7 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
   ones. The bench cache was used only for the VM harness's existing shared fixture.
   [Original VM reproduction](verification/evidence/processor/round5-vm-2026-12-16.md#skip-tagging-and-dating).
   <!-- /W50.beta2-proc-r5-skip-tagging-review-save -->
+
+- [x] **W52.bench-lang-script-expand-20261216-l14-vision — Measure Apple Vision on Hawaiian print from Honolulu [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: colab) (uses: light) · SHIPPED 2026-12-16 (this commit).
+  Apple Vision read all 35 verified *Fornander Collection* pages in 8.36 seconds and scored 97.19% character similarity and 98.63% exact-word F1. Part 7, World/Eras and the historian guide compare it with saved Mac-local PaddleOCR and Sol readings. The private cache retains observations, timing and the replay script. Temporary compiler products and the job list were discarded. API spend and Colab use were zero. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-l14-apple-vision-20261216.md).
+  <!-- /W52.bench-lang-script-expand-20261216-l14-vision -->

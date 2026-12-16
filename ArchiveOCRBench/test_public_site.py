@@ -317,6 +317,13 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual(imvo["best_cloud"]["nes"], round(100 * imvo_sol["nes"], 2))
         self.assertEqual(imvo["best_local"]["reader"], "Apple Vision")
         self.assertEqual(imvo["best_local"]["nes"], round(100 * imvo_vision["nes"], 2))
+        hawaiian = next(row for row in world_era["items"] if row["id"] == "L14")
+        self.assertEqual((hawaiian["pages"], hawaiian["region"], hawaiian["place"]),
+                         (35, "oceania", "Honolulu, Hawaiʻi"))
+        hawaiian_vision, = (row for row in scores if row["stratum"] == "L14" and row["reader"] == "Apple Vision")
+        self.assertEqual((hawaiian_vision["pages"], hawaiian_vision["with_text"]), (35, 35))
+        self.assertIn(("Apple Vision", round(100 * hawaiian_vision["nes"], 2)),
+                      {(row["reader"], row["nes"]) for row in hawaiian["score_details"]["local"]})
         bambarre = next(row for row in world_era["items"] if row["id"] == "L19")
         self.assertEqual((bambarre["pages"], bambarre["region"], bambarre["era"], bambarre["medium"],
                           bambarre["countries"], bambarre["place_precision"]),
