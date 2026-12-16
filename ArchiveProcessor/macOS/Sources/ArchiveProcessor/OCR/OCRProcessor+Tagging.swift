@@ -2057,12 +2057,9 @@ extension OCRProcessor {
         // (the reply's `format` says whether it is correspondence). Mac-tagged segments skip every call.
         // Then its item fields, on the assigned gateway or Mac route. W49.proc-metadata-unified-apply: off this Mac's
         // models, one call answers the tags and the date (and, on the measured route, the names and item fields).
-        // A managed worker is serial. Finish this block's tag/date/name requests
-        // before switching to its image and publication-date specialists. A resume
-        // or frozen review must never start new calls for an existing answer.
-        let batchFields = gateway?.managedOCR != nil && localAgent == nil && itemFieldRoute?.isMac == true
-            && !datesOnly && LocalModelSupervisor.serving.isInstalled(ManagedOCRModel.qwen3VL8B.model)
-            && LocalModelSupervisor.serving.isInstalled(LocalModelSupervisor.qwen35_4b)
+        // Finish the run backend's tag/date/name requests before switching to the Mac's field specialists.
+        // A resume or frozen review must never start new calls for an existing answer.
+        let batchFields = itemFieldRoute?.isMac == true
         let work: @Sendable (Int) async -> (Int, SavedSegmentTags) = { i in
             if !datesOnly && !macSubjectsBySeg[i].isEmpty && !datingEnabled {
                 // The operator's subjects bypass subject inference.
@@ -2097,7 +2094,7 @@ extension OCRProcessor {
                 return (i, await self.unifiedSegment(
                     uin, segment: snapshot[i], backend: datingBackend, vocabulary: vocabulary, dayFirst: dayFirst,
                     datingInput: datingInputs[i], datingEnabled: datingEnabled, imageEveryDocument: imageEveryDocument, datePolicy: datePolicy,
-                    itemFieldRoute: itemFieldInputs[i] == nil ? nil : itemFieldRoute, itemFieldInput: itemFieldInputs[i],
+                    itemFieldRoute: itemFieldInputs[i] == nil || batchFields ? nil : itemFieldRoute,
                     names: entityBase[i], readsNames: wantsNameAndFieldReads, localNameEligible: localNameEligible[i]))
             }
             let (tags, failure) = await generator.generateTagsReporting(
@@ -2164,36 +2161,28 @@ extension OCRProcessor {
             statusMessage = stageProgress?.label ?? ""
         }
 
-        if batchFields {
-            // Bound unjournaled local work on interruption. Only a complete answer
-            // enters the existing review, enclosure and resume path.
-            let block = 8
-            for start in stride(from: 0, to: total, by: block) {
-                var answers: [Int: SavedSegmentTags] = [:]
-                var pending: [(Int, ItemFieldExtractor.Input)] = []
-                for i in start..<min(start + block, total) {
-                    guard !Task.isCancelled else { return }
-                    if skipActiveStageRequested { break }
-                    stageProgress = .init(datesOnly ? .datingDocuments : .taggingDocuments, completed: i, total: total)
-                    statusMessage = stageProgress?.label ?? ""
+        var answersAwaitingFields: [Int: SavedSegmentTags] = [:]
+        var pendingFields: [(Int, ItemFieldExtractor.Input)] = []
+        func receive(_ i: Int, _ answer: SavedSegmentTags) async {
+            if batchFields, reused[i] == nil, attempts[i] == nil, macSubjectsBySeg[i].isEmpty,
+               !answer.tags.ocrFailed, let input = itemFieldInputs[i] {
+                answersAwaitingFields[i] = answer
+                pendingFields.append((i, input))
+            } else {
+                await accept(i, answer)
+            }
+        }
+
+        let localTaggingBackend = localAgent == nil && !localDating && gateway?.isLocalModel == true
+        let localDatesOnly = datesOnly && localDating
+        if localTaggingBackend || localDatesOnly {
+            let worker = localDatesOnly ? ManagedOCRModel.qwen3VL8B.model : gateway?.managedWorkerModel
+            await LocalModelSupervisor.serving.withInstalledStage(worker) {
+                for i in snapshot.indices {
+                    guard !Task.isCancelled, !skipActiveStageRequested else { break }
                     let (_, answer) = await work(i)
-                    guard !Task.isCancelled else { return }
-                    if reused[i] == nil, attempts[i] == nil, macSubjectsBySeg[i].isEmpty,
-                       !answer.tags.ocrFailed, let input = itemFieldInputs[i] {
-                        answers[i] = answer
-                        pending.append((i, input))
-                    } else {
-                        await accept(i, answer)
-                    }
-                }
-                await ItemFieldExtractor.macBatch(pending, progress: { i, image in
-                    let action = image ? "Reading catalogue fields" : "Checking publication dates"
-                    statusMessage = "\(action) for document \(i + 1) of \(total)…"
-                    stageProgress = .init(datesOnly ? .datingDocuments : .taggingDocuments, completed: i, total: total)
-                }) { i, reading in
-                    guard let response = answers[i], !Task.isCancelled else { return }
-                    await accept(i, SavedSegmentTags(tags: response.tags, entities: response.entities,
-                        dating: response.dating, fields: reading, enclosure: response.enclosure))
+                    guard !Task.isCancelled, !skipActiveStageRequested else { break }
+                    await receive(i, answer)
                 }
             }
         } else {
@@ -2204,7 +2193,7 @@ extension OCRProcessor {
                 for await (i, response) in group {
                     if Task.isCancelled { break }
                     if skipActiveStageRequested { group.cancelAll(); break }
-                    await accept(i, response)
+                    await receive(i, response)
                     if !Task.isCancelled, next < total {
                         let j = next
                         group.addTask { await work(j) }
@@ -2212,6 +2201,14 @@ extension OCRProcessor {
                     }
                 }
             }
+        }
+        // The image and text passes retain only bounded text and parsed replies. Complete answers
+        // still enter the existing journal as they land, including on a resumed run.
+        await ItemFieldExtractor.macBatch(pendingFields.sorted { $0.0 < $1.0 },
+                                          shouldContinue: { !skipActiveStageRequested }) { i, fields in
+            guard let response = answersAwaitingFields.removeValue(forKey: i) else { return }
+            await accept(i, SavedSegmentTags(tags: response.tags, entities: response.entities,
+                dating: response.dating, fields: fields, enclosure: response.enclosure))
         }
         // Same cancellation contract as the pool: a cancelled run writes nothing further.
         guard !Task.isCancelled else { return }
@@ -2266,7 +2263,7 @@ extension OCRProcessor {
     nonisolated func unifiedSegment(_ input: UnifiedMetadata.Input, segment: DocumentSegment, backend: DateRoute.Backend,
                                     vocabulary: [String], dayFirst: Bool, datingInput: DateRoute.Input?, datingEnabled: Bool = true,
                                     imageEveryDocument: Bool, datePolicy: ArchiveDatePolicy, itemFieldRoute: ItemFieldPolicy.Route?,
-                                    itemFieldInput: ItemFieldExtractor.Input?, names base: EntityRunPolicy.Inputs,
+                                    names base: EntityRunPolicy.Inputs,
                                     readsNames: Bool, localNameEligible: Bool) async -> SavedSegmentTags {
         var gatewayFields = false
         if case .gateway = itemFieldRoute { gatewayFields = true }
@@ -2281,10 +2278,7 @@ extension OCRProcessor {
                 self.recordTaggingCallFailure(failure, segment: segment, usedTextFallback: usedTextFallback)
             }
         }
-        guard let itemFieldRoute, itemFieldRoute.isMac, let itemFieldInput, !Task.isCancelled else { return saved }
-        return SavedSegmentTags(tags: saved.tags, entities: saved.entities, dating: saved.dating,
-                                fields: await ItemFieldExtractor.extract(itemFieldInput, via: itemFieldRoute),
-                                enclosure: saved.enclosure)
+        return saved
     }
     /// W49.proc-unified-pipeline-1 — whether a segment's names, dating and item-field results are answers worth keeping
     /// for a resume: none is a failed call (the dating route reads a failed trace call as an unparsed reply, and a failed

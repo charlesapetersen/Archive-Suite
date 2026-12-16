@@ -511,6 +511,21 @@ final class LocalModelSupervisor: ObservableObject {
         return try await Self.$stageScope.withValue(scope) { try await body() }
     }
 
+    /// Keep an installed worker resident between requests without changing how each request handles an
+    /// unavailable model or storage transition. A cancelled wait never starts the pass.
+    func withInstalledStage(_ model: Model?, _ body: () async -> Void) async {
+        guard !Task.isCancelled else { return }
+        if let model, isInstalled(model) {
+            do {
+                try await withStage(model, body)
+                return
+            } catch {
+                guard !Task.isCancelled else { return }
+            }
+        }
+        await body()
+    }
+
     /// Runs an external large-memory process (such as VisionOCRKit's `HandPlacer`, ~4.6–6.8 GB PyTorch) alone against
     /// the supervisor's MLX worker (W49.proc-s059-verify / S-059): waits for any active read or stage to finish, stops
     /// any resident MLX worker and waits for its process to exit, holds the supervisor's turn while `body` runs on a

@@ -60,25 +60,33 @@ extension ItemFieldExtractor {
     /// Use the same request limits, evidence and field ownership as an individual
     /// extraction. Keep document indices even when either half fails.
     @MainActor
-    static func macBatch(_ inputs: [(Int, Input)], progress: (Int, Bool) -> Void,
+    static func macBatch(_ inputs: [(Int, Input)], shouldContinue: () -> Bool = { true },
                          completed: (Int, ItemFieldResult?) async -> Void) async {
-        guard !inputs.isEmpty else { return }
+        guard !inputs.isEmpty, shouldContinue() else { return }
         do { try await macLimiter.acquire() } catch { return }
+        let supervisor = LocalModelSupervisor.serving
         var first: [(Int, ImageFields)] = []
-        for (index, input) in inputs {
-            if Task.isCancelled { break }
-            progress(index, true)
-            if let fields = await readImageFields(input) {
-                first.append((index, fields))
-            } else if !Task.isCancelled {
-                await completed(index, nil)
+        await supervisor.withInstalledStage(ManagedOCRModel.qwen3VL8B.model) {
+            for (index, input) in inputs {
+                guard !Task.isCancelled, shouldContinue() else { break }
+                let fields = await readImageFields(input)
+                guard !Task.isCancelled, shouldContinue() else { break }
+                if let fields {
+                    first.append((index, fields))
+                } else {
+                    await completed(index, nil)
+                }
             }
         }
-        for (index, fields) in first {
-            if Task.isCancelled { break }
-            progress(index, false)
-            let answer = await readTextFields(fields)
-            if !Task.isCancelled { await completed(index, answer) }
+        if !first.isEmpty, shouldContinue() {
+            await supervisor.withInstalledStage(LocalModelSupervisor.qwen35_4b) {
+                for (index, fields) in first {
+                    guard !Task.isCancelled, shouldContinue() else { break }
+                    let answer = await readTextFields(fields)
+                    guard !Task.isCancelled, shouldContinue() else { break }
+                    await completed(index, answer)
+                }
+            }
         }
         await macLimiter.release()
     }

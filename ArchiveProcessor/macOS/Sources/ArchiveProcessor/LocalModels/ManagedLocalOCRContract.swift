@@ -1,6 +1,7 @@
 #if DEBUG // a test contract, compiled out of Release
 import AppKit
 import ArchiveCore
+import Combine
 import VisionOCRKit
 import Foundation
 import ProcessorCore
@@ -269,7 +270,7 @@ enum ManagedLocalOCRContract {
         let two = ItemFieldExtractor.Input(texts: ["two", "three"], pages: [(page, 0), (page, 90)])
         let cancelled = await Task { @MainActor in
             var answers: [Int] = []
-            await ItemFieldExtractor.macBatch([(2, one), (9, two)], progress: { _, _ in }) { index, _ in
+            await ItemFieldExtractor.macBatch([(2, one), (9, two)]) { index, _ in
                 answers.append(index)
                 withUnsafeCurrentTask { $0?.cancel() }
             }
@@ -282,7 +283,7 @@ enum ManagedLocalOCRContract {
         metrics.transition(to: "tagging")
         var answered: [Int] = []
         await StageMetrics.$current.withValue(metrics) {
-            await ItemFieldExtractor.macBatch([(2, one), (9, two)], progress: { _, _ in }) { index, result in
+            await ItemFieldExtractor.macBatch([(2, one), (9, two)]) { index, result in
                 if case let .mac(image?, text?) = result?.outcome,
                    image.title == (index == 2 ? "1" : "2"), text.publicationDate == "1967" {
                     answered.append(index)
@@ -300,6 +301,24 @@ enum ManagedLocalOCRContract {
               metrics.lines.count == 1 && metrics.lines[0].contains("Qwen3-VL 8B×2")
                 && metrics.lines[0].contains("Qwen3.5 4B×2") && metrics.lines[0].hasSuffix(" | 2"),
               "\(metrics.lines)")
+        let beforeTagging = requests().count
+        let beforeTaggingEvents = s.events.count
+        if let reader = GatewayConfig.managed(.ovisOCR3, d, root: root) {
+            do {
+                try await checkTaggingPass(page: page, scratch: scratch, gateway: reader, check: check)
+                let imageCounts = requests().dropFirst(beforeTagging).compactMap { $0["images"] as? Int }
+                let loads = s.events.dropFirst(beforeTaggingEvents).filter { $0.hasPrefix("load ") }
+                check("6d ten documents share one worker load per model, with dating on the selected reader",
+                      imageCounts == Array(repeating: 0, count: 20) + Array(repeating: 1, count: 10)
+                          + Array(repeating: 0, count: 10)
+                          && loads == ["load OvisOCR3", "load Qwen3-VL 8B", "load Qwen3.5 4B"],
+                      "\(imageCounts) \(loads)")
+            } catch {
+                check("6d scratch tagging run", false, "\(error)")
+            }
+        } else {
+            check("6d a third managed model is available for the tagging calls", false, "")
+        }
         try? await s.remove(LocalModelSupervisor.qwen35_4b)
         NetworkSession.testTransport = nil
         await checkQwenBoxFallback(page: page, scratch: scratch, root: root, gateway: config, check: check)
@@ -337,6 +356,43 @@ enum ManagedLocalOCRContract {
                 && s.events.filter { $0.hasPrefix("load") }.count == loadsBefore && requests().count == beforeServer,
               "\(serverHits.models) \(undatedAfter.imageNote)")
         return out
+    }
+
+    private static func checkTaggingPass(page: URL, scratch: URL, gateway: GatewayConfig,
+                                         check: (String, Bool, String) -> Void) async throws {
+        let processor = OCRProcessor()
+        processor.currentGateway = gateway
+        let files = try (0...10).map { i in
+            let input = scratch.appending(path: "tagging-\(i).jpg")
+            try FileManager.default.copyItem(at: page, to: input)
+            return input
+        }
+        processor.segments = files.enumerated().map { i, file in
+            DocumentSegment(pdfURLs: [file], isFolder: i == 3,
+                            texts: ["Memo \(i)\nMarch 12, 1918\nA note about public finance."])
+        }
+        processor.catalogueRun = try ProcessorCatalogueRun.create(outputRoot: scratch, sources: files,
+            journal: scratch.appending(path: "tagging-catalogue.json"), preservationIntake: nil)
+        let model = gateway.asLLMModel()
+        let output = scratch.appending(path: "tagging.pdf")
+        let result = OCRResult(text: processor.segments[0].combinedText, classification: .documentStart,
+                               errorMessage: nil, errorCode: nil)
+        _ = try PDFGenerator().generate(imageURL: files[0], result: result, model: model, outputURL: output,
+                                        originalFileName: files[0].lastPathComponent)
+        processor.outputURLMap[files[0]] = output
+        var fractions: [Double] = []
+        let observation = processor.$stageProgress.compactMap { $0?.fraction }.sink { fractions.append($0) }
+        await processor.performTaggingPhase(provider: .openai, model: model, apiKey: LocalModelRoute.placeholderKey,
+                                            outputDirectory: scratch)
+        observation.cancel()
+        check("6d tagging progress counts completed segments once even with a folder among documents",
+              fractions == (0...files.count).map { Double($0) / Double(files.count) }, "\(fractions)")
+        let tags = try MacOSTagger.readTags(from: output)
+        let fields = processor.catalogueDocumentFields[files[0]]
+        check("6d scratch PDF gets subject tags and the catalogue keeps both specialists' fields",
+              tags.contains("Public Finance") && tags.contains("Taxation")
+                && fields?.documentKind?.value == "newsletter" && fields?.publicationDate != nil,
+              "\(tags) \(String(describing: fields?.documentKind?.value))")
     }
 
     /// A blank label, a label with a parser number, and a folder go through the actual Process Files stage.
