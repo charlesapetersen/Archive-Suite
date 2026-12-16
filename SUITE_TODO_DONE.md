@@ -23597,3 +23597,11 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
 - [x] **W52.bench-lang-script-expand-20261216-n10-vision — Measure Apple Vision on Urdu Nastaliq print [S]** · §Broader historian adoption & 1.1 feature batch — W52 (lane: colab) (uses: light) · SHIPPED 2026-12-16 (this commit).
   Apple Vision returned Arabic-script letters on all 40 pinned DUTI leaves in 7.50 seconds and scored 46.40% character similarity and 5.71% word F1. Saved Sol readings led on both metrics on every leaf. Part 7, World/Eras and the historian guide reflect the result. The private cache retains observations, timing, replay scripts and the score receipt. Rebuildable downloads, reconstructed pairs and compiler products were discarded. API spend and Colab use were zero. [Measurement card](ArchiveProcessor/segbench-results/bench-corpus/ext-n10-apple-vision-20261216.md).
   <!-- /W52.bench-lang-script-expand-20261216-n10-vision -->
+- [x] **W50.beta2-proc-r5-skip-tagging-review-save — Complete files after Skip Tagging during an active run [S · S2 · Tier-2]** · §Archive Suite 1.0 release readiness (lane: processor) (uses: build,vm) — SHIPPED 2026-12-16 (this commit).
+  The frozen review records skipped documents alongside accepted metadata. Off-screen Tart checks covered
+  Skip Tagging, Skip Tagging & Resume and both Skip Dating paths. Each filed six scratch PDFs with six OCR
+  calls. A separate 12-photo run skipped the remaining tags, interrupted the write and resumed with no extra
+  OCR or tagging calls. The filed catalogue records kept the applied subject tags and omitted the skipped
+  ones. The bench cache was used only for the VM harness's existing shared fixture.
+  [Original VM reproduction](verification/evidence/processor/round5-vm-2026-12-16.md#skip-tagging-and-dating).
+  <!-- /W50.beta2-proc-r5-skip-tagging-review-save -->

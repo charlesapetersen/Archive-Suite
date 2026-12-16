@@ -128,6 +128,54 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         try verifyStageSkip(stage: "Tagging", resume: false)
     }
 
+    func testSkipTaggingPreservesCompletedMetadataOnFrozenResume() throws {
+        let fixture = try ReviewFixture(photos: 12, width: 800, height: 1200)
+        defer { fixture.remove() }
+        let name = "skip-tagging-frozen-resume"
+        let settings = [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "YES"
+        ]
+        let out = try launch(name, settings + ["-APUITestInterruptReviewedWrite"], input: fixture.input, metadataDelay: 8)
+        clickStart()
+        reviewWindow("Document Segmentation Review", timeout: 120).buttons["Confirm"].click()
+
+        let status = app.staticTexts["ap.ocr.activeStatus"]
+        let startedTagging = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            self.text(of: status).range(of: #"Tagging documents \([1-9][0-9]* of "#,
+                                        options: .regularExpression) != nil
+        }, object: status)
+        XCTAssertEqual(XCTWaiter.wait(for: [startedTagging], timeout: 90), .completed,
+                       "at least one document received metadata before Skip Tagging")
+        app.buttons["ap.ocr.skipStage"].click()
+
+        let complete = app.buttons["Complete"]
+        XCTAssertTrue(complete.waitForExistence(timeout: 90))
+        let files = app.scrollViews["ap.files.scroll"]
+        for _ in 0..<6 where !files.frame.contains(complete.frame) {
+            files.scroll(byDeltaX: 0, deltaY: -300)
+        }
+        XCTAssertTrue(files.frame.contains(complete.frame) && complete.isHittable)
+        complete.click()
+
+        let resume = app.descendants(matching: .any)["ap.ocr.resumeRun"]
+        XCTAssertTrue(resume.waitForExistence(timeout: 40), "the write stops after saving the accepted review")
+        XCTAssertTrue(filedPDFs(in: out).isEmpty)
+        let tagCalls = try callCount(name, kind: "tags")
+
+        _ = try launch(name, settings, preservePendingRun: true, input: fixture.input)
+        XCTAssertTrue(resume.waitForExistence(timeout: 40))
+        resume.click()
+        waitForDone(name)
+        let filed = filedPDFs(in: out)
+        XCTAssertEqual(filed.count, fixture.count)
+        XCTAssertEqual(try ocrCallCount(name), fixture.count)
+        XCTAssertEqual(try callCount(name, kind: "tags"), tagCalls, "Resume uses the saved metadata")
+        let tagged = filed.filter { catalogueTags(of: $0).contains("War Department") }.count
+        XCTAssertGreaterThan(tagged, 0, "metadata applied before Skip Tagging survives the interruption")
+        XCTAssertLessThan(tagged, fixture.count, "skipped documents stay untagged after Resume")
+    }
+
     func testSkipDatingFinishesProcessFiles() throws {
         try verifyStageSkip(stage: "Dating", resume: false)
     }
@@ -190,26 +238,14 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
                                                object: app)
         XCTAssertEqual(XCTWaiter.wait(for: [result], timeout: 40), .completed, app.debugDescription)
         shot("round5-\(name)-result")
-        if isTagging && !resume {
-            if !done.exists {
-                XCTAssertTrue(reviewSaveError.exists)
-                XCTAssertTrue(app.buttons["ap.ocr.resumeRun"].exists)
-                XCTAssertEqual(try ocrCallCount(name), 6)
-                XCTAssertTrue(filedPDFs(in: out).isEmpty)
-                print("[round5] Review-save failure retained six readings with Resume available and zero filed PDFs.")
-            }
-            // Keep the filing expectation strict so removing the bug also requires removing this marker.
-            XCTExpectFailure("W50.beta2-proc-r5-skip-tagging-review-save") {
-                XCTAssertTrue(done.exists, "active Skip Tagging must still allow Complete to file the batch")
-            }
-            return
-        }
+        XCTAssertFalse(reviewSaveError.exists, "the review must save after a stage is skipped")
         XCTAssertTrue(text(of: done).hasPrefix("Done. 6 succeeded, 0 failed."))
         let files = filedPDFs(in: out)
         XCTAssertEqual(files.count, 6, "the skipped stage does not cancel PDF output")
         XCTAssertEqual(try ocrCallCount(name), 6, "each input was read once")
         for file in files {
-            let tags = try file.resourceValues(forKeys: [.tagNamesKey]).tagNames ?? []
+            XCTAssertNotNil(catalogueRecord(for: file), "each filed PDF has a catalogue record")
+            let tags = catalogueTags(of: file)
             XCTAssertFalse(tags.contains("War Department"), "the stand-in subject was skipped")
             XCTAssertFalse(tags.contains("1978"), "the stand-in date was skipped")
         }

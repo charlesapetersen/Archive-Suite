@@ -558,11 +558,12 @@ extension OCRProcessor {
         if let staged, !registerAutomaticCollectionReview(staged, files: files) { return .stop }
 
         @MainActor
-        func tagCandidate() async {
+        func tagCandidate(reuseAnswersOnly: Bool = false) async {
             statusMessage = "Found \(segments.count) segments. Generating tags…"
             await performTaggingPhase(provider: provider, model: model, apiKey: apiKey,
                                       outputDirectory: outputDirectory,
-                                      runConfig: runConfig, frozenAnswersOnly: resumingFrozenReview)
+                                      runConfig: runConfig, frozenAnswersOnly: resumingFrozenReview,
+                                      reuseAnswersOnly: reuseAnswersOnly)
         }
 
         if let staged, retainsEarlierPages || staged.choices.explicitTaggingClassifications != nil {
@@ -616,7 +617,7 @@ extension OCRProcessor {
                 guard !Task.isCancelled else { return .stop }
                 if staged.taggedClassifications != staged.choices.classifications {
                     prepareAutomaticTaggingCandidate(staged, files: files, classifications: staged.choices.classifications)
-                    await tagCandidate()
+                    await tagCandidate(reuseAnswersOnly: staged.skippedTaggingKeys != nil)
                 }
                 guard !Task.isCancelled, !stopIfMonthlyReadDeclined() else { return .stop }
                 if !retainsEarlierPages {
@@ -1901,6 +1902,7 @@ extension OCRProcessor {
         outputDirectory: URL,
         runConfig: SessionProcessingConfig? = nil,
         frozenAnswersOnly: Bool = false,
+        reuseAnswersOnly: Bool = false,
         datesOnly: Bool = false,
         preserveExistingTags: Bool = false
     ) async {
@@ -1915,7 +1917,9 @@ extension OCRProcessor {
         let snapshot = segments
         let total = snapshot.count
         let staged = automaticReview?.buffersEffects == true ? automaticReview : nil
+        let previouslySkipped = staged?.skippedTaggingKeys ?? []
         staged?.currentTaggingKeys = []
+        staged?.skippedTaggingKeys = nil
         taggingCallFailures = []   // W49.proc-fix-s042: this pass re-tags every segment
         guard total > 0 else { return }
         // W50.beta2-proc-r5-progress-and-skip-stage: Skip on the interrupted run's card passes this stage over.
@@ -1923,7 +1927,9 @@ extension OCRProcessor {
             statusMessage = skipped
             return
         }
-        skippableStageName = datesOnly ? "Dating" : "Tagging"
+        if !frozenAnswersOnly && !reuseAnswersOnly {
+            skippableStageName = datesOnly ? "Dating" : "Tagging"
+        }
         skipActiveStageRequested = false
         stageProgress = .init(datesOnly ? .datingDocuments : .taggingDocuments, completed: 0, total: total)
         defer {
@@ -2033,16 +2039,25 @@ extension OCRProcessor {
             return Self.taggingProgressKey(segment: snapshot[i], context: context, provider: provider, model: model)
         }
         let keys = Set(progressKeys)
-        if let frozen = staged?.choices.frozenTagAttempts, Set(frozen.keys) != keys {
-            stopAfterFrozenReviewMismatch()
-            return
+        let frozenSkipped = staged?.choices.frozenSkippedTaggingKeys ?? []
+        if let frozen = staged?.choices.frozenTagAttempts {
+            let answeredKeys = Set(frozen.keys)
+            guard answeredKeys.isDisjoint(with: frozenSkipped), answeredKeys.union(frozenSkipped) == keys else {
+                stopAfterFrozenReviewMismatch()
+                return
+            }
         }
         staged?.currentTaggingKeys = keys
         let attempts = progressKeys.map { staged?.tagAttempts[$0] }
         let saved = savedTaggingProgress
         let reused: [SavedSegmentTags?] = progressKeys.map { saved[$0] }
+        let indices = snapshot.indices.filter { i in
+            !frozenSkipped.contains(progressKeys[i])
+                && (!reuseAnswersOnly || (!previouslySkipped.contains(progressKeys[i])
+                    && (attempts[i] != nil || reused[i] != nil)))
+        }
         // Older frozen journals can replay their successful answers without a second request.
-        guard !frozenAnswersOnly || progressKeys.indices.allSatisfy({ attempts[$0] != nil || reused[$0] != nil }) else {
+        guard !frozenAnswersOnly || indices.allSatisfy({ attempts[$0] != nil || reused[$0] != nil }) else {
             stopAfterFrozenReviewMismatch()
             return
         }
@@ -2127,11 +2142,13 @@ extension OCRProcessor {
         }
 
         var completed = 0
+        var acceptedKeys: Set<String> = []
         func accept(_ i: Int, _ response: SavedSegmentTags) async {
             let (rawTags, names, dating, fields) = (response.tags, response.entities, response.dating, response.fields)
             let issue = taggingCallFailures.first { $0.source == snapshot[i].pdfURLs.first }
             staged?.tagAttempts[progressKeys[i]] = AutomaticTaggingAttempt(
                 response: response, failure: issue?.reason, usedTextFallback: issue?.usedTextFallback)
+            acceptedKeys.insert(progressKeys[i])
             // Kept only when every call answered, so a resume asks a failed one again (the names, item-field
             // and dating calls report a failure as a value); a Mac-tagged segment made no call.
             if reused[i] == nil, attempts[i] == nil, !rawTags.ocrFailed,
@@ -2178,7 +2195,7 @@ extension OCRProcessor {
         if localTaggingBackend || localDatesOnly {
             let worker = localDatesOnly ? ManagedOCRModel.qwen3VL8B.model : gateway?.managedWorkerModel
             await LocalModelSupervisor.serving.withInstalledStage(worker) {
-                for i in snapshot.indices {
+                for i in indices {
                     guard !Task.isCancelled, !skipActiveStageRequested else { break }
                     let (_, answer) = await work(i)
                     guard !Task.isCancelled, !skipActiveStageRequested else { break }
@@ -2188,16 +2205,16 @@ extension OCRProcessor {
         } else {
             // Independent network calls still overlap.
             await withTaskGroup(of: (Int, SavedSegmentTags).self) { group in
-                for i in 0..<maxConcurrent { group.addTask { await work(i) } }
-                var next = maxConcurrent
+                var remaining = indices.dropFirst(maxConcurrent).makeIterator()
+                for i in indices.prefix(maxConcurrent) {
+                    group.addTask { await work(i) }
+                }
                 for await (i, response) in group {
                     if Task.isCancelled { break }
                     if skipActiveStageRequested { group.cancelAll(); break }
                     await receive(i, response)
-                    if !Task.isCancelled, next < total {
-                        let j = next
-                        group.addTask { await work(j) }
-                        next += 1
+                    if !Task.isCancelled, !skipActiveStageRequested, let next = remaining.next() {
+                        group.addTask { await work(next) }
                     }
                 }
             }
@@ -2212,6 +2229,10 @@ extension OCRProcessor {
         }
         // Same cancellation contract as the pool: a cancelled run writes nothing further.
         guard !Task.isCancelled else { return }
+        if skipActiveStageRequested || reuseAnswersOnly || !frozenSkipped.isEmpty {
+            // Freeze the answers actually applied to this candidate and explicitly journal the omitted inputs.
+            staged?.skippedTaggingKeys = keys.subtracting(acceptedKeys)
+        }
         var related = snapshot
         for (i, response) in deferredEnclosures.sorted(by: { $0.index < $1.index }) {
             guard !Task.isCancelled else { return }

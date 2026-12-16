@@ -2,12 +2,12 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
-## OPEN (2026-12-16) — Complete after active Skip Tagging interrupts the run
+## FIXED (2026-12-16) — Complete after active Skip Tagging interrupts the run
 
-- On a six-photo Local Agent scratch run with Automatic tagging, Skip Tagging opened the final review, but
-  Complete showed “Could not save the review” and returned to Interrupted Run with all six readings saved.
-  Skip Tagging & Resume reached Done in its separate check. The active-run failure reproduced twice in the VM
-  at `baaa7fae7`. Fix queued as W50.beta2-proc-r5-skip-tagging-review-save. [VM evidence](../verification/evidence/processor/round5-vm-2026-12-16.md#skip-tagging-and-dating).
+- Complete now files the PDFs after Skip Tagging. The saved review keeps the metadata applied before Skip
+  and records which documents were skipped so Resume can reuse the readings and decisions. The original
+  six-photo failure reproduced twice at `baaa7fae7`. (accepted: fixed by W50.beta2-proc-r5-skip-tagging-review-save)
+  [Round 5 VM evidence](../verification/evidence/processor/round5-vm-2026-12-16.md#skip-tagging-and-dating).
 
 ## FIXED (2026-12-16) — Setup Wizard used OCR-only batch times
 

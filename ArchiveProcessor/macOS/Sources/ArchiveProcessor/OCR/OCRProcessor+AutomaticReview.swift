@@ -11,6 +11,7 @@ struct SavedAutomaticReview: Codable, Sendable {
     var acceptedForCollection: Bool? = nil
     var explicitTaggingClassifications: [String: DocumentClassification]? = nil
     var frozenTagAttempts: [String: AutomaticTaggingAttempt]? = nil
+    var frozenSkippedTaggingKeys: Set<String>? = nil
 
     func hasSameInputs(as other: SavedAutomaticReview) -> Bool {
         files == other.files && segmentPages == other.segmentPages
@@ -36,6 +37,7 @@ final class AutomaticReview {
     /// Keeps failed attempts too, so moving among unchanged proposals never retries a paid request.
     var tagAttempts: [String: AutomaticTaggingAttempt] = [:]
     var currentTaggingKeys: Set<String> = []
+    var skippedTaggingKeys: Set<String>? = nil
     var taggedClassifications: [String: DocumentClassification] = [:]
 
     init(choices: SavedAutomaticReview, history: ReviewUndoHistory, buffersEffects: Bool) {
@@ -219,13 +221,15 @@ extension OCRProcessor {
     }
 
     func frozenAutomaticSelection(_ review: AutomaticReview) -> SavedAutomaticReview? {
-        let attempts = review.tagAttempts.filter { review.currentTaggingKeys.contains($0.key) }
-        guard Set(attempts.keys) == review.currentTaggingKeys else {
+        let expected = review.currentTaggingKeys.subtracting(review.skippedTaggingKeys ?? [])
+        let attempts = review.tagAttempts.filter { expected.contains($0.key) }
+        guard Set(attempts.keys) == expected else {
             stopAfterReviewSaveFailure()
             return nil
         }
         var selection = review.choices
         selection.frozenTagAttempts = attempts
+        selection.frozenSkippedTaggingKeys = review.skippedTaggingKeys
         return selection
     }
 
