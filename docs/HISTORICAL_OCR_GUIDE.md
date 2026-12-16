@@ -83,10 +83,14 @@ Choose a reader in the **Setup Wizard** or pick a preset in **Settings ▸ Gener
 **Readers under evaluation, December 16, 2026.** On the separate 96-page owner panel, CPU Indra OCR 1.2 scored **84.76% NES** at a median **0.239 seconds per page**. Indra Tiny scored **78.82%** at **0.165 seconds per page**. On a 12-page pilot drawn from that panel, the Mac version of **PaddleOCR-VL 1.8 (8-bit)** scored **85.77%** at a median **4.40 seconds per page**, the highest similarity among the eight tested routes on those pages. These figures describe benchmark trials. The table above lists the options to start with in Processor. [Indra and compact-reader measurement card](../ArchiveProcessor/segbench-results/indra-bhl-compact-20261216.md).
 
 **Danish parish registers.** On 40 Ål register openings from 1692–1720,
-GPT-6.2 Sol returned text on every scan and averaged 69.91% character
-sequence similarity and 65.89% word F1. Check names and dates against
-the scans before using the readings in a family history or dataset.
-[ArchiveOCRBench L15, measured 2026-12-14](../ArchiveProcessor/segbench-results/bench-corpus/ext-l15-gpt-6.2-sol.md).
+Apple Vision returned text on every scan in 8.18 seconds and averaged
+14.70% character similarity and 4.83% word F1. GPT-6.2 Sol averaged 69.91%
+and 65.89% on the same scans and scored higher on both measures on every
+opening. For similar pages, check a manually read sample before relying
+on Vision for keyword search. Verify names and dates against the scans
+before using any OCR reading in a family history or dataset.
+[Apple Vision measurement](../ArchiveProcessor/segbench-results/bench-corpus/ext-l15-apple-vision-20261216.md) ·
+[Sol measurement](../ArchiveProcessor/segbench-results/bench-corpus/ext-l15-gpt-6.2-sol.md).
 
 **Hausa Ajami poetry.** On 40 photographed pages of Aliyu Namangi’s
 *Infiraji 4*, GPT-6.2 Sol reached 9.42% character sequence similarity

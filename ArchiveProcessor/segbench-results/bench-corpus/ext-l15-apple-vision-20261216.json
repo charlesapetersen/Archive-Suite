@@ -1,0 +1,91 @@
+{
+  "report": "bench-corpus/ext-l15-apple-vision-20261216.md",
+  "runtime": "Apple Vision VNRecognizeTextRequest, system default revision, macOS 27.2.1 (26B131)",
+  "settings": {
+    "recognition": "accurate",
+    "language": "automatic",
+    "language_correction": true,
+    "input": "whole frozen opening",
+    "text_order": "Vision observation order"
+  },
+  "input_and_runner_sha256": "23cf1a74b951f03ed659c962be53b285a8abec65d5adc8c7c4769842692c8084",
+  "timing": {
+    "pages": 40,
+    "wall_seconds": 8.176
+  },
+  "real_spend_usd": 0,
+  "colab_units": 0,
+  "paired_comparisons": {
+    "sol": {
+      "prior": "ext-l15-gpt-6.2-sol.json",
+      "nes": {
+        "vision_minus_prior": -0.5520939571585771,
+        "paired_ci95": [
+          -0.5958289284432357,
+          -0.5037127360369036
+        ],
+        "vision_higher": 0,
+        "prior_higher": 40,
+        "ties": 0
+      },
+      "word_f1": {
+        "vision_minus_prior": -0.610595161419471,
+        "paired_ci95": [
+          -0.6338570681261144,
+          -0.5846191265428982
+        ],
+        "vision_higher": 0,
+        "prior_higher": 40,
+        "ties": 0
+      }
+    },
+    "paddle": {
+      "prior": "ext-paddle-cached-mlx.json",
+      "nes": {
+        "vision_minus_prior": 0.1470374698945473,
+        "paired_ci95": [
+          0.12620622284092958,
+          0.16781835535443582
+        ],
+        "vision_higher": 40,
+        "prior_higher": 0,
+        "ties": 0
+      },
+      "word_f1": {
+        "vision_minus_prior": 0.048288928581863066,
+        "paired_ci95": [
+          0.037604627228686995,
+          0.059343411991741556
+        ],
+        "vision_higher": 38,
+        "prior_higher": 0,
+        "ties": 2
+      }
+    }
+  },
+  "rows": [
+    {
+      "stratum": "L15",
+      "reader": "Apple Vision",
+      "setting": "Automatic language (macOS 27.2.1)",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.1470374698945473,
+      "word_f1": 0.048288928581863066,
+      "chars_read": 18156,
+      "truth_chars": 100053,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.12620622284092958,
+        0.16781835535443582
+      ],
+      "word_f1_ci95": [
+        0.037604627228686995,
+        0.059343411991741556
+      ],
+      "report": "bench-corpus/ext-l15-apple-vision-20261216.md",
+      "route": "local"
+    }
+  ]
+}

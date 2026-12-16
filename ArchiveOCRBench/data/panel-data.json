@@ -41621,6 +41621,29 @@
    },
    {
     "stratum": "L15",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.1470374698945473,
+    "word_f1": 0.048288928581863066,
+    "chars_read": 18156,
+    "truth_chars": 100053,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.12620622284092958,
+     0.16781835535443582
+    ],
+    "word_f1_ci95": [
+     0.037604627228686995,
+     0.059343411991741556
+    ],
+    "report": "bench-corpus/ext-l15-apple-vision-20261216.md",
+    "route": "local"
+   },
+   {
+    "stratum": "L15",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Panel prompt, low effort",
     "pages": 40,
@@ -66750,8 +66773,8 @@
       "parent_stratum": null
      },
      "best_local": {
-      "nes": 0.0,
-      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "nes": 14.7,
+      "reader": "Apple Vision",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -66773,6 +66796,12 @@
       ],
       "local": [
        {
+        "nes": 14.7,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
         "nes": 0.0,
         "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
         "scope": "stratum",
@@ -66781,7 +66810,7 @@
       ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": 69.91,
+     "cloud_local_gap": 55.21,
      "verdict": "both_struggle",
      "note": "Forty full openings from the \u00c5l parish register in western Jutland, with volunteer transcriptions from the Danish National Archives.",
      "source_links": [
