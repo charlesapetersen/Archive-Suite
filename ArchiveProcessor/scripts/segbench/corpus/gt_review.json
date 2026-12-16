@@ -384,6 +384,14 @@
       "url_field": "reference_url",
       "host": "zenodo.org",
       "sha256": "59ee6f0379046c8d7374d841917126bfa978d12035ca3ba5db502d7c1686532d"
+    },
+    "N7": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Japanese Wikisource contributors",
+      "url_field": "item_url",
+      "host": "ja.wikisource.org",
+      "sha256": "2ae8b5cc2f5a539746cb845ac91f55d0a8ebc3d7b8f64543e67f6a0f12fb3bdd",
+      "review_evidence": "23 leaves of the 1905 Kokkaron: 10 validated and 13 proofread. Pinned revisions, used as published without the page-status wrapper."
     }
   },
   "readme_sha256": "6b92eefccfd1a5f6bc2205ffe51617fe266c60c9180e69b20e45adc7f32c9007",
@@ -453,6 +461,7 @@
     "n40_rasam.py": "a3c8032e8727fd260c68fe4d245a97f39b4ef6fa22da25e23be9aecb2e97abcb",
     "n45_wolof_ajami.py": "e7caa37e0b2dd9c53b7e6157dea404bc89d3bdccd5f7b7287f7d5881062cbab6",
     "n48_wolof_touba.py": "2be71015f55b0e83b9d3b826650c0013eb9dd6f2287bb85813e2d9b3caa70163",
+    "n7_kokkaron.py": "1529ea50a96c83700927833c127f7c7082d041f4d203fcd7156bb41069524cc6",
     "n7_sol.py": "8daf3af9bc17c127d0ed4573b58908cec9b1a46cab4c09fa977fa8b203e7e34d",
     "open_sweep_collect.py": "b1a8084aa2744e8ee5e47d83a5f16cb3445b3256655d3d1ed737ff5aafa27ff0",
     "open_sweep_run.py": "ab9210a7b52cabd1384c8437703ee16942e7f1298699555b1aa92668253407d3",
