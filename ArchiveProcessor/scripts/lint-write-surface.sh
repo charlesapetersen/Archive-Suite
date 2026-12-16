@@ -38,8 +38,8 @@ ALLOW=(
   # extended attributes onto the linked candidate before replacing the generated output.
   "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/PDFGenerator.swift${SEP}try installArchival(linked.url, at: output)"
   # The DEBUG note-link comparison generates both PDFs in its private temporary test folder.
-  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/TextLayerNoteLinkTests.swift${SEP}try PDFGenerator.writeArchival(letter, to: cold, linkPrintedNotes: true)"
-  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/TextLayerNoteLinkTests.swift${SEP}try PDFGenerator.writeArchival(letter, to: cached, linkPrintedNotes: true, imageRead: (imageLines, frame))"
+  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/TextLayerNoteLinkTests.swift${SEP}try PDFGenerator.writeArchival(photoPDF, to: cold, linkPrintedNotes: true)"
+  "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/OCR/TextLayerNoteLinkTests.swift${SEP}try PDFGenerator.writeArchival(photoPDF, to: cached, linkPrintedNotes: true, imageRead: imageLines)"
   # W49.storage-processor: the DEBUG recovery driver stages a synthetic PDF carrying the companion's
   # catalogue identity. All calls write under its UUID-named test directory with isolated backup enabled.
   "pdfwrite${SEP}macOS/Sources/ArchiveProcessor/Capture/LiveCaptureRecoveryFinalizeTests.swift${SEP}_ = try? PDFGenerator.writeArchival(document, to: pdf, catalogueIdentity: identity)"
