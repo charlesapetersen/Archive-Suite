@@ -1,0 +1,7985 @@
+{
+ "report": "bench-corpus/ext-paddle-cached-mlx.md",
+ "rows": [
+  {
+   "stratum": "E2",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 39,
+   "with_text": 38,
+   "nes": 0.9068727035510835,
+   "word_f1": 0.894372879919708,
+   "chars_read": 103818,
+   "truth_chars": 138114,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E3",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.8993792850342259,
+   "word_f1": 0.9393172633031919,
+   "chars_read": 44038,
+   "truth_chars": 58609,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E4",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 35,
+   "with_text": 35,
+   "nes": 0.9864715903376651,
+   "word_f1": 0.9483573855524059,
+   "chars_read": 47920,
+   "truth_chars": 57283,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E5",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 27,
+   "with_text": 27,
+   "nes": 0.9880460804754783,
+   "word_f1": 0.9797747806680498,
+   "chars_read": 65141,
+   "truth_chars": 75305,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E6",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 30,
+   "with_text": 30,
+   "nes": 0.9004407438117563,
+   "word_f1": 0.6891899413827883,
+   "chars_read": 34428,
+   "truth_chars": 42983,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E11",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 40,
+   "with_text": 7,
+   "nes": 0.02120698878088297,
+   "word_f1": 7.575757575757576e-05,
+   "chars_read": 21301,
+   "truth_chars": 50133,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E12",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 32,
+   "with_text": 32,
+   "nes": 0.7815187503712173,
+   "word_f1": 0.9424397535905195,
+   "chars_read": 8324,
+   "truth_chars": 9495,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E13",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 40,
+   "with_text": 39,
+   "nes": 0.32938496082323365,
+   "word_f1": 0.40148814598231236,
+   "chars_read": 15127,
+   "truth_chars": 19002,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E15",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.9686861012312817,
+   "word_f1": 0.982197294584557,
+   "chars_read": 81586,
+   "truth_chars": 96699,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E16",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 40,
+   "with_text": 0,
+   "nes": 0.0,
+   "word_f1": 0.0,
+   "chars_read": 0,
+   "truth_chars": 737615,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E17",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.9732281671715567,
+   "word_f1": 0.9464768618846104,
+   "chars_read": 45778,
+   "truth_chars": 52406,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "E18",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.8779719145791246,
+   "word_f1": 0.9157100814743151,
+   "chars_read": 15897,
+   "truth_chars": 15777,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "L10",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.9635996234544798,
+   "word_f1": 0.899056824095967,
+   "chars_read": 25843,
+   "truth_chars": 30115,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "L13",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 35,
+   "with_text": 32,
+   "nes": 0.8793873506564192,
+   "word_f1": 0.8591072208307016,
+   "chars_read": 53632,
+   "truth_chars": 69023,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "L14",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 35,
+   "with_text": 35,
+   "nes": 0.9793056372110568,
+   "word_f1": 0.9786672021652177,
+   "chars_read": 72898,
+   "truth_chars": 93190,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "L15",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 40,
+   "with_text": 0,
+   "nes": 0.0,
+   "word_f1": 0.0,
+   "chars_read": 0,
+   "truth_chars": 100053,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "L16",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 40,
+   "with_text": 35,
+   "nes": 0.5614918705598696,
+   "word_f1": 0.30529695421960906,
+   "chars_read": 26924,
+   "truth_chars": 38043,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "L34",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 40,
+   "with_text": 40,
+   "nes": 0.300118566196174,
+   "word_f1": 0.36143389126571285,
+   "chars_read": 28704,
+   "truth_chars": 33656,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "N14",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 40,
+   "with_text": 3,
+   "nes": 0.0010882535624357286,
+   "word_f1": 0.0,
+   "chars_read": 368,
+   "truth_chars": 20932,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "N15",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 40,
+   "with_text": 12,
+   "nes": 0.04071484509766251,
+   "word_f1": 0.0,
+   "chars_read": 8833,
+   "truth_chars": 28786,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "N22",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 40,
+   "with_text": 35,
+   "nes": 0.23328017252474606,
+   "word_f1": 0.0007617889004750318,
+   "chars_read": 37835,
+   "truth_chars": 43754,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "N23",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 37,
+   "with_text": 27,
+   "nes": 0.5113024716422071,
+   "word_f1": 0.06730082603480045,
+   "chars_read": 29497,
+   "truth_chars": 43028,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "N25",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 40,
+   "with_text": 7,
+   "nes": 0.0030369583642556597,
+   "word_f1": 0.0,
+   "chars_read": 1353,
+   "truth_chars": 26196,
+   "terms_found": 0,
+   "terms": 0
+  },
+  {
+   "stratum": "N48",
+   "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+   "setting": "Card prompt OCR:, temperature 0",
+   "pages": 40,
+   "with_text": 33,
+   "nes": 0.1502722658481998,
+   "word_f1": 0.002141032944434492,
+   "chars_read": 14670,
+   "truth_chars": 52483,
+   "terms_found": 0,
+   "terms": 0
+  }
+ ],
+ "pages": {
+  "E2": [
+   {
+    "page": "rbpe-01401700-001",
+    "ok": true,
+    "chars": 3850,
+    "nes": 0.8670812281383599,
+    "word_f1": 0.8679706601466992,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-11200300-001",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-11200500-001",
+    "ok": true,
+    "chars": 2467,
+    "nes": 0.9465493910690121,
+    "word_f1": 0.8823529411764706,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-11200800-001",
+    "ok": true,
+    "chars": 2146,
+    "nes": 0.9580446497305619,
+    "word_f1": 0.9497206703910615,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-11201100-001",
+    "ok": true,
+    "chars": 2627,
+    "nes": 0.9756630265210608,
+    "word_f1": 0.9064124783362218,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-1120110a-001",
+    "ok": true,
+    "chars": 6907,
+    "nes": 0.8908744341196092,
+    "word_f1": 0.8111388789717958,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-1120140b-001",
+    "ok": true,
+    "chars": 2141,
+    "nes": 0.9601837672281777,
+    "word_f1": 0.8893662728249194,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-1120140c-001",
+    "ok": true,
+    "chars": 2052,
+    "nes": 0.6604154645124063,
+    "word_f1": 0.7339667458432304,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-1120140e-001",
+    "ok": true,
+    "chars": 3568,
+    "nes": 0.969187675070028,
+    "word_f1": 0.9085754783841248,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-11201700-001",
+    "ok": true,
+    "chars": 987,
+    "nes": 0.9761694616063548,
+    "word_f1": 0.9405405405405406,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-11201900-001",
+    "ok": true,
+    "chars": 965,
+    "nes": 0.9696444058976583,
+    "word_f1": 0.8835978835978836,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-11202100-001",
+    "ok": true,
+    "chars": 4212,
+    "nes": 0.9607727183126356,
+    "word_f1": 0.9117997616209773,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-11202300-001",
+    "ok": true,
+    "chars": 687,
+    "nes": 0.9284862932061979,
+    "word_f1": 0.8807947019867549,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-1120230a-001",
+    "ok": true,
+    "chars": 530,
+    "nes": 0.968944099378882,
+    "word_f1": 0.9395348837209302,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-1120230b-001",
+    "ok": true,
+    "chars": 4650,
+    "nes": 0.8563555555555555,
+    "word_f1": 0.8161683277962348,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-1120230c-001",
+    "ok": true,
+    "chars": 5022,
+    "nes": 0.8733652312599681,
+    "word_f1": 0.8883143743536711,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-11202400-001",
+    "ok": true,
+    "chars": 2601,
+    "nes": 0.7643979057591623,
+    "word_f1": 0.8319502074688797,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-1140020a-001",
+    "ok": true,
+    "chars": 630,
+    "nes": 0.6013422818791947,
+    "word_f1": 0.9711538461538461,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-1140050a-001",
+    "ok": true,
+    "chars": 1119,
+    "nes": 0.922971114167813,
+    "word_f1": 0.896,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-11500400-001",
+    "ok": true,
+    "chars": 2200,
+    "nes": 0.998501872659176,
+    "word_f1": 0.9989373007438895,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-11500700-001",
+    "ok": true,
+    "chars": 1701,
+    "nes": 0.9863813229571985,
+    "word_f1": 0.9985935302390999,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-11501000-001",
+    "ok": true,
+    "chars": 2492,
+    "nes": 0.965209064794127,
+    "word_f1": 0.9820143884892086,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-11600300-001",
+    "ok": true,
+    "chars": 6427,
+    "nes": 0.9571392659627954,
+    "word_f1": 0.9487364620938629,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-11701300-001",
+    "ok": true,
+    "chars": 3789,
+    "nes": 0.9773706896551724,
+    "word_f1": 0.9775208734746307,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-1350030b-001",
+    "ok": true,
+    "chars": 2602,
+    "nes": 0.9686500319897633,
+    "word_f1": 0.9224730127576055,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-13600100-001",
+    "ok": true,
+    "chars": 1136,
+    "nes": 0.9690721649484536,
+    "word_f1": 0.9261744966442953,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-13600500-001",
+    "ok": true,
+    "chars": 430,
+    "nes": 0.9384615384615385,
+    "word_f1": 0.96,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-14802400-001",
+    "ok": true,
+    "chars": 2331,
+    "nes": 0.9751487574378719,
+    "word_f1": 0.9175557710960233,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-14802800-001",
+    "ok": true,
+    "chars": 623,
+    "nes": 0.9731543624161074,
+    "word_f1": 0.889795918367347,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-1490020a-001",
+    "ok": true,
+    "chars": 3321,
+    "nes": 0.9767926988265971,
+    "word_f1": 0.9426627793974732,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-14901700-001",
+    "ok": true,
+    "chars": 1841,
+    "nes": 0.9581478183437222,
+    "word_f1": 0.8589743589743589,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-14902300-001",
+    "ok": true,
+    "chars": 2691,
+    "nes": 0.9975669099756691,
+    "word_f1": 0.9949832775919732,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-14903000-001",
+    "ok": true,
+    "chars": 6287,
+    "nes": 0.9944968553459119,
+    "word_f1": 0.9839132061354283,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-15001200-001",
+    "ok": true,
+    "chars": 7614,
+    "nes": 0.8096701495595164,
+    "word_f1": 0.8393949147087223,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-15100200-001",
+    "ok": true,
+    "chars": 1867,
+    "nes": 0.9844088349935037,
+    "word_f1": 0.9861111111111112,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-15100500-001",
+    "ok": true,
+    "chars": 3446,
+    "nes": 0.9995153864792827,
+    "word_f1": 0.9985294117647059,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-1510170a-001",
+    "ok": true,
+    "chars": 1353,
+    "nes": 0.9375,
+    "word_f1": 0.9688581314878892,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-1510240b-001",
+    "ok": true,
+    "chars": 3757,
+    "nes": 0.9951100244498777,
+    "word_f1": 0.9986541049798116,
+    "source": "loc-printed-ephemera"
+   },
+   {
+    "page": "rbpe-22500500-001",
+    "ok": true,
+    "chars": 749,
+    "nes": 0.955288985823337,
+    "word_f1": 0.8773006134969326,
+    "source": "loc-printed-ephemera"
+   }
+  ],
+  "E3": [
+   {
+    "page": "2019668582-10",
+    "ok": true,
+    "chars": 657,
+    "nes": 0.8680465717981889,
+    "word_f1": 0.9478260869565217,
+    "source": "btp"
+   },
+   {
+    "page": "2019668582-15",
+    "ok": true,
+    "chars": 482,
+    "nes": 0.9861830742659758,
+    "word_f1": 0.9947643979057592,
+    "source": "btp"
+   },
+   {
+    "page": "2019668582-2",
+    "ok": true,
+    "chars": 988,
+    "nes": 0.9940273037542662,
+    "word_f1": 0.994535519125683,
+    "source": "btp"
+   },
+   {
+    "page": "2019668582-20",
+    "ok": true,
+    "chars": 1506,
+    "nes": 0.9734513274336283,
+    "word_f1": 0.9568345323741008,
+    "source": "btp"
+   },
+   {
+    "page": "2019668582-25",
+    "ok": true,
+    "chars": 1405,
+    "nes": 0.9898386132695756,
+    "word_f1": 0.979047619047619,
+    "source": "btp"
+   },
+   {
+    "page": "2019668582-30",
+    "ok": true,
+    "chars": 1734,
+    "nes": 0.9956374212312167,
+    "word_f1": 0.9893129770992366,
+    "source": "btp"
+   },
+   {
+    "page": "2019668582-5",
+    "ok": true,
+    "chars": 1386,
+    "nes": 0.9716012084592145,
+    "word_f1": 0.9500998003992016,
+    "source": "btp"
+   },
+   {
+    "page": "2019668597-2",
+    "ok": true,
+    "chars": 1121,
+    "nes": 0.9771048744460856,
+    "word_f1": 0.965675057208238,
+    "source": "btp"
+   },
+   {
+    "page": "2019668597-3",
+    "ok": true,
+    "chars": 1144,
+    "nes": 0.9897959183673469,
+    "word_f1": 0.9932584269662922,
+    "source": "btp"
+   },
+   {
+    "page": "2019668597-4",
+    "ok": true,
+    "chars": 828,
+    "nes": 0.9948559670781894,
+    "word_f1": 0.99644128113879,
+    "source": "btp"
+   },
+   {
+    "page": "2019668597-5",
+    "ok": true,
+    "chars": 786,
+    "nes": 0.9934711643090316,
+    "word_f1": 0.9885057471264368,
+    "source": "btp"
+   },
+   {
+    "page": "2019668597-6",
+    "ok": true,
+    "chars": 751,
+    "nes": 0.9877913429522752,
+    "word_f1": 0.9797297297297297,
+    "source": "btp"
+   },
+   {
+    "page": "2019668725-15",
+    "ok": true,
+    "chars": 345,
+    "nes": 0.18128078817733995,
+    "word_f1": 0.3231197771587744,
+    "source": "btp"
+   },
+   {
+    "page": "2019668725-20",
+    "ok": true,
+    "chars": 693,
+    "nes": 0.4274570982839313,
+    "word_f1": 0.6709677419354839,
+    "source": "btp"
+   },
+   {
+    "page": "2019668725-25",
+    "ok": true,
+    "chars": 1145,
+    "nes": 0.7349768875192604,
+    "word_f1": 0.9801324503311258,
+    "source": "btp"
+   },
+   {
+    "page": "2019668725-30",
+    "ok": true,
+    "chars": 1045,
+    "nes": 0.33557611438183343,
+    "word_f1": 0.993006993006993,
+    "source": "btp"
+   },
+   {
+    "page": "2019668725-35",
+    "ok": true,
+    "chars": 672,
+    "nes": 0.544987146529563,
+    "word_f1": 0.7729083665338645,
+    "source": "btp"
+   },
+   {
+    "page": "2019669039-2",
+    "ok": true,
+    "chars": 1403,
+    "nes": 0.9819136522753792,
+    "word_f1": 0.9947089947089947,
+    "source": "btp"
+   },
+   {
+    "page": "2019669039-3",
+    "ok": true,
+    "chars": 1331,
+    "nes": 0.9981036662452591,
+    "word_f1": 0.9920634920634921,
+    "source": "btp"
+   },
+   {
+    "page": "2019669039-4",
+    "ok": true,
+    "chars": 1500,
+    "nes": 0.9988851727982163,
+    "word_f1": 0.9932203389830508,
+    "source": "btp"
+   },
+   {
+    "page": "2019669039-5",
+    "ok": true,
+    "chars": 992,
+    "nes": 0.9618573797678275,
+    "word_f1": 0.967741935483871,
+    "source": "btp"
+   },
+   {
+    "page": "2019669123-1",
+    "ok": true,
+    "chars": 889,
+    "nes": 0.9080068143100511,
+    "word_f1": 0.9738219895287958,
+    "source": "btp"
+   },
+   {
+    "page": "2019669244-5",
+    "ok": true,
+    "chars": 1465,
+    "nes": 0.9982866933181039,
+    "word_f1": 0.9965156794425087,
+    "source": "btp"
+   },
+   {
+    "page": "2019669244-6",
+    "ok": true,
+    "chars": 1518,
+    "nes": 0.9977961432506887,
+    "word_f1": 0.9882352941176471,
+    "source": "btp"
+   },
+   {
+    "page": "2019670870-2",
+    "ok": true,
+    "chars": 1101,
+    "nes": 0.9465875370919882,
+    "word_f1": 0.9280742459396751,
+    "source": "btp"
+   },
+   {
+    "page": "2019670870-3",
+    "ok": true,
+    "chars": 986,
+    "nes": 0.8980582524271845,
+    "word_f1": 0.8746928746928747,
+    "source": "btp"
+   },
+   {
+    "page": "2019670870-4",
+    "ok": true,
+    "chars": 946,
+    "nes": 0.9585097375105842,
+    "word_f1": 0.9633251833740831,
+    "source": "btp"
+   },
+   {
+    "page": "2019670870-5",
+    "ok": true,
+    "chars": 1094,
+    "nes": 0.962962962962963,
+    "word_f1": 0.9576837416481069,
+    "source": "btp"
+   },
+   {
+    "page": "2019670870-6",
+    "ok": true,
+    "chars": 737,
+    "nes": 0.9431438127090301,
+    "word_f1": 0.9306930693069307,
+    "source": "btp"
+   },
+   {
+    "page": "afc1933001_ms261os-10",
+    "ok": true,
+    "chars": 2444,
+    "nes": 0.9894593675620538,
+    "word_f1": 0.9779116465863453,
+    "source": "btp"
+   },
+   {
+    "page": "afc1933001_ms261os-12",
+    "ok": true,
+    "chars": 2470,
+    "nes": 0.9888851465139777,
+    "word_f1": 0.9758064516129032,
+    "source": "btp"
+   },
+   {
+    "page": "afc1933001_ms261os-14",
+    "ok": true,
+    "chars": 328,
+    "nes": 0.9923664122137404,
+    "word_f1": 0.9770992366412213,
+    "source": "btp"
+   },
+   {
+    "page": "afc1933001_ms261os-2",
+    "ok": true,
+    "chars": 1322,
+    "nes": 0.9899434318038969,
+    "word_f1": 0.9849624060150376,
+    "source": "btp"
+   },
+   {
+    "page": "afc1933001_ms261os-4",
+    "ok": true,
+    "chars": 1388,
+    "nes": 0.9827995255041518,
+    "word_f1": 0.9591836734693877,
+    "source": "btp"
+   },
+   {
+    "page": "afc1933001_ms261os-6",
+    "ok": true,
+    "chars": 1385,
+    "nes": 0.9861861861861861,
+    "word_f1": 0.9635036496350365,
+    "source": "btp"
+   },
+   {
+    "page": "afc1933001_ms261os-8",
+    "ok": true,
+    "chars": 416,
+    "nes": 0.9682539682539683,
+    "word_f1": 0.9655172413793104,
+    "source": "btp"
+   },
+   {
+    "page": "afc1933001_ms263-11",
+    "ok": true,
+    "chars": 1564,
+    "nes": 0.9676735559088501,
+    "word_f1": 0.9817578772802653,
+    "source": "btp"
+   },
+   {
+    "page": "afc1933001_ms263-18",
+    "ok": true,
+    "chars": 887,
+    "nes": 0.9096385542168675,
+    "word_f1": 0.9861495844875346,
+    "source": "btp"
+   },
+   {
+    "page": "afc1933001_ms263-32",
+    "ok": true,
+    "chars": 716,
+    "nes": 0.7106598984771574,
+    "word_f1": 0.8,
+    "source": "btp"
+   },
+   {
+    "page": "afc1933001_ms263-4",
+    "ok": true,
+    "chars": 468,
+    "nes": 0.9891107078039928,
+    "word_f1": 0.963855421686747,
+    "source": "btp"
+   }
+  ],
+  "E4": [
+   {
+    "page": "alhaiza-018",
+    "ok": true,
+    "chars": 1114,
+    "nes": 0.9932533733133433,
+    "word_f1": 0.9908675799086758,
+    "source": "fr-wikisource-verified-print"
+   },
+   {
+    "page": "alhaiza-058",
+    "ok": true,
+    "chars": 1200,
+    "nes": 0.9965469613259669,
+    "word_f1": 0.9917355371900827,
+    "source": "fr-wikisource-verified-print"
+   },
+   {
+    "page": "alhaiza-079",
+    "ok": true,
+    "chars": 1068,
+    "nes": 0.9984387197501952,
+    "word_f1": 0.9952153110047847,
+    "source": "fr-wikisource-verified-print"
+   },
+   {
+    "page": "alhaiza-101",
+    "ok": true,
+    "chars": 1084,
+    "nes": 0.9945694336695112,
+    "word_f1": 0.9705882352941176,
+    "source": "fr-wikisource-verified-print"
+   },
+   {
+    "page": "alhaiza-161",
+    "ok": true,
+    "chars": 1075,
+    "nes": 0.9968944099378882,
+    "word_f1": 0.985981308411215,
+    "source": "fr-wikisource-verified-print"
+   },
+   {
+    "page": "alhaiza-189",
+    "ok": true,
+    "chars": 1151,
+    "nes": 0.9948301329394387,
+    "word_f1": 0.985,
+    "source": "fr-wikisource-verified-print"
+   },
+   {
+    "page": "alhaiza-219",
+    "ok": true,
+    "chars": 1123,
+    "nes": 0.9985052316890882,
+    "word_f1": 1.0,
+    "source": "fr-wikisource-verified-print"
+   },
+   {
+    "page": "alhaiza-249",
+    "ok": true,
+    "chars": 1105,
+    "nes": 0.9954163483575248,
+    "word_f1": 0.9853658536585366,
+    "source": "fr-wikisource-verified-print"
+   },
+   {
+    "page": "sieyes-004",
+    "ok": true,
+    "chars": 1123,
+    "nes": 0.9522409992652462,
+    "word_f1": 0.7982261640798226,
+    "source": "fr-wikisource-verified-print"
+   },
+   {
+    "page": "sieyes-008",
+    "ok": true,
+    "chars": 1112,
+    "nes": 0.9561602418745276,
+    "word_f1": 0.8148148148148148,
+    "source": "fr-wikisource-verified-print"
+   },
+   {
+    "page": "sieyes-012",
+    "ok": true,
+    "chars": 1069,
+    "nes": 0.9630503144654088,
+    "word_f1": 0.868020304568528,
+    "source": "fr-wikisource-verified-print"
+   },
+   {
+    "page": "sieyes-015",
+    "ok": true,
+    "chars": 1118,
+    "nes": 0.9627976190476191,
+    "word_f1": 0.8283752860411899,
+    "source": "fr-wikisource-verified-print"
+   },
+   {
+    "page": "sieyes-018",
+    "ok": true,
+    "chars": 1026,
+    "nes": 0.9505672609400324,
+    "word_f1": 0.8255528255528255,
+    "source": "fr-wikisource-verified-print"
+   },
+   {
+    "page": "sieyes-021",
+    "ok": true,
+    "chars": 1111,
+    "nes": 0.9585843373493976,
+    "word_f1": 0.8337236533957846,
+    "source": "fr-wikisource-verified-print"
+   },
+   {
+    "page": "sieyes-024",
+    "ok": true,
+    "chars": 1069,
+    "nes": 0.9595959595959596,
+    "word_f1": 0.8497652582159625,
+    "source": "fr-wikisource-verified-print"
+   },
+   {
+    "page": "sieyes-027",
+    "ok": true,
+    "chars": 1110,
+    "nes": 0.9649253731343284,
+    "word_f1": 0.8451327433628318,
+    "source": "fr-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-004",
+    "ok": true,
+    "chars": 1700,
+    "nes": 0.9950884086444007,
+    "word_f1": 0.9821958456973294,
+    "source": "it-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-008",
+    "ok": true,
+    "chars": 1686,
+    "nes": 0.9985279685966634,
+    "word_f1": 0.9971671388101983,
+    "source": "it-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-013",
+    "ok": true,
+    "chars": 1723,
+    "nes": 0.9951526902569074,
+    "word_f1": 0.9940828402366864,
+    "source": "it-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-023",
+    "ok": true,
+    "chars": 1711,
+    "nes": 0.9916132215096202,
+    "word_f1": 0.9779179810725552,
+    "source": "it-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-032",
+    "ok": true,
+    "chars": 348,
+    "nes": 1.0,
+    "word_f1": 1.0,
+    "source": "it-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-055",
+    "ok": true,
+    "chars": 1430,
+    "nes": 0.9935483870967742,
+    "word_f1": 0.9818840579710145,
+    "source": "it-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-067",
+    "ok": true,
+    "chars": 1658,
+    "nes": 0.9954841946813848,
+    "word_f1": 0.9836065573770492,
+    "source": "it-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-077",
+    "ok": true,
+    "chars": 1633,
+    "nes": 0.9943560800410467,
+    "word_f1": 0.9778481012658228,
+    "source": "it-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-088",
+    "ok": true,
+    "chars": 1743,
+    "nes": 0.9975880366618427,
+    "word_f1": 0.989409984871407,
+    "source": "it-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-098",
+    "ok": true,
+    "chars": 1723,
+    "nes": 0.9927606177606177,
+    "word_f1": 0.98,
+    "source": "it-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-107",
+    "ok": true,
+    "chars": 1611,
+    "nes": 0.9953488372093023,
+    "word_f1": 0.9846153846153847,
+    "source": "it-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-119",
+    "ok": true,
+    "chars": 1653,
+    "nes": 0.9847405900305188,
+    "word_f1": 0.9270664505672609,
+    "source": "it-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-133",
+    "ok": true,
+    "chars": 1719,
+    "nes": 0.99317738791423,
+    "word_f1": 0.9685157421289355,
+    "source": "it-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-147",
+    "ok": true,
+    "chars": 1684,
+    "nes": 0.993554784333168,
+    "word_f1": 0.9698795180722891,
+    "source": "it-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-161",
+    "ok": true,
+    "chars": 1540,
+    "nes": 0.9941207910208445,
+    "word_f1": 0.9772382397572079,
+    "source": "it-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-175",
+    "ok": true,
+    "chars": 1719,
+    "nes": 0.9917555771096024,
+    "word_f1": 0.9810771470160117,
+    "source": "it-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-189",
+    "ok": true,
+    "chars": 1641,
+    "nes": 0.9898631525595539,
+    "word_f1": 0.9715142428785607,
+    "source": "it-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-205",
+    "ok": true,
+    "chars": 1700,
+    "nes": 0.9980237154150198,
+    "word_f1": 0.9923195084485407,
+    "source": "it-wikisource-verified-print"
+   },
+   {
+    "page": "vigoni-221",
+    "ok": true,
+    "chars": 1640,
+    "nes": 0.9954245043213015,
+    "word_f1": 0.9878048780487805,
+    "source": "it-wikisource-verified-print"
+   }
+  ],
+  "E5": [
+   {
+    "page": "liebig-008",
+    "ok": true,
+    "chars": 2685,
+    "nes": 0.9955285851165762,
+    "word_f1": 0.9775784753363229,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "liebig-028",
+    "ok": true,
+    "chars": 2707,
+    "nes": 0.9987369750552574,
+    "word_f1": 0.996742671009772,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "liebig-037",
+    "ok": true,
+    "chars": 2696,
+    "nes": 0.9971491922711435,
+    "word_f1": 0.9880823401950163,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "liebig-048",
+    "ok": true,
+    "chars": 2682,
+    "nes": 0.9945390298747189,
+    "word_f1": 0.9803012746234068,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "liebig-058",
+    "ok": true,
+    "chars": 2840,
+    "nes": 0.9966747279322854,
+    "word_f1": 0.9838882921589689,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "liebig-068",
+    "ok": true,
+    "chars": 2808,
+    "nes": 0.9912307227094043,
+    "word_f1": 0.9524772497472194,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "liebig-077",
+    "ok": true,
+    "chars": 2324,
+    "nes": 0.993802406124681,
+    "word_f1": 0.9761336515513126,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "liebig-097",
+    "ok": true,
+    "chars": 2754,
+    "nes": 0.9806807727690893,
+    "word_f1": 0.9820717131474104,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "liebig-117",
+    "ok": true,
+    "chars": 2733,
+    "nes": 0.9904701397712834,
+    "word_f1": 0.9675870348139256,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "liebig-158",
+    "ok": true,
+    "chars": 2410,
+    "nes": 0.9964041711614527,
+    "word_f1": 0.9851951547779273,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "liebig-169",
+    "ok": true,
+    "chars": 2417,
+    "nes": 0.9964589235127479,
+    "word_f1": 0.9865030674846625,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "liebig-178",
+    "ok": true,
+    "chars": 2764,
+    "nes": 0.9950449055435119,
+    "word_f1": 0.9817400644468314,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "liebig-189",
+    "ok": true,
+    "chars": 2654,
+    "nes": 0.9977592829705506,
+    "word_f1": 0.9946865037194474,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "liebig-197",
+    "ok": true,
+    "chars": 2783,
+    "nes": 0.9959727385377943,
+    "word_f1": 0.9786276715410573,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "wegener-003",
+    "ok": true,
+    "chars": 2147,
+    "nes": 0.9820071971211516,
+    "word_f1": 0.978601997146933,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "wegener-013",
+    "ok": true,
+    "chars": 2262,
+    "nes": 0.9824360442917144,
+    "word_f1": 0.9859154929577465,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "wegener-023",
+    "ok": true,
+    "chars": 2144,
+    "nes": 0.9833068362480127,
+    "word_f1": 0.9715832205683356,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "wegener-039",
+    "ok": true,
+    "chars": 2047,
+    "nes": 0.9843881856540084,
+    "word_f1": 0.9875776397515528,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "wegener-058",
+    "ok": true,
+    "chars": 2097,
+    "nes": 0.9841269841269842,
+    "word_f1": 0.9859943977591037,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "wegener-088",
+    "ok": true,
+    "chars": 2161,
+    "nes": 0.9860890302066773,
+    "word_f1": 0.9787835926449788,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "wegener-093",
+    "ok": true,
+    "chars": 2108,
+    "nes": 0.9874493927125506,
+    "word_f1": 0.9847856154910097,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "wegener-101",
+    "ok": true,
+    "chars": 2187,
+    "nes": 0.9766151407055094,
+    "word_f1": 0.9700598802395209,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "wegener-123",
+    "ok": true,
+    "chars": 2240,
+    "nes": 0.9772816294555425,
+    "word_f1": 0.9806451612903225,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "wegener-139",
+    "ok": true,
+    "chars": 2087,
+    "nes": 0.9822899505766063,
+    "word_f1": 0.9794117647058823,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "wegener-148",
+    "ok": true,
+    "chars": 2069,
+    "nes": 0.97751873438801,
+    "word_f1": 0.9519519519519519,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "wegener-164",
+    "ok": true,
+    "chars": 2169,
+    "nes": 0.9769108280254777,
+    "word_f1": 0.9882697947214076,
+    "source": "de-wikisource-verified-antiqua"
+   },
+   {
+    "page": "wegener-187",
+    "ok": true,
+    "chars": 2166,
+    "nes": 0.9763716459751702,
+    "word_f1": 0.9787234042553191,
+    "source": "de-wikisource-verified-antiqua"
+   }
+  ],
+  "E6": [
+   {
+    "page": "money-006",
+    "ok": true,
+    "chars": 1078,
+    "nes": 0.9125277983691623,
+    "word_f1": 0.6813627254509018,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "money-008",
+    "ok": true,
+    "chars": 1108,
+    "nes": 0.9084194977843427,
+    "word_f1": 0.6893617021276596,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "money-009",
+    "ok": true,
+    "chars": 896,
+    "nes": 0.8946894689468947,
+    "word_f1": 0.6472019464720195,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "money-013",
+    "ok": true,
+    "chars": 1049,
+    "nes": 0.9032749428789033,
+    "word_f1": 0.6666666666666666,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "money-016",
+    "ok": true,
+    "chars": 1030,
+    "nes": 0.9108129439621152,
+    "word_f1": 0.6799116997792495,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "money-017",
+    "ok": true,
+    "chars": 1079,
+    "nes": 0.8985936343449297,
+    "word_f1": 0.7028112449799196,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "money-023",
+    "ok": true,
+    "chars": 1074,
+    "nes": 0.9218512898330804,
+    "word_f1": 0.6883116883116883,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "money-025",
+    "ok": true,
+    "chars": 1063,
+    "nes": 0.880030372057707,
+    "word_f1": 0.6836518046709129,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "money-027",
+    "ok": true,
+    "chars": 990,
+    "nes": 0.8492586490939045,
+    "word_f1": 0.6106194690265486,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "money-034",
+    "ok": true,
+    "chars": 848,
+    "nes": 0.7797319932998326,
+    "word_f1": 0.5558312655086849,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "money-036",
+    "ok": true,
+    "chars": 1018,
+    "nes": 0.9109697933227345,
+    "word_f1": 0.6773455377574371,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-010",
+    "ok": true,
+    "chars": 1390,
+    "nes": 0.926033779848573,
+    "word_f1": 0.7635782747603834,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-011",
+    "ok": true,
+    "chars": 1044,
+    "nes": 0.9175824175824175,
+    "word_f1": 0.7533632286995515,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-012",
+    "ok": true,
+    "chars": 1318,
+    "nes": 0.9241293532338308,
+    "word_f1": 0.7711267605633803,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-013",
+    "ok": true,
+    "chars": 1382,
+    "nes": 0.9384979302188055,
+    "word_f1": 0.7848537005163512,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-014",
+    "ok": true,
+    "chars": 1333,
+    "nes": 0.9241044323011536,
+    "word_f1": 0.743421052631579,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-020",
+    "ok": true,
+    "chars": 1281,
+    "nes": 0.9165621079046424,
+    "word_f1": 0.7539823008849558,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-021",
+    "ok": true,
+    "chars": 964,
+    "nes": 0.9187396351575456,
+    "word_f1": 0.7058823529411765,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-022",
+    "ok": true,
+    "chars": 1367,
+    "nes": 0.9105450236966824,
+    "word_f1": 0.6852459016393443,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-023",
+    "ok": true,
+    "chars": 1309,
+    "nes": 0.8976572133168927,
+    "word_f1": 0.7027027027027027,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-035",
+    "ok": true,
+    "chars": 1245,
+    "nes": 0.8925510876730389,
+    "word_f1": 0.6296296296296297,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-036",
+    "ok": true,
+    "chars": 1191,
+    "nes": 0.9184372858122001,
+    "word_f1": 0.6857142857142857,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-037",
+    "ok": true,
+    "chars": 1137,
+    "nes": 0.8851156069364162,
+    "word_f1": 0.6652806652806653,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-038",
+    "ok": true,
+    "chars": 1374,
+    "nes": 0.9123123123123124,
+    "word_f1": 0.7058823529411765,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-039",
+    "ok": true,
+    "chars": 1300,
+    "nes": 0.9013906447534766,
+    "word_f1": 0.7163636363636363,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-046",
+    "ok": true,
+    "chars": 787,
+    "nes": 0.9001029866117405,
+    "word_f1": 0.6820809248554913,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-047",
+    "ok": true,
+    "chars": 1310,
+    "nes": 0.8918429003021148,
+    "word_f1": 0.6518771331058021,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-048",
+    "ok": true,
+    "chars": 1233,
+    "nes": 0.8920157068062827,
+    "word_f1": 0.6716697936210131,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-049",
+    "ok": true,
+    "chars": 1006,
+    "nes": 0.883265306122449,
+    "word_f1": 0.6570048309178744,
+    "source": "ar-wikisource-verified-books"
+   },
+   {
+    "page": "opinions-050",
+    "ok": true,
+    "chars": 1224,
+    "nes": 0.8921761998685076,
+    "word_f1": 0.662962962962963,
+    "source": "ar-wikisource-verified-books"
+   }
+  ],
+  "E11": [
+   {
+    "page": "p008",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p009",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p010",
+    "ok": true,
+    "chars": 959,
+    "nes": 0.16489028213166146,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p011",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p013",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p014",
+    "ok": true,
+    "chars": 7712,
+    "nes": 0.004886202906004833,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p015",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p016",
+    "ok": true,
+    "chars": 926,
+    "nes": 0.16592498410680234,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p018",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p019",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p020",
+    "ok": true,
+    "chars": 932,
+    "nes": 0.1637312459230268,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p021",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p023",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p024",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p025",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p026",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p028",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p029",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p030",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p031",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p033",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p034",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p035",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p036",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p038",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p039",
+    "ok": true,
+    "chars": 1086,
+    "nes": 0.1624423963133641,
+    "word_f1": 0.0030303030303030303,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p040",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p041",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p043",
+    "ok": true,
+    "chars": 938,
+    "nes": 0.1660130718954248,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p044",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p045",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p046",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p048",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p049",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p050",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p051",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p053",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p054",
+    "ok": true,
+    "chars": 8748,
+    "nes": 0.0203913679590344,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p055",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   },
+   {
+    "page": "p057",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "yidtaknl-amsterdam-1737"
+   }
+  ],
+  "E12": [
+   {
+    "page": "issue-01-02",
+    "ok": true,
+    "chars": 330,
+    "nes": 0.8159203980099503,
+    "word_f1": 0.9636363636363636,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-01-03",
+    "ok": true,
+    "chars": 330,
+    "nes": 0.8471502590673575,
+    "word_f1": 0.9606060606060606,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-01-04",
+    "ok": true,
+    "chars": 283,
+    "nes": 0.8689024390243902,
+    "word_f1": 0.9717314487632509,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-01-05",
+    "ok": true,
+    "chars": 330,
+    "nes": 0.8619791666666666,
+    "word_f1": 0.9727272727272728,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-01-06",
+    "ok": true,
+    "chars": 287,
+    "nes": 0.8391812865497076,
+    "word_f1": 0.9651567944250871,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-01-07",
+    "ok": true,
+    "chars": 330,
+    "nes": 0.84,
+    "word_f1": 0.9878787878787879,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-01-08",
+    "ok": true,
+    "chars": 285,
+    "nes": 0.844574780058651,
+    "word_f1": 0.9754385964912281,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-01-10",
+    "ok": true,
+    "chars": 215,
+    "nes": 0.9397590361445783,
+    "word_f1": 1.0,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-01-11",
+    "ok": true,
+    "chars": 172,
+    "nes": 0.8774509803921569,
+    "word_f1": 0.9302325581395349,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-02-03",
+    "ok": true,
+    "chars": 159,
+    "nes": 0.7909604519774012,
+    "word_f1": 0.9411764705882353,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-02-04",
+    "ok": true,
+    "chars": 225,
+    "nes": 0.4426229508196722,
+    "word_f1": 0.9680365296803652,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-02-09",
+    "ok": true,
+    "chars": 350,
+    "nes": 0.7918781725888324,
+    "word_f1": 0.9723435225618632,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-02-10",
+    "ok": true,
+    "chars": 304,
+    "nes": 0.771513353115727,
+    "word_f1": 0.9509306260575296,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-02-11",
+    "ok": true,
+    "chars": 318,
+    "nes": 0.7595628415300546,
+    "word_f1": 0.9646302250803859,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-11-02",
+    "ok": true,
+    "chars": 346,
+    "nes": 0.8228882833787465,
+    "word_f1": 0.9543446244477173,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-11-03",
+    "ok": true,
+    "chars": 207,
+    "nes": 0.8190045248868778,
+    "word_f1": 0.9276807980049875,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-11-06",
+    "ok": true,
+    "chars": 433,
+    "nes": 0.9198218262806236,
+    "word_f1": 0.9681978798586572,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-11-07",
+    "ok": true,
+    "chars": 455,
+    "nes": 0.9235668789808917,
+    "word_f1": 0.9698996655518395,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-11-08",
+    "ok": true,
+    "chars": 427,
+    "nes": 0.8056155507559395,
+    "word_f1": 0.9568345323741008,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-11-10",
+    "ok": true,
+    "chars": 453,
+    "nes": 0.8035363457760314,
+    "word_f1": 0.9698324022346368,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-11-11",
+    "ok": true,
+    "chars": 278,
+    "nes": 0.7275641025641026,
+    "word_f1": 0.9325842696629213,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-11-13",
+    "ok": true,
+    "chars": 183,
+    "nes": 0.8075117370892019,
+    "word_f1": 0.9971830985915493,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-16-02",
+    "ok": true,
+    "chars": 258,
+    "nes": 0.7971014492753623,
+    "word_f1": 0.9343936381709742,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-16-03",
+    "ok": true,
+    "chars": 320,
+    "nes": 0.78,
+    "word_f1": 0.9346092503987241,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-16-06",
+    "ok": true,
+    "chars": 147,
+    "nes": 0.6449704142011834,
+    "word_f1": 0.9347826086956522,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-16-07",
+    "ok": true,
+    "chars": 100,
+    "nes": 0.7155172413793103,
+    "word_f1": 0.9197860962566845,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-16-08",
+    "ok": true,
+    "chars": 120,
+    "nes": 0.8482758620689655,
+    "word_f1": 0.9875518672199171,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-16-10",
+    "ok": true,
+    "chars": 157,
+    "nes": 0.6186440677966102,
+    "word_f1": 0.8352941176470589,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-16-11",
+    "ok": true,
+    "chars": 137,
+    "nes": 0.5069767441860464,
+    "word_f1": 0.7308970099667774,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-16-12",
+    "ok": true,
+    "chars": 228,
+    "nes": 0.8333333333333334,
+    "word_f1": 0.9571106094808126,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-16-13",
+    "ok": true,
+    "chars": 80,
+    "nes": 0.5728155339805825,
+    "word_f1": 0.8289473684210527,
+    "source": "nanjing-provisional-government-gazette"
+   },
+   {
+    "page": "issue-16-14",
+    "ok": true,
+    "chars": 77,
+    "nes": 0.77,
+    "word_f1": 0.8936170212765957,
+    "source": "nanjing-provisional-government-gazette"
+   }
+  ],
+  "E13": [
+   {
+    "page": "l000455-003",
+    "ok": true,
+    "chars": 372,
+    "nes": 0.33690987124463523,
+    "word_f1": 0.3808353808353808,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-004",
+    "ok": true,
+    "chars": 394,
+    "nes": 0.29508196721311475,
+    "word_f1": 0.31505250875145857,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-005",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-006",
+    "ok": true,
+    "chars": 381,
+    "nes": 0.36534446764091855,
+    "word_f1": 0.40718562874251496,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-007",
+    "ok": true,
+    "chars": 351,
+    "nes": 0.27813163481953296,
+    "word_f1": 0.3208020050125313,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-008",
+    "ok": true,
+    "chars": 442,
+    "nes": 0.2748538011695907,
+    "word_f1": 0.2903225806451613,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-009",
+    "ok": true,
+    "chars": 401,
+    "nes": 0.257201646090535,
+    "word_f1": 0.2966396292004635,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-010",
+    "ok": true,
+    "chars": 361,
+    "nes": 0.29952830188679247,
+    "word_f1": 0.3452855245683931,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-011",
+    "ok": true,
+    "chars": 318,
+    "nes": 0.3732718894009217,
+    "word_f1": 0.6609195402298851,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-012",
+    "ok": true,
+    "chars": 293,
+    "nes": 0.3172804532577904,
+    "word_f1": 0.3706070287539936,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-013",
+    "ok": true,
+    "chars": 366,
+    "nes": 0.2600422832980972,
+    "word_f1": 0.3165644171779141,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-014",
+    "ok": true,
+    "chars": 286,
+    "nes": 0.27751196172248804,
+    "word_f1": 0.3156297420333839,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-015",
+    "ok": true,
+    "chars": 265,
+    "nes": 0.36338797814207646,
+    "word_f1": 0.46632124352331605,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-016",
+    "ok": true,
+    "chars": 387,
+    "nes": 0.24693877551020404,
+    "word_f1": 0.37037037037037035,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-017",
+    "ok": true,
+    "chars": 340,
+    "nes": 0.39366515837104077,
+    "word_f1": 0.46963562753036436,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-018",
+    "ok": true,
+    "chars": 354,
+    "nes": 0.43971631205673756,
+    "word_f1": 0.46194926568758343,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-019",
+    "ok": true,
+    "chars": 401,
+    "nes": 0.4444444444444444,
+    "word_f1": 0.5029515938606848,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-020",
+    "ok": true,
+    "chars": 326,
+    "nes": 0.44492440604751615,
+    "word_f1": 0.553475935828877,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-021",
+    "ok": true,
+    "chars": 316,
+    "nes": 0.4474393530997305,
+    "word_f1": 0.4840182648401826,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-022",
+    "ok": true,
+    "chars": 410,
+    "nes": 0.4814814814814815,
+    "word_f1": 0.5868814729574223,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-023",
+    "ok": true,
+    "chars": 233,
+    "nes": 0.36896551724137927,
+    "word_f1": 0.421875,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-024",
+    "ok": true,
+    "chars": 440,
+    "nes": 0.31239092495637,
+    "word_f1": 0.39794871794871794,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-025",
+    "ok": true,
+    "chars": 487,
+    "nes": 0.2831215970961888,
+    "word_f1": 0.38823529411764707,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-026",
+    "ok": true,
+    "chars": 491,
+    "nes": 0.23498233215547704,
+    "word_f1": 0.3552123552123552,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-027",
+    "ok": true,
+    "chars": 369,
+    "nes": 0.29978118161925604,
+    "word_f1": 0.37515527950310557,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-028",
+    "ok": true,
+    "chars": 475,
+    "nes": 0.28468468468468466,
+    "word_f1": 0.35119047619047616,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-029",
+    "ok": true,
+    "chars": 435,
+    "nes": 0.2990825688073394,
+    "word_f1": 0.39790575916230364,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-030",
+    "ok": true,
+    "chars": 373,
+    "nes": 0.364406779661017,
+    "word_f1": 0.4217016029593095,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-031",
+    "ok": true,
+    "chars": 456,
+    "nes": 0.33528265107212474,
+    "word_f1": 0.3772391991570074,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-032",
+    "ok": true,
+    "chars": 154,
+    "nes": 0.31481481481481477,
+    "word_f1": 0.4057142857142857,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-033",
+    "ok": true,
+    "chars": 358,
+    "nes": 0.4585152838427947,
+    "word_f1": 0.5198463508322664,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-034",
+    "ok": true,
+    "chars": 419,
+    "nes": 0.31968810916179335,
+    "word_f1": 0.36882546652030734,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-035",
+    "ok": true,
+    "chars": 446,
+    "nes": 0.32771535580524347,
+    "word_f1": 0.3945720250521921,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-036",
+    "ok": true,
+    "chars": 465,
+    "nes": 0.2836363636363637,
+    "word_f1": 0.3319919517102616,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-037",
+    "ok": true,
+    "chars": 440,
+    "nes": 0.3118081180811808,
+    "word_f1": 0.3987538940809969,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-038",
+    "ok": true,
+    "chars": 464,
+    "nes": 0.32229965156794427,
+    "word_f1": 0.43632773938795655,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-039",
+    "ok": true,
+    "chars": 440,
+    "nes": 0.38160469667318986,
+    "word_f1": 0.47198275862068967,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-040",
+    "ok": true,
+    "chars": 483,
+    "nes": 0.32352941176470584,
+    "word_f1": 0.43270189431704886,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-041",
+    "ok": true,
+    "chars": 504,
+    "nes": 0.35593220338983056,
+    "word_f1": 0.4316279069767442,
+    "source": "utokyo-earthquake-l000455"
+   },
+   {
+    "page": "l000455-042",
+    "ok": true,
+    "chars": 431,
+    "nes": 0.396,
+    "word_f1": 0.4652701212789416,
+    "source": "utokyo-earthquake-l000455"
+   }
+  ],
+  "E15": [
+   {
+    "page": "scan-04",
+    "ok": true,
+    "chars": 2404,
+    "nes": 0.9993024066968957,
+    "word_f1": 1.0,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-05",
+    "ok": true,
+    "chars": 2347,
+    "nes": 0.9989388043862752,
+    "word_f1": 1.0,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-06",
+    "ok": true,
+    "chars": 2419,
+    "nes": 0.9993050729673384,
+    "word_f1": 1.0,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-07",
+    "ok": true,
+    "chars": 1068,
+    "nes": 0.9968404423380727,
+    "word_f1": 0.9923273657289002,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-08",
+    "ok": true,
+    "chars": 725,
+    "nes": 0.8811524609843937,
+    "word_f1": 0.7639484978540773,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-09",
+    "ok": true,
+    "chars": 481,
+    "nes": 0.9169611307420494,
+    "word_f1": 0.9878048780487805,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-10",
+    "ok": true,
+    "chars": 2123,
+    "nes": 0.9972266244057052,
+    "word_f1": 0.9849624060150376,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-11",
+    "ok": true,
+    "chars": 2341,
+    "nes": 0.9974838245866283,
+    "word_f1": 0.9851767388825542,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-12",
+    "ok": true,
+    "chars": 2097,
+    "nes": 0.9963709677419355,
+    "word_f1": 0.9868421052631579,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-13",
+    "ok": true,
+    "chars": 2374,
+    "nes": 0.9971600993965212,
+    "word_f1": 0.9931662870159453,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-14",
+    "ok": true,
+    "chars": 2613,
+    "nes": 0.9734283862605314,
+    "word_f1": 0.9893842887473461,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-15",
+    "ok": true,
+    "chars": 2348,
+    "nes": 0.9978835978835979,
+    "word_f1": 0.9948078920041536,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-16",
+    "ok": true,
+    "chars": 2306,
+    "nes": 0.9989078995267565,
+    "word_f1": 0.9931662870159453,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-17",
+    "ok": true,
+    "chars": 2720,
+    "nes": 0.9984548825710754,
+    "word_f1": 0.9883040935672515,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-18",
+    "ok": true,
+    "chars": 2711,
+    "nes": 0.9987476518472135,
+    "word_f1": 0.9937629937629938,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-19",
+    "ok": true,
+    "chars": 2632,
+    "nes": 0.996501272264631,
+    "word_f1": 0.9940476190476191,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-20",
+    "ok": true,
+    "chars": 2523,
+    "nes": 0.9983372131692717,
+    "word_f1": 0.991701244813278,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-21",
+    "ok": true,
+    "chars": 2422,
+    "nes": 0.9993089149965446,
+    "word_f1": 0.9968051118210862,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-22",
+    "ok": true,
+    "chars": 1351,
+    "nes": 0.7852870813397129,
+    "word_f1": 0.9841269841269841,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-23",
+    "ok": true,
+    "chars": 2094,
+    "nes": 0.9848121502797762,
+    "word_f1": 0.9888198757763975,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-24",
+    "ok": true,
+    "chars": 2511,
+    "nes": 0.9986741796486576,
+    "word_f1": 0.9950445986124876,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-25",
+    "ok": true,
+    "chars": 2543,
+    "nes": 0.9983481995374959,
+    "word_f1": 0.9916839916839917,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-26",
+    "ok": true,
+    "chars": 2606,
+    "nes": 0.9980676328502416,
+    "word_f1": 0.9879032258064516,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-27",
+    "ok": true,
+    "chars": 1684,
+    "nes": 0.9955467590301831,
+    "word_f1": 0.9759036144578314,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-28",
+    "ok": true,
+    "chars": 2352,
+    "nes": 0.9921736036997509,
+    "word_f1": 0.9844789356984479,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-29",
+    "ok": true,
+    "chars": 2299,
+    "nes": 0.9919941775836972,
+    "word_f1": 0.9906759906759907,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-30",
+    "ok": true,
+    "chars": 2428,
+    "nes": 0.9411352487736511,
+    "word_f1": 0.9727810650887574,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-31",
+    "ok": true,
+    "chars": 2117,
+    "nes": 0.9980229339659945,
+    "word_f1": 0.981640146878825,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-32",
+    "ok": true,
+    "chars": 2351,
+    "nes": 0.9935668334524661,
+    "word_f1": 0.9683972911963883,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-33",
+    "ok": true,
+    "chars": 1621,
+    "nes": 0.9963824289405685,
+    "word_f1": 0.977491961414791,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-34",
+    "ok": true,
+    "chars": 1417,
+    "nes": 0.9755671902268761,
+    "word_f1": 0.9395973154362416,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-35",
+    "ok": true,
+    "chars": 2352,
+    "nes": 0.9982187388671179,
+    "word_f1": 0.9878453038674033,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-36",
+    "ok": true,
+    "chars": 2177,
+    "nes": 0.9957854406130269,
+    "word_f1": 0.9813519813519813,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-37",
+    "ok": true,
+    "chars": 1626,
+    "nes": 1.0,
+    "word_f1": 1.0,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-38",
+    "ok": true,
+    "chars": 1867,
+    "nes": 0.9995509654243376,
+    "word_f1": 0.9972144846796658,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-39",
+    "ok": true,
+    "chars": 1396,
+    "nes": 1.0,
+    "word_f1": 1.0,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-40",
+    "ok": true,
+    "chars": 1793,
+    "nes": 0.995276334435522,
+    "word_f1": 0.978125,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-41",
+    "ok": true,
+    "chars": 760,
+    "nes": 0.9227323628219485,
+    "word_f1": 0.9772727272727273,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-42",
+    "ok": true,
+    "chars": 1691,
+    "nes": 0.7430555555555556,
+    "word_f1": 1.0,
+    "source": "nara-pentagon-papers-iv-a-1"
+   },
+   {
+    "page": "scan-43",
+    "ok": true,
+    "chars": 1896,
+    "nes": 0.7009345794392523,
+    "word_f1": 0.9913294797687862,
+    "source": "nara-pentagon-papers-iv-a-1"
+   }
+  ],
+  "E16": [
+   {
+    "page": "newspaper-001",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-002",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-003",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-005",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-006",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-007",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-008",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-009",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-010",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-011",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-012",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-014",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-015",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-016",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-017",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-018",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-019",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-020",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-021",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-022",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-023",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-024",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-033",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-035",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-036",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-038",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-039",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-040",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-041",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-042",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-043",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-044",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-045",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-046",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-047",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-048",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-049",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-050",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-051",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   },
+   {
+    "page": "newspaper-052",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "historikorpus"
+   }
+  ],
+  "E17": [
+   {
+    "page": "p004",
+    "ok": true,
+    "chars": 1216,
+    "nes": 0.9093464511595222,
+    "word_f1": 0.8769230769230769,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p016",
+    "ok": true,
+    "chars": 1250,
+    "nes": 0.9772413793103448,
+    "word_f1": 0.94,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p026",
+    "ok": true,
+    "chars": 1233,
+    "nes": 0.9848275862068966,
+    "word_f1": 0.9792147806004619,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p036",
+    "ok": true,
+    "chars": 1303,
+    "nes": 0.9796052631578948,
+    "word_f1": 0.951276102088167,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p048",
+    "ok": true,
+    "chars": 1228,
+    "nes": 0.9797486033519553,
+    "word_f1": 0.9582309582309583,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p058",
+    "ok": true,
+    "chars": 1154,
+    "nes": 0.9837758112094396,
+    "word_f1": 0.9728395061728395,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p068",
+    "ok": true,
+    "chars": 1440,
+    "nes": 0.9845238095238096,
+    "word_f1": 0.9728601252609603,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p084",
+    "ok": true,
+    "chars": 1292,
+    "nes": 0.9800399201596807,
+    "word_f1": 0.9571428571428572,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p094",
+    "ok": true,
+    "chars": 1226,
+    "nes": 0.9721059972105998,
+    "word_f1": 0.9108433734939759,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p104",
+    "ok": true,
+    "chars": 1127,
+    "nes": 0.9800307219662059,
+    "word_f1": 0.9742120343839542,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p118",
+    "ok": true,
+    "chars": 1220,
+    "nes": 0.9840609840609841,
+    "word_f1": 0.9730941704035875,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p128",
+    "ok": true,
+    "chars": 1130,
+    "nes": 0.972972972972973,
+    "word_f1": 0.9434889434889435,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p142",
+    "ok": true,
+    "chars": 1122,
+    "nes": 0.9754601226993865,
+    "word_f1": 0.9558011049723757,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p154",
+    "ok": true,
+    "chars": 1247,
+    "nes": 0.9716262975778547,
+    "word_f1": 0.9316455696202531,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p164",
+    "ok": true,
+    "chars": 1261,
+    "nes": 0.9782016348773842,
+    "word_f1": 0.9685230024213075,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p174",
+    "ok": true,
+    "chars": 1206,
+    "nes": 0.9706513958482462,
+    "word_f1": 0.9267015706806283,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p184",
+    "ok": true,
+    "chars": 1237,
+    "nes": 0.9776847977684798,
+    "word_f1": 0.9593908629441624,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p200",
+    "ok": true,
+    "chars": 1211,
+    "nes": 0.9773371104815864,
+    "word_f1": 0.972568578553616,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p210",
+    "ok": true,
+    "chars": 1184,
+    "nes": 0.9695431472081218,
+    "word_f1": 0.9207161125319693,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p220",
+    "ok": true,
+    "chars": 1189,
+    "nes": 0.9775849602313811,
+    "word_f1": 0.9715762273901809,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p232",
+    "ok": true,
+    "chars": 1294,
+    "nes": 0.9789335088874259,
+    "word_f1": 0.9710467706013363,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p242",
+    "ok": true,
+    "chars": 1149,
+    "nes": 0.9819684447783621,
+    "word_f1": 0.9917355371900827,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p252",
+    "ok": true,
+    "chars": 1236,
+    "nes": 0.9785318559556787,
+    "word_f1": 0.963855421686747,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p262",
+    "ok": true,
+    "chars": 1188,
+    "nes": 0.9775849602313811,
+    "word_f1": 0.961439588688946,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p272",
+    "ok": true,
+    "chars": 1173,
+    "nes": 0.9803350327749454,
+    "word_f1": 0.9774436090225563,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p282",
+    "ok": true,
+    "chars": 1185,
+    "nes": 0.9756621331424481,
+    "word_f1": 0.9598108747044918,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p296",
+    "ok": true,
+    "chars": 799,
+    "nes": 0.9893162393162394,
+    "word_f1": 0.9927536231884058,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p306",
+    "ok": true,
+    "chars": 1152,
+    "nes": 0.9583333333333334,
+    "word_f1": 0.8811881188118812,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p316",
+    "ok": true,
+    "chars": 1224,
+    "nes": 0.9748778785764132,
+    "word_f1": 0.9033816425120773,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p328",
+    "ok": true,
+    "chars": 1140,
+    "nes": 0.968562874251497,
+    "word_f1": 0.9430051813471503,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p340",
+    "ok": true,
+    "chars": 1203,
+    "nes": 0.9720430107526882,
+    "word_f1": 0.9396325459317585,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p350",
+    "ok": true,
+    "chars": 1230,
+    "nes": 0.9731448763250884,
+    "word_f1": 0.9318801089918256,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p360",
+    "ok": true,
+    "chars": 931,
+    "nes": 0.9622815087396505,
+    "word_f1": 0.9320388349514563,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p376",
+    "ok": true,
+    "chars": 490,
+    "nes": 0.95,
+    "word_f1": 0.9420289855072463,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p388",
+    "ok": true,
+    "chars": 770,
+    "nes": 0.9572553430821147,
+    "word_f1": 0.9401709401709402,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p400",
+    "ok": true,
+    "chars": 1251,
+    "nes": 0.9651162790697675,
+    "word_f1": 0.8878281622911695,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p412",
+    "ok": true,
+    "chars": 760,
+    "nes": 0.9748858447488584,
+    "word_f1": 0.8860759493670886,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p426",
+    "ok": true,
+    "chars": 1204,
+    "nes": 0.9652235628105039,
+    "word_f1": 0.9261083743842364,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p440",
+    "ok": true,
+    "chars": 876,
+    "nes": 0.9842364532019704,
+    "word_f1": 0.9496402877697842,
+    "source": "nls-steere-zanzibar-tales"
+   },
+   {
+    "page": "p450",
+    "ok": true,
+    "chars": 1047,
+    "nes": 0.9744645799011532,
+    "word_f1": 0.960960960960961,
+    "source": "nls-steere-zanzibar-tales"
+   }
+  ],
+  "E18": [
+   {
+    "page": "p114",
+    "ok": true,
+    "chars": 463,
+    "nes": 0.859538784067086,
+    "word_f1": 0.8993135011441648,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p115",
+    "ok": true,
+    "chars": 469,
+    "nes": 0.8942917547568711,
+    "word_f1": 0.9057043073341094,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p116",
+    "ok": true,
+    "chars": 467,
+    "nes": 0.8752598752598753,
+    "word_f1": 0.9064748201438849,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p117",
+    "ok": true,
+    "chars": 492,
+    "nes": 0.8715415019762845,
+    "word_f1": 0.9041394335511983,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p118",
+    "ok": true,
+    "chars": 241,
+    "nes": 0.8352941176470589,
+    "word_f1": 0.8903803131991052,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p119",
+    "ok": true,
+    "chars": 502,
+    "nes": 0.8837209302325582,
+    "word_f1": 0.9128540305010894,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p120",
+    "ok": true,
+    "chars": 467,
+    "nes": 0.8711018711018711,
+    "word_f1": 0.9082672706681767,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p121",
+    "ok": true,
+    "chars": 269,
+    "nes": 0.9154411764705882,
+    "word_f1": 0.9284332688588007,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p122",
+    "ok": true,
+    "chars": 456,
+    "nes": 0.8765957446808511,
+    "word_f1": 0.9126436781609195,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p123",
+    "ok": true,
+    "chars": 464,
+    "nes": 0.8682008368200836,
+    "word_f1": 0.9030786773090079,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p124",
+    "ok": true,
+    "chars": 295,
+    "nes": 0.7949526813880126,
+    "word_f1": 0.8802698145025295,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p125",
+    "ok": true,
+    "chars": 430,
+    "nes": 0.8552036199095022,
+    "word_f1": 0.9010989010989011,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p126",
+    "ok": true,
+    "chars": 469,
+    "nes": 0.8734439834024896,
+    "word_f1": 0.8986486486486487,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p127",
+    "ok": true,
+    "chars": 256,
+    "nes": 0.8444444444444444,
+    "word_f1": 0.9202453987730062,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p128",
+    "ok": true,
+    "chars": 481,
+    "nes": 0.8808080808080808,
+    "word_f1": 0.9114470842332614,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p129",
+    "ok": true,
+    "chars": 479,
+    "nes": 0.9541666666666667,
+    "word_f1": 0.9558665231431647,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p130",
+    "ok": true,
+    "chars": 407,
+    "nes": 0.8476190476190476,
+    "word_f1": 0.8845654993514915,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p131",
+    "ok": true,
+    "chars": 253,
+    "nes": 0.8689138576779026,
+    "word_f1": 0.929637526652452,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p132",
+    "ok": true,
+    "chars": 472,
+    "nes": 0.8539094650205761,
+    "word_f1": 0.8861607142857143,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p133",
+    "ok": true,
+    "chars": 379,
+    "nes": 0.8874680306905371,
+    "word_f1": 0.9333333333333333,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p134",
+    "ok": true,
+    "chars": 317,
+    "nes": 0.8960244648318043,
+    "word_f1": 0.9241379310344827,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p135",
+    "ok": true,
+    "chars": 286,
+    "nes": 0.9166666666666666,
+    "word_f1": 0.9316081330868762,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p136",
+    "ok": true,
+    "chars": 475,
+    "nes": 0.8786610878661087,
+    "word_f1": 0.8980044345898004,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p137",
+    "ok": true,
+    "chars": 332,
+    "nes": 0.9014492753623189,
+    "word_f1": 0.9379968203497615,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p138",
+    "ok": true,
+    "chars": 465,
+    "nes": 0.9314775160599572,
+    "word_f1": 0.9419795221843004,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p139",
+    "ok": true,
+    "chars": 474,
+    "nes": 0.9281314168377823,
+    "word_f1": 0.9584736251402918,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p140",
+    "ok": true,
+    "chars": 483,
+    "nes": 0.8853118712273642,
+    "word_f1": 0.9180327868852459,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p141",
+    "ok": true,
+    "chars": 225,
+    "nes": 0.8613445378151261,
+    "word_f1": 0.9191685912240185,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p142",
+    "ok": true,
+    "chars": 507,
+    "nes": 0.9233791748526523,
+    "word_f1": 0.9340540540540541,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p143",
+    "ok": true,
+    "chars": 340,
+    "nes": 0.884180790960452,
+    "word_f1": 0.939873417721519,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p144",
+    "ok": true,
+    "chars": 267,
+    "nes": 0.8458781362007168,
+    "word_f1": 0.9155206286836935,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p145",
+    "ok": true,
+    "chars": 315,
+    "nes": 0.903125,
+    "word_f1": 0.934010152284264,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p146",
+    "ok": true,
+    "chars": 501,
+    "nes": 0.8601941747572815,
+    "word_f1": 0.8834745762711864,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p147",
+    "ok": true,
+    "chars": 244,
+    "nes": 0.8482490272373541,
+    "word_f1": 0.919831223628692,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p148",
+    "ok": true,
+    "chars": 449,
+    "nes": 0.8867521367521367,
+    "word_f1": 0.9289740698985344,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p149",
+    "ok": true,
+    "chars": 297,
+    "nes": 0.8729641693811074,
+    "word_f1": 0.9097345132743363,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p150",
+    "ok": true,
+    "chars": 500,
+    "nes": 0.8466019417475728,
+    "word_f1": 0.891280947255113,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p151",
+    "ok": true,
+    "chars": 486,
+    "nes": 0.898,
+    "word_f1": 0.9317443120260022,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p152",
+    "ok": true,
+    "chars": 262,
+    "nes": 0.841726618705036,
+    "word_f1": 0.904,
+    "source": "ndl-yosano-paris-dispatches"
+   },
+   {
+    "page": "p153",
+    "ok": true,
+    "chars": 461,
+    "nes": 0.8968421052631579,
+    "word_f1": 0.9339407744874715,
+    "source": "ndl-yosano-paris-dispatches"
+   }
+  ],
+  "L10": [
+   {
+    "page": "junosza-003",
+    "ok": true,
+    "chars": 546,
+    "nes": 0.9708588957055215,
+    "word_f1": 0.8476190476190476,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-005",
+    "ok": true,
+    "chars": 766,
+    "nes": 0.9848156182212582,
+    "word_f1": 0.9423728813559322,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-008",
+    "ok": true,
+    "chars": 799,
+    "nes": 0.9802494802494802,
+    "word_f1": 0.9113924050632911,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-010",
+    "ok": true,
+    "chars": 821,
+    "nes": 0.9858012170385395,
+    "word_f1": 0.9444444444444444,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-013",
+    "ok": true,
+    "chars": 810,
+    "nes": 0.9660493827160493,
+    "word_f1": 0.8745980707395499,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-015",
+    "ok": true,
+    "chars": 827,
+    "nes": 0.975609756097561,
+    "word_f1": 0.8947368421052632,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-018",
+    "ok": true,
+    "chars": 836,
+    "nes": 0.9931237721021611,
+    "word_f1": 0.9832402234636871,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-021",
+    "ok": true,
+    "chars": 741,
+    "nes": 0.9888268156424581,
+    "word_f1": 0.9594594594594594,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-023",
+    "ok": true,
+    "chars": 696,
+    "nes": 0.9881093935790726,
+    "word_f1": 0.9485294117647058,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-025",
+    "ok": true,
+    "chars": 788,
+    "nes": 0.9643979057591623,
+    "word_f1": 0.8616352201257862,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-028",
+    "ok": true,
+    "chars": 778,
+    "nes": 0.990405117270789,
+    "word_f1": 0.9671052631578947,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-030",
+    "ok": true,
+    "chars": 813,
+    "nes": 0.9864016736401674,
+    "word_f1": 0.935251798561151,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-033",
+    "ok": true,
+    "chars": 859,
+    "nes": 0.9449360865290068,
+    "word_f1": 0.9306930693069307,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-035",
+    "ok": true,
+    "chars": 848,
+    "nes": 0.9793915603532876,
+    "word_f1": 0.9141104294478528,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-038",
+    "ok": true,
+    "chars": 787,
+    "nes": 0.9850107066381156,
+    "word_f1": 0.9375,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-040",
+    "ok": true,
+    "chars": 737,
+    "nes": 0.9842696629213483,
+    "word_f1": 0.9257950530035336,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-043",
+    "ok": true,
+    "chars": 777,
+    "nes": 0.9668094218415417,
+    "word_f1": 0.8677966101694915,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-046",
+    "ok": true,
+    "chars": 826,
+    "nes": 0.9857142857142858,
+    "word_f1": 0.9442622950819672,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-049",
+    "ok": true,
+    "chars": 843,
+    "nes": 0.9248730964467005,
+    "word_f1": 0.8163265306122449,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "junosza-052",
+    "ok": true,
+    "chars": 782,
+    "nes": 0.9861111111111112,
+    "word_f1": 0.9407665505226481,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-001",
+    "ok": true,
+    "chars": 224,
+    "nes": 0.9645669291338582,
+    "word_f1": 0.7540983606557377,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-005",
+    "ok": true,
+    "chars": 366,
+    "nes": 0.9268867924528302,
+    "word_f1": 0.7567567567567568,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-014",
+    "ok": true,
+    "chars": 558,
+    "nes": 0.9441930618401206,
+    "word_f1": 0.8571428571428571,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-022",
+    "ok": true,
+    "chars": 570,
+    "nes": 0.936046511627907,
+    "word_f1": 0.8088888888888889,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-031",
+    "ok": true,
+    "chars": 186,
+    "nes": 0.9321266968325792,
+    "word_f1": 0.9393939393939394,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-040",
+    "ok": true,
+    "chars": 578,
+    "nes": 0.95952023988006,
+    "word_f1": 0.9248554913294798,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-048",
+    "ok": true,
+    "chars": 554,
+    "nes": 0.946875,
+    "word_f1": 0.9132947976878613,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-057",
+    "ok": true,
+    "chars": 584,
+    "nes": 0.9507246376811594,
+    "word_f1": 0.85,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-066",
+    "ok": true,
+    "chars": 556,
+    "nes": 0.9312977099236641,
+    "word_f1": 0.7593582887700535,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-075",
+    "ok": true,
+    "chars": 570,
+    "nes": 0.9684684684684685,
+    "word_f1": 0.9270833333333334,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-084",
+    "ok": true,
+    "chars": 570,
+    "nes": 0.9567164179104477,
+    "word_f1": 0.9346733668341709,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-093",
+    "ok": true,
+    "chars": 547,
+    "nes": 0.967032967032967,
+    "word_f1": 0.9392265193370166,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-103",
+    "ok": true,
+    "chars": 487,
+    "nes": 0.969335604770017,
+    "word_f1": 0.967391304347826,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-112",
+    "ok": true,
+    "chars": 536,
+    "nes": 0.9483568075117371,
+    "word_f1": 0.9108910891089109,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-122",
+    "ok": true,
+    "chars": 496,
+    "nes": 0.9453924914675768,
+    "word_f1": 0.891566265060241,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-132",
+    "ok": true,
+    "chars": 551,
+    "nes": 0.957680250783699,
+    "word_f1": 0.9132947976878613,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-142",
+    "ok": true,
+    "chars": 589,
+    "nes": 0.9591240875912409,
+    "word_f1": 0.91005291005291,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-152",
+    "ok": true,
+    "chars": 547,
+    "nes": 0.9560439560439561,
+    "word_f1": 0.9213483146067416,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-164",
+    "ok": true,
+    "chars": 559,
+    "nes": 0.9572519083969465,
+    "word_f1": 0.9197860962566845,
+    "source": "pl-wikisource-verified-print"
+   },
+   {
+    "page": "kostrzewski-178",
+    "ok": true,
+    "chars": 535,
+    "nes": 0.9345794392523364,
+    "word_f1": 0.8155339805825242,
+    "source": "pl-wikisource-verified-print"
+   }
+  ],
+  "L13": [
+   {
+    "page": "issue-i-005",
+    "ok": true,
+    "chars": 1536,
+    "nes": 0.9772110689093869,
+    "word_f1": 0.9504950495049505,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-i-007",
+    "ok": true,
+    "chars": 1327,
+    "nes": 0.9853968253968254,
+    "word_f1": 0.9164969450101833,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-i-008",
+    "ok": true,
+    "chars": 1294,
+    "nes": 0.996776273372018,
+    "word_f1": 0.9802371541501976,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-i-009",
+    "ok": true,
+    "chars": 1410,
+    "nes": 0.989946777054997,
+    "word_f1": 0.9621621621621622,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-i-010",
+    "ok": true,
+    "chars": 1282,
+    "nes": 0.9637540453074434,
+    "word_f1": 0.9386138613861386,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-i-011",
+    "ok": true,
+    "chars": 1206,
+    "nes": 0.9890034364261169,
+    "word_f1": 0.9551020408163265,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-i-012",
+    "ok": true,
+    "chars": 1457,
+    "nes": 0.9858916478555305,
+    "word_f1": 0.927536231884058,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-i-013",
+    "ok": true,
+    "chars": 913,
+    "nes": 0.9766816143497757,
+    "word_f1": 0.9615384615384616,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-i-014",
+    "ok": true,
+    "chars": 1264,
+    "nes": 0.9815910585141354,
+    "word_f1": 0.9546351084812623,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-ii-046",
+    "ok": true,
+    "chars": 1706,
+    "nes": 0.975085490962384,
+    "word_f1": 0.9335302806499262,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-ii-047",
+    "ok": true,
+    "chars": 1690,
+    "nes": 0.9858190709046455,
+    "word_f1": 0.9411764705882353,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-ii-048",
+    "ok": true,
+    "chars": 1496,
+    "nes": 0.9751518498067366,
+    "word_f1": 0.9701986754966887,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-ii-049",
+    "ok": true,
+    "chars": 1492,
+    "nes": 0.9671232876712329,
+    "word_f1": 0.9370860927152318,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-ii-050",
+    "ok": true,
+    "chars": 1581,
+    "nes": 0.965771458662454,
+    "word_f1": 0.9035369774919614,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-ii-051",
+    "ok": true,
+    "chars": 1724,
+    "nes": 0.9874819451131439,
+    "word_f1": 0.9445234708392604,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-ii-052",
+    "ok": true,
+    "chars": 1360,
+    "nes": 0.9166666666666666,
+    "word_f1": 0.9153225806451613,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-ii-054",
+    "ok": true,
+    "chars": 1676,
+    "nes": 0.99347061778001,
+    "word_f1": 0.964968152866242,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-iii-078",
+    "ok": true,
+    "chars": 2194,
+    "nes": 0.991284577491474,
+    "word_f1": 0.9717514124293786,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-iii-079",
+    "ok": true,
+    "chars": 2208,
+    "nes": 0.9905195297686765,
+    "word_f1": 0.9485981308411215,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-iii-080",
+    "ok": true,
+    "chars": 1886,
+    "nes": 0.9777382012466608,
+    "word_f1": 0.9387186629526463,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-iii-081",
+    "ok": true,
+    "chars": 2051,
+    "nes": 0.9705762157744177,
+    "word_f1": 0.9462915601023018,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-iii-082",
+    "ok": true,
+    "chars": 1968,
+    "nes": 0.9780927835051546,
+    "word_f1": 0.9400278940027894,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-iii-083",
+    "ok": true,
+    "chars": 1762,
+    "nes": 0.9833491912464319,
+    "word_f1": 0.9644970414201184,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-iii-084",
+    "ok": true,
+    "chars": 1826,
+    "nes": 0.9716506630086877,
+    "word_f1": 0.9344490934449093,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-iii-086",
+    "ok": true,
+    "chars": 2378,
+    "nes": 0.9678331565924355,
+    "word_f1": 0.9299655568312285,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-iii-087",
+    "ok": true,
+    "chars": 2409,
+    "nes": 0.9696132596685083,
+    "word_f1": 0.9423076923076923,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-iv-112",
+    "ok": true,
+    "chars": 2056,
+    "nes": 0.9931754315535929,
+    "word_f1": 0.9675925925925926,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-iv-113",
+    "ok": true,
+    "chars": 2097,
+    "nes": 0.9905808477237049,
+    "word_f1": 0.9588431590656284,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-iv-114",
+    "ok": true,
+    "chars": 2076,
+    "nes": 0.9911361804995971,
+    "word_f1": 0.9493201483312732,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-iv-115",
+    "ok": true,
+    "chars": 1401,
+    "nes": 0.9740871613663133,
+    "word_f1": 0.972972972972973,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-iv-116",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-iv-117",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-iv-118",
+    "ok": true,
+    "chars": 699,
+    "nes": 0.44734693877551024,
+    "word_f1": 0.695364238410596,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-iv-119",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   },
+   {
+    "page": "issue-iv-120",
+    "ok": true,
+    "chars": 2207,
+    "nes": 0.96875,
+    "word_f1": 0.9508928571428571,
+    "source": "revista-jardin-zoologico-buenos-ayres"
+   }
+  ],
+  "L14": [
+   {
+    "page": "p039",
+    "ok": true,
+    "chars": 1986,
+    "nes": 0.9566600397614314,
+    "word_f1": 0.9848484848484849,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p047",
+    "ok": true,
+    "chars": 2010,
+    "nes": 0.972243940578577,
+    "word_f1": 0.9660238751147842,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p055",
+    "ok": true,
+    "chars": 1955,
+    "nes": 0.9857029388403494,
+    "word_f1": 0.9875444839857651,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p067",
+    "ok": true,
+    "chars": 2036,
+    "nes": 0.98544061302682,
+    "word_f1": 0.9834061135371179,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p075",
+    "ok": true,
+    "chars": 1995,
+    "nes": 0.9506076048608388,
+    "word_f1": 0.9891891891891892,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p089",
+    "ok": true,
+    "chars": 2155,
+    "nes": 0.985854189336235,
+    "word_f1": 0.9850249584026622,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p099",
+    "ok": true,
+    "chars": 2027,
+    "nes": 0.9869281045751634,
+    "word_f1": 0.9868995633187773,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p105",
+    "ok": true,
+    "chars": 2296,
+    "nes": 0.9833785617367707,
+    "word_f1": 0.9654112221368178,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p121",
+    "ok": true,
+    "chars": 2676,
+    "nes": 0.982385215131389,
+    "word_f1": 0.9587301587301588,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p129",
+    "ok": true,
+    "chars": 2328,
+    "nes": 0.9523165370307745,
+    "word_f1": 0.970281124497992,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p135",
+    "ok": true,
+    "chars": 2179,
+    "nes": 0.986958054282693,
+    "word_f1": 0.984779299847793,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p143",
+    "ok": true,
+    "chars": 2401,
+    "nes": 0.9674927582877374,
+    "word_f1": 0.9730878186968839,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p151",
+    "ok": true,
+    "chars": 1998,
+    "nes": 0.9882903981264637,
+    "word_f1": 0.9866666666666667,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p157",
+    "ok": true,
+    "chars": 2273,
+    "nes": 0.9867211440245148,
+    "word_f1": 0.9774096385542169,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p171",
+    "ok": true,
+    "chars": 1872,
+    "nes": 0.9864587607714403,
+    "word_f1": 0.9866903283052352,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p191",
+    "ok": true,
+    "chars": 1850,
+    "nes": 0.9859038142620232,
+    "word_f1": 0.9794459338695264,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p199",
+    "ok": true,
+    "chars": 2041,
+    "nes": 0.986322188449848,
+    "word_f1": 0.9651656754460493,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p205",
+    "ok": true,
+    "chars": 1879,
+    "nes": 0.9820040899795501,
+    "word_f1": 0.9929203539823008,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p215",
+    "ok": true,
+    "chars": 1806,
+    "nes": 0.9699957136733819,
+    "word_f1": 0.9923954372623575,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p223",
+    "ok": true,
+    "chars": 2134,
+    "nes": 0.9868947943210775,
+    "word_f1": 0.9713818479149632,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p231",
+    "ok": true,
+    "chars": 2531,
+    "nes": 0.9907578558225508,
+    "word_f1": 0.9817415730337079,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p251",
+    "ok": true,
+    "chars": 1829,
+    "nes": 0.9887687188019967,
+    "word_f1": 0.9764192139737992,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p269",
+    "ok": true,
+    "chars": 2126,
+    "nes": 0.9646577380952381,
+    "word_f1": 0.9527207850133809,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p277",
+    "ok": true,
+    "chars": 2146,
+    "nes": 0.9832605531295487,
+    "word_f1": 0.9758534554537885,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p293",
+    "ok": true,
+    "chars": 1747,
+    "nes": 0.984070796460177,
+    "word_f1": 0.989247311827957,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p335",
+    "ok": true,
+    "chars": 2496,
+    "nes": 0.9858668341708543,
+    "word_f1": 0.978909090909091,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p351",
+    "ok": true,
+    "chars": 2401,
+    "nes": 0.9563671622495152,
+    "word_f1": 0.9754335260115607,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p367",
+    "ok": true,
+    "chars": 2090,
+    "nes": 0.9800369685767097,
+    "word_f1": 0.952922077922078,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p411",
+    "ok": true,
+    "chars": 2302,
+    "nes": 0.9879919946631087,
+    "word_f1": 0.9812680115273775,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p447",
+    "ok": true,
+    "chars": 1787,
+    "nes": 0.9832402234636871,
+    "word_f1": 0.9795539033457249,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p485",
+    "ok": true,
+    "chars": 2243,
+    "nes": 0.9886908841672378,
+    "word_f1": 0.9866468842729971,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p523",
+    "ok": true,
+    "chars": 2009,
+    "nes": 0.9803996925441968,
+    "word_f1": 0.9797297297297297,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p541",
+    "ok": true,
+    "chars": 1756,
+    "nes": 0.9765797613787008,
+    "word_f1": 0.9822834645669292,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p559",
+    "ok": true,
+    "chars": 1931,
+    "nes": 0.9827518620148962,
+    "word_f1": 0.9878738884397736,
+    "source": "bishop-museum-fornander-first-series"
+   },
+   {
+    "page": "p581",
+    "ok": true,
+    "chars": 1607,
+    "nes": 0.9736967957914874,
+    "word_f1": 0.9854469854469855,
+    "source": "bishop-museum-fornander-first-series"
+   }
+  ],
+  "L15": [
+   {
+    "page": "aal-005",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-006",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-007",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-008",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-009",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-010",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-011",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-012",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-013",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-014",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-015",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-016",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-017",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-018",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-019",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-020",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-021",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-022",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-023",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-024",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-025",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-026",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-027",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-028",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-029",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-030",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-031",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-032",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-033",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-034",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-035",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-036",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-037",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-038",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-039",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-040",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-041",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-042",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-043",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   },
+   {
+    "page": "aal-044",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "diem-aal"
+   }
+  ],
+  "L16": [
+   {
+    "page": "mexicain-265-01r",
+    "ok": true,
+    "chars": 422,
+    "nes": 0.78,
+    "word_f1": 0.6808510638297872,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-01v",
+    "ok": true,
+    "chars": 380,
+    "nes": 0.7835671342685371,
+    "word_f1": 0.5957446808510638,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-02r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-02v",
+    "ok": true,
+    "chars": 450,
+    "nes": 0.6073298429319371,
+    "word_f1": 0.5035971223021583,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-03r",
+    "ok": true,
+    "chars": 370,
+    "nes": 0.5770065075921909,
+    "word_f1": 0.6074074074074074,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-03v",
+    "ok": true,
+    "chars": 369,
+    "nes": 0.6078028747433265,
+    "word_f1": 0.5777777777777777,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-04r",
+    "ok": true,
+    "chars": 314,
+    "nes": 0.5707317073170732,
+    "word_f1": 0.7213114754098361,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-04v",
+    "ok": true,
+    "chars": 355,
+    "nes": 0.5636363636363637,
+    "word_f1": 0.5874125874125874,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-05r",
+    "ok": true,
+    "chars": 453,
+    "nes": 0.7549909255898366,
+    "word_f1": 0.4900662251655629,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-05v",
+    "ok": true,
+    "chars": 351,
+    "nes": 0.7176938369781312,
+    "word_f1": 0.42276422764227645,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-06r",
+    "ok": true,
+    "chars": 362,
+    "nes": 0.6460905349794239,
+    "word_f1": 0.5522388059701493,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-06v",
+    "ok": true,
+    "chars": 406,
+    "nes": 0.6868686868686869,
+    "word_f1": 0.38016528925619836,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-07r",
+    "ok": true,
+    "chars": 412,
+    "nes": 0.7949709864603481,
+    "word_f1": 0.5271317829457365,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-07v",
+    "ok": true,
+    "chars": 461,
+    "nes": 0.5729537366548043,
+    "word_f1": 0.42105263157894735,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-08r",
+    "ok": true,
+    "chars": 361,
+    "nes": 0.6699029126213591,
+    "word_f1": 0.26548672566371684,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-08v",
+    "ok": true,
+    "chars": 392,
+    "nes": 0.6374501992031872,
+    "word_f1": 0.4460431654676259,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-09r",
+    "ok": true,
+    "chars": 396,
+    "nes": 0.7132075471698114,
+    "word_f1": 0.32786885245901637,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-09v",
+    "ok": true,
+    "chars": 477,
+    "nes": 0.682842287694974,
+    "word_f1": 0.3972602739726027,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-10r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-10v",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-11r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-11v",
+    "ok": true,
+    "chars": 386,
+    "nes": 0.5881104033970276,
+    "word_f1": 0.5736434108527132,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-12r",
+    "ok": true,
+    "chars": 411,
+    "nes": 0.7682926829268293,
+    "word_f1": 0.6524822695035462,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-265-12v",
+    "ok": true,
+    "chars": 348,
+    "nes": 0.7211328976034859,
+    "word_f1": 0.47368421052631576,
+    "source": "bnf-mexicain-265"
+   },
+   {
+    "page": "mexicain-243-02r",
+    "ok": true,
+    "chars": 1434,
+    "nes": 0.635091496232508,
+    "word_f1": 0.10980392156862745,
+    "source": "bnf-mexicain-243"
+   },
+   {
+    "page": "mexicain-243-02v",
+    "ok": true,
+    "chars": 1372,
+    "nes": 0.6406619385342789,
+    "word_f1": 0.11814345991561181,
+    "source": "bnf-mexicain-243"
+   },
+   {
+    "page": "mexicain-243-03r",
+    "ok": true,
+    "chars": 1427,
+    "nes": 0.6321573163678427,
+    "word_f1": 0.1206896551724138,
+    "source": "bnf-mexicain-243"
+   },
+   {
+    "page": "mexicain-243-03v",
+    "ok": true,
+    "chars": 1332,
+    "nes": 0.6747663551401869,
+    "word_f1": 0.08530805687203792,
+    "source": "bnf-mexicain-243"
+   },
+   {
+    "page": "mexicain-243-04r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bnf-mexicain-243"
+   },
+   {
+    "page": "mexicain-243-04v",
+    "ok": true,
+    "chars": 1328,
+    "nes": 0.6195779601406799,
+    "word_f1": 0.12413793103448276,
+    "source": "bnf-mexicain-243"
+   },
+   {
+    "page": "mexicain-243-05r",
+    "ok": true,
+    "chars": 1465,
+    "nes": 0.6160616061606161,
+    "word_f1": 0.09523809523809523,
+    "source": "bnf-mexicain-243"
+   },
+   {
+    "page": "mexicain-243-05v",
+    "ok": true,
+    "chars": 1307,
+    "nes": 0.5643985419198057,
+    "word_f1": 0.10677618069815195,
+    "source": "bnf-mexicain-243"
+   },
+   {
+    "page": "mexicain-243-06r",
+    "ok": true,
+    "chars": 1246,
+    "nes": 0.6105006105006106,
+    "word_f1": 0.15286624203821655,
+    "source": "bnf-mexicain-243"
+   },
+   {
+    "page": "mexicain-243-06v",
+    "ok": true,
+    "chars": 1201,
+    "nes": 0.6007485963817841,
+    "word_f1": 0.06004618937644342,
+    "source": "bnf-mexicain-243"
+   },
+   {
+    "page": "mexicain-243-07r",
+    "ok": true,
+    "chars": 1457,
+    "nes": 0.6147138964577656,
+    "word_f1": 0.12307692307692308,
+    "source": "bnf-mexicain-243"
+   },
+   {
+    "page": "mexicain-243-07v",
+    "ok": true,
+    "chars": 1247,
+    "nes": 0.5316384180790961,
+    "word_f1": 0.19342359767891681,
+    "source": "bnf-mexicain-243"
+   },
+   {
+    "page": "mexicain-243-08r",
+    "ok": true,
+    "chars": 1408,
+    "nes": 0.6306941431670282,
+    "word_f1": 0.19607843137254902,
+    "source": "bnf-mexicain-243"
+   },
+   {
+    "page": "mexicain-243-08v",
+    "ok": true,
+    "chars": 1267,
+    "nes": 0.6220966729441306,
+    "word_f1": 0.19789473684210526,
+    "source": "bnf-mexicain-243"
+   },
+   {
+    "page": "mexicain-243-09r",
+    "ok": true,
+    "chars": 1172,
+    "nes": 0.5806896551724138,
+    "word_f1": 0.14583333333333334,
+    "source": "bnf-mexicain-243"
+   },
+   {
+    "page": "mexicain-243-10r",
+    "ok": true,
+    "chars": 385,
+    "nes": 0.4412955465587044,
+    "word_f1": 0.17857142857142858,
+    "source": "bnf-mexicain-243"
+   }
+  ],
+  "L34": [
+   {
+    "page": "f145",
+    "ok": true,
+    "chars": 624,
+    "nes": 0.25680473372781065,
+    "word_f1": 0.23580786026200873,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f146",
+    "ok": true,
+    "chars": 527,
+    "nes": 0.31016731016731014,
+    "word_f1": 0.15463917525773196,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f147",
+    "ok": true,
+    "chars": 705,
+    "nes": 0.3388157894736842,
+    "word_f1": 0.392,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f148",
+    "ok": true,
+    "chars": 644,
+    "nes": 0.2257668711656442,
+    "word_f1": 0.1891891891891892,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f149",
+    "ok": true,
+    "chars": 510,
+    "nes": 0.2539936102236422,
+    "word_f1": 0.3375,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f150",
+    "ok": true,
+    "chars": 424,
+    "nes": 0.36350364963503645,
+    "word_f1": 0.4342857142857143,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f151",
+    "ok": true,
+    "chars": 639,
+    "nes": 0.27763496143958866,
+    "word_f1": 0.14883720930232558,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f152",
+    "ok": true,
+    "chars": 700,
+    "nes": 0.24122310305775763,
+    "word_f1": 0.4307692307692308,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f153",
+    "ok": true,
+    "chars": 624,
+    "nes": 0.4012671594508975,
+    "word_f1": 0.4148148148148148,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f154",
+    "ok": true,
+    "chars": 678,
+    "nes": 0.275,
+    "word_f1": 0.46774193548387094,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f155",
+    "ok": true,
+    "chars": 819,
+    "nes": 0.2535787321063395,
+    "word_f1": 0.3493150684931507,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f156",
+    "ok": true,
+    "chars": 1081,
+    "nes": 0.2235023041474654,
+    "word_f1": 0.5471698113207547,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f157",
+    "ok": true,
+    "chars": 800,
+    "nes": 0.30192502532928067,
+    "word_f1": 0.4560260586319218,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f158",
+    "ok": true,
+    "chars": 614,
+    "nes": 0.29729729729729726,
+    "word_f1": 0.4978902953586498,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f159",
+    "ok": true,
+    "chars": 793,
+    "nes": 0.3056112224448898,
+    "word_f1": 0.5947712418300654,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f160",
+    "ok": true,
+    "chars": 676,
+    "nes": 0.30741410488245935,
+    "word_f1": 0.3250883392226148,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f161",
+    "ok": true,
+    "chars": 708,
+    "nes": 0.28037383177570097,
+    "word_f1": 0.42105263157894735,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f162",
+    "ok": true,
+    "chars": 688,
+    "nes": 0.279118572927597,
+    "word_f1": 0.4043321299638989,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f163",
+    "ok": true,
+    "chars": 704,
+    "nes": 0.23156682027649766,
+    "word_f1": 0.3383458646616541,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f167",
+    "ok": true,
+    "chars": 843,
+    "nes": 0.292093023255814,
+    "word_f1": 0.3013698630136986,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f168",
+    "ok": true,
+    "chars": 1008,
+    "nes": 0.21753515301902404,
+    "word_f1": 0.39572192513368987,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f169",
+    "ok": true,
+    "chars": 778,
+    "nes": 0.2644628099173554,
+    "word_f1": 0.3767123287671233,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f170",
+    "ok": true,
+    "chars": 734,
+    "nes": 0.2902902902902903,
+    "word_f1": 0.2773722627737226,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f171",
+    "ok": true,
+    "chars": 755,
+    "nes": 0.2360801781737194,
+    "word_f1": 0.31620553359683795,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f172",
+    "ok": true,
+    "chars": 734,
+    "nes": 0.31462925851703405,
+    "word_f1": 0.49110320284697506,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f173",
+    "ok": true,
+    "chars": 873,
+    "nes": 0.3106796116504854,
+    "word_f1": 0.3864406779661017,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f174",
+    "ok": true,
+    "chars": 994,
+    "nes": 0.27293064876957496,
+    "word_f1": 0.4699738903394256,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f175",
+    "ok": true,
+    "chars": 963,
+    "nes": 0.3319967923015237,
+    "word_f1": 0.5091863517060368,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f176",
+    "ok": true,
+    "chars": 681,
+    "nes": 0.3162486368593239,
+    "word_f1": 0.44881889763779526,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f177",
+    "ok": true,
+    "chars": 789,
+    "nes": 0.268762677484787,
+    "word_f1": 0.3931034482758621,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f178",
+    "ok": true,
+    "chars": 433,
+    "nes": 0.30612244897959184,
+    "word_f1": 0.29473684210526313,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f180",
+    "ok": true,
+    "chars": 1005,
+    "nes": 0.27140883977900554,
+    "word_f1": 0.43155452436194897,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f181",
+    "ok": true,
+    "chars": 673,
+    "nes": 0.5021422450728363,
+    "word_f1": 0.39766081871345027,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f182",
+    "ok": true,
+    "chars": 642,
+    "nes": 0.3594507269789984,
+    "word_f1": 0.20512820512820512,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f183",
+    "ok": true,
+    "chars": 609,
+    "nes": 0.3506616257088847,
+    "word_f1": 0.2909090909090909,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f184",
+    "ok": true,
+    "chars": 565,
+    "nes": 0.25130890052356025,
+    "word_f1": 0.08080808080808081,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f185",
+    "ok": true,
+    "chars": 676,
+    "nes": 0.26960784313725494,
+    "word_f1": 0.3178294573643411,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f186",
+    "ok": true,
+    "chars": 643,
+    "nes": 0.4211026615969582,
+    "word_f1": 0.35962145110410093,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f187",
+    "ok": true,
+    "chars": 474,
+    "nes": 0.32077205882352944,
+    "word_f1": 0.2546816479400749,
+    "source": "slnsw-gunther-b505"
+   },
+   {
+    "page": "f188",
+    "ok": true,
+    "chars": 874,
+    "nes": 0.41189111747851004,
+    "word_f1": 0.3188405797101449,
+    "source": "slnsw-gunther-b505"
+   }
+  ],
+  "N14": [
+   {
+    "page": "005r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "008r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "011r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "014v",
+    "ok": true,
+    "chars": 246,
+    "nes": 0.03747870528109032,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "017r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "020v",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "023r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "026v",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "029r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "032v",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "036r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "040v",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "042r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "044r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "047r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "050v",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "053r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "056v",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "058r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "062v",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "065r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "068v",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "071r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "074v",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "077r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "080v",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "083r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "087r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "089r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "092r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "095r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "098v",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "101r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "104r",
+    "ok": true,
+    "chars": 3,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "107v",
+    "ok": true,
+    "chars": 119,
+    "nes": 0.006051437216338829,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "110v",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "113v",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "116v",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "119r",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   },
+   {
+    "page": "122v",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "bl-or718"
+   }
+  ],
+  "N15": [
+   {
+    "page": "infiraji-4-003",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-004",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-006",
+    "ok": true,
+    "chars": 2327,
+    "nes": 0.041525995948683336,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-007",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-008",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-009",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-011",
+    "ok": true,
+    "chars": 536,
+    "nes": 0.172093023255814,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-012",
+    "ok": true,
+    "chars": 399,
+    "nes": 0.17515274949083504,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-013",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-014",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-015",
+    "ok": true,
+    "chars": 383,
+    "nes": 0.1769722814498934,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-016",
+    "ok": true,
+    "chars": 339,
+    "nes": 0.16099773242630389,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-017",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-018",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-019",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-020",
+    "ok": true,
+    "chars": 361,
+    "nes": 0.13272311212814647,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-021",
+    "ok": true,
+    "chars": 348,
+    "nes": 0.15560640732265452,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-022",
+    "ok": true,
+    "chars": 2765,
+    "nes": 0.08352017937219736,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-023",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-024",
+    "ok": true,
+    "chars": 402,
+    "nes": 0.1576673866090713,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-025",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-026",
+    "ok": true,
+    "chars": 298,
+    "nes": 0.16393442622950816,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-028",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-029",
+    "ok": true,
+    "chars": 351,
+    "nes": 0.14874141876430202,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-030",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-031",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-033",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-034",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-035",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-036",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-037",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-038",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-039",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-040",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-041",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-042",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-043",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-044",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-045",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   },
+   {
+    "page": "infiraji-4-046",
+    "ok": true,
+    "chars": 324,
+    "nes": 0.05965909090909094,
+    "word_f1": 0.0,
+    "source": "ajami-htr-infiraji-4"
+   }
+  ],
+  "N22": [
+   {
+    "page": "amdavad-022",
+    "ok": true,
+    "chars": 866,
+    "nes": 0.29105473965287054,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-023",
+    "ok": true,
+    "chars": 940,
+    "nes": 0.2532133676092545,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-024",
+    "ok": true,
+    "chars": 936,
+    "nes": 0.26554404145077726,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-025",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-026",
+    "ok": true,
+    "chars": 905,
+    "nes": 0.2506738544474394,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-027",
+    "ok": true,
+    "chars": 1002,
+    "nes": 0.2545931758530183,
+    "word_f1": 0.015873015873015872,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-028",
+    "ok": true,
+    "chars": 955,
+    "nes": 0.25229960578186594,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-029",
+    "ok": true,
+    "chars": 1014,
+    "nes": 0.23667905824039648,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-030",
+    "ok": true,
+    "chars": 848,
+    "nes": 0.30598958333333337,
+    "word_f1": 0.014598540145985401,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-031",
+    "ok": true,
+    "chars": 1023,
+    "nes": 0.26075619295958274,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-032",
+    "ok": true,
+    "chars": 1008,
+    "nes": 0.2646341463414634,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-033",
+    "ok": true,
+    "chars": 936,
+    "nes": 0.2652005174644243,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-034",
+    "ok": true,
+    "chars": 900,
+    "nes": 0.2911227154046997,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-035",
+    "ok": true,
+    "chars": 784,
+    "nes": 0.2780979827089337,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-036",
+    "ok": true,
+    "chars": 1053,
+    "nes": 0.2780487804878049,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-037",
+    "ok": true,
+    "chars": 928,
+    "nes": 0.25294888597640897,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-038",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-040",
+    "ok": true,
+    "chars": 879,
+    "nes": 0.2690288713910761,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-041",
+    "ok": true,
+    "chars": 979,
+    "nes": 0.2765151515151515,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "amdavad-042",
+    "ok": true,
+    "chars": 963,
+    "nes": 0.28081321473951715,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-032",
+    "ok": true,
+    "chars": 1202,
+    "nes": 0.28823529411764703,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-033",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-034",
+    "ok": true,
+    "chars": 1163,
+    "nes": 0.272189349112426,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-035",
+    "ok": true,
+    "chars": 1235,
+    "nes": 0.2477522477522478,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-036",
+    "ok": true,
+    "chars": 1246,
+    "nes": 0.2485436893203884,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-039",
+    "ok": true,
+    "chars": 1324,
+    "nes": 0.2751615881809788,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-040",
+    "ok": true,
+    "chars": 1129,
+    "nes": 0.27125506072874495,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-041",
+    "ok": true,
+    "chars": 1177,
+    "nes": 0.2671370967741935,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-042",
+    "ok": true,
+    "chars": 1260,
+    "nes": 0.24975704567541301,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-043",
+    "ok": true,
+    "chars": 1266,
+    "nes": 0.28424015009380865,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-044",
+    "ok": true,
+    "chars": 1233,
+    "nes": 0.2631077216396568,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-045",
+    "ok": true,
+    "chars": 1250,
+    "nes": 0.2623106060606061,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-046",
+    "ok": true,
+    "chars": 1224,
+    "nes": 0.29500000000000004,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-047",
+    "ok": true,
+    "chars": 1194,
+    "nes": 0.2859941234084231,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-053",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-054",
+    "ok": true,
+    "chars": 1252,
+    "nes": 0.24485798237022527,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-055",
+    "ok": true,
+    "chars": 1243,
+    "nes": 0.23155737704918034,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-060",
+    "ok": true,
+    "chars": 1235,
+    "nes": 0.2627037392138063,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-061",
+    "ok": true,
+    "chars": 1283,
+    "nes": 0.25418994413407825,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   },
+   {
+    "page": "bardoli-067",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "gujarati-wikisource"
+   }
+  ],
+  "N23": [
+   {
+    "page": "scan-09",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-10",
+    "ok": true,
+    "chars": 1140,
+    "nes": 0.7430051813471503,
+    "word_f1": 0.041237113402061855,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-11",
+    "ok": true,
+    "chars": 1199,
+    "nes": 0.7222767419038273,
+    "word_f1": 0.03636363636363636,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-12",
+    "ok": true,
+    "chars": 1139,
+    "nes": 0.6757322175732218,
+    "word_f1": 0.13186813186813187,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-13",
+    "ok": true,
+    "chars": 493,
+    "nes": 0.7428571428571429,
+    "word_f1": 0.20833333333333334,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-14",
+    "ok": true,
+    "chars": 575,
+    "nes": 0.7329842931937173,
+    "word_f1": 0.16666666666666666,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-15",
+    "ok": true,
+    "chars": 871,
+    "nes": 0.7345911949685535,
+    "word_f1": 0.14473684210526316,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-16",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-17",
+    "ok": true,
+    "chars": 860,
+    "nes": 0.7081761006289309,
+    "word_f1": 0.175,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-20",
+    "ok": true,
+    "chars": 1124,
+    "nes": 0.701417004048583,
+    "word_f1": 0.12173913043478261,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-21",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-23",
+    "ok": true,
+    "chars": 1140,
+    "nes": 0.6310483870967742,
+    "word_f1": 0.03773584905660377,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-24",
+    "ok": true,
+    "chars": 1196,
+    "nes": 0.7283349561830574,
+    "word_f1": 0.10256410256410256,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-25",
+    "ok": true,
+    "chars": 1213,
+    "nes": 0.6941176470588235,
+    "word_f1": 0.1188118811881188,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-26",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-27",
+    "ok": true,
+    "chars": 1179,
+    "nes": 0.6628982528263103,
+    "word_f1": 0.020202020202020204,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-28",
+    "ok": true,
+    "chars": 1293,
+    "nes": 0.736346516007533,
+    "word_f1": 0.10309278350515463,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-29",
+    "ok": true,
+    "chars": 1242,
+    "nes": 0.757396449704142,
+    "word_f1": 0.04597701149425287,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-30",
+    "ok": true,
+    "chars": 1153,
+    "nes": 0.7043189368770764,
+    "word_f1": 0.0,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-31",
+    "ok": true,
+    "chars": 1133,
+    "nes": 0.7211934156378601,
+    "word_f1": 0.112,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-32",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-33",
+    "ok": true,
+    "chars": 1040,
+    "nes": 0.6830663615560641,
+    "word_f1": 0.0963855421686747,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-34",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-35",
+    "ok": true,
+    "chars": 1203,
+    "nes": 0.7303588748787585,
+    "word_f1": 0.09174311926605505,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-36",
+    "ok": true,
+    "chars": 1205,
+    "nes": 0.7627281460134486,
+    "word_f1": 0.06349206349206349,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-37",
+    "ok": true,
+    "chars": 1124,
+    "nes": 0.7002012072434607,
+    "word_f1": 0.02247191011235955,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-38",
+    "ok": true,
+    "chars": 1166,
+    "nes": 0.7373737373737373,
+    "word_f1": 0.09009009009009009,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-39",
+    "ok": true,
+    "chars": 1156,
+    "nes": 0.6851851851851851,
+    "word_f1": 0.07142857142857142,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-40",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-41",
+    "ok": true,
+    "chars": 1066,
+    "nes": 0.6333333333333333,
+    "word_f1": 0.1232876712328767,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-42",
+    "ok": true,
+    "chars": 1195,
+    "nes": 0.5869565217391304,
+    "word_f1": 0.05660377358490566,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-43",
+    "ok": true,
+    "chars": 1108,
+    "nes": 0.6777020447906523,
+    "word_f1": 0.16666666666666666,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-44",
+    "ok": true,
+    "chars": 1165,
+    "nes": 0.6569416498993963,
+    "word_f1": 0.06,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-45",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-46",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-47",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "siamese-american-envoy-1923"
+   },
+   {
+    "page": "scan-48",
+    "ok": true,
+    "chars": 1119,
+    "nes": 0.6676499508357916,
+    "word_f1": 0.08163265306122448,
+    "source": "siamese-american-envoy-1923"
+   }
+  ],
+  "N25": [
+   {
+    "page": "dong-07",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-08",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-09",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-10",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-11",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-12",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-13",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-14",
+    "ok": true,
+    "chars": 2,
+    "nes": 0.005050505050505083,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-15",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-16",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-17",
+    "ok": true,
+    "chars": 427,
+    "nes": 0.029787234042553234,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-18",
+    "ok": true,
+    "chars": 10,
+    "nes": 0.018181818181818188,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-19",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-20",
+    "ok": true,
+    "chars": 2,
+    "nes": 0.005747126436781658,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-21",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-22",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-23",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-24",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-25",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-26",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "dong-27",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "dongeng-kucing-setiwelan"
+   },
+   {
+    "page": "pam-05",
+    "ok": true,
+    "chars": 4,
+    "nes": 0.017751479289940808,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   },
+   {
+    "page": "pam-06",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   },
+   {
+    "page": "pam-07",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   },
+   {
+    "page": "pam-08",
+    "ok": true,
+    "chars": 658,
+    "nes": 0.03515625,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   },
+   {
+    "page": "pam-09",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   },
+   {
+    "page": "pam-10",
+    "ok": true,
+    "chars": 250,
+    "nes": 0.009803921568627416,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   },
+   {
+    "page": "pam-11",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   },
+   {
+    "page": "pam-12",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   },
+   {
+    "page": "pam-13",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   },
+   {
+    "page": "pam-14",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   },
+   {
+    "page": "pam-15",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   },
+   {
+    "page": "pam-16",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   },
+   {
+    "page": "pam-17",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   },
+   {
+    "page": "pam-18",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   },
+   {
+    "page": "pam-19",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   },
+   {
+    "page": "pam-20",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   },
+   {
+    "page": "pam-21",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   },
+   {
+    "page": "pam-22",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   },
+   {
+    "page": "pam-23",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "pamawas-wosing-kawusanan"
+   }
+  ],
+  "N48": [
+   {
+    "page": "p001",
+    "ok": true,
+    "chars": 513,
+    "nes": 0.15032679738562094,
+    "word_f1": 0.0056179775280898875,
+    "source": "touba-wolofalu-jumaa-ji"
+   },
+   {
+    "page": "p002",
+    "ok": true,
+    "chars": 497,
+    "nes": 0.1489526764934057,
+    "word_f1": 0.0,
+    "source": "touba-wolofalu-jumaa-ji"
+   },
+   {
+    "page": "p004",
+    "ok": true,
+    "chars": 543,
+    "nes": 0.19218500797448168,
+    "word_f1": 0.0,
+    "source": "touba-wolofalu-jumaa-ji"
+   },
+   {
+    "page": "p005",
+    "ok": true,
+    "chars": 514,
+    "nes": 0.15951417004048585,
+    "word_f1": 0.0,
+    "source": "touba-wolofalu-jumaa-ji"
+   },
+   {
+    "page": "p006",
+    "ok": true,
+    "chars": 926,
+    "nes": 0.17575264442636285,
+    "word_f1": 0.0058823529411764705,
+    "source": "touba-wolofalu-jumaa-ji"
+   },
+   {
+    "page": "p008",
+    "ok": true,
+    "chars": 1018,
+    "nes": 0.14641744548286606,
+    "word_f1": 0.0,
+    "source": "touba-wolofalu-jumaa-ji"
+   },
+   {
+    "page": "p009",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "touba-wolofalu-jumaa-ji"
+   },
+   {
+    "page": "p010",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "touba-wolofalu-jumaa-ji"
+   },
+   {
+    "page": "p011",
+    "ok": true,
+    "chars": 587,
+    "nes": 0.18071312803889794,
+    "word_f1": 0.0,
+    "source": "touba-wolofalu-jumaa-ji"
+   },
+   {
+    "page": "p013",
+    "ok": true,
+    "chars": 954,
+    "nes": 0.12126245847176076,
+    "word_f1": 0.0,
+    "source": "touba-wolofalu-jumaa-ji"
+   },
+   {
+    "page": "p014",
+    "ok": true,
+    "chars": 520,
+    "nes": 0.17927631578947367,
+    "word_f1": 0.005479452054794521,
+    "source": "touba-wolofalu-jumaa-ji"
+   },
+   {
+    "page": "p015",
+    "ok": true,
+    "chars": 1025,
+    "nes": 0.12104430379746833,
+    "word_f1": 0.0,
+    "source": "touba-wolofalu-jumaa-ji"
+   },
+   {
+    "page": "p016",
+    "ok": true,
+    "chars": 553,
+    "nes": 0.17312252964426877,
+    "word_f1": 0.005208333333333333,
+    "source": "touba-wolofalu-jumaa-ji"
+   },
+   {
+    "page": "p018",
+    "ok": true,
+    "chars": 482,
+    "nes": 0.15172413793103445,
+    "word_f1": 0.006269592476489028,
+    "source": "touba-wolofalu-jumaa-ji"
+   },
+   {
+    "page": "p019",
+    "ok": true,
+    "chars": 395,
+    "nes": 0.22285714285714286,
+    "word_f1": 0.019230769230769232,
+    "source": "touba-wolofalu-jumaa-ji"
+   },
+   {
+    "page": "p001",
+    "ok": true,
+    "chars": 313,
+    "nes": 0.1669394435351882,
+    "word_f1": 0.0,
+    "source": "touba-cantug-murid"
+   },
+   {
+    "page": "p003",
+    "ok": true,
+    "chars": 259,
+    "nes": 0.13003095975232193,
+    "word_f1": 0.0,
+    "source": "touba-cantug-murid"
+   },
+   {
+    "page": "p004",
+    "ok": true,
+    "chars": 311,
+    "nes": 0.17737003058103973,
+    "word_f1": 0.0,
+    "source": "touba-cantug-murid"
+   },
+   {
+    "page": "p005",
+    "ok": true,
+    "chars": 284,
+    "nes": 0.15384615384615385,
+    "word_f1": 0.0,
+    "source": "touba-cantug-murid"
+   },
+   {
+    "page": "p006",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "touba-cantug-murid"
+   },
+   {
+    "page": "p008",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "touba-cantug-murid"
+   },
+   {
+    "page": "p009",
+    "ok": true,
+    "chars": 297,
+    "nes": 0.17419354838709677,
+    "word_f1": 0.0,
+    "source": "touba-cantug-murid"
+   },
+   {
+    "page": "p010",
+    "ok": true,
+    "chars": 701,
+    "nes": 0.19287833827893175,
+    "word_f1": 0.008658008658008658,
+    "source": "touba-cantug-murid"
+   },
+   {
+    "page": "p011",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "touba-cantug-murid"
+   },
+   {
+    "page": "p013",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "touba-cantug-murid"
+   },
+   {
+    "page": "p014",
+    "ok": true,
+    "chars": 318,
+    "nes": 0.15453194650817237,
+    "word_f1": 0.0,
+    "source": "touba-cantug-murid"
+   },
+   {
+    "page": "p015",
+    "ok": true,
+    "chars": 304,
+    "nes": 0.15565345080763582,
+    "word_f1": 0.0,
+    "source": "touba-cantug-murid"
+   },
+   {
+    "page": "p017",
+    "ok": false,
+    "chars": 0,
+    "nes": 0.0,
+    "word_f1": 0.0,
+    "source": "touba-cantug-murid"
+   },
+   {
+    "page": "p001",
+    "ok": true,
+    "chars": 270,
+    "nes": 0.23287671232876717,
+    "word_f1": 0.012345679012345678,
+    "source": "touba-speech-1-tabaski-1972"
+   },
+   {
+    "page": "p002",
+    "ok": true,
+    "chars": 259,
+    "nes": 0.18888888888888888,
+    "word_f1": 0.0,
+    "source": "touba-speech-1-tabaski-1972"
+   },
+   {
+    "page": "p002",
+    "ok": true,
+    "chars": 277,
+    "nes": 0.19774011299435024,
+    "word_f1": 0.0,
+    "source": "touba-speech-2-korite-1971-1972"
+   },
+   {
+    "page": "p005",
+    "ok": true,
+    "chars": 311,
+    "nes": 0.19010416666666663,
+    "word_f1": 0.0,
+    "source": "touba-speech-2-korite-1971-1972"
+   },
+   {
+    "page": "p008",
+    "ok": true,
+    "chars": 295,
+    "nes": 0.20108695652173914,
+    "word_f1": 0.0,
+    "source": "touba-speech-2-korite-1971-1972"
+   },
+   {
+    "page": "p001",
+    "ok": true,
+    "chars": 213,
+    "nes": 0.2052238805970149,
+    "word_f1": 0.01694915254237288,
+    "source": "touba-ubbiteg-fooraas-bi"
+   },
+   {
+    "page": "p002",
+    "ok": true,
+    "chars": 232,
+    "nes": 0.20477815699658708,
+    "word_f1": 0.0,
+    "source": "touba-ubbiteg-fooraas-bi"
+   },
+   {
+    "page": "p004",
+    "ok": true,
+    "chars": 245,
+    "nes": 0.22077922077922074,
+    "word_f1": 0.0,
+    "source": "touba-ubbiteg-fooraas-bi"
+   },
+   {
+    "page": "p005",
+    "ok": true,
+    "chars": 437,
+    "nes": 0.275974025974026,
+    "word_f1": 0.0,
+    "source": "touba-ubbiteg-fooraas-bi"
+   },
+   {
+    "page": "p006",
+    "ok": true,
+    "chars": 269,
+    "nes": 0.24566473988439308,
+    "word_f1": 0.0,
+    "source": "touba-ubbiteg-fooraas-bi"
+   },
+   {
+    "page": "p008",
+    "ok": true,
+    "chars": 289,
+    "nes": 0.1966292134831461,
+    "word_f1": 0.0,
+    "source": "touba-ubbiteg-fooraas-bi"
+   },
+   {
+    "page": "p009",
+    "ok": true,
+    "chars": 259,
+    "nes": 0.2225519287833828,
+    "word_f1": 0.0,
+    "source": "touba-ubbiteg-fooraas-bi"
+   }
+  ]
+ },
+ "diagnostics": {
+  "E2": {
+   "capped": 1,
+   "median_attempt_s": 7.82,
+   "total_attempt_s": 398.74,
+   "peak_mlx_gb": 2.6,
+   "nes_95": [
+    0.8446521807068093,
+    0.9502792368670145
+   ],
+   "word_f1_95": [
+    0.8364818617416103,
+    0.9322217969168087
+   ]
+  },
+  "E3": {
+   "capped": 0,
+   "median_attempt_s": 4.245,
+   "total_attempt_s": 174.99,
+   "peak_mlx_gb": 2.61,
+   "nes_95": [
+    0.8353110998680652,
+    0.9518101655175337
+   ],
+   "word_f1_95": [
+    0.8980758708148862,
+    0.9695261815480485
+   ]
+  },
+  "E4": {
+   "capped": 0,
+   "median_attempt_s": 5.69,
+   "total_attempt_s": 196.46,
+   "peak_mlx_gb": 2.6,
+   "nes_95": [
+    0.9810277925357637,
+    0.9913734570612379
+   ],
+   "word_f1_95": [
+    0.925628466459997,
+    0.9686185360586786
+   ]
+  },
+  "E5": {
+   "capped": 0,
+   "median_attempt_s": 7.93,
+   "total_attempt_s": 202.76,
+   "peak_mlx_gb": 2.6,
+   "nes_95": [
+    0.9850922261532683,
+    0.9909741259925584
+   ],
+   "word_f1_95": [
+    0.9757797224800936,
+    0.9833703202868919
+   ]
+  },
+  "E6": {
+   "capped": 0,
+   "median_attempt_s": 6.93,
+   "total_attempt_s": 209.39,
+   "peak_mlx_gb": 2.6,
+   "nes_95": [
+    0.8894651378921978,
+    0.9092257968591894
+   ],
+   "word_f1_95": [
+    0.6722227912140274,
+    0.7061237412872777
+   ]
+  },
+  "E11": {
+   "capped": 33,
+   "median_attempt_s": 77.39500000000001,
+   "total_attempt_s": 2665.03,
+   "peak_mlx_gb": 2.6,
+   "nes_95": [
+    0.005024374019596281,
+    0.03837267073071206
+   ],
+   "word_f1_95": [
+    0.0,
+    0.00022727272727272727
+   ]
+  },
+  "E12": {
+   "capped": 0,
+   "median_attempt_s": 4.365,
+   "total_attempt_s": 134.89,
+   "peak_mlx_gb": 2.6,
+   "nes_95": [
+    0.739991946748947,
+    0.8174778517297183
+   ],
+   "word_f1_95": [
+    0.9219905315614152,
+    0.9591129566818624
+   ]
+  },
+  "E13": {
+   "capped": 1,
+   "median_attempt_s": 5.505,
+   "total_attempt_s": 287.59,
+   "peak_mlx_gb": 2.61,
+   "nes_95": [
+    0.30300759525934173,
+    0.35341031966128417
+   ],
+   "word_f1_95": [
+    0.3688759799608506,
+    0.4320390324314249
+   ]
+  },
+  "E15": {
+   "capped": 0,
+   "median_attempt_s": 6.705,
+   "total_attempt_s": 256.45,
+   "peak_mlx_gb": 2.58,
+   "nes_95": [
+    0.9447383777020935,
+    0.9877337326259295
+   ],
+   "word_f1_95": [
+    0.96887910505995,
+    0.9902907705234287
+   ]
+  },
+  "E16": {
+   "capped": 40,
+   "median_attempt_s": 77.53999999999999,
+   "total_attempt_s": 3097.34,
+   "peak_mlx_gb": 2.59,
+   "nes_95": [
+    0.0,
+    0.0
+   ],
+   "word_f1_95": [
+    0.0,
+    0.0
+   ]
+  },
+  "E17": {
+   "capped": 0,
+   "median_attempt_s": 6.055,
+   "total_attempt_s": 234.55,
+   "peak_mlx_gb": 2.58,
+   "nes_95": [
+    0.9686548871283088,
+    0.9767358750822128
+   ],
+   "word_f1_95": [
+    0.9371585309950705,
+    0.9553508067578728
+   ]
+  },
+  "E18": {
+   "capped": 0,
+   "median_attempt_s": 5.51,
+   "total_attempt_s": 203.67,
+   "peak_mlx_gb": 2.61,
+   "nes_95": [
+    0.8688239942051666,
+    0.8870038100205477
+   ],
+   "word_f1_95": [
+    0.9096634241145605,
+    0.9215594249399869
+   ]
+  },
+  "L10": {
+   "capped": 0,
+   "median_attempt_s": 4.08,
+   "total_attempt_s": 166.68,
+   "peak_mlx_gb": 2.61,
+   "nes_95": [
+    0.9573220020068876,
+    0.9697344465378988
+   ],
+   "word_f1_95": [
+    0.880014759219731,
+    0.9160967984667361
+   ]
+  },
+  "L13": {
+   "capped": 3,
+   "median_attempt_s": 6.42,
+   "total_attempt_s": 443.2,
+   "peak_mlx_gb": 2.6,
+   "nes_95": [
+    0.7797432237401485,
+    0.9629528936286263
+   ],
+   "word_f1_95": [
+    0.7619194617840401,
+    0.9400583722711702
+   ]
+  },
+  "L14": {
+   "capped": 0,
+   "median_attempt_s": 9.74,
+   "total_attempt_s": 348.79,
+   "peak_mlx_gb": 2.58,
+   "nes_95": [
+    0.9754607156256863,
+    0.9827068729494095
+   ],
+   "word_f1_95": [
+    0.9751479391367129,
+    0.9818823918207915
+   ]
+  },
+  "L15": {
+   "capped": 40,
+   "median_attempt_s": 78.015,
+   "total_attempt_s": 3129.35,
+   "peak_mlx_gb": 2.61,
+   "nes_95": [
+    0.0,
+    0.0
+   ],
+   "word_f1_95": [
+    0.0,
+    0.0
+   ]
+  },
+  "L16": {
+   "capped": 5,
+   "median_attempt_s": 4.175,
+   "total_attempt_s": 585.3,
+   "peak_mlx_gb": 2.61,
+   "nes_95": [
+    0.4858130207284098,
+    0.6256668776598249
+   ],
+   "word_f1_95": [
+    0.2372734093171737,
+    0.37542996276765833
+   ]
+  },
+  "L34": {
+   "capped": 0,
+   "median_attempt_s": 4.895,
+   "total_attempt_s": 197.54,
+   "peak_mlx_gb": 2.6,
+   "nes_95": [
+    0.28296503929820793,
+    0.3190507171092333
+   ],
+   "word_f1_95": [
+    0.3267259959929026,
+    0.394989553141729
+   ]
+  },
+  "N14": {
+   "capped": 37,
+   "median_attempt_s": 74.62,
+   "total_attempt_s": 2809.44,
+   "peak_mlx_gb": 2.59,
+   "nes_95": [
+    0.0,
+    0.0031134747568987153
+   ],
+   "word_f1_95": [
+    0.0,
+    0.0
+   ]
+  },
+  "N15": {
+   "capped": 28,
+   "median_attempt_s": 74.64,
+   "total_attempt_s": 2165.77,
+   "peak_mlx_gb": 2.59,
+   "nes_95": [
+    0.02048688951828421,
+    0.06241144948013597
+   ],
+   "word_f1_95": [
+    0.0,
+    0.0
+   ]
+  },
+  "N22": {
+   "capped": 5,
+   "median_attempt_s": 8.86,
+   "total_attempt_s": 657.03,
+   "peak_mlx_gb": 2.6,
+   "nes_95": [
+    0.2032825404664767,
+    0.258965855178998
+   ],
+   "word_f1_95": [
+    0.0,
+    0.0019204031977754603
+   ]
+  },
+  "N23": {
+   "capped": 10,
+   "median_attempt_s": 8.23,
+   "total_attempt_s": 966.79,
+   "peak_mlx_gb": 2.59,
+   "nes_95": [
+    0.403370687375467,
+    0.6082437202859213
+   ],
+   "word_f1_95": [
+    0.048072931322135554,
+    0.0868196706061629
+   ]
+  },
+  "N25": {
+   "capped": 33,
+   "median_attempt_s": 74.655,
+   "total_attempt_s": 3505.73,
+   "peak_mlx_gb": 2.6,
+   "nes_95": [
+    0.0008259061200237671,
+    0.005767788029671905
+   ],
+   "word_f1_95": [
+    0.0,
+    0.0
+   ]
+  },
+  "N48": {
+   "capped": 7,
+   "median_attempt_s": 4.609999999999999,
+   "total_attempt_s": 693.25,
+   "peak_mlx_gb": 2.6,
+   "nes_95": [
+    0.1256682525855438,
+    0.1726190919896624
+   ],
+   "word_f1_95": [
+    0.0008416510416804143,
+    0.003696379707764967
+   ]
+  }
+ }
+}

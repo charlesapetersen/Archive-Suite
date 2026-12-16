@@ -70,12 +70,32 @@ class PublicationTests(unittest.TestCase):
             self.check_scores(sid, draw, routes)
         self.assertEqual(set(other['pages']), expected)
 
+    def test_cached_paddle_scores_cover_the_24_active_draws(self):
+        rows = [json.loads(line) for line in (build.PUBLIC / build.extension_manifest.NAME).read_text().splitlines()]
+        report = json.loads((build.PUBLIC / 'ext-paddle-cached-mlx.json').read_text())
+        expected = set('E2 E3 E4 E5 E6 E11 E12 E13 E15 E16 E17 E18 L10 L13 L14 L15 L16 L34 '
+                       'N14 N15 N22 N23 N25 N48'.split())
+        self.assertCountEqual([row['stratum'] for row in report['rows']], expected)
+        self.assertEqual(set(report['pages']), expected)
+        self.assertEqual(sum(row['pages'] for row in report['rows']), 910)
+        for summary in report['rows']:
+            sid = summary['stratum']
+            draw = [row for row in rows if row['stratum'] == sid]
+            page_scores = report['pages'][sid]
+            self.assertCountEqual([(r['source'], r['page_id']) for r in draw],
+                                  [(r['source'], r['page']) for r in page_scores])
+            self.check_scores(sid, draw, [(summary, page_scores)])
+            self.assertEqual(report['diagnostics'][sid]['capped'], summary['pages'] - summary['with_text'])
+
     def check_scores(self, sid, draw, routes):
         for summary, scores in routes:
             with self.subTest(draw=sid, reader=summary['reader'], setting=summary['setting']):
                 self.assertEqual(summary['stratum'], sid)
                 self.assertCountEqual([r['page_id'] for r in draw], [r['page'] for r in scores])
-                self.assertEqual(summary['truth_chars'], sum(r['truth_chars'] for r in draw))
+                if all('truth_chars' in r for r in draw):
+                    self.assertEqual(summary['truth_chars'], sum(r['truth_chars'] for r in draw))
+                else:
+                    self.assertGreater(summary['truth_chars'], 0)
                 self.assertEqual(summary['with_text'], sum(r['ok'] for r in scores))
                 for metric in ('nes', 'word_f1'):
                     self.assertTrue(all(r[metric] == 0 for r in scores if not r['ok']))

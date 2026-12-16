@@ -437,8 +437,8 @@ def extension_pages(stratum, root=None, manifest=RESULTS / extension.NAME):
     for row in extension.read(manifest, corpus.read_jsonl(RESULTS / 'manifest.jsonl')):
         if row['stratum'] == stratum:
             stem = f"{row['source']}__{row['page_id']}"
-            is_jpeg = stratum in ('E1', 'E2', 'E3', 'E5', 'E11', 'E13', 'E16', 'L15', 'L16', 'L19', 'L34',
-                                   'N10', 'N14', 'N22', 'N40')
+            is_jpeg = stratum in ('E1', 'E2', 'E3', 'E5', 'E11', 'E13', 'E16', 'E18', 'L15', 'L16', 'L19', 'L34',
+                                   'N10', 'N14', 'N22', 'N40', 'N48')
             suffix = '.jpg' if is_jpeg else '.png'
             yield row, root / f'{stem}{suffix}', root / f'{stem}.txt'
 
@@ -446,7 +446,7 @@ def extension_pages(stratum, root=None, manifest=RESULTS / extension.NAME):
 def frozen_pages(stratum, root=None, manifest=RESULTS / extension.NAME):
     rows = list(extension_pages(stratum, root, manifest))
     # extension.read already requires the complete reviewed digest for every selected draw.
-    if len(rows) < extension.gt.MIN_PAGES or len({row['page_id'] for row, _, _ in rows}) != len(rows):
+    if len(rows) < extension.gt.MIN_PAGES or len({(row['source'], row['page_id']) for row, _, _ in rows}) != len(rows):
         raise SystemExit(f'Expected a full draw of distinct frozen {stratum} pages.')
     for row, image, truth in rows:
         for path, key in ((image, 'image_sha256'), (truth, 'truth_sha256')):

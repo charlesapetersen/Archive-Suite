@@ -55,16 +55,19 @@ def hydrogen_score(rows, replies):
 
 def cached_score(rows, reader, setting, reading):
     scored = []
+    truth_chars = 0
     for row, image, truth in rows:
         page = row['page_id']
         text = reading(row, image)
+        reference = truth.read_text()
+        truth_chars += row.get('truth_chars', len(''.join(reference.split())))
         scored.append(dict(page=page, ok=bool(text), chars=len(''.join(text.split())),
-                           **score.score(truth.read_text(), text, 'extension-v1')))
+                           **score.score(reference, text, 'extension-v1')))
     result = score.aggregate(scored)
     summary = dict(stratum=rows[0][0]['stratum'], reader=reader, setting=setting,
                    pages=result['n'], with_text=result['ok'],
                    nes=result['nes'], word_f1=result['word_f1'], chars_read=sum(p['chars'] for p in scored),
-                   truth_chars=sum(row['truth_chars'] for row, _, _ in rows), terms_found=0, terms=0)
+                   truth_chars=truth_chars, terms_found=0, terms=0)
     return summary, [{k: p[k] for k in ('page', 'ok', 'chars', 'nes', 'word_f1')} for p in scored]
 
 
@@ -113,20 +116,28 @@ def paddle_text(row, image):
     # independently, as for the Vision job lists.
     sid, page = row['stratum'], row['page_id']
     original = sol.extension.kept_root() / sid / image.name
-    route = 'paddleocr-vl1.6-bf16'
-    job = f'{sid}__{image.stem}'
-    reply = json.loads((sol.RUN / route / f'{job}.json').read_bytes())
+    if sol.corpus.sha256(original) != row['image_sha256']:
+        raise ValueError(f'Mismatched MLX input for {page}')
+    return paddle_reply(row, image, sol.RUN / PADDLE_ROUTE)[1]
+
+
+PADDLE_ROUTE = 'paddleocr-vl1.6-bf16'
+
+
+def paddle_reply(row, image, cache):
+    job = f"{row['stratum']}__{image.stem}"
+    reply = json.loads((cache / f'{job}.json').read_bytes())
     meta = reply['meta']
-    if (sol.corpus.sha256(original) != row['image_sha256'] or meta['job'] != job
-            or meta['key'] != route or meta['page'] != page or meta['scale'] != 'original'
+    if (meta['job'] != job or meta['cost'] != 0
+            or meta['key'] != PADDLE_ROUTE or meta['page'] != row['page_id'] or meta['scale'] != 'original'
             or meta['runtime'] != 'mlx-vlm 0.7.4' or not meta['model'].endswith(
                 '/models--PaddlePaddle--PaddleOCR-VL-1.6/snapshots/c5630abae1d940eafe0697512a0325494b02ab42')):
         raise ValueError(f'Mismatched MLX job for {job}')
     if (meta['status'], meta['finish']) == ('failed', 'length'):
-        return ''
+        return meta, ''
     if (meta['status'], meta['finish']) != ('ok', 'stop'):
         raise ValueError(f'Unexpected MLX outcome for {job}')
-    return reply['parsed']['text']
+    return meta, reply['parsed']['text']
 
 
 def colab_score(root, rows, key):
