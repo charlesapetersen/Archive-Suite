@@ -673,3 +673,130 @@ This pass used public documentation and published results, with three
 Sonnet research subagents reading the web. It froze zero pages and used
 no Colab compute, no Mac heavy lock, no OCR model calls and $0 API
 spend.
+
+## December 16, 2026 · Business records, manuscript follow-ons for frozen print strata
+
+### Ledgers, price lists and company records
+
+**No public benchmark pairs historical account books, ledgers, price
+currents or exchange lists with a human-verified cell-level reference.**
+Searches covered the Datini letters, Hudson's Bay Company, Barings,
+Paris and Frankfurt bourse sheets, shipping and insurance registers, the
+ICDAR 2025 competitions and the Correia–Luck balance-sheet method
+(quipucamayoc, which publishes code and no reference set). The S3
+ledger and form stratum therefore stays unfrozen under rule 5: no
+published reference exists, and none may be made here. Record the gap
+on ArchiveOCRBench as untested, not as a failure of any route. Modern
+financial-report sets (LEDGER, FY2009–2024) are **skipped** as out of
+period. [quipucamayoc paper](https://arxiv.org/abs/2204.00052) ·
+[LEDGER](https://arxiv.org/abs/2606.13100)
+
+**Borrow GLOBALISE for a Dutch company-handwriting stratum (E4).** The
+Zenodo deposit holds about 6,000 manually transcribed, randomly selected
+scans of 17th–18th-century VOC and WIC records and 19th-century
+notarial deeds, under CC BY 4.0, beside about 3 million machine HTR
+pages. Draw only from the hand-transcribed scans, never the HTR bulk,
+and stratify by archive series so one clerk's hand does not fill the
+40. The release gives only "more than 90% of characters" for its own
+model, so there is no figure to cite. The VOC series is widely used for
+Dutch HTR training, so note the contamination risk beside each score.
+E4 currently has no Dutch handwriting.
+[GLOBALISE ground truth and HTR, v7.1](https://zenodo.org/records/6414086)
+
+**Reichsanzeiger-GT: record its provenance before the E5 draw.** The
+2024 data paper says Tesseract (the Mannheim frak2021 model) drafted
+the text, four transcribers corrected it twice in Transkribus and a
+second transcriber verified it. That is independently published and
+human-verified, and no LLM was used, so it passes rule 5, but the
+measurement card should say the reference began as Tesseract output: a
+reference corrected from OCR can keep that engine's spacing and
+normalization choices and flatter similar routes. The 101 pages
+include 412 table regions, so its market tables can supply a printed
+table slice inside E5. Images carry the Public Domain Mark and
+transcriptions CC BY 4.0.
+[Data paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC10980999/) ·
+[Dataset, DOI 10.5281/zenodo.10144094](https://doi.org/10.5281/zenodo.10144094)
+
+**Hold GloSAT for table structure only.** 500 images of 1830s–1970s
+weather-station and ship-log tables carry table, header and cell boxes
+but no text. CascadeTabNet found tables at F1 1.0, but cell-level
+structure scored only 0.38 weighted F1 (rows 0.57, columns 0.92): row
+separation, not column finding, is where ledger-style tables break.
+Borrow that row/column split for any TEDS reporting. Hold the data: the
+repository mentions a heuristic cell-candidate generator, so it is
+unclear how much of the cell layer people drew.
+[GloSAT tables](https://zenodo.org/records/5363457) ·
+[Code and annotation notes](https://github.com/stuartemiddleton/glosat_table_dataset)
+
+**Hold TIME US.** 248 Paris Prud'hommes register images (1858 and 1878)
+in ALTO and PAGE under a repository-wide CC BY 4.0; who transcribed it
+and whether a model pre-filled lines is unstated.
+[HTR-United TIME US](https://github.com/HTR-United/timeuscorpus)
+
+### Manuscripts and second editions for N11, N16, N20, N23 and N35
+
+N11 Bengali, N16 Armenian, N20 Tamil and N23 Thai are frozen from print,
+and N35 from Old Cyrillic manuscripts. These sources would add a second
+period or medium.
+
+- **N16 manuscript follow-on · borrow Dulaurier.** Calfa and the BnF
+  Datalab published 42 full pages of medieval Armenian historiography
+  from microfilm (1,467 lines, 54,294 characters), with named
+  transcribers, under Apache 2.0. The README reports 98.56% mean
+  character accuracy for Calfa's own models. Before the draw, confirm
+  the image terms and that the lines were keyed by hand rather than
+  corrected from model output. **Hold** nomikos-project's 34 pages of
+  BnF Arménien 172: one hand, and a "nomikos-mixed" licence field with
+  no stated terms.
+  [Dulaurier](https://github.com/calfa-co/datalab-dulaurier) ·
+  [nomikos Armenian HTR](https://huggingface.co/datasets/nomikos-project/armenian-manuscript-htr)
+- **N20 second source · hold the 2025 Tamil OCR benchmark.** Sivashanth,
+  Sarveswaran and Charles publish 164 printed pages, one sample per
+  decade from 1850, with full-page transcriptions, lines and boxes,
+  under CC BY 4.0. The abstract says experts verified the references
+  and commercial systems led, without figures. Its pre-1980 slice is
+  about 14 pages, below a stratum, so use it as a cross-period check on
+  N20 routes once the repository says how the references were drafted.
+  [ICTer 18(3), 2025](https://icter.sljol.info/articles/10.4038/icter.v18i3.7305)
+- **N11 second source · borrow BL Bengali REID2019.** The British
+  Library's Two Centuries of Indian Print release has 81 full Bengali
+  pages (1713–1914, 400 dpi TIFF, PAGE XML) from the ICDAR 2019
+  competition; the record states public-domain images and text. It
+  reaches 60 years earlier than the frozen 1887–1894 draw. Confirm the
+  terms on the record page (it rate-limited this pass) and use the
+  "improved coordinates" version. A public competition set carries
+  some training exposure.
+  [BL record](https://bl.iro.bl.uk/entities/product/002cb2cd-461f-40a1-ae79-59419464709b)
+- **N23 Lanna · skip Pappim as truth.** The Chiang Mai Tai Tham print
+  release (1892–1964, 62,740 lines, CC BY 4.0) was transcribed by a
+  vision-language-model ensemble with character voting. Only 373 lines
+  across eight books were human-verified (3.68% diplomatic CER for the
+  ensemble). Rule 5 excludes the bulk text; the scans remain a lead if
+  a human edition of the same books appears.
+  [Pappim, Zenodo 25132607](https://zenodo.org/records/25132607)
+- **N35 follow-on · hold Glagolitic.** The 14th–15th-century Croatian
+  Glagolitic model (Cod. Vind. Slav. 3 and the Second Beram Breviary)
+  reports 5.33% CER on 1,361 validation lines, but only the model is
+  public; the 31 validation pages are not. **Borrow** from the 2026
+  Church Slavonic VLM study only its warning: on nine 18th-century
+  Valamo pages Gemini 3 Flash scored about 6.1% CER and GPT-5 about
+  18.6%, and Gemini reached about 22.3% on one 14th-century Gospel
+  manuscript. Nine pages are far below a stratum, and liturgical text
+  is heavily online.
+  [Glagolitic model](https://huggingface.co/achimrabus/crnn-ctc-glagolitic) ·
+  [Church Slavonic study](https://arxiv.org/html/2604.11724v1)
+
+No public human-verified historical page set was found for Thai or Lao
+manuscripts, Telugu or Kannada. Malayalam LeafOCR-Line and the Vedic
+VedOCR set are **skipped**: the first has line masks without text, the
+second one hand in line crops.
+
+### WildHandBench
+
+Not rechecked in depth this pass; the earlier pass today found no
+release.
+
+This pass used public documentation and published results, with two
+Sonnet research subagents reading the web and two pages checked
+directly. It froze zero pages and used no Colab compute, no Mac heavy
+lock, no OCR model calls and $0 API spend.
