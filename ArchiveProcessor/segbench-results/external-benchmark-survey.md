@@ -418,3 +418,116 @@ IDs, image and annotation rights, and known model-training overlap.
 Public web sourcing leaves possible pretraining exposure.
 [Paper, Table 2 and Appendix A](https://arxiv.org/html/2608.22959v1) ·
 [Hugging Face paper listing](https://huggingface.co/papers/2608.22959)
+
+## December 16, 2026 · Colonial hands, image resolution and failure labels
+
+### Spanish, Portuguese and New France manuscripts
+
+**Borrow the image-resolution result and hand classes from Unlocking
+the Colonial Archive.** Expert palaeographers transcribed New Spain
+documents literally, keeping spelling, punctuation and abbreviations,
+and a second team member reviewed each transcription. On Procesal
+Simple test pages, archive-website images of at most 1.24 megapixels
+gave a median 26.04% character error rate (CER, n = 17). Phone captures
+of 8.41 megapixels gave 14.53% (n = 18). The Itálica Cursiva model
+scored a median 7.61% CER on 60 test pages from 12 documents dated
+1554–1712. On one Archivo General de la Nación volume it scored
+14.12–15.97%, against 20.16–23.70% for the general Coloso Español
+model. For ArchiveOCRBench, record each page image's pixel dimensions
+and report scores by resolution band. For colonial Spanish pages in L12
+and L33, keep the hand class (Itálica, Procesal, Redonda) on each row.
+Archive Processor's capture advice can cite the phone result: a
+full-resolution capture read better than the archive's web image of the
+same kind of hand. **Skip intake.** The article (CC BY-NC 4.0) promises
+the models but releases no page images or transcriptions, and the images
+come from the archives' websites. Its 5.25% Redonda figure rests on one
+validation page.
+[Article, Table 1 and sections 4–5](https://doi.org/10.1080/20548923.2025.2484828)
+
+**Borrow the Montréal project's unseen-hand check.** *Donner le goût de
+l'archive* trained Transkribus models on 17th-century Montréal court and
+notarial records. Its combined model, trained on 1,013 pages from nine
+hands, scored 10.70% CER on its validation set and 7.17% on ten new
+pages written by six other hands. Harmonizing the transcription protocol
+lowered one clerk's model from 14.10% to 11.34% validation CER, and
+pages from negative microfilm were removed from training. For L25,
+report known-hand and unseen-hand pages separately, record microfilm
+polarity, and apply one transcription protocol to the reference before
+scoring. **Skip intake.** The authors state that they had made none of
+their models or datasets public, and the records are held by BAnQ.
+[Project report, sections 2–4](https://jdmdh.episciences.org/12556/pdf)
+
+**Hold the Portuguese grammars corpus as an L29 lead.** The January 2026
+deposit is CC0 and pairs Biblioteca Nacional de Portugal facsimiles of
+six first-edition grammars (1536–1864) with text from a Transkribus
+model. For the 1536 Oliveira and 1540 Barros grammars, the authors
+checked the model output against the facsimiles and the modern critical
+editions. One annotator applied palaeographic normalization across the
+corpus, so the text is not a diplomatic reference. The model's 2.58%
+validation CER comes from the same six books. **Borrow** the two
+16th-century grammars only for a normalized reading score, and only if
+the normalization rules can be applied to both reference and output, as
+the E1 long-s mapping is. **Skip** the later grammars, whose checking is
+not described, and the in-domain model figure. Per-book page counts are
+not stated, and CHURRO-DS Portuguese sources need checking against these
+editions before any freeze.
+[Data paper](https://doi.org/10.5334/johd.542) ·
+[Deposit, DOI 10.5281/zenodo.18354169](https://doi.org/10.5281/zenodo.18354169)
+
+**Borrow P.S. Post Scriptum as a discovery lead for Iberian letters.**
+The project published palaeographic transcriptions of about 4,800
+private letters (2,369 Portuguese and 2,446 Spanish, 1500 to the 1830s).
+Use its letter IDs and archive shelfmarks to find L23, L28 and L29
+manuscript candidates. **Skip intake.** The RIDE review found the TEI
+downloads marked "Copyright 2013, CLUL" with restricted status and no
+open licence, and each archive grants facsimile reuse separately.
+[Project](https://www.clul.ulisboa.pt/en/projeto/ps-post-scriptum) ·
+[RIDE review](https://ride.i-d-e.de/issues/issue-10/post-scriptum-digital-archive/)
+
+### Failure labels for newspapers
+
+**Borrow three failure labels from Beyene and Dancy's March 2026
+survey** (CC BY 4.0). On *The Weekly Advocate* (1837), Tesseract read
+across column rules and merged articles, Surya repeated character
+sequences, and olmOCR 2 replaced names and other entities with more probable text. Name
+these as column collapse, repetition loops and corrective hallucination
+in ArchiveOCRBench failure notes beside CER, and record "undisclosed"
+when a route publishes no training-data inventory. **Skip** the survey's
+secondary accuracy figures as benchmark evidence. Its single-page case
+study is a diagnosis, not a score.
+[Survey, sections 2–5](https://arxiv.org/abs/2603.25761)
+
+### Late-20th-century typescripts
+
+**Borrow the OCR Berrutti Dataset as a late-20th-century typescript
+candidate.** The Universidad de la República (Uruguay) released 175
+full pages from the Berrutti Archive microfilm. Most are typewritten
+intelligence reports from the military dictatorship, many with
+handwritten notes; the repository gives 1968–1985. Three independent
+reviewers transcribed the full text by hand. Transcriptions are CC BY
+4.0. Images are CC BY-NC-SA 4.0 and follow a registration form, terms
+like those of the DUTI and Livingstone draws already in the active
+manifest. Uruguay's national human rights institution (INDDHH) reviewed
+each document under Uruguayan law and authorized its use. A November
+2026 study scored 18 readers on all 175 pages with micro-averaged CER:
+Surya-OCR 8.15%, Qwen 3.6 9.78%, PP-OCRv5 10.73%, PaddleOCR-VL 13.85%,
+Chandra-OCR 14.62% and Tesseract 20.34%. Exact-match coverage of 5,209
+annotated names, dates and identifiers reversed the top pair: Qwen 3.6
+recovered 85.39% and Surya 67.19%. **Borrow** an entity-preservation
+score with stated edit tolerances beside CER for typescripts, letters
+and registers. For the extension, pin v3.0 and draw 40 of the 175 pages
+as a South American late-20th-century typescript stratum, crediting the
+university and INDDHH. Given the subject matter, publish scores and page
+IDs rather than page images. The pages have been public since May 2025,
+so general-model exposure is unknown. The entity labels are promised on
+acceptance. **Skip** the study's starred second Qwen 3.6 row, whose
+setting this pass did not establish.
+[Dataset, versions and terms](https://github.com/camilomarino/ocr_berrutti_dataset) ·
+[Image download](https://iie.fing.edu.uy/proyectos/berrutti-ocr/ocr-berrutti-dataset-v3/) ·
+[Entity-aware evaluation, Table I](https://arxiv.org/abs/2610.33004)
+
+**Skip Tapuscorpus as an independent typescript check.** The CC BY 4.0
+HTR-United set pairs about 150 French typewritten pages (1896–1984) with
+human-corrected PAGE XML. Only 26 pages carry dates from the 1960s or
+1980s, and the CHURRO-DS paper cites it as a source.
+[Tapuscorpus](https://github.com/HTR-United/tapuscorpus)
