@@ -100,7 +100,7 @@ class OCRProcessor: ObservableObject {
     var resumeSkips = ResumeStageSkips()
     /// False when the interrupted run has no tagging pass (only dating, or neither), so its card leaves out Skip Tagging.
     @Published var pendingRunTags = true
-    var detectedContainerLabels: [String: ContainerLabelGemma.Detection] = [:]
+    var detectedContainerLabels: [String: ContainerLabelGemma.Detection]?
     var upfrontCollectionExtractions: [String: String] = [:]
     var upfrontCollectionClusters: [String: [String: String]] = [:]
     @Published var statusMessage = ""

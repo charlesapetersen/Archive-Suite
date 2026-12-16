@@ -122,14 +122,12 @@ enum ContainerLabelCapture {
     /// reads with Vision + parser alone: no gateway call and no local model.
     /// `modelUnavailable` records an explicit refusal of the label model by the gateway.
     static func readLabel(type: ItemType, text: String, photo: URL, rotation: Int, gateway: GatewayConfig?,
-                          useModel: Bool = true, liveMarker: Bool = false, detectedFields: [ContainerField: String]? = nil)
+                          useModel: Bool = true, liveMarker: Bool = false)
         async -> (fields: ContainerFieldSet, visionText: String, visionAnswered: Bool, gatewayCalled: Bool,
                   dollars: Double, modelAnswered: Bool, modelUnavailable: Bool, fallback: Fallback?) {
         let visionReader = PageReaders.visionReader(rotationDegrees: rotation)
         let vision = try? await visionReader.read(.init(imageURL: photo)).detail
         let visionText = vision?.text ?? ""
-        let lines = (visionText.isEmpty ? text : visionText).components(separatedBy: .newlines)
-        let parserReader = visionText.isEmpty ? ocrTextReader : ContainerLabelReader.visionReader
         var model: [ContainerField: String]?
         var modelReader = gatewayReader
         var gatewayCalled = false
@@ -138,11 +136,7 @@ enum ContainerLabelCapture {
         if !useModel {
             // Vision + parser alone.
         } else if gateway == nil || gateway?.isLocalModel == true {
-            if let detectedFields {
-                model = detectedFields
-            } else {
-                model = await ContainerLabelGemma.read(photo: photo, rotation: rotation, gateway: gateway)
-            }
+            model = await ContainerLabelGemma.read(photo: photo, rotation: rotation, gateway: gateway)
             modelReader = ContainerLabelReader.localModelReader
         } else if let gateway, let jpeg = ImageEncoding.uprightJPEG(url: photo, rotationDegrees: rotation, longEdge: imageLongSide) {
             let content: [[String: Any]] = [
@@ -158,6 +152,27 @@ enum ContainerLabelCapture {
                 model = ContainerLabelReader.modelFields(fromReply: raw)
             }
         }
+        let fields = labelFields(type: type, text: text, visionText: visionText, model: model,
+                                 modelReader: modelReader, liveMarker: liveMarker)
+        let numberField: ContainerField = type == .box ? .container : .folder
+        let fallback: Fallback? = if useModel, !fields.values.values.contains(where: { $0.reader == modelReader }) {
+            if fields[numberField]?.reader == ocrTextReader || (visionText.isEmpty && !text.isEmpty) {
+                .ocrText
+            } else {
+                visionText.isEmpty ? .unread : .vision
+            }
+        } else {
+            nil
+        }
+        return (fields, visionText, vision != nil, gatewayCalled, dollars, !(model ?? [:]).isEmpty,
+                modelUnavailable, fallback)
+    }
+
+    /// Combine the chosen field reader and the parser. Process Files can supply its saved label reading here.
+    static func labelFields(type: ItemType, text: String, visionText: String, model: [ContainerField: String]?,
+                            modelReader: String, liveMarker: Bool) -> ContainerFieldSet {
+        let lines = (visionText.isEmpty ? text : visionText).components(separatedBy: .newlines)
+        let parserReader = visionText.isEmpty ? ocrTextReader : ContainerLabelReader.visionReader
         var fields = ContainerLabelReader.proposals(lines: lines, type: type, model: model,
                                                      modelReader: model == nil ? nil : modelReader,
                                                      parserReader: parserReader, at: Date())
@@ -170,17 +185,7 @@ enum ContainerLabelCapture {
                 fields[numberField] = visionNumber ?? pageNumber
             }
         }
-        let fallback: Fallback? = if useModel, !fields.values.values.contains(where: { $0.reader == modelReader }) {
-            if fields[numberField]?.reader == ocrTextReader || (visionText.isEmpty && !text.isEmpty) {
-                .ocrText
-            } else {
-                visionText.isEmpty ? .unread : .vision
-            }
-        } else {
-            nil
-        }
-        return (fields, visionText, vision != nil, gatewayCalled, dollars, !(model ?? [:]).isEmpty,
-                modelUnavailable, fallback)
+        return fields
     }
 
     private static func explicitMarkerNumber(in text: String, type: ItemType, reader: String) -> ContainerValue? {

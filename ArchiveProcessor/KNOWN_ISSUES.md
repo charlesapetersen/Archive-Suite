@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-16) — Local Process Files could read the same labels in several stages
+
+- With label reading and collection identification enabled, the local run identifies and reads label photos before page OCR. Collection naming and filing reuse the early answers. An identical photo can reuse its saved answer on a new run. The combined Round 6 check will measure stage time and Gemma's share of the batch. (accepted: fixed by W50.beta2-proc-r6-label-read-once)
+
 ## FIXED (2026-12-15) — A focused health-gate retry could run an old Processor build
 
 - The quit-and-resume retry reused a cached app from before the fixture fix and exited without completing a check. The Processor launch contracts now require one successful build in the current gate invocation. If it fails, the requested contracts report the build failure without launching the cached app. The launch-gate proof covers focused retries, the shared build, and a failed build with a cached app present. (accepted: fixed by gate-fix)

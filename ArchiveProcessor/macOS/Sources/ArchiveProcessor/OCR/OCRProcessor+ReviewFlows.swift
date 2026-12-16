@@ -236,6 +236,7 @@ extension OCRProcessor {
         return await CollectionSegmenter().segment(
             files: files, classifications: classifications, texts: texts, provider: provider, model: model,
             thinkingLevel: thinkingLevel, apiKey: apiKey, gatewayConfig: currentGateway, localAgent: currentLocalAgent,
+            labelReadings: detectedContainerLabels ?? [:],
             savedExtractions: (saved.collectionExtractions ?? [:]).merging(upfrontCollectionExtractions) { _, new in new },
             savedClusters: (saved.collectionClusters ?? [:]).merging(upfrontCollectionClusters) { _, new in new },
             onExtraction: { [weak self] key, name in

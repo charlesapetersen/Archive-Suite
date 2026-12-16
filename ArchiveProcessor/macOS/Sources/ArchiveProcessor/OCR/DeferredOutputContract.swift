@@ -1163,15 +1163,24 @@ enum DeferredOutputContract {
     @MainActor
     private enum LocalPipelineFlowContract {
         static func run(check: (String, Bool, String) -> Void) async {
-            for skim in [false, true] {
-                do {
-                    try await exerciseLocalRun(reviewAllPages: skim)
-                    check(skim ? "a flagged review can open the whole batch" : "local model work is ready before review and Done skips the skim", true, "")
-                } catch {
-                    check("local pipeline with optional skim \(skim)", false, String(describing: error))
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("LocalPipeline-NoBackup-\(UUID())")
+            defer { try? FileManager.default.removeItem(at: root) }
+            do {
+                try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+                for pass in 0...3 {
+                    try await exerciseLocalRun(root: root, pass: pass)
+                    let outcomes = [
+                        "label photos are read before page OCR and reused through review and filing",
+                        "renamed matching photos reuse their label readings across runs",
+                        "changing one photo reads only that photo again",
+                        "turning label reading off keeps collection naming from the page transcript"
+                    ]
+                    check(outcomes[pass], true, "")
                 }
-                await ContainerLabelGemma.forget()
+            } catch {
+                check("local pipeline label reuse", false, String(describing: error))
             }
+            await ContainerLabelGemma.forget()
         }
 
         private struct Failure: Error, CustomStringConvertible {
@@ -1182,17 +1191,17 @@ enum DeferredOutputContract {
             guard passed else { throw Failure(description: message()) }
         }
 
-        private static func exerciseLocalRun(reviewAllPages: Bool) async throws {
-            let root = FileManager.default.temporaryDirectory.appendingPathComponent("LocalPipeline-NoBackup-\(UUID())")
-            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-            defer { try? FileManager.default.removeItem(at: root) }
-
+        private static func exerciseLocalRun(root: URL, pass: Int) async throws {
+            let reviewAllPages = pass == 1
+            let readsLabels = pass != 3
+            let expectedKinds = pass == 0 ? ["box label", "folder label", "document page", "document page"]
+                : pass == 2 ? ["document page"] : []
             let defaults = UserDefaults.standard
             let defaultsToRestore = [DefaultsKeys.segmentationApproach, DefaultsKeys.readContainerLabels].map {
                 ($0, defaults.object(forKey: $0))
             }
             defaults.set(SegmentationApproach.gemini.rawValue, forKey: DefaultsKeys.segmentationApproach)
-            defaults.set(true, forKey: DefaultsKeys.readContainerLabels)
+            defaults.set(readsLabels, forKey: DefaultsKeys.readContainerLabels)
             let variables = ["BATCHRESUME_TEST", "ARCHIVEPROC_TEST_STATE_ROOT", "NETWORKSESSION_TEST"]
             let environment = ProcessInfo.processInfo.environment
             setenv("BATCHRESUME_TEST", "1", 1)
@@ -1200,7 +1209,7 @@ enum DeferredOutputContract {
             setenv("NETWORKSESSION_TEST", "1", 1)
             let originalTransport = NetworkSession.testTransport
             let originalList = ContainerLabelGemma.listModels
-            let replies = LocalReplies()
+            let replies = LocalReplies(kinds: expectedKinds, classifyWithOCR: !readsLabels)
             NetworkSession.testTransport = { try await replies.reply(to: $0) }
             ContainerLabelGemma.listModels = { _ in ["gemma3:12b"] }
             await ContainerLabelGemma.forget()
@@ -1217,11 +1226,12 @@ enum DeferredOutputContract {
                 throw Failure(description: "The test must use scratch journals and its in-process model replies")
             }
 
-            let output = root.appendingPathComponent("output")
+            let output = root.appendingPathComponent("output-\(pass)")
             try FileManager.default.createDirectory(at: output, withIntermediateDirectories: false)
             let files = try (1...4).map { index in
-                let url = root.appendingPathComponent("page-\(index).jpg")
-                try require(DeferredOutputContract.makeJPEG(url, shade: Double(index) / 6), "could not create the scratch photo")
+                let url = root.appendingPathComponent("page-\(pass)-\(index).jpg")
+                let shade = pass == 2 && index == 4 ? 0.85 : Double(index) / 6
+                try require(DeferredOutputContract.makeJPEG(url, shade: shade), "could not create the scratch photo")
                 return url
             }
             let processor = OCRProcessor()
@@ -1254,8 +1264,12 @@ enum DeferredOutputContract {
                         && processor.boxFolderConfirmItems.map(\.fileURL) == Array(files.prefix(2)),
                         "locally detected box and folder are offered before segmentation")
             let upfront = await replies.counts
-            try require(upfront.ocr == 4 && upfront.labels == 4 && upfront.names == 1 && upfront.windows > 0,
-                        "before review expected 4 page reads, 4 photo detections, 1 name and at least 1 window, got \(upfront)")
+            try require(upfront.ocr == 4 && upfront.labels == expectedKinds.count
+                        && upfront.names == (readsLabels ? 0 : 1) && upfront.windows > 0,
+                        "pass \(pass) should name the collection from the available reading, got \(upfront)")
+            let imageRequests = await replies.imageRequests
+            try require(imageRequests == Array(repeating: "label", count: expectedKinds.count)
+                        + Array(repeating: "page", count: files.count), "label model calls precede page OCR: \(imageRequests)")
             try require(processor.outputURLMap.values.allSatisfy { !FileManager.default.fileExists(atPath: $0.path) },
                         "the outputs are held until the review decisions are settled")
             try require(processor.stageProgress == nil, "the bar clears while the operator reviews")
@@ -1293,11 +1307,29 @@ enum DeferredOutputContract {
                 processor.outputURLMap[source].flatMap { PDFDocument(url: $0) } != nil
             }, "every source maps to an output PDF that opens")
             try require(processor.stageProgress == nil, "progress clears at completion")
-            for phase in [ProcessingStageProgress.Stage.readingPages, .detectingLabels, .proposingBoundaries,
-                          .namingCollections, .writingPDFs] {
+            if readsLabels, let box = processor.outputURLMap[files[0]] {
+                let file = ContainerFileStore.load(directory: box.deletingLastPathComponent()).document
+                let title = file?.runs.first(where: { $0.level == .collection })?.fields[.collectionTitle]
+                try require(title?.value == "Example Papers, 1940-1955"
+                            && title?.reader == ContainerLabelReader.localModelReader,
+                            "the filed box metadata keeps the same model reading")
+            }
+            let writingStart = stages.firstIndex { $0.stage == .writingPDFs }
+            try require(!stages.suffix(from: writingStart ?? stages.endIndex).contains { $0.stage == .readingLabels },
+                        "filing must reuse labels without a second reading stage")
+            let labelPhases: [ProcessingStageProgress.Stage] = [.detectingLabels, .readingLabels]
+            let requiredPhases: [ProcessingStageProgress.Stage] = [.readingPages, .proposingBoundaries,
+                                                                   .namingCollections, .writingPDFs]
+            if !readsLabels {
+                try require(!stages.contains { labelPhases.contains($0.stage) }, "label stages must stay off")
+            }
+            for phase in requiredPhases + (readsLabels ? labelPhases : []) {
                 let fractions = stages.filter { $0.stage == phase }.compactMap(\.fraction)
                 try require(fractions.contains(0), "\(phase): \(fractions)")
                 try require(fractions.contains(1), "\(phase): \(fractions)")
+                if phase == .detectingLabels || phase == .readingLabels {
+                    try require(fractions == fractions.sorted(), "\(phase) went backwards: \(fractions)")
+                }
             }
             let writing = stages.filter { $0.stage == .writingPDFs }.compactMap(\.fraction)
             try require(writing.contains(1.0 / Double(files.count * 3)), "image preparation advances the PDF bar")
@@ -1323,6 +1355,14 @@ enum DeferredOutputContract {
             var windows = 0
         }
         private(set) var counts = Counts()
+        private(set) var imageRequests: [String] = []
+        private let kinds: [String]
+        private let classifyWithOCR: Bool
+
+        init(kinds: [String], classifyWithOCR: Bool) {
+            self.kinds = kinds
+            self.classifyWithOCR = classifyWithOCR
+        }
 
         func reply(to request: URLRequest) throws -> (Data, URLResponse) {
             guard let body = request.httpBody, let json = try JSONSerialization.jsonObject(with: body) as? [String: Any],
@@ -1333,18 +1373,21 @@ enum DeferredOutputContract {
             let model = json["model"] as? String
             let text: String
             if model == "gemma3:12b" {
-                let kinds = ["box label", "folder label", "document page", "document page"]
+                imageRequests.append("label")
                 guard kinds.indices.contains(counts.labels) else { throw URLError(.cannotParseResponse) }
                 text = """
-                    {"kind":"\(kinds[counts.labels])","collection_title":"Example Papers"}
+                    {"kind":"\(kinds[counts.labels])","collection_title":"Example Papers, 1940-1955","date":"1940-1955"}
                     """
                 counts.labels += 1
             } else if String(decoding: body, as: UTF8.self).contains("Extract ONLY the collection") {
                 text = "Example Papers"
                 counts.names += 1
             } else {
+                imageRequests.append("page")
                 counts.ocr += 1
-                text = "[document_start]\nExample page \(counts.ocr), Example Papers"
+                let classification = classifyWithOCR && counts.ocr == 1 ? "box_label"
+                    : classifyWithOCR && counts.ocr == 2 ? "folder_label" : "document_start"
+                text = "[\(classification)]\nExample page \(counts.ocr), Example Papers"
             }
             let data = try JSONSerialization.data(withJSONObject: [
                 "choices": [["message": ["content": text], "finish_reason": "stop"]]

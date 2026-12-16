@@ -6,72 +6,141 @@ import ArchiveCore
 /// proposals (source `label`) for the operator to confirm in Archive Reader. Process Files has no card to confirm
 /// them on during the run.
 extension OCRProcessor {
-    /// The photos offered to `BoxFolderDetector` and Gemma: every page OCR read, plus every photo whose OCR failed.
-    static func containerDetectionJobs(_ jobs: [OCRJob]) -> [OCRJob] {
-        jobs.filter {
-            ContainerDetectionInputs.isOffered(ocrSucceededWithResult: $0.status == .succeeded && $0.result != nil,
-                                               ocrFailed: $0.status == .failed)
+    /// Before page OCR, route the source photos (including sparse marker photos that page OCR might fail).
+    /// One Gemma batch handles cache misses. Persist the completed pass with the run before proceeding to OCR.
+    func prepareLocalContainerLabels(files: [URL], runConfig: SessionProcessingConfig,
+                                     enableCollectionSegmentation: Bool) async {
+        guard enableCollectionSegmentation, ContainerLabelCapture.enabled, runConfig.localAgent == nil,
+              let gateway = runConfig.gateway, gateway.isLocalModel, !files.isEmpty,
+              catalogueRun?.migration == nil, preGroupedBoundaries.count != files.count,
+              jobs.map(\.sourceURL) == files else { return }
+        let saved = savedPostOCRProgress
+        // A run paused in review may already have decisions tied to its original classifications.
+        guard saved.detectedContainerLabels == nil, saved.fullSegmentationReview == nil,
+              saved.boxFolderConfirmation == nil, saved.manualTagging == nil, saved.manualSegmentAndTag == nil,
+              saved.collectionReview == nil, saved.automaticReview == nil, savedWindowAnswers.isEmpty,
+              savedWindowReplies.isEmpty else { return }
+
+        let metrics = StageMetrics.current
+        let cache = Self.pendingStateDirectoryFromEnvironment.appendingPathComponent("process-files-label-cache-v1")
+        let inputs = files.map { (source: $0, photo: pdfToImageMap[$0] ?? $0) }
+        let fixed = facingPageURLs
+        let rotates = runConfig.rotationMode != .off
+        var readings: [String: ContainerLabelGemma.Detection] = [:]
+        var candidates: [(source: URL, photo: URL)] = []
+        stageProgress = .init(.detectingLabels, completed: 0, total: inputs.count)
+        defer {
+            stageProgress = nil
+            BoxFolderDetector.releaseModel()
+        }
+
+        for (index, input) in inputs.enumerated() {
+            guard !Task.isCancelled else { return }
+            let candidate = await Self.routesToLabelReader(input.photo)
+            guard !Task.isCancelled else { return }
+            metrics?.call("Core ML")
+            if candidate { candidates.append(input) }
+            stageProgress = .init(.detectingLabels, completed: index + 1, total: inputs.count)
+        }
+        BoxFolderDetector.releaseModel()
+
+        if !candidates.isEmpty {
+            stageProgress = .init(.readingLabels, completed: 0, total: candidates.count)
+            // Choose one backend for the whole pass, even if a request fails or discovery's cache expires.
+            let server = await ContainerLabelGemma.find(gateway: gateway)
+            let identify = { [self] in
+                var availableReader: Bool? = server == nil ? nil : true
+                var reused: [URL: ContainerLabelGemma.Detection] = [:]
+                var attempted = Set<URL>()
+                for (index, input) in candidates.enumerated() {
+                    guard !Task.isCancelled else { return }
+                    let key = input.source.standardizedFileURL.path
+                    let orient = rotates && !fixed.contains(input.photo) && !fixed.contains(input.source)
+                    let cached = await Self.cachedLabel(for: input.photo, orient: orient, in: cache)
+                    if let reading = cached.reading ?? cached.url.flatMap({ reused[$0] }) {
+                        readings[key] = reading
+                    } else if cached.url.map({ attempted.insert($0).inserted }) ?? true {
+                        if availableReader == nil {
+                            ManagedGemma.shared.offerIfNeeded()
+                            availableReader = ManagedGemma.shared.installed
+                        }
+                        guard !Task.isCancelled else { return }
+                        if availableReader == true {
+                            let rotation = orient ? await RotationDetector.detectCorrection(imageURL: input.photo) ?? 0 : 0
+                            guard !Task.isCancelled else { return }
+                            if var reading = await ContainerLabelGemma.detect(photo: input.photo, rotation: rotation,
+                                                                              gateway: gateway, server: server) {
+                                if reading.classification != nil {
+                                    let reader = PageReaders.visionReader(rotationDegrees: rotation)
+                                    reading.visionText = try? await reader.read(.init(imageURL: input.photo)).detail.text
+                                }
+                                guard !Task.isCancelled else { return }
+                                // A file replaced during the read cannot supply an entry for its previous bytes.
+                                let currentURL = await Self.labelCacheURL(for: input.photo, orient: orient, in: cache)
+                                guard !Task.isCancelled else { return }
+                                if currentURL == cached.url {
+                                    readings[key] = reading
+                                    if let url = currentURL {
+                                        reused[url] = reading
+                                        Self.cacheLabel(reading, at: url)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    stageProgress = .init(.readingLabels, completed: index + 1, total: candidates.count)
+                }
+            }
+            if server != nil {
+                await identify()
+            } else {
+                _ = try? await LocalModelSupervisor.serving.withStage(ManagedGemma.model, identify)
+            }
+        }
+        guard !Task.isCancelled else { return }
+        mutatePostOCRProgress(sources: files) { $0.detectedContainerLabels = readings }
+    }
+
+    private nonisolated static func routesToLabelReader(_ photo: URL) async -> Bool {
+        // Yield the main actor between photos. Without a router result, retain that photo for Gemma.
+        await Task.detached(priority: .utility) {
+            BoxFolderDetector.isCandidate(BoxFolderDetector.read(photo: photo, rotation: 0))
+        }.value
+    }
+
+    private nonisolated static func labelCacheURL(for photo: URL, orient: Bool, in cache: URL) async -> URL? {
+        await Task.detached(priority: .utility) {
+            InstitutionalComputeImport.sha256(of: photo).map {
+                cache.appendingPathComponent($0 + (orient ? "-upright.json" : "-as-shot.json"))
+            }
+        }.value
+    }
+
+    private nonisolated static func cachedLabel(for photo: URL, orient: Bool, in cache: URL) async
+        -> (url: URL?, reading: ContainerLabelGemma.Detection?) {
+        let url = await labelCacheURL(for: photo, orient: orient, in: cache)
+        let data = url.flatMap { try? Data(contentsOf: $0) }
+        return (url, data.flatMap { try? JSONDecoder().decode(ContainerLabelGemma.Detection.self, from: $0) })
+    }
+
+    private nonisolated static func cacheLabel(_ reading: ContainerLabelGemma.Detection, at url: URL) {
+        guard let data = try? JSONEncoder().encode(reading) else { return }
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: url, options: .atomic)
+        } catch {
+            // This cache is opportunistic. The current run can still use the reading in its journal.
         }
     }
 
-    func detectLocalContainerLabels(files: [URL], gateway: GatewayConfig) async {
-        guard jobs.map(\.sourceURL) == files else { return }
-        let saved = savedPostOCRProgress
-        if let detections = saved.detectedContainerLabels {
-            detectedContainerLabels = detections
-        } else {
-            // An older resume may already have decisions tied to its original classifications.
-            guard ContainerLabelCapture.enabled, saved.fullSegmentationReview == nil, saved.boxFolderConfirmation == nil,
-                  saved.manualTagging == nil, saved.manualSegmentAndTag == nil, saved.collectionReview == nil,
-                  saved.automaticReview == nil, savedWindowAnswers.isEmpty, savedWindowReplies.isEmpty else { return }
-            // W50.beta2-proc-r5-gaps-before-r6: a sparse label photo whose page OCR failed has no text to classify
-            // it, so it is exactly the kind the detector must still see.
-            let pages = Self.containerDetectionJobs(jobs)
-            guard !pages.isEmpty else { return }
-            // W50.beta2-proc-r5-fast-box-folder-detector: a ~20 ms router flags the sparse, label-like photos and
-            // Gemma 3 12B (about 14 s a photo) reads only those. A photo the router clears is a document page.
-            stageProgress = .init(.detectingLabels, completed: 0, total: pages.count)
-            defer { stageProgress = nil; BoxFolderDetector.releaseModel() }
-            var candidates: [OCRJob] = []
-            for (index, job) in pages.enumerated() {
-                guard !Task.isCancelled else { return }
-                let photo = pdfToImageMap[job.sourceURL] ?? job.sourceURL
-                let reading = BoxFolderDetector.read(photo: photo, rotation: job.result?.rotationDegrees ?? 0)
-                if BoxFolderDetector.isCandidate(reading) { candidates.append(job) }
-                stageProgress = .init(.detectingLabels, completed: index + 1, total: pages.count)
-            }
-            guard !candidates.isEmpty else {
-                mutatePostOCRProgress(sources: files) { $0.detectedContainerLabels = detectedContainerLabels }
-                return
-            }
-            stageProgress = .init(.detectingLabels, completed: 0, total: candidates.count)
-            guard await ContainerLabelGemma.prepare(gateway: gateway), !Task.isCancelled else { return }
-
-            let readPhotos = { [self] in
-                for (index, job) in candidates.enumerated() {
-                    guard !Task.isCancelled else { return }
-                    let photo = pdfToImageMap[job.sourceURL] ?? job.sourceURL
-                    let reading = await ContainerLabelGemma.detect(photo: photo,
-                                                                  rotation: job.result?.rotationDegrees ?? 0,
-                                                                  gateway: gateway)
-                    guard !Task.isCancelled else { return }
-                    detectedContainerLabels[job.sourceURL.standardizedFileURL.path] = reading
-                    stageProgress = .init(.detectingLabels, completed: index + 1, total: candidates.count)
-                }
-            }
-            if await ContainerLabelGemma.find(gateway: gateway) != nil {
-                await readPhotos()
-            } else {
-                // Keep the app-managed model loaded for the entire pass.
-                _ = try? await LocalModelSupervisor.serving.withStage(ManagedGemma.model, readPhotos)
-            }
-            guard !Task.isCancelled else { return }
-            mutatePostOCRProgress(sources: files) { $0.detectedContainerLabels = detectedContainerLabels }
-        }
-
+    func applyLocalContainerLabels() {
+        detectedContainerLabels = savedPostOCRProgress.detectedContainerLabels
         for index in jobs.indices {
             let key = jobs[index].sourceURL.standardizedFileURL.path
-            guard let kind = detectedContainerLabels[key]?.classification else { continue }
+            guard let kind = detectedContainerLabels?[key]?.classification,
+                  ContainerDetectionInputs.isOffered(ocrSucceededWithResult: jobs[index].status == .succeeded
+                                                    && jobs[index].result != nil,
+                                                    ocrFailed: jobs[index].status == .failed) else { continue }
             if jobs[index].status == .failed {
                 // No OCR result to rewrite and no output PDF; the detection is kept for the resume record.
                 jobs[index].classification = kind
@@ -127,6 +196,28 @@ extension OCRProcessor {
             : "\(skipped) box or folder label\(skipped == 1 ? " was" : "s were") not recorded: \(skipped == 1 ? "its PDF was" : "their PDFs were") not where the run left \(skipped == 1 ? "it" : "them"), or shared one with another label."
         guard !labels.isEmpty else { return skippedNote }
         let gateway = currentGateway
+        if let detectedContainerLabels {
+            var recoveredFromText = 0
+            let markers = labels.map { label in
+                let expected: DocumentClassification = label.type == .box ? .boxLabel : .folderLabel
+                let detection = detectedContainerLabels[label.source.standardizedFileURL.path].flatMap {
+                    $0.classification == expected ? $0 : nil
+                }
+                if detection == nil { recoveredFromText += 1 }
+                let fields = ContainerLabelCapture.labelFields(type: label.type, text: label.text,
+                    visionText: detection?.visionText ?? "", model: detection?.fields,
+                    modelReader: ContainerLabelReader.localModelReader, liveMarker: label.isPhoneMarker)
+                return ContainerLabelCapture.FiledMarker(folder: label.output.deletingLastPathComponent(),
+                    fileName: label.output.lastPathComponent, type: label.type, fields: fields,
+                    text: label.text, startedByUser: false)
+            }
+            guard !Task.isCancelled else { return nil }
+            let problem = await Task.detached(operation: { ContainerLabelCapture.record(markers) }).value
+            let fallbackNote = recoveredFromText == 0 ? nil
+                : "Used page text for \(recoveredFromText) box or folder label\(recoveredFromText == 1 ? "" : "s") without a matching photo reading."
+            let lines = [problem, skippedNote, fallbackNote].compactMap { $0 }
+            return lines.isEmpty ? nil : lines.joined(separator: " ")
+        }
         let estimate = gateway?.isLocalModel == false
             ? Double(labels.count) * ContainerLabelCapture.gatewayDollarsPerLabel : 0
         guard reserveMonthlySpend(estimate, for: "reading the box and folder labels", whileReading: true) else {
@@ -153,14 +244,9 @@ extension OCRProcessor {
         let readLabels = { [self] () async -> Void in
             for label in labels {
                 guard !Task.isCancelled else { cancelled = true; return }
-                let detection = detectedContainerLabels[label.source.standardizedFileURL.path]
-                let expected: DocumentClassification = label.type == .box ? .boxLabel : .folderLabel
-                let cachedFields = detection.flatMap {
-                    $0.classification == expected && $0.rotation == label.rotation ? $0.fields : nil
-                }
                 let r = await ContainerLabelCapture.readLabel(type: label.type, text: label.text, photo: label.source,
                                                               rotation: label.rotation, gateway: gateway,
-                                                              liveMarker: label.isPhoneMarker, detectedFields: cachedFields)
+                                                              liveMarker: label.isPhoneMarker)
                 guard !Task.isCancelled else {
                     if r.gatewayCalled { dollars += r.dollars; calls += 1 }
                     cancelled = true

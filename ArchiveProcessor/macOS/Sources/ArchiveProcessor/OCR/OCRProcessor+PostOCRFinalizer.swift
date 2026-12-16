@@ -17,7 +17,7 @@ extension OCRProcessor {
     /// a declined monthly read, a refused stage); the caller then returns without filing.
     func runPostOCRStages(_ plan: PostOCRPlan) async -> Bool {
         pendingWindowGapRecord = nil
-        detectedContainerLabels = [:]
+        detectedContainerLabels = nil
         upfrontCollectionExtractions = [:]
         upfrontCollectionClusters = [:]
         let files = plan.files
@@ -33,8 +33,7 @@ extension OCRProcessor {
         let preGrouped = migration != nil || (plan.phoneGroupsApply && preGroupedBoundaries.count == files.count && !files.isEmpty)
         if !preGrouped, !preOCRed, plan.enableCollectionSegmentation,
            runConfig.localAgent == nil, let gateway = runConfig.gateway, gateway.isLocalModel {
-            await detectLocalContainerLabels(files: files, gateway: gateway)
-            guard !Task.isCancelled else { return stop() }
+            applyLocalContainerLabels()
             await prefetchLocalCollectionNames(plan)
             guard !Task.isCancelled, !stopIfMonthlyReadDeclined() else { return stop() }
         }
@@ -511,7 +510,7 @@ extension OCRProcessor {
     /// Process Files route.
     func completeRun(_ c: RunCompletion) async {
         defer {
-            detectedContainerLabels = [:]
+            detectedContainerLabels = nil
             upfrontCollectionExtractions = [:]
             upfrontCollectionClusters = [:]
             stageProgress = nil

@@ -144,23 +144,27 @@ enum ContainerLabelGemma {
         return request
     }
 
-    /// Check the external servers first, then the reader the operator downloaded in this app.
-    @MainActor
-    static func prepare(gateway: GatewayConfig?) async -> Bool {
-        if await find(gateway: gateway) != nil { return true }
-        ManagedGemma.shared.offerIfNeeded()
-        return ManagedGemma.shared.installed
-    }
-
     struct Detection: Codable, Sendable {
         let classification: DocumentClassification?
         let rotation: Int
         let fields: [ContainerField: String]
+        // Process Files keeps the parser’s Vision input alongside the model’s response.
+        var visionText: String? = nil
     }
 
     /// The existing label prompt already reports the photographed item's kind alongside its fields.
-    static func detect(photo: URL, rotation: Int, gateway: GatewayConfig?) async -> Detection? {
-        guard let reply = await readReply(photo: photo, rotation: rotation, gateway: gateway, needsKind: true),
+    @MainActor
+    static func detect(photo: URL, rotation: Int, gateway: GatewayConfig, server: Server?) async -> Detection? {
+        let style = server.map(style(for:)) ?? .current
+        guard let jpeg = image(photo: photo, rotation: rotation, style: style), !Task.isCancelled else { return nil }
+        let answer: String?
+        if let server {
+            StageMetrics.current?.call("Gemma 3 12B")
+            answer = try? await readExternal(jpeg: jpeg, server: server, gateway: gateway, style: style)
+        } else {
+            answer = await ManagedGemma.shared.read(jpeg: jpeg)
+        }
+        guard let reply = answer,
               let start = reply.firstIndex(of: "{"), let end = reply.lastIndex(of: "}"), start < end,
               let data = String(reply[start...end]).data(using: .utf8),
               let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
@@ -173,7 +177,7 @@ enum ContainerLabelGemma {
         default: return nil
         }
         return Detection(classification: classification, rotation: rotation,
-                         fields: ContainerLabelReader.localModelFields(fromReply: reply))
+                         fields: classification == nil ? [:] : ContainerLabelReader.localModelFields(fromReply: reply))
     }
 
     static func read(photo: URL, rotation: Int, gateway: GatewayConfig?) async -> [ContainerField: String]? {
@@ -184,7 +188,7 @@ enum ContainerLabelGemma {
 
     /// A failed external request suppresses that address for the rest of the lookup window.
     /// The app-managed reader keeps the re-encoded photo under either style.
-    private static func readReply(photo: URL, rotation: Int, gateway: GatewayConfig?, needsKind: Bool = false) async -> String? {
+    private static func readReply(photo: URL, rotation: Int, gateway: GatewayConfig?) async -> String? {
         let server = await find(gateway: gateway)
         let style = server.map(style(for:)) ?? .current
         let source = style == .revised
@@ -195,7 +199,7 @@ enum ContainerLabelGemma {
         if let server {
             do {
                 if let answer = try await readExternal(jpeg: sent, server: server, gateway: gateway, style: style) {
-                    if needsKind ? answer.contains(#""kind""#) : !ContainerLabelReader.localModelFields(fromReply: answer).isEmpty {
+                    if !ContainerLabelReader.localModelFields(fromReply: answer).isEmpty {
                         return answer
                     }
                 }

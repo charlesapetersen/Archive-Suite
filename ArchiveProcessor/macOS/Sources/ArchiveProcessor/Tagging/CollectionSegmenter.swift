@@ -1,4 +1,5 @@
 import Foundation
+import ArchiveCore
 
 // MARK: - Collection Segment
 
@@ -28,6 +29,7 @@ class CollectionSegmenter {
         apiKey: String,
         gatewayConfig: GatewayConfig? = nil,
         localAgent: LocalAgentConfig? = nil,
+        labelReadings: [String: ContainerLabelGemma.Detection] = [:],
         savedExtractions: [String: String] = [:],
         savedClusters: [String: [String: String]] = [:],
         onExtraction: ((String, String) -> Void)? = nil,
@@ -63,7 +65,14 @@ class CollectionSegmenter {
             let text = idx < texts.count ? texts[idx] : ""
             let key = OCRProcessor.collectionExtractionKey(text: text, provider: provider, model: model)
             let name: String
-            if let cached = savedExtractions[key] {
+            if let reading = labelReadings[files[idx].standardizedFileURL.path], reading.classification == .boxLabel {
+                var title = reading.fields[.collectionTitle] ?? ""
+                if let date = reading.fields[.date], title.hasSuffix(", " + date) {
+                    title.removeLast(date.count + 2)
+                }
+                let normalized = Self.normalizeCollectionName(title)
+                name = normalized.isEmpty ? "Unknown" : normalized
+            } else if let cached = savedExtractions[key] {
                 name = cached
             } else {
                 let extracted = await extractCollectionName(

@@ -2645,6 +2645,12 @@ extension OCRProcessor {
         }
 
 
+        if !pending.preOCRedInput {
+            await prepareLocalContainerLabels(files: pending.fileURLs, runConfig: runConfig,
+                                              enableCollectionSegmentation: pending.enableCollectionSegmentation)
+            guard !Task.isCancelled, isProcessing else { cleanupTempFiles(); return }
+        }
+
         // Run OCR only on files that were NOT already completed — the anti-double-cost guarantee: a file
         // whose result is cached in the manifest is never re-OCR'd (Tier-2 rule a). Its output PDF is
         // regenerated above from the cached result only when missing on disk, never re-charged.
@@ -4293,6 +4299,10 @@ extension OCRProcessor {
                         activePendingMixedPDF = nil
                         pendingMixedPDFInfo = nil
                     }
+
+                    await prepareLocalContainerLabels(files: files, runConfig: runConfig,
+                                                      enableCollectionSegmentation: enableCollectionSegmentation)
+                    guard !Task.isCancelled, isProcessing else { cleanupTempFiles(); return }
 
                     await performOCRPhase(
                         fileURLs: imageURLs,
