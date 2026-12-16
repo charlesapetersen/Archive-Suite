@@ -294,9 +294,9 @@ struct KindMeasurement: Equatable, Sendable {
         }
 
         func classify() async -> PageKindClassifier.Outcome {
-            if pdfIndex == nil { return await PageKindClassifier.classifyFile(url) }
+            if pdfIndex == nil { return await PageKindClassifier.classifyFile(url, includeLayout: false) }
             guard let image = renderedPDFImage() else { return .unreadable }
-            return PageKindClassifier.Outcome(await PageKindClassifier.classify(image))
+            return PageKindClassifier.Outcome(await PageKindClassifier.classifyForMeasurement(image))
         }
     }
 

@@ -129,7 +129,7 @@ enum PageKindClassifier {
     /// reading, neither of which depends on the model) are shared with every other classification of the
     /// same unchanged file (W49.proc-vision-page-cache; the pre-run classification and the newspaper reader both ask).
     private static func classify(_ image: CGImage, page: URL?, properties: [CFString: Any]?,
-                                 model: PageKindModel?) async -> PageKind? {
+                                 model: PageKindModel?, includeLayout: Bool = true) async -> PageKind? {
         guard let model else { return nil }
         let measured: PageKindSignals? = if let page {
             // Kept only when every request ran: a failed pass is measured again by the next stage, as before.
@@ -146,6 +146,9 @@ enum PageKindClassifier {
            let form = model.form.probabilities(s.formFeatures()) {
             call = PageKind.decide(hand: hand, form: form, handClasses: model.hand.classes)
         }
+        // The collection mix counts a newspaper as printed. Its banded read and the camera axis cannot change
+        // any mix tally, so only callers that need the page's layout or provenance pay for those checks.
+        guard includeLayout else { return call }
         var newspaper = false
         if PageKind.readsForNewspaper(call) {
             let read: Bool? = if let page {
@@ -170,9 +173,15 @@ enum PageKindClassifier {
     }
 
     /// Keep a file that failed to decode distinct from a decoded image whose page kind could not be determined.
-    static func classifyFile(_ url: URL, model: PageKindModel? = PageKindModel.bundled) async -> Outcome {
+    static func classifyFile(_ url: URL, model: PageKindModel? = PageKindModel.bundled,
+                             includeLayout: Bool = true) async -> Outcome {
         guard let loaded = loadUprightImage(url) else { return .unreadable }
-        return Outcome(await classify(loaded.image, page: url, properties: loaded.properties, model: model))
+        return Outcome(await classify(loaded.image, page: url, properties: loaded.properties,
+                                      model: model, includeLayout: includeLayout))
+    }
+
+    static func classifyForMeasurement(_ image: CGImage) async -> PageKind? {
+        await classify(image, page: nil, properties: nil, model: PageKindModel.bundled, includeLayout: false)
     }
 
     /// The image at the given path at its own size, upright by its EXIF orientation (as the bench loads it).

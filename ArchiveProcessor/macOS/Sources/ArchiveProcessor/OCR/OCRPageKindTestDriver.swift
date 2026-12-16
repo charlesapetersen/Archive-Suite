@@ -47,6 +47,15 @@ enum OCRPageKindTestDriver {
             results.append(condition ? "PASS: \(name)" : "FAIL: \(name) \(detail())")
         }
         let env = ProcessInfo.processInfo.environment
+        if let list = env["OCRPAGEKIND_TIMING_LIST"], let output = env["OCRPAGEKIND_TIMING_OUT"] {
+            do {
+                try await replayMeasurement(list: list, output: output, includeLayout: env["OCRPAGEKIND_TIMING_LAYOUT"] == "1")
+                finish(["PASS: page-kind measurement replay"])
+            } catch {
+                finish(["FAIL: page-kind measurement replay: \(error)"])
+            }
+            return
+        }
         let fm = FileManager.default
         let root = fm.temporaryDirectory.appendingPathComponent("APPageKind-\(UUID().uuidString)", isDirectory: true)
         try? fm.createDirectory(at: root, withIntermediateDirectories: true)
@@ -197,6 +206,9 @@ enum OCRPageKindTestDriver {
               "\(String(describing: firstCall)) vs \(String(describing: secondCall))")
         check("6 and runs no Vision pass of its own", afterSecond.computed == afterFirst.computed
               && afterSecond.reused > afterFirst.reused, "\(afterFirst) then \(afterSecond)")
+        let forMix = await KindMeasurement.Page(url: image, pdfIndex: nil).classify()
+        check("6 collection measurement and full classification count the same page kind",
+              KindMeasurement.tally([forMix]).counts == KindMeasurement.tally([firstCall]).counts)
         let motionJPEG = root.appendingPathComponent("page.MP.jpg")
         if var still = try? Data(contentsOf: image) {
             // A synthetic MP4 file-type box after the JPEG end marker, as in a Motion Photo.
@@ -1102,6 +1114,37 @@ enum OCRPageKindTestDriver {
             ink += 1
         }
         return ink
+    }
+
+    /// Replay scratch copies through the file classifier or the wizard's exact measurement entry point.
+    /// Input rows are id, file and optional one-based PDF page. Output contains no paths or recognition text.
+    private static func replayMeasurement(list: String, output: String, includeLayout: Bool) async throws {
+        let rows = try String(contentsOfFile: list, encoding: .utf8)
+        var results = ["id\tkind\tconfidence\tseconds"]
+        for row in rows.split(whereSeparator: \.isNewline) where !row.hasPrefix("#") {
+            let fields = row.split(separator: "\t", omittingEmptySubsequences: false)
+            guard fields.count >= 2 else { continue }
+            let url = URL(fileURLWithPath: String(fields[1]))
+            let pdfIndex = fields.count >= 3 ? Int(fields[2]).map { $0 - 1 } : nil
+            let start = ProcessInfo.processInfo.systemUptime
+            let outcome = await Task.detached(priority: .utility) {
+                let page = KindMeasurement.Page(url: url, pdfIndex: pdfIndex)
+                guard includeLayout else { return await page.classify() }
+                if pdfIndex == nil { return await PageKindClassifier.classifyFile(url) }
+                guard let image = page.renderedPDFImage() else { return .unreadable }
+                return PageKindClassifier.Outcome(await PageKindClassifier.classify(image))
+            }.value
+            let seconds = ProcessInfo.processInfo.systemUptime - start
+            let kind: String
+            let confidence: Double
+            switch outcome {
+            case .classified(let call): (kind, confidence) = (call.kind.rawValue, call.confidence)
+            case .unreadable: (kind, confidence) = ("unreadable", 0)
+            case .unclassified: (kind, confidence) = ("unclassified", 0)
+            }
+            results.append("\(fields[0])\t\(kind)\t\(confidence)\t\(seconds)")
+        }
+        try (results.joined(separator: "\n") + "\n").write(toFile: output, atomically: true, encoding: .utf8)
     }
 
     private static func makeJPEG(at url: URL) -> URL? {
