@@ -122,6 +122,27 @@ raise SystemExit(0)
         self.assertTrue(any("new -s as-demo-pack --gpu A100 --high-mem" == c for c in calls2), calls2)
         self.assertIn("drivemount -s as-demo-pack /content/drive", calls2)
 
+    def test_a_refused_allocation_is_retried_and_other_failures_are_not(self) -> None:
+        refused = subprocess.CompletedProcess([], 1, "[colab] Backend returned HTTP 503 while allocating L4.\n", "")
+        ok = subprocess.CompletedProcess([], 0, "[colab] Session READY.\n", "")
+        sleeps: list[float] = []
+        with patch.object(colab_cli_run, "run_cmd", side_effect=[refused, refused, ok]) as rc:
+            colab_cli_run.allocate_with_retry(["colab", "new"], sleep=sleeps.append, clock=lambda: 0.0)
+        self.assertEqual(rc.call_count, 3)
+        self.assertEqual(len(sleeps), 2)
+
+        broken = subprocess.CompletedProcess([], 1, "", "OAuth token expired\n")
+        with patch.object(colab_cli_run, "run_cmd", return_value=broken) as rc:
+            with self.assertRaises(subprocess.CalledProcessError):
+                colab_cli_run.allocate_with_retry(["colab", "new"], sleep=sleeps.append, clock=lambda: 0.0)
+        self.assertEqual(rc.call_count, 1)
+
+        ticks = iter(range(0, 100000, 1000))
+        with patch.object(colab_cli_run, "run_cmd", return_value=refused) as rc:
+            with self.assertRaises(subprocess.CalledProcessError):
+                colab_cli_run.allocate_with_retry(["colab", "new"], sleep=lambda s: None, clock=lambda: next(ticks))
+        self.assertLess(rc.call_count, 10)
+
     def test_stop_runs_even_on_remote_failure(self) -> None:
         self._write_stub(usage_rc=0, exec_fail_on="run_pack_remote.py")
         r = self._run("run", "demo-pack", "--gpu", "L4", "--dest", str(self.dest))

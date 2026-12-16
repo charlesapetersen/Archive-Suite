@@ -193,6 +193,32 @@ def run_remote_pack(cmd: list[str], *, timeout: int | None) -> None:
         time.sleep(delay)
 
 
+# Colab refuses an allocation when the accelerator has no free capacity (HTTP 503) or when this account already holds
+# a session of that type ("precondition failed"). Both clear on their own: on 16 Dec 2026 L4 was refused at 13:57,
+# 14:11 and 14:53 and allocated at 14:34. Each refusal used to end the job, so queued jobs were spent one by one with
+# nothing run. Retry the allocation instead, for up to COLAB_ALLOC_RETRY_S seconds (default 45 minutes).
+ALLOC_REFUSED = re.compile(r"HTTP 503|Allocation refused|precondition failed", re.I)
+ALLOC_RETRY_S = int(os.environ.get("COLAB_ALLOC_RETRY_S", "2700"))
+ALLOC_RETRY_WAIT_S = 120
+
+
+def allocate_with_retry(cmd: list[str], *, sleep=time.sleep, clock=time.monotonic) -> None:
+    give_up = clock() + ALLOC_RETRY_S
+    attempt = 1
+    while True:
+        proc = run_cmd(cmd, check=False, capture=True)
+        out = (proc.stdout or "") + (proc.stderr or "")
+        sys.stdout.write(out)
+        sys.stdout.flush()
+        if proc.returncode == 0:
+            return
+        if not ALLOC_REFUSED.search(out) or clock() + ALLOC_RETRY_WAIT_S > give_up:
+            raise subprocess.CalledProcessError(proc.returncode, cmd, output=proc.stdout, stderr=proc.stderr)
+        print(f"Colab allocation refused (attempt {attempt}); retrying in {ALLOC_RETRY_WAIT_S} s", flush=True)
+        sleep(ALLOC_RETRY_WAIT_S)
+        attempt += 1
+
+
 def start_session(
     colab_bin: str,
     session: str,
@@ -209,7 +235,7 @@ def start_session(
             cmd.append("--high-mem")
     elif high_mem:
         cmd.append("--high-mem")
-    run_cmd(cmd)
+    allocate_with_retry(cmd)
     # Mark session allocated IMMEDIATELY after `colab new` succeeds, BEFORE drivemount can raise.
     if on_allocated is not None:
         on_allocated(session)
