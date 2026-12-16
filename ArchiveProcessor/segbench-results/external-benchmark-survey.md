@@ -1222,3 +1222,72 @@ human-checked source.
 This pass used public documentation. Two Sonnet research subagents read
 the web. It froze zero pages and used no Colab compute, no Mac heavy
 lock, no OCR model calls and $0 API spend.
+
+## December 16, 2026 · Wikisource counts for African languages, and the first sources rechecked
+
+The previous pass could not count proofread pages for African languages on
+Wikisource. This pass read the counts through the MediaWiki API. It also
+rechecked the benchmarks this survey started from.
+
+### Wikisource, African languages
+
+Multilingual Wikisource (`wikisource.org`) hosts the African-language
+indexes. There is no Yoruba, Swahili, Afrikaans or Amharic subdomain among
+the 59 language sites listed. The Proofread Page quality levels used below
+are 3, proofread by one volunteer, and 4, validated by a second.
+
+- **Hold the *Igbo Book of Enoch*.** 33 scan pages: 20 at level 4, 12 at
+  level 3 and 1 at level 1, read from the API (`prop=proofread`, Page
+  namespace 104). That is exactly 20 validated pages, the minimum for a
+  stratum, all from one book. The index credits R. H. Charles as translator
+  under 1917, which is probably his English edition. The Igbo edition's date
+  and translator are not stated. The Commons file says "Free Gospel
+  Tracts", taken from the Internet Archive, with PD-scan and Public Domain
+  Mark tags but no US public-domain basis. Settle the edition's date and
+  rights before a draw. It is also a religious translation, so its wording
+  is more likely to sit in training data than an ordinary book's.
+  [Index](https://wikisource.org/wiki/Index:Igbo_Book_of_Enoch.djvu) ·
+  [File](https://wikisource.org/wiki/File:Igbo_Book_of_Enoch.djvu)
+- **Hold *Ife dị n'Ọba* (David Nwofia Okeke, 1944, Igbo).** Of 224 scan
+  pages, 150 are at level 3 and 0 at level 4 (pages 7–18, 20–146 and a few
+  later ones). The other 73 have never been transcribed. The uploader marked
+  the scan CC0 as "from the public domain", but gave no basis, and a 1944
+  Nigerian book is public domain only if its author died long enough ago.
+  Two gaps keep it from a draw: the rights, and the absence of a second
+  check, since each page was proofread by one person only. Its index sits in
+  "Index Not-Proofread", but the API shows the category is out of date.
+  [Index](https://wikisource.org/wiki/Index:Ife_d%E1%BB%8B_n'%E1%BB%8Cba.pdf)
+- **Skip the rest.** *Swahili Tales* (1870, about 500 pages) and the 1904
+  English–Igbo–French dictionary are untranscribed. The 8-page Igbo
+  Universal Declaration and a 4-page 2008 Afrikaans statute are too small
+  and too modern. The listings read showed no Sesotho, Luganda, Malagasy,
+  Zulu, Xhosa, Hausa, Shona, Somali, Tswana or Wolof index. The full index
+  list was only partly read, so a small index there may have been missed.
+
+The Igbo row in the African "not found" list now has two leads that are
+held, not a source.
+
+### The first sources, rechecked
+
+- **Paleo-Bench: no new scores.** The page still reads "Benchmark v2 ·
+  20 configs · 7 folios · 13 Dec 2026". The 14 December commits add
+  line-by-line comparison pages, word-level difference overlays and
+  trade-off charts. **Borrow** the word-level overlay as a later display
+  idea for ArchiveOCRBench's side-by-side review, which this survey
+  borrowed on 13 December. No item is filed for it. The results file
+  was not compared, so a quiet data change is not ruled out.
+  [Commits](https://github.com/d-flood/paleo-bench/commits/main)
+- **Editio-Bench: not checked.** The blog post and the blog index both
+  returned HTTP 403 to the fetcher.
+- **OmniDocBench: no new version.** The README's newest entry is
+  7 December (PaddleOCR-VL-1.8 leaderboard results, 97.43 overall). The
+  current leaderboard is labelled v1.6_full. Earlier passes cite v1.5 for
+  the benchmark's design, which v1.6 and v1.7 (April 2026) keep. Its
+  research-only terms still keep its pages out of intake.
+- **WildHandBench: no release.** arXiv still shows only v1 (24 August
+  2026), with no data or code link. Hugging Face and GitHub searches
+  returned nothing.
+
+This pass read public documentation and the Wikisource API through two
+Sonnet subagents. It froze zero pages and used no Colab compute, no Mac
+heavy lock, no OCR model calls and $0 API spend.
