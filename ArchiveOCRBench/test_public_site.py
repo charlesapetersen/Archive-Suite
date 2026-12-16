@@ -305,11 +305,14 @@ class PublicPageTests(unittest.TestCase):
                              if row["stratum"] == "L17")
         self.assertEqual((imvo_coverage["language"], imvo_coverage["script"], imvo_coverage["pages"]),
                          ("isiXhosa", "Latin", 40))
-        imvo_score, = (row for row in self.global_public["public_corpus"]["extension_scores"]
-                       if row["stratum"] == "L17")
-        self.assertEqual((imvo_score["pages"], imvo_score["setting"]),
+        imvo_sol, = (row for row in scores if row["stratum"] == "L17" and "GPT-6.2 Sol" in row["reader"])
+        imvo_vision, = (row for row in scores if row["stratum"] == "L17" and row["reader"] == "Apple Vision")
+        self.assertEqual((imvo_sol["pages"], imvo_sol["setting"]),
                          (40, "isiXhosa newspaper column prompt, low effort"))
-        self.assertEqual(imvo["best_cloud"]["nes"], round(100 * imvo_score["nes"], 2))
+        self.assertEqual((imvo_vision["pages"], imvo_vision["with_text"]), (40, 40))
+        self.assertEqual(imvo["best_cloud"]["nes"], round(100 * imvo_sol["nes"], 2))
+        self.assertEqual(imvo["best_local"]["reader"], "Apple Vision")
+        self.assertEqual(imvo["best_local"]["nes"], round(100 * imvo_vision["nes"], 2))
         bambarre = next(row for row in world_era["items"] if row["id"] == "L19")
         self.assertEqual((bambarre["pages"], bambarre["region"], bambarre["era"], bambarre["medium"],
                           bambarre["countries"], bambarre["place_precision"]),

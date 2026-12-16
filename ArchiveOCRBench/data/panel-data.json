@@ -41657,6 +41657,29 @@
    },
    {
     "stratum": "L17",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.06868270822258474,
+    "word_f1": 0.0879575215161855,
+    "chars_read": 53835,
+    "truth_chars": 835661,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.05080608499602076,
+     0.08687983305171197
+    ],
+    "word_f1_ci95": [
+     0.06469251324636584,
+     0.11150188246138597
+    ],
+    "report": "bench-corpus/ext-l17-apple-vision-20261216.md",
+    "route": "local"
+   },
+   {
+    "stratum": "L17",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "isiXhosa newspaper column prompt, low effort",
     "pages": 40,
@@ -67098,7 +67121,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
-     "best_local": null,
+     "best_local": {
+      "nes": 6.87,
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -67109,10 +67137,17 @@
         "parent_stratum": null
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 6.87,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
+     "cloud_local_gap": 51.5,
      "verdict": "both_struggle",
      "note": "Forty isiXhosa-led pages of Imvo Zabantsundu, published in Qonce. The reference follows the IsiXhosa Intellectual Traditions Digital Archive edition.",
      "source_links": [
