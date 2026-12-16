@@ -1,6 +1,6 @@
 {
  "version": 1,
- "built": "2026-12-14",
+ "built": "2026-12-16",
  "item": "W46.settings-routes-table",
  "method": "ArchiveProcessor/scripts/segbench/settings_routes.py",
  "schema": "execution-plans/processing-review/13-stage-rules/00-index.md §The table schema",
@@ -3254,7 +3254,9 @@
        "gemini",
        "openrouter"
       ],
-      "plan": [],
+      "plan": [
+       "gemini-cli"
+      ],
       "cluster": false,
       "gpus": null,
       "mac": false,
@@ -3373,7 +3375,8 @@
       "source": null
      },
      "caveats": [
-      "2 of 95 refused; 96 only"
+      "2 of 95 refused; 96 only",
+      "Wizard Gemini CLI estimates reuse this API benchmark's accuracy and pace."
      ],
      "kind_rules": [],
      "fallback": null,
@@ -4255,6 +4258,127 @@
      "kind_rules": [],
      "fallback": null,
      "conditions": []
+    },
+    {
+     "id": "gpt-6.2-astra-chatgpt",
+     "name": "GPT-6.2 Astra (ChatGPT plan, low effort)",
+     "family": "plan",
+     "app_route": null,
+     "status": "measured",
+     "needs": {
+      "key": [],
+      "plan": [
+       "chatgpt"
+      ],
+      "cluster": false,
+      "gpus": null,
+      "mac": false,
+      "mac_gb": null,
+      "built_in": false
+     },
+     "figures": {
+      "overall": {
+       "value": 96.71,
+       "n": 95,
+       "answered": 94,
+       "strict": 95.69,
+       "truth": "95 scorable owner photographs",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/gpt-ocr-astra-terra.json",
+        "route": "gpt-6.2-astra",
+        "attribute": "sets.owner95.routes",
+        "value": "96.71"
+       }
+      },
+      "public_sample": {
+       "value": 76.09,
+       "n": 150,
+       "answered": 150,
+       "strict": 76.09,
+       "truth": "150 public pages, ten per stratum",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/gpt-ocr-astra-terra.json",
+        "route": "gpt-6.2-astra",
+        "attribute": "sets.895.routes",
+        "value": "76.09"
+       }
+      },
+      "handwritten": {
+       "value": 94.72,
+       "n": 16,
+       "answered": 16,
+       "strict": 94.72,
+       "truth": "95 scorable owner photographs",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/gpt-ocr-astra-terra.json",
+        "route": "gpt-6.2-astra",
+        "attribute": "sets.owner95.groups.handwritten",
+        "value": "94.72"
+       }
+      },
+      "mixed": {
+       "value": 82.33,
+       "n": 2,
+       "answered": 2,
+       "strict": 82.33,
+       "truth": "95 scorable owner photographs",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/gpt-ocr-astra-terra.json",
+        "route": "gpt-6.2-astra",
+        "attribute": "sets.owner95.groups.mixed",
+        "value": "82.33"
+       }
+      },
+      "printed": {
+       "value": 94.42,
+       "n": 27,
+       "answered": 27,
+       "strict": 94.42,
+       "truth": "95 scorable owner photographs",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/gpt-ocr-astra-terra.json",
+        "route": "gpt-6.2-astra",
+        "attribute": "sets.owner95.groups.printed",
+        "value": "94.42"
+       }
+      },
+      "typewritten": {
+       "value": 99.21,
+       "n": 50,
+       "answered": 49,
+       "strict": 97.23,
+       "truth": "95 scorable owner photographs",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/gpt-ocr-astra-terra.json",
+        "route": "gpt-6.2-astra",
+        "attribute": "sets.owner95.groups.typewritten",
+        "value": "99.21"
+       }
+      }
+     },
+     "cost": null,
+     "time": {
+      "per_unit_s": 11.3995,
+      "measured": true,
+      "measured_on": "Codex, median over 96 owner attempts, up to four reads in flight",
+      "source": {
+       "file": "ArchiveProcessor/segbench-results/gpt-ocr-astra-terra.json",
+       "route": "gpt-6.2-astra",
+       "attribute": "sets.96.routes.median_seconds",
+       "value": "11.3995"
+      }
+     },
+     "memory": null,
+     "caveats": [
+      "The Codex benchmark used included subscription usage.",
+      "Processor integration and API-key accuracy have not been verified.",
+      "The public sample covers 150 of the 895 pages."
+     ],
+     "kind_rules": [],
+     "fallback": null,
+     "conditions": [
+      "setup preview only"
+     ]
     },
     {
      "id": "qwen3.6-27b-farmshare",

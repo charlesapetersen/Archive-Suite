@@ -353,7 +353,11 @@ def reading_rows():
         ("mistral-large4", "Mistral Large 4", ["mistral", "openrouter"], ["96 only"]),
         ("mistral-ocr-4-1", "Mistral OCR 4.1 (vendor service)", ["mistral"], ["text only, no kind label; the app's 2,048 px encoding and no prompt (ocr-panel-cloud.md)", "96 only"]),
     ]:
-        add(rid, nm, "cloud", None, "measured", {"key": keys}, figs(rid, rid, "mistral-ocr" if rid == "mistral-ocr-4-1" else rid), cost(rid),
+        access = {"key": keys}
+        if rid == "gemini3.5-flash":
+            access["plan"] = ["gemini-cli"]
+            cav = cav + ["Wizard Gemini CLI estimates reuse this API benchmark's accuracy and pace."]
+        add(rid, nm, "cloud", None, "measured", access, figs(rid, rid, "mistral-ocr" if rid == "mistral-ocr-4-1" else rid), cost(rid),
             cloud_time(rid, {"per_unit_s": None, "measured": False, "measured_on": "no time in its call log (ocr-time-like-for-like.md)", "source": None}), {"peak_gb": 0, "source": None}, cav)
 
     # W47.wh-readers-lost-vendors-read: the document services on all 96 (r6-spot.md §"All 96"), by the panel's scorer;
@@ -445,7 +449,8 @@ def reading_rows():
                  "source": src(GPT_OCR_COMPARE, model, "sets.96.routes.median_seconds", seconds)}, None,
                 ["The Codex benchmark used included subscription usage.",
                  "Processor integration and API-key accuracy have not been verified.",
-                 "The public sample covers 150 of the 895 pages."])
+                 "The public sample covers 150 of the 895 pages."],
+                conditions=("setup preview only",) if model == "gpt-6.2-astra" else ())
 
     # ---- cluster (R7)
     for rid, nm, hk, pk, lk, label, cav in [
@@ -1019,6 +1024,7 @@ APP_ALLOW = {
     ("reading", "qwen3.5-9b-mlx4"), ("reading", "qwen3-vl-8b-mlx4"),                       # LocalModelRoute picks
     ("reading", "lightonocr-3-4b-mlx8"),                 # a model on this Mac behind the gateway field; ReadQualityDisagreement
     ("reading", "gemini3.7-flash-gw"),                                                     # the remote gateway
+    ("reading", "gpt-6.2-astra-chatgpt"),                                                   # SetupReader subscription estimates
     ("reading", "casc-1-fail"), ("reading", "casc-2-fail"), ("reading", "casc-5-fail"),    # OCRCascade, failure trigger
     ("dating", "gemini3.7-flash-oneshot-vision"), ("dating", "gemini3.7-flash-trace-neigh"),
     ("dating", "gemini3.7-flash-image"), ("dating", "gemini3.7-flash-route"),              # DateRoute's measured route

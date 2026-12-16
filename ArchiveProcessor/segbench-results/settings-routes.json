@@ -1,6 +1,6 @@
 {
  "version": 1,
- "built": "2026-12-14",
+ "built": "2026-12-16",
  "item": "W46.settings-routes-table",
  "method": "ArchiveProcessor/scripts/segbench/settings_routes.py",
  "schema": "execution-plans/processing-review/13-stage-rules/00-index.md §The table schema",
@@ -4473,7 +4473,9 @@
        "gemini",
        "openrouter"
       ],
-      "plan": [],
+      "plan": [
+       "gemini-cli"
+      ],
       "cluster": false,
       "gpus": null,
       "mac": false,
@@ -4592,7 +4594,8 @@
       "source": null
      },
      "caveats": [
-      "2 of 95 refused; 96 only"
+      "2 of 95 refused; 96 only",
+      "Wizard Gemini CLI estimates reuse this API benchmark's accuracy and pace."
      ],
      "kind_rules": [],
      "fallback": null,
@@ -5932,7 +5935,9 @@
      ],
      "kind_rules": [],
      "fallback": null,
-     "conditions": []
+     "conditions": [
+      "setup preview only"
+     ]
     },
     {
      "id": "gpt-6.1-terra-chatgpt",

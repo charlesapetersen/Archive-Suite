@@ -209,6 +209,7 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
     /// Explicit project or collection override. A missing entry inherits, and $0 permits only free choices.
     static let unlimitedBatchCeiling = CollectionSettingsVocabulary.unlimitedBatchCeilingUSD
     static let weeklyPlanLimit = SettingsKey(rawValue: "weeklyPlanLimitPercent")
+    static let subscriptionTier = SettingsKey(rawValue: "subscriptionEstimateTier")
     static let hours = SettingsKey(rawValue: "hours")
     static let excludedModelFamilies = SettingsKey(rawValue: "excludedModelFamilies")
     static let mix = SettingsKey(rawValue: "mix")
@@ -269,7 +270,7 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
         .keys, .plans, .cluster, .gpusPerJob, .downloadsAllowed, .moneyHabit, .monthCeilingUSD, .fineTuning, .trainingOff, .keepPreservationCopies,
     ]
     static let anyLayer: [SettingsKey] = [
-        .batchCeilingUSD, .weeklyPlanLimit, .hours, .excludedModelFamilies, .mix, .strata, .period, .languages, .scripts, .verticalText, .diplomaticSpelling,
+        .batchCeilingUSD, .weeklyPlanLimit, .subscriptionTier, .hours, .excludedModelFamilies, .mix, .strata, .period, .languages, .scripts, .verticalText, .diplomaticSpelling,
         .preference, .priorities, .weights, .staysOnMac, .noTraining, .readingFallback, .checkingMinutes, .straightenReadingCopy,
         .placeHandOnImage, .dateLocalImage, .dateImageEveryDocument, .scanNewspapersDocLayoutYOLO, .searchableFor, .lowConfidenceNames,
         .numericDatesDayFirst, .dateYearRange, .dateOldStyleDualYears, .linkPrintedNotes, .linkPrintedNavigation, .exportTablesAsCSV,
@@ -298,6 +299,7 @@ struct SettingsKey: Hashable, Sendable, RawRepresentable {
         case .fineTuning: return .string(FineTuningAnswer.no.rawValue)
         case .batchCeilingUSD: return .double(skipped.ceilingUSD ?? 0)
         case .weeklyPlanLimit: return .double(-1) // An explicit unlimited value can override an inherited percentage.
+        case .subscriptionTier: return .string("")
         case .hours: return .double(skipped.hours)
         case .mix: return .numbers(skipped.mix)
         case .strata: return .numbers(skipped.strata)
@@ -350,6 +352,7 @@ extension SettingsKey {
         case .trainingOff: return "Keys and plans that do not train on your pages"
         case .batchCeilingUSD: return "Most to spend on a batch"
         case .weeklyPlanLimit: return "Percent of weekly LLM subscription budget"
+        case .subscriptionTier: return "Subscription plan tier for estimates"
         case .hours: return "How long a batch may run"
         case .excludedModelFamilies: return "Models pages are never sent to"
         case .mix: return "Kinds of document"
@@ -612,6 +615,7 @@ struct SettingsResolver: Sendable {
         if let limit = resolve(.weeklyPlanLimit).value.double, (0...100).contains(limit) {
             a.weeklyPlanLimit = limit
         }
+        a.subscriptionTier = resolve(.subscriptionTier).value.string.flatMap(SubscriptionTier.init(rawValue:))
         a.hours = resolve(.hours).value.double ?? a.hours
         a.preference = resolve(.preference).value.string.flatMap(SettingsPreference.init(rawValue:)) ?? .bestMeasured
         a.priorities = (resolve(.priorities).value.strings ?? []).compactMap(SettingsPriority.init(rawValue:))

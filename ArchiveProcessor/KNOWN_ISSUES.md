@@ -45,6 +45,10 @@ leader dots even when OCR reads the same leader as a mixture of periods and elli
 
 - The recommendation follows changes to the subscription allowance, reader choice, model storage and included models. The wizard shows weekly subscription use with time and cost, and scans a chosen model folder for downloads it can reuse. The final step shows the recommended reader for the selected plan, and Process Files lists additional installed readers. (accepted: fixed by W50.beta2-proc-r5-wizard-flow-and-live-strip)
 
+## FIXED (2026-12-16) — Setup Wizard hid page privacy and could ignore a weekly subscription budget
+
+- Limits puts “Keep pages on this Mac” in a banner and defaults it to off when no privacy choice has been saved. With it off, the budget and plan tier affect the recommendation before sign-in. Storage & Connections uses the selected CLI’s estimate and explains how to choose another reader if the subscription is unsupported. The combined Round 6 check will try the flow in the app. (accepted: fixed by W50.beta2-proc-r6-wizard-privacy-and-subscription)
+
 ## FIXED (2026-12-15) — Round 5 local tagging repeatedly reloaded the same models
 
 - Grouping requests in blocks of eight cut model loads during tagging from 42 to 9 on 50 scans. Processor now releases intermediate page buffers earlier, excludes regenerable scratch folders from backups and logs stage time and peak memory. The windowless test did not reproduce the reported 1.94 GB interactive app peak. The [measurements](segbench-results/processor-round5-memory.md) still show a 10.15 GB peak for the model worker. (accepted: fixed by W50.beta2-proc-r5-perf-memory-audit)

@@ -99,6 +99,10 @@ struct SettingsAdvisorSheet: View {
             if weeklyPlanInput.isEmpty || percent != nil {
                 preview.answers.weeklyPlanLimit = percent
                 preview.answers.touch(.weeklyPlanLimit)
+                if let percent, percent > 0, preview.answers.subscriptionTier == nil {
+                    preview.answers.subscriptionTier = .low
+                    preview.answers.touch(.subscriptionTier)
+                }
             }
         }
         return preview
@@ -176,7 +180,7 @@ struct SettingsAdvisorSheet: View {
         #endif
         let available = localAI.storage.issue == nil ? plan.selected : []
         let profile = preview.answers.writingProfile
-        func suggest(_ mode: QuickStartChoice? = nil, tool: LocalAgentTool = .claude,
+        func suggest(_ mode: QuickStartChoice? = nil, tool: LocalAgentTool? = nil,
                      provider: LLMProvider? = nil) -> SetupReader.Suggestion? {
             SetupReader.suggestion(table: table, resources: resources, answers: answers,
                                    profile: profile, available: available, localOnly: localOnly,
@@ -184,10 +188,14 @@ struct SettingsAdvisorSheet: View {
         }
         var result = ReadingRecommendations(automatic: suggest())
         if wizard.step == .review {
-            for mode in QuickStartChoice.allCases { result.cards[mode] = suggest(mode, tool: reader.tool) }
+            for mode in QuickStartChoice.allCases { result.cards[mode] = suggest(mode) }
         }
         if let mode = reader.choice, wizard.step.rawValue >= AdvisorWizard.Step.review.rawValue {
-            result.selected = suggest(mode, tool: reader.tool, provider: mode == .cloudAPI ? reader.provider : nil)
+            if mode == .subscription && wizard.step.rawValue >= AdvisorWizard.Step.connection.rawValue {
+                if !reader.unsupportedSubscription { result.selected = suggest(mode, tool: reader.tool) }
+            } else {
+                result.selected = suggest(mode, provider: mode == .cloudAPI ? reader.provider : nil)
+            }
         } else {
             result.selected = result.automatic
         }
@@ -312,7 +320,7 @@ struct SettingsAdvisorSheet: View {
         if let estimate { return estimate.name }
         return switch choice {
         case .higherAccuracyMac: "Local AI on this Mac"
-        case .subscription: reader.tool.displayName
+        case .subscription: reader.unsupportedSubscription ? "Choose a supported subscription" : reader.tool.displayName
         case .cloudAPI: reader.provider.models.first { $0.id == reader.suggestedModelID }?.displayName ?? reader.provider.rawValue
         case .fastFree: "Apple Vision"
         case nil: "Choose a reader"
@@ -369,7 +377,8 @@ struct SettingsAdvisorSheet: View {
         let download = downloadLater ? nil : pending
         let saveByDefault = directBatch || isPostIntake || m.map(SettingsAdvisor.noReadingMatch) != false
         return VStack(alignment: .leading, spacing: 7) {
-            if loaded && wizard.advancedTab == nil && wizard.step != .features {
+            if loaded && wizard.advancedTab == nil && wizard.step != .features
+                && !(wizard.step == .connection && mode == .subscription && reader.unsupportedSubscription) {
                 AdvisorRecommendation(suggestion: recommendations.selected, name: readerName(mode, estimate: recommendations.selected),
                                       mode: mode, limit: previewDraft.answers.weeklyPlanLimit,
                                       storage: mode == .higherAccuracyMac ? plan : nil,
@@ -471,6 +480,8 @@ struct SettingsAdvisorSheet: View {
                         .keyboardShortcut(.defaultAction)
                         .disabled(busy || inputProblem != nil
                                   || (wizard.step == .review && mode == nil)
+                                  || (wizard.step == .connection && reader.choice == .subscription
+                                      && (reader.unsupportedSubscription || recommendations.selected == nil))
                                   || (wizard.step == .connection && reader.choice == .higherAccuracyMac
                                       && (local == nil || localAI.storage.switching)))
                         .accessibilityIdentifier("ap.advisor.next")
@@ -555,6 +566,49 @@ struct SettingsAdvisorSheet: View {
         }
     }
 
+    private var subscriptionEstimate: some View {
+        let answers = previewDraft.answers
+        let tier = answers.subscriptionTier
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
+                weeklyPlanField
+                HStack(spacing: 4) {
+                    ForEach(SubscriptionTier.allCases, id: \.self) { choice in
+                        let selected = tier == choice
+                        Button(choice.rawValue.capitalized) {
+                            bind(\.subscriptionTier, .subscriptionTier).wrappedValue = choice
+                        }
+                        .fontWeight(selected ? .semibold : .regular)
+                        .tint(selected ? Color.accentColor : nil)
+                        .accessibilityLabel("\(choice.rawValue.capitalized) subscription plan tier")
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                        .accessibilityIdentifier("ap.advisor.subscriptionTier.\(choice.rawValue)")
+                    }
+                }
+                .buttonStyle(.bordered)
+                .fixedSize()
+            }
+            Text(subscriptionEstimateNote(tier: tier, percent: answers.weeklyPlanLimit))
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("ap.advisor.subscriptionEstimate")
+        }
+        .disabled(localOnly)
+    }
+
+    private func subscriptionEstimateNote(tier: SubscriptionTier?, percent: Double?) -> String {
+        if localOnly { return "Subscription readers are unavailable while Keep pages on this Mac is on." }
+        if percent == 0 { return "A 0% budget leaves subscriptions out of the recommendation." }
+        guard let tier else {
+            return "Choose Low for an entry plan, Medium for a larger allowance, or High for the largest allowance. You’ll choose the subscription later."
+        }
+        let capacity = tier.averageCapacity
+        let weekly = "Rough average across providers: \(capacity.formatted()) pages per week."
+        guard let percent else { return weekly }
+        let allowance = Int(Double(capacity) * percent / 100)
+        return weekly + " This batch can use about \(allowance.formatted()) pages at \(percent.formatted())%."
+    }
+
     private var timeField: some View {
         HStack {
             TextField("Hours", text: Binding(
@@ -581,8 +635,8 @@ struct SettingsAdvisorSheet: View {
                 budgetField
             }
             GridRow {
-                Text("Percent of weekly LLM subscription budget")
-                weeklyPlanField
+                Text("Weekly subscription budget")
+                subscriptionEstimate
             }
             if let monthly = resolved.monthlyLimitUSD {
                 GridRow {
@@ -611,8 +665,6 @@ struct SettingsAdvisorSheet: View {
                 priorityPicker
             }
         }
-        Text("A weekly limit only recommends subscriptions with an estimate within that limit.")
-            .font(.callout).foregroundStyle(.primary)
     }
 
     private var priorityPicker: some View {
@@ -957,6 +1009,10 @@ struct SettingsAdvisorSheet: View {
         let local = estimate?.local
         if localOnly && (reader.choice == .cloudAPI || reader.choice == .subscription) {
             problem = "Keep pages on this Mac is on. Go back and choose a reader that runs here."
+            return
+        }
+        if reader.choice == .subscription && (reader.unsupportedSubscription || estimate == nil) {
+            problem = "Go back and choose a supported subscription or a different reader."
             return
         }
         if reader.choice == .higherAccuracyMac && localAI.storage.switching {

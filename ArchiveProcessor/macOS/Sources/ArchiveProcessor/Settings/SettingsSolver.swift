@@ -8,7 +8,7 @@ struct SettingsResources: Equatable, Sendable {
     var macMemoryGB: Double
     /// API keys, by the table's names: `gemini`, `openrouter`, `openai`, `mistral`, `anthropic`, `gateway`.
     var keys: Set<String> = []
-    /// Signed-in plans: `claude`, `chatgpt`.
+    /// Signed-in plans: `claude`, `chatgpt`, `gemini-cli`.
     var plans: Set<String> = []
     var cluster = false
     var gpusPerJob = 1
@@ -57,6 +57,30 @@ enum FineTuningAnswer: String, CaseIterable, Sendable {
     case no, codingAgent, cluster
 }
 
+/// Planning assumptions in pages per week for entry, middle and high usage plans.
+/// Providers meter usage differently; these are rounded estimates, not account quota readings.
+enum SubscriptionTier: String, CaseIterable, Sendable {
+    case low, medium, high
+
+    private static let lowCapacity: [String: Int] = ["claude": 600, "chatgpt": 500, "gemini-cli": 700]
+
+    private var multiplier: Int {
+        switch self {
+        case .low: 1
+        case .medium: 5
+        case .high: 10
+        }
+    }
+
+    func capacity(for plan: String) -> Int? {
+        Self.lowCapacity[plan].map { $0 * multiplier }
+    }
+
+    var averageCapacity: Int {
+        Self.lowCapacity.values.reduce(0, +) * multiplier / Self.lowCapacity.count
+    }
+}
+
 /// The collection interview's answers, defaulted as `13-profile-tests.md` §Conventions has them.
 struct SettingsAnswers: Sendable {
     var pages = 1000
@@ -72,6 +96,7 @@ struct SettingsAnswers: Sendable {
     var ceilingUSD: Double?
     /// Maximum share of the weekly subscription allowance to spend on this batch.
     var weeklyPlanLimit: Double?
+    var subscriptionTier: SubscriptionTier?
     var interactiveReadingPrices = false
     var hours: Double = 8
     var preference: SettingsPreference = .bestMeasured
@@ -96,6 +121,8 @@ struct SettingsAnswers: Sendable {
     var kitMacBuild = false
     /// Only routes the app can run today (`app_route` set): what `SegmentationApproach.preferredDefault` asks.
     var appRoutesOnly = false
+    /// The wizard can estimate readers it configures in Storage & Connections.
+    var allowsSetupPreview = false
     /// The stages to solve; nil is every choice stage.
     var stagesToSolve: Set<String>?
     /// Rows a stage is restricted to (the router case of a tie chain); a stage not named keeps every row.
@@ -297,11 +324,19 @@ struct SettingsSolver {
         !r.needs.plan.isEmpty && Set(r.needs.plan).isSubset(of: resources.plans)
     }
 
-    private func weeklyRate(_ r: SettingsRouteTable.Route) -> Double? {
+    func calibratedWeeklyRate(_ r: SettingsRouteTable.Route) -> Double? {
         guard r.needs.plan == ["claude"], let ratio = resources.claudeWeeklyPointsPerUSD,
               ratio.isFinite, ratio > 0,
               let price = r.cost?["api_equivalent_usd_1000"]?.double ?? r.listUSDPer1000, price > 0 else { return nil }
         return ratio * price / 1000
+    }
+
+    private func weeklyRate(_ r: SettingsRouteTable.Route) -> Double? {
+        if let calibrated = calibratedWeeklyRate(r) { return calibrated }
+        guard r.needs.plan.count == 1, let plan = r.needs.plan.first else { return nil }
+        // Preserve the unknown rate for an uncalibrated Claude account without a tier choice.
+        let tier = answers.subscriptionTier ?? (plan == "claude" ? nil : .low)
+        return tier?.capacity(for: plan).map { 100 / Double($0) }
     }
 
     func weeklyPercent(_ r: SettingsRouteTable.Route, units: Double) -> Double? {
@@ -321,6 +356,9 @@ struct SettingsSolver {
         }
         if !r.offered, let c = r.conditions.first(where: { $0.hasPrefix("not offered") || $0.hasPrefix("never offered") }) {
             out.append(c)
+        }
+        if r.conditions.contains("setup preview only") && !answers.allowsSetupPreview {
+            out.append("set up this subscription in the Setup Wizard")
         }
         // A cascade's condition is what it waits for in the app ("not built: …", "a Mac escalation stage in
         // OCRCascade"); a disagreement partner is not a voter alone (note 07).
@@ -346,7 +384,8 @@ struct SettingsSolver {
                 var ways: [String] = []
                 if !n.key.isEmpty { ways.append("a " + n.key.map(Self.keyName).joined(separator: " or ") + " key") }
                 if !n.plan.isEmpty {
-                    ways.append("the " + n.plan.map { $0 == "claude" ? "Claude" : "ChatGPT" }.joined(separator: " and ")
+                    let names = ["claude": "Claude", "chatgpt": "ChatGPT", "gemini-cli": "Gemini CLI"]
+                    ways.append("the " + n.plan.map { names[$0] ?? $0 }.joined(separator: " and ")
                                 + (n.plan.count > 1 ? " plans" : " plan"))
                 }
                 if n.cluster {
@@ -449,7 +488,9 @@ struct SettingsSolver {
         var weeklyPoints = 0.0
         var replacedBucket: Bucket?
         var replacedHours = 0.0
-        var id: String { route.id }
+        /// An aggregate estimate can share its reference row with a separately priced reader.
+        var comparisonID: String?
+        var id: String { comparisonID ?? route.id }
         var knownPace: Bool { route.secondsPerUnit != nil || route.pagesPerHourPerGPUSet != nil }
     }
 

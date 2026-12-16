@@ -241,15 +241,59 @@ enum SettingsSheetTestDriver {
         var subscriptionBatch = paid.answers
         subscriptionBatch.weeklyPlanLimit = 100
         let planEstimate = SetupReader.suggestion(table: table, resources: subscription, answers: subscriptionBatch,
-                                                  profile: profile, available: [], localOnly: false, mode: .subscription)
+                                                  profile: profile, available: [], localOnly: false, mode: .subscription,
+                                                  tool: .claude)
         check("A calibrated subscription shows both zero charges and its weekly percentage",
               planEstimate?.candidate.usd == 0 && (planEstimate?.weeklyPercent ?? 0) > 0
-                && planEstimate?.figures.contains("% weekly") == true)
+                && planEstimate?.roughWeeklyUse == false && planEstimate?.figures.contains("% weekly") == true)
         subscriptionBatch.weeklyPlanLimit = 0
         let capped = SetupReader.suggestion(table: table, resources: subscription, answers: subscriptionBatch,
-                                            profile: profile, available: [], localOnly: false, mode: .subscription)
+                                            profile: profile, available: [], localOnly: false, mode: .subscription,
+                                            tool: .claude)
         check("A manual subscription selection shows the estimate and the weekly limit overrun",
               capped?.weeklyPercent == planEstimate?.weeklyPercent && capped?.withinLimits == false)
+
+        let noAccounts = SettingsResources(macMemoryGB: 16)
+        subscriptionBatch.pages = 500
+        subscriptionBatch.hours = 8
+        subscriptionBatch.weeklyPlanLimit = 50
+        subscriptionBatch.subscriptionTier = .low
+        func plan(_ mode: QuickStartChoice? = nil, tool: LocalAgentTool? = nil, localOnly: Bool = false) -> SetupReader.Suggestion? {
+            SetupReader.suggestion(table: table, resources: noAccounts, answers: subscriptionBatch,
+                                   profile: profile, available: [], localOnly: localOnly, mode: mode, tool: tool)
+        }
+        check("The low tier needs more than 50% for 500 pages", plan()?.mode == .fastFree
+              && plan(.subscription)?.withinLimits == false)
+        subscriptionBatch.subscriptionTier = .medium
+        let generic = plan()
+        let estimates = LocalAgentSpec.onboardable.compactMap { plan(.subscription, tool: $0.tool) }
+        check("Without signed-in plans the medium tier recommends a generic subscription for the same batch",
+              generic?.mode == .subscription && generic?.modelID == nil && generic?.roughWeeklyUse == true
+                && abs((generic?.weeklyPercent ?? 0) - 100 * 500 / 3_000.0) < 0.001)
+        let meanScore = estimates.reduce(0) { $0 + $1.candidate.value } / 3
+        check("The generic accuracy averages Claude Code, Codex CLI and Gemini CLI",
+              estimates.count == 3 && abs((generic?.candidate.value ?? 0) - meanScore) < 0.001)
+        check("Codex and Gemini remain feasible with a 50% limit and supply distinct model estimates",
+              estimates.allSatisfy { $0.withinLimits && $0.roughWeeklyUse }
+                && Set(estimates.compactMap(\.modelID)) == ["claude-sonnet-5-5", "gpt-6.2-astra", "gemini-3.5-flash"]
+                && plan(.subscription, tool: .codex)?.weeklyPercent != plan(.subscription, tool: .gemini)?.weeklyPercent)
+        var chatGPT = noAccounts
+        chatGPT.plans.insert("chatgpt")
+        let advanced = SettingsSolver(table: table, pairs: nil, resources: chatGPT, answers: subscriptionBatch)
+        if let codex = table.stage("reading")?.route("gpt-6.2-astra-chatgpt") {
+            check("A signed-in ChatGPT account does not enable a wizard-only Codex reader in Advanced",
+                  advanced.access(codex).viaPlan && !advanced.blockers(codex, stage: "reading").isEmpty)
+        } else {
+            check("The Codex reading estimate is bundled", false)
+        }
+        subscriptionBatch.subscriptionTier = .high
+        check("The high tier estimates half the weekly use of medium",
+              abs((plan()?.weeklyPercent ?? 0) * 2 - (generic?.weeklyPercent ?? 0)) < 0.001)
+        check("On-Mac privacy excludes both generic and configured subscription routes",
+              plan(localOnly: true)?.mode == .fastFree && plan(.subscription, tool: .codex, localOnly: true) == nil)
+        subscriptionBatch.noTraining = true
+        check("A plan with no training assurances stays out when the collection forbids training",
+              plan(.subscription) == nil && plan(.subscription, tool: .gemini) == nil)
         // W46.seg-text-tier-default: the text-only window ties the image window for half the price and is the pick; the
         // card says why and what the image window buys, and offers it beside the pick.
         if let s = card(paid, "segmentation") {
@@ -899,10 +943,14 @@ enum SettingsSheetTestDriver {
         wizard.setBudget(3)
         wizard.answers.weeklyPlanLimit = 12.5
         wizard.answers.touch(.weeklyPlanLimit)
+        wizard.answers.subscriptionTier = .medium
+        wizard.answers.touch(.subscriptionTier)
         let weekly = SettingsAdvisor.resolver(intakeBase, target: target, draft: wizard)
         check("Weekly plan budget survives an Advisor draft round trip",
               SettingsAdvisor.draft(target, base: weekly, pages: 500).answers.weeklyPlanLimit == 12.5
-              && weekly.answers(pages: 500).weeklyPlanLimit == 12.5)
+              && weekly.answers(pages: 500).weeklyPlanLimit == 12.5
+              && SettingsAdvisor.draft(target, base: weekly, pages: 500).answers.subscriptionTier == .medium
+              && weekly.answers(pages: 500).subscriptionTier == .medium)
         let freePreview = SettingsAdvisor.resolver(intakeBase, target: target, draft: wizard)
         check("9 explicit budget replaces a zero default", freePreview.ceilingUSD() == 3)
         let monthly = SettingsResolver(general: layer(.general, [

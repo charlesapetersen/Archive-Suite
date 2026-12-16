@@ -5,6 +5,7 @@ import SwiftUI
 struct SetupReader {
     var choice: QuickStartChoice?
     var tool = LocalAgentTool(rawValue: UserDefaults.standard.string(forKey: DefaultsKeys.localAgentTool) ?? "") ?? .claude
+    var unsupportedSubscription = false
     var provider = LLMProvider.gemini
 
     var suggestedModelID: String?
@@ -25,61 +26,118 @@ struct SetupReader {
         var modelID: String?
         let withinLimits: Bool
         let weeklyPercent: Double?
+        var subscriptionName: String?
+        var roughWeeklyUse = false
 
         var name: String {
+            if let subscriptionName { return subscriptionName }
             if let local { return local.pick.displayName }
-            let provider = mode == .subscription ? .anthropic : provider
             return provider?.models.first { $0.id == modelID }?.displayName ?? candidate.route.name
         }
 
         var figures: String {
             "\(SettingsSheetWords.hours(candidate.hours)) · \(SettingsSolver.money(candidate.usd)) · "
-                + SettingsSheetWords.weeklyFigure(weeklyPercent)
+                + (roughWeeklyUse ? "roughly " : "") + SettingsSheetWords.weeklyFigure(weeklyPercent)
         }
+    }
+
+    private static func subscriptionRoute(_ tool: LocalAgentTool) -> (route: String, model: String) {
+        switch tool {
+        case .claude: ("claude-sonnet5.5", "claude-sonnet-5-5")
+        case .codex: ("gpt-6.2-astra-chatgpt", "gpt-6.2-astra")
+        case .gemini: ("gemini3.5-flash", "gemini-3.5-flash")
+        }
+    }
+
+    private static func readingScore(_ route: SettingsRouteTable.Route, answers: SettingsAnswers) -> Double? {
+        guard let overall = route.strict("overall") ?? route.figure("overall") else { return nil }
+        var scores = answers.mix.sorted(by: { $0.key < $1.key }).map { kind, share in
+            (route.figure(kind == "handwritten" ? "hands16" : kind) ?? overall, share)
+        }
+        scores += answers.strata.sorted(by: { $0.key < $1.key }).map { stratum, share in
+            (route.publicStrict(stratum) ?? overall, share)
+        }
+        let total = scores.reduce(0) { $0 + $1.1 }
+        return total > 0 ? scores.reduce(0) { $0 + $1.0 * $1.1 } / total : overall
+    }
+
+    private static func subscriptionSuggestion(table: SettingsRouteTable, resources inputResources: SettingsResources,
+                                               answers input: SettingsAnswers, state: SettingsSolver.SolveState,
+                                               tool: LocalAgentTool?) -> Suggestion? {
+        let tier = input.subscriptionTier ?? .low
+        var answers = input
+        // Price the hypothetical subscription even when the limit excludes it; the caller shows the overrun.
+        answers.weeklyPlanLimit = nil
+        answers.subscriptionTier = tier
+        answers.allowsSetupPreview = true
+        let pages = Double(answers.pages)
+        let tools = tool.map { [$0] } ?? LocalAgentSpec.onboardable.map(\.tool)
+        let estimates = tools.compactMap { tool -> Suggestion? in
+            let spec = subscriptionRoute(tool)
+            guard let route = table.stage("reading")?.route(spec.route), !route.lowerScoring,
+                  let seconds = route.secondsPerUnit, seconds > 0,
+                  let score = readingScore(route, answers: answers) else { return nil }
+            var resources = inputResources
+            resources.keys = []
+            resources.plans = Set(route.needs.plan)
+            let solver = SettingsSolver(table: table, pairs: nil, resources: resources, answers: answers)
+            let candidate = solver.cand(route, stage: "reading", value: score, units: pages)
+            guard candidate.blockers.isEmpty, let weekly = solver.weeklyPercent(route, units: pages) else { return nil }
+            return Suggestion(mode: .subscription, candidate: candidate, modelID: spec.model,
+                              withinLimits: state.fits(candidate), weeklyPercent: weekly,
+                              subscriptionName: tool.displayName, roughWeeklyUse: solver.calibratedWeeklyRate(route) == nil)
+        }
+        guard let first = estimates.first else { return nil }
+        if tool != nil { return first }
+        let count = Double(estimates.count)
+        let weekly = pages * 100 / Double(tier.averageCapacity)
+        let candidate = SettingsSolver.Cand(route: first.candidate.route,
+            value: estimates.reduce(0) { $0 + $1.candidate.value } / count, usdPer1000: 0, usd: 0,
+            hours: estimates.reduce(0) { $0 + $1.candidate.hours } / count, bucket: .net,
+            blockers: [], weeklyPoints: weekly, comparisonID: "subscription-estimate")
+        return Suggestion(mode: .subscription, candidate: candidate, withinLimits: state.fits(candidate),
+                          weeklyPercent: weekly, subscriptionName: "AI subscription (rough estimate)", roughWeeklyUse: true)
     }
 
     static func suggestion(table: SettingsRouteTable, resources: SettingsResources, answers input: SettingsAnswers,
                            profile: WritingProfile, available: Set<LocalAIPlan.Model>,
                            localOnly: Bool, mode requested: QuickStartChoice? = nil,
-                           tool: LocalAgentTool = .claude, provider requestedProvider: LLMProvider? = nil) -> Suggestion? {
+                           tool: LocalAgentTool? = nil, provider requestedProvider: LLMProvider? = nil) -> Suggestion? {
         guard let routes = table.stage("reading")?.routes else { return nil }
         var answers = input
         answers.onlyRoutes = [:]
         answers.staysOnMac = localOnly
         answers.interactiveReadingPrices = true
-        var resources = resources
-        // A selected connection can show a conditional estimate before sign-in or key setup.
-        // Only the automatic choice requires confirmed access and a known estimate under a weekly cap.
+        let state = SettingsSolver.SolveState(ceiling: answers.ceilingUSD ?? .infinity,
+                                             hours: answers.hours, weeklyPlanLimit: input.weeklyPlanLimit ?? .infinity)
         if requested == .subscription {
-            guard !localOnly, tool == .claude else { return nil }
-            resources.plans.insert("claude")
-            answers.weeklyPlanLimit = nil
+            return subscriptionSuggestion(table: table, resources: resources, answers: answers, state: state, tool: tool)
         }
+        let previewPlan = answers.subscriptionTier != nil || answers.weeklyPlanLimit != nil || !resources.plans.isEmpty
+        let proxy = requested == nil && previewPlan
+            ? subscriptionSuggestion(table: table, resources: resources, answers: answers, state: state, tool: nil) : nil
+        var resources = resources
+        resources.plans.removeAll()
         if requested == .cloudAPI {
             guard !localOnly else { return nil }
-            resources.plans.removeAll()
             if let requestedProvider { resources.keys.insert(requestedProvider.rawValue.lowercased()) }
         }
         let solver = SettingsSolver(table: table, pairs: nil, resources: resources, answers: answers)
-        let state = SettingsSolver.SolveState(ceiling: answers.ceilingUSD ?? .infinity,
-                                             hours: answers.hours, weeklyPlanLimit: input.weeklyPlanLimit ?? .infinity)
         let readers = Dictionary(uniqueKeysWithValues: available.compactMap { model -> (String, ManagedOCRModel)? in
             guard model.batchReader, let reader = model.reader else { return nil }
             return (reader.benchmarkRouteID, reader)
         })
-        var suggestions: [Suggestion] = []
+        var suggestions = proxy.map { [$0] } ?? []
         for route in routes where route.offered && !route.lowerScoring && route.stages == nil {
             guard let seconds = route.secondsPerUnit, seconds > 0,
-                  let overall = route.strict("overall") ?? route.figure("overall") else { continue }
+                  let score = readingScore(route, answers: answers) else { continue }
             let local = readers[route.id]
-            let claude = SettingsSheetModel.claudePlanModel(route, solver: solver)
             let parts = route.appRoute(keys: resources.keys)?.split(separator: "|", maxSplits: 1).map(String.init) ?? []
             let provider = parts.count == 2 ? LLMProvider.allCases.first { $0.rawValue.lowercased() == parts[0] } : nil
             let direct = provider?.models.first { $0.id == parts.last }?.id
             let mode: QuickStartChoice
             if route.id == "apple-vision" { mode = .fastFree }
             else if local != nil { mode = .higherAccuracyMac }
-            else if claude != nil { mode = .subscription }
             else if (route.family == .cloud || route.family == .plan),
                     direct != nil, solver.access(route).viaKey { mode = .cloudAPI }
             else { continue }
@@ -87,29 +145,14 @@ struct SetupReader {
             if let requested, mode != requested { continue }
             if mode == .cloudAPI, let requestedProvider, provider != requestedProvider { continue }
 
-            // A little handwriting should not make a specialist the reader for every page.
-            // Use the mix and historical samples where they have figures for this reader.
-            var scores = answers.mix.sorted(by: { $0.key < $1.key }).map { kind, share in
-                (route.figure(kind == "handwritten" ? "hands16" : kind) ?? overall, share)
-            }
-            scores += answers.strata.sorted(by: { $0.key < $1.key }).map { stratum, share in
-                (route.publicStrict(stratum) ?? overall, share)
-            }
-            let total = scores.reduce(0) { $0 + $1.1 }
-            let score = total > 0 ? scores.reduce(0) { $0 + $1.0 * $1.1 } / total : overall
             // If this material has no comparable script sample, keep the broad-coverage
             // reader in preference to a specialist when both occupy the same tier.
             if (profile.vertical || profile.nonLatin), answers.strata.isEmpty, local == .lightOnOCR3_4B,
                available.contains(.qwenVL) || available.contains(.qwen9) { continue }
             let candidate = solver.cand(route, stage: "reading", value: score, units: Double(answers.pages))
-            let weekly = solver.weeklyPercent(route, units: Double(answers.pages))
-            let fitsWeekly = input.weeklyPlanLimit.map { limit in
-                mode != .subscription || (limit > 0 && weekly.map { $0 <= limit + 1e-9 } == true)
-            } ?? true
             suggestions.append(Suggestion(mode: mode, candidate: candidate, local: local,
-                                          provider: provider, modelID: claude ?? direct,
-                                          withinLimits: state.fits(candidate) && fitsWeekly,
-                                          weeklyPercent: weekly))
+                                          provider: provider, modelID: direct,
+                                          withinLimits: state.fits(candidate), weeklyPercent: 0))
         }
         let candidates = suggestions.filter { $0.withinLimits && (requested != nil || $0.mode != .fastFree) }
         let best = solver.choose(candidates.map(\.candidate), state,
@@ -131,9 +174,9 @@ struct SetupReader {
     mutating func select(_ mode: QuickStartChoice, suggestion: Suggestion?) {
         choice = mode
         suggestedModelID = nil
+        unsupportedSubscription = false
         guard suggestion?.mode == mode else { return }
         suggestedModelID = suggestion?.modelID
-        if mode == .subscription { tool = .claude }
         if mode == .cloudAPI, let provider = suggestion?.provider { self.provider = provider }
     }
 
@@ -247,27 +290,41 @@ struct SetupReaderChoices: View {
             }
             LocalAIPlanner(inWizard: true, budget: $modelBudget, omissions: $modelOmissions)
         case .subscription:
-            Picker("Subscription", selection: Binding(get: { reader.tool }, set: {
-                reader.tool = $0
+            Picker("Subscription", selection: Binding<LocalAgentTool?>(get: {
+                reader.unsupportedSubscription ? nil : reader.tool
+            }, set: {
+                reader.unsupportedSubscription = $0 == nil
+                if let tool = $0 { reader.tool = tool }
                 reader.suggestedModelID = nil
                 connectionEdited()
             })) {
-                Text("Claude Code").tag(LocalAgentTool.claude)
-                Text("ChatGPT (Codex CLI)").tag(LocalAgentTool.codex)
-                Text("Gemini CLI").tag(LocalAgentTool.gemini)
+                ForEach(LocalAgentSpec.onboardable) { spec in
+                    Text(spec.tool == .codex ? "ChatGPT (Codex CLI)" : spec.displayName).tag(Optional(spec.tool))
+                }
+                Text("Other subscription").tag(nil as LocalAgentTool?)
             }
             .accessibilityIdentifier("ap.quickStart.subscription")
-            Text(subscriptionInstallation)
-                .font(.callout)
-                .accessibilityIdentifier("ap.quickStart.subscriptionInstallation")
-                .task { await detectInstalledCLIs() }
-            Text("Check your sign-in before processing. A tool signed in with an API key can charge per page.")
-            if weeklyPlanLimit != nil {
-                Text("The weekly budget guides recommendations. Check available usage before running the batch.")
+            if reader.unsupportedSubscription {
+                Text("Archive Processor can use subscriptions through Claude Code, Codex CLI or Gemini CLI. Choose one of those or go back and choose another reader.")
                     .font(.callout)
+                    .accessibilityIdentifier("ap.quickStart.unsupportedSubscription")
+            } else {
+                Text(subscriptionInstallation)
+                    .font(.callout)
+                    .accessibilityIdentifier("ap.quickStart.subscriptionInstallation")
+                    .task { await detectInstalledCLIs() }
+                if selectedEstimate == nil {
+                    Text("This subscription has no estimate that matches your settings. Choose another subscription or go back to change the reader.")
+                        .font(.callout)
+                }
+                Text("Check your sign-in before processing. A tool signed in with an API key can charge per page.")
+                if weeklyPlanLimit != nil {
+                    Text("The weekly budget guides recommendations. Check available usage before running the batch.")
+                        .font(.callout)
+                }
+                Button("Set up \(reader.tool.displayName)…") { showSubscription = true }
+                    .accessibilityIdentifier("ap.quickStart.subscriptionSetup")
             }
-            Button("Set up \(reader.tool.displayName)…") { showSubscription = true }
-                .accessibilityIdentifier("ap.quickStart.subscriptionSetup")
         case .cloudAPI:
             Picker("Provider", selection: Binding(get: { reader.provider }, set: {
                 reader.provider = $0
