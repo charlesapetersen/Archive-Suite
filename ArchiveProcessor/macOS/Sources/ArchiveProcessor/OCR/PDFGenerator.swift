@@ -161,12 +161,10 @@ struct PDFGenerator {
         // The searchable page's image and the lines its layer was written from, for its compression.
         var searchable: (image: ImagePageData, lines: TextLayer.Lines?, ink: TextLayer.Lines?)?
         var visionInk: TextLayer.Lines?
-        var imageFrame: CGRect?
-        var placedLayer: (lines: TextLayer.Lines, frame: CGRect, unplaced: Int)?
+        var placedLayer: (lines: TextLayer.Lines, unplaced: Int)?
         if let image = makeImagePageData(imageURL: imageURL, rotationDegrees: result.rotationDegrees, targetMB: pdfImageMB,
                                          straighten: textLayer?.straighten == true),
            let plain = PDFDocument(data: image.pdf)?.page(at: 0) {
-            imageFrame = image.frame
             straightened = image.straightenedDegrees
             if let textLayer {
                 try Task.checkCancellation()
@@ -203,7 +201,7 @@ struct PDFGenerator {
                 }
                 if let layered {
                     layer = layered.outcome
-                    if let lines = layered.lines { placedLayer = (lines, image.frame, layer.unplaced) }
+                    if let lines = layered.lines { placedLayer = (lines, layer.unplaced) }
                 }
             }
             pdfDocument.insert(plain, at: 0)
@@ -232,7 +230,7 @@ struct PDFGenerator {
         let navigateThisPage = linkPrintedNavigation && !deferNoteLinks && scanEligible
         let imageLines = scanEligible && (linkPrintedNotes || linkPrintedNavigation)
             ? visionInk.map(PrintedNoteLinks.lines(from:)) ?? [] : []
-        let compressedScan = Self.noteScan(imageLines, eligible: scanEligible)
+        let scan = Self.noteScan(imageLines, eligible: scanEligible)
 
         // The searchable form has no text page: its header goes to the XMP (`PDFHeaderCarrier`).
         var pageHeaders: [String?]?
@@ -246,13 +244,13 @@ struct PDFGenerator {
                                                         photographed: photographed ?? CompressedPage.isCameraPhoto(imageURL),
                                                         catalogueIdentity: catalogueIdentity,
                                                         linkPrintedNotes: linkThisPage, linkPrintedNavigation: navigateThisPage,
-                                                        noteScan: compressedScan,
+                                                        noteScan: scan,
                                                         to: outputURL)
                 compression = written.why
                 if written.why == nil {
                     return Output(imagePage: outcome, layer: layer, straightenedDegrees: straightened, form: form,
                                   compressedNote: written.note, noteLinks: written.noteLinks,
-                                  noteScan: compressedScan)
+                                  noteScan: scan)
                 }
             }
         } else {
@@ -261,16 +259,14 @@ struct PDFGenerator {
         }
 
         try Task.checkCancellation()
-        let archivalScan = Self.noteScan(Self.pageLines(imageLines, in: imageFrame), eligible: scanEligible)
         let noteLinks = try Self.writeArchival(pdfDocument, to: outputURL, pageHeaders: pageHeaders,
                                                catalogueIdentity: catalogueIdentity,
                                                linkPrintedNotes: linkThisPage, linkPrintedNavigation: navigateThisPage,
                                                placedLayer: placedLayer,
-                                               imageRead: searchable == nil ? nil
-                                                   : imageFrame.map { (lines: imageLines, frame: $0) })
+                                               imageRead: searchable == nil ? nil : imageLines)
         return Output(imagePage: outcome, layer: layer, straightenedDegrees: straightened, form: form,
                       formFallback: formFallback, compression: compression, noteLinks: noteLinks,
-                      noteScan: archivalScan)
+                      noteScan: scan)
     }
 
     static func allowsNoteScan(for result: OCRResult, pageKind: OCRPageKind? = nil) -> Bool {
@@ -291,18 +287,9 @@ struct PDFGenerator {
         return lines.isEmpty ? nil : .cached(lines)
     }
 
-    /// Vision reads the image before it is centered on a letter page. Translate those boxes into the PDF raster's
-    /// normalized top-left coordinates. Compressed pages fill their canvas and use the original image boxes.
-    private static func pageLines(_ lines: [PrintedNoteLinks.Line], in imageFrame: CGRect?) -> [PrintedNoteLinks.Line] {
-        guard let imageFrame else { return [] }
-        let transform = CGAffineTransform(a: imageFrame.width, b: 0, c: 0, d: imageFrame.height,
-                                          tx: imageFrame.minX, ty: imageFrame.minY)
-        return lines.map { .init(text: $0.text, box: $0.box.applying(transform)) }
-    }
-
     /// W42.int-s5-compress — the searchable page written to `url` as Vision OCR writes its own (`CompressedPage`: the
     /// image rebuilt as JBIG2 or MRC layers, no Quartz in the path) with `lines` as its layer, and finished as PDF/A-2b
-    /// without a redraw (`SearchableArchival`). The page is the image's own area of the pair's letter page. An
+    /// without a redraw (`SearchableArchival`). The page has the same size as the paired form's image page. An
     /// unplaced layer's lines are not on the words, so `ink` supplies the positions Vision already read. `why`
     /// nil when written (with the engine's `note` on it, if any); otherwise why not, and nothing is written (the caller
     /// writes the page uncompressed). A `photographed` page keeps the photo's stroke weight in its stencil, as the
@@ -318,7 +305,7 @@ struct PDFGenerator {
         guard let lines else { return ("the layer's lines were not kept", nil, .init()) }
         guard !Thread.isMainThread else { return ("written on the main thread", nil, .init()) }
         guard let cg = image.decoded(), cg.width > 0 else { return ("the image could not be decoded", nil, .init()) }
-        let size = CGSize(width: 612 * image.frame.width, height: 792 * image.frame.height)
+        let size = image.pageSize
         let fm = FileManager.default
         let dir = fm.temporaryDirectory.appendingPathComponent("ap-compressed-" + UUID().uuidString, isDirectory: true)
         defer { try? fm.removeItem(at: dir) }
@@ -363,15 +350,16 @@ struct PDFGenerator {
     /// Written atomically, as PDFKit's write replaced the file: a regenerated output never stands half-written, and it
     /// does not keep the old file's Finder tags (the regenerations re-apply them).
     /// `pageHeaders`: one entry per page for a file with searchable pages (`PDFHeaderCarrier`), nil for pairs only.
+    /// `imageRead`: cached lines in first-page coordinates, normalized with a top-left origin.
     /// Returns any warning from the note-link pass.
     @discardableResult
     static func writeArchival(_ document: PDFDocument, to url: URL, pageHeaders: [String?]? = nil,
                               catalogueIdentity: CataloguePDFIdentity? = nil, linkPrintedNotes: Bool = false,
                               linkPrintedNavigation: Bool = false,
-                              placedLayer: (lines: TextLayer.Lines, frame: CGRect, unplaced: Int)? = nil,
-                              imageRead: (lines: [PrintedNoteLinks.Line], frame: CGRect)? = nil) throws -> NoteLinkReport {
+                              placedLayer: (lines: TextLayer.Lines, unplaced: Int)? = nil,
+                              imageRead: [PrintedNoteLinks.Line]? = nil) throws -> NoteLinkReport {
         let count = document.pageCount
-        let scan = imageRead.flatMap { noteScan(pageLines($0.lines, in: $0.frame), eligible: true) }
+        let scan = imageRead.flatMap { noteScan($0, eligible: true) }
         if hasGlyphlessOCR(document) {
             // Work from the unmodified document's representation so qpdf can copy its
             // font, OCR, and image streams. PDFKit may redraw a modified document.
@@ -465,7 +453,7 @@ struct PDFGenerator {
                                     catalogueIdentity: CataloguePDFIdentity?, linkPrintedNotes: Bool = false,
                                     linkPrintedNavigation: Bool = false,
                                     noteScans: [Int: PDFNoteLinkWriter.Scan] = [:],
-                                    placedLayer: (lines: TextLayer.Lines, frame: CGRect, unplaced: Int)? = nil,
+                                    placedLayer: (lines: TextLayer.Lines, unplaced: Int)? = nil,
                                     draw: (CGContext) throws -> Void) throws -> NoteLinkReport {
         guard pageCount > 0, pageHeaders == nil || pageHeaders?.count == pageCount else { throw PDFError.writeFailed }
         let dir = try stagingDirectory(in: url.deletingLastPathComponent())
@@ -478,7 +466,7 @@ struct PDFGenerator {
         if let placedLayer {
             let layered = dir.appendingPathComponent("layered.pdf")
             let unplaced = try TextLayer.overlayFirstPage(of: candidate, lines: placedLayer.lines,
-                imageFrame: placedLayer.frame, to: layered)
+                imageFrame: CGRect(x: 0, y: 0, width: 1, height: 1), to: layered)
             guard unplaced == placedLayer.unplaced else { throw PDFError.writeFailed }
             candidate = layered
         }
@@ -685,7 +673,7 @@ struct PDFGenerator {
             ProcessorScratch.excludeFromBackup(dir)
             let plainURL = dir.appendingPathComponent("image.pdf"), layeredURL = dir.appendingPathComponent("layered.pdf")
             try image.pdf.write(to: plainURL)
-            let unplaced = try TextLayer.write(imagePage: plainURL, lines: lines, imageFrame: image.frame, to: layeredURL)
+            let unplaced = try TextLayer.write(imagePage: plainURL, lines: lines, to: layeredURL)
             guard let page = PDFDocument(data: try Data(contentsOf: layeredURL))?.page(at: 0) else { return nil }
             return (page, unplaced)
         } catch { return nil }
@@ -693,13 +681,13 @@ struct PDFGenerator {
 
     // MARK: - Image Page
 
-    /// The image page as a one-page PDF, the pixels it shows and where they sit on the page.
+    /// The image page as a one-page PDF, filled edge to edge by its image.
     struct ImagePageData {
         var pdf: Data
         /// Decodes the embedded image, as drawn (oriented and turned): what the layer's lines are read from.
         var decoded: () -> CGImage?
-        /// Where the image sits on the page, normalised, top-left origin.
-        var frame: CGRect
+        /// The page size in PDF points, shared by the JPEG and compressed writers.
+        var pageSize: CGSize
         /// The median line slope the image was turned level by (`ReadingCopy`); nil when it was left as it was.
         var straightenedDegrees: Double? = nil
     }
@@ -802,36 +790,20 @@ struct PDFGenerator {
         return imagePageData(jpeg: jpegData, width: embedWidth, height: embedHeight, colorSpace: colorSpace)
     }
 
-    /// The one-page PDF that shows `jpeg` (`width` x `height` pixels) centred on a letter page.
+    /// The oriented image defines the page's aspect ratio. Bound the long edge in PDF points so the
+    /// physical page size stays independent of the camera's pixel count.
     private func imagePageData(jpeg jpegData: Data, width embedWidth: Int, height embedHeight: Int,
                                colorSpace: String) -> ImagePageData? {
         guard !jpegData.isEmpty, embedWidth > 0, embedHeight > 0 else { return nil }
 
-        // Calculate positioning centered on letter-size page
-        let pageWidth = 612.0
-        let pageHeight = 792.0
-        let scale = min(pageWidth / Double(embedWidth), pageHeight / Double(embedHeight))
-        let drawWidth = Double(embedWidth) * scale
-        let drawHeight = Double(embedHeight) * scale
-        let drawX = (pageWidth - drawWidth) / 2
-        let drawY = (pageHeight - drawHeight) / 2
-
-        // Build a minimal PDF with JPEG bytes embedded via DCTDecode
-        let pdfBytes: Data = buildPDFWithJPEG(
-            jpegData: jpegData, colorSpace: colorSpace,
-            imageWidth: embedWidth, imageHeight: embedHeight,
-            pageWidth: pageWidth, pageHeight: pageHeight,
-            drawX: drawX, drawY: drawY,
-            drawWidth: drawWidth, drawHeight: drawHeight
-        )
-
-        let embedded = jpegData
-        let frame = CGRect(x: drawX / pageWidth, y: (pageHeight - drawY - drawHeight) / pageHeight,
-                           width: drawWidth / pageWidth, height: drawHeight / pageHeight)
+        let scale = 792.0 / Double(max(embedWidth, embedHeight))
+        let pageSize = CGSize(width: Double(embedWidth) * scale, height: Double(embedHeight) * scale)
+        let pdfBytes = buildPDFWithJPEG(jpegData: jpegData, colorSpace: colorSpace,
+                                       imageWidth: embedWidth, imageHeight: embedHeight, pageSize: pageSize)
         return ImagePageData(pdf: pdfBytes, decoded: {
-            guard let src = CGImageSourceCreateWithData(embedded as CFData, nil) else { return nil }
+            guard let src = CGImageSourceCreateWithData(jpegData as CFData, nil) else { return nil }
             return CGImageSourceCreateImageAtIndex(src, 0, nil)
-        }, frame: frame)
+        }, pageSize: pageSize)
     }
 
     /// Maps a CGImageSource color model (kCGImagePropertyColorModel*) to the PDF /ColorSpace name.
@@ -849,13 +821,12 @@ struct PDFGenerator {
     private func buildPDFWithJPEG(
         jpegData: Data, colorSpace: String,
         imageWidth: Int, imageHeight: Int,
-        pageWidth: Double, pageHeight: Double,
-        drawX: Double, drawY: Double,
-        drawWidth: Double, drawHeight: Double
+        pageSize: CGSize
     ) -> Data {
-        // Content stream: transform matrix then draw image
-        let contentStream = String(format: "q %.4f 0 0 %.4f %.4f %.4f cm /Im0 Do Q",
-                                   drawWidth, drawHeight, drawX, drawY)
+        // Write the same dimensions in the page box and image transform so their edges coincide.
+        let width = String(format: "%.4f", Double(pageSize.width))
+        let height = String(format: "%.4f", Double(pageSize.height))
+        let contentStream = "q \(width) 0 0 \(height) 0 0 cm /Im0 Do Q"
         let contentBytes = Data(contentStream.utf8)
 
         var pdf = Data()
@@ -874,7 +845,7 @@ struct PDFGenerator {
 
         // 3: Page
         offsets.append(pdf.count)
-        append("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 \(Int(pageWidth)) \(Int(pageHeight))] /Contents 5 0 R /Resources << /XObject << /Im0 4 0 R >> >> >>\nendobj\n")
+        append("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 \(width) \(height)] /Contents 5 0 R /Resources << /XObject << /Im0 4 0 R >> >> >>\nendobj\n")
 
         // 4: Image XObject — raw JPEG with DCTDecode filter
         offsets.append(pdf.count)

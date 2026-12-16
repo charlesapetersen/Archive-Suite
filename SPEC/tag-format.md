@@ -267,7 +267,9 @@ sortDate = year * 10_000 + (month ?? 0) * 100 + (day ?? 0)     // nil when no ye
 
 Processor emits **one PDF per input image**, same base filename (`PDFGenerator`).
 
-- **Page 1** — the photographed image, correctly oriented and optionally straightened for reading. In the test corpus it carries
+- **Page 1** — the photographed image, correctly oriented and optionally straightened for reading. The PDF page
+  takes the shape of the resulting image canvas and the image fills it edge to edge. A quarter turn swaps the
+  axes. Straightening can add white corners to keep the entire photo in view. In the test corpus page 1 carries
   **no** text layer; **in production the image page will often also carry a searchable text layer**,
   so a consumer's copy/find must work on whichever pane holds the selection.
 - **Page 2** — the OCR text as **real selectable text**, on a single dynamically-tall page (no
@@ -330,9 +332,10 @@ keeps its text page (owner, 2026-11-17). Readers need nothing new; a file may mi
 - **Merges may mix the forms** (`mergeDocumentPDFs`): each source's pages in order, the merged XMP's list built from
   each source's (empty for its pair pages). A merge with no searchable page writes no list.
 - **What changes it.** The date-evidence line (W46.date-route-header) is written into the carried header, the page
-  copied unchanged. Improve OCR replaces text pages and refuses a file with a searchable page.
-- **Compressed (W42.int-s5-compress)** where `jbig2` and `qpdf` are found: the page is the image's own area of the
-  pair's letter page, rebuilt as Vision OCR rebuilds its pages (a 1-bit JBIG2 image or MRC layers, VisionOCRKit
+  copied unchanged. Improve OCR updates the searchable layer while preserving the displayed scan and its
+  dimensions. In a pair it can also replace the separate text page. See [Improve OCR](improve-ocr.md).
+- **Compressed (W42.int-s5-compress)** where `jbig2` and `qpdf` are found: the page takes the same shape as
+  the paired image page, rebuilt as Vision OCR rebuilds its pages (a 1-bit JBIG2 image or MRC layers, VisionOCRKit
   `CompressedPage`), and the file is finished without a redraw (`SearchableArchival`: qpdf copies the pages and adds
   the XMP, unfiltered, and an sRGB output intent; no Info dictionary). Merges with a searchable page and a
   class rewrite of one go the same way. Without the tools the page is written as before (the image as embedded,

@@ -102,6 +102,24 @@ final class DocumentRenderGuardTests: XCTestCase {
                              "image page has almost no ink (\(stats.nonWhiteFraction)) — likely a blank/failed render")
     }
 
+    func testLandscapeScanRendersBesidePortraitTextPage() async throws {
+        let scan = CGRect(x: 0, y: 0, width: 792, height: 396)
+        let pdf = try makeTwoPagePDF(scanRect: scan)
+        let thumbnailer = PDFThumbnailer(cacheDirectory: makeTempDir("landscape-thumbs"))
+        let linkKey = "archivereader://test/landscape-pair"
+        let image = await thumbnailer.png(fileURL: pdf, page: 1, linkKey: linkKey, mtime: Date())
+        let text = await thumbnailer.png(fileURL: pdf, page: 2, linkKey: linkKey, mtime: Date())
+        let scanPNG = try XCTUnwrap(image)
+        let scanPixels = try XCTUnwrap(RenderProbe.cgImage(fromPNG: scanPNG))
+        let textPixels = try XCTUnwrap(RenderProbe.cgImage(fromPNG: XCTUnwrap(text)))
+
+        writeRenderArtifact(scanPNG, named: "landscape-scan-page.png")
+        _ = assertRendersNonBlank(scanPixels, "landscape scan")
+        XCTAssertEqual(Double(scanPixels.width) / Double(scanPixels.height), 2, accuracy: 0.01)
+        _ = assertRendersNonBlank(textPixels, "portrait OCR page")
+        XCTAssertGreaterThan(textPixels.height, textPixels.width)
+    }
+
     // MARK: page-1 OCR text page renders
 
     func testOCRTextPageRendersNonBlank() async throws {
@@ -298,7 +316,7 @@ final class DocumentRenderGuardTests: XCTestCase {
     }
 
     /// A 2-page PDF mirroring the SPEC: page 0 = a dense drawn "scan", page 1 = an OCR text layer.
-    private func makeTwoPagePDF() throws -> URL {
+    private func makeTwoPagePDF(scanRect: CGRect? = nil) throws -> URL {
         let pageRect = CGRect(x: 0, y: 0, width: 400, height: 520)
         let data = NSMutableData()
         let consumer = try XCTUnwrap(CGDataConsumer(data: data as CFMutableData))
@@ -306,7 +324,10 @@ final class DocumentRenderGuardTests: XCTestCase {
         let ctx = try XCTUnwrap(CGContext(consumer: consumer, mediaBox: &box, nil))
 
         // Page 0 — simulate a scanned image: mid-grey field with black blocks (lots of ink).
-        ctx.beginPDFPage(nil)
+        var imageBox = scanRect ?? pageRect
+        let imageBoxData = withUnsafeBytes(of: &imageBox) { Data($0) } as CFData
+        ctx.beginPDFPage([kCGPDFContextMediaBox: imageBoxData] as CFDictionary)
+        ctx.scaleBy(x: imageBox.width / pageRect.width, y: imageBox.height / pageRect.height)
         ctx.setFillColor(NSColor(white: 0.55, alpha: 1).cgColor)
         ctx.fill(pageRect.insetBy(dx: 16, dy: 16))
         ctx.setFillColor(NSColor.black.cgColor)

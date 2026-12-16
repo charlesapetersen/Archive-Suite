@@ -86,7 +86,7 @@ enum DeferredOutputContract {
         func reading(_ n: Int) -> OCRResult {
             OCRResult(text: "DEFERRED PAGE \(n) READING", classification: .documentStart, errorMessage: nil, errorCode: nil)
         }
-        // The image sits on a letter page, so its turn shows only in the drawn area: the extent of its dark pixels.
+        // Check the drawn pixels so this also verifies that the output visibly took the reviewed turn.
         func landscape(_ url: URL?) -> Bool? {
             guard let url, let document = PDFDocument(url: url), let page = document.page(at: 0),
                   let cg = page.thumbnail(of: CGSize(width: 240, height: 320), for: .mediaBox)

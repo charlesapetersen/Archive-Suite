@@ -142,7 +142,8 @@ extension PrintedNavigation {
     }
 
     private static let locatorToken = #"[\p{Nd}ivxlcdmIVXLCDMⅠ-ⅿ]+"#
-    private static let leader = regex(#"(?:\s*[.·•]){2,}\s*$|…+\s*$"#)
+    // Vision can read a single run of printed leader dots as both periods and ellipses.
+    private static let leader = regex(#"(?:\s*[.·•…]){2,}\s*$|…\s*$"#)
     private static let tableCaption = regex(#"(?i)^table\s+(?:[ivxlcdm]+|\d+)\b"#)
     private static let chapterLabel = regex(#"(?i)^(?:chapter|part|book)\s+[ivxlcdm0-9]+\.?$"#)
     private static let stoppedSection = regex(#"(?i)^(?:bibliography|references|endnotes|appendix|chapter\s+\S+)\.?$"#)

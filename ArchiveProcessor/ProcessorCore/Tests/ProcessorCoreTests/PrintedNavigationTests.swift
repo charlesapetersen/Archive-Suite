@@ -110,7 +110,7 @@ final class PrintedNavigationTests: XCTestCase {
             .init(index: 0, lines: [
                 line("The salt accounts", y: 0.31, width: 0.45),
                 line("iv", y: 0.25, x: 0.79, width: 0.03),
-                line("Preface ... iii", y: 0.21),
+                line("Preface … . . iii", y: 0.21),
                 line("Table of Contents", y: 0.12, width: 0.4),
                 line("and the missing ledgers . . . 1", y: 0.333, x: 0.15, width: 0.67),
                 line("List of maps", y: 0.25, width: 0.3),

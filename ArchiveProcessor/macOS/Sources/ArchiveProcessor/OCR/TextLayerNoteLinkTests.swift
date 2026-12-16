@@ -334,7 +334,6 @@ extension TextLayerTestDriver {
         "2. A published account of the investigation."
     ]
 
-    /// Landscape ink centered on a portrait letter page leaves different image and PDF coordinates.
     static func drawPrintedNotes(to url: URL, text: [String] = printedNoteText,
                                  baselines: [Int] = [840, 760, 680, 215, 165],
                                  bodyFontSize: CGFloat = 52) throws -> CGImage {
@@ -407,14 +406,12 @@ extension TextLayerTestDriver {
                   && gate?.page(at: 2)?.annotations.contains { $0.type == "Link" } == true
                   && !report.hasWarning)
 
-        guard let letter = PDFDocument(url: components[0]) else { throw PDFError.sourceUnreadable(components[0]) }
+        guard let photoPDF = PDFDocument(url: components[0]) else { throw PDFError.sourceUnreadable(components[0]) }
         let imageLines = try PrintedNoteLinks.read(pixels, index: 0).lines
-        let cold = work.appendingPathComponent("letter-cold.pdf")
-        let cached = work.appendingPathComponent("letter-cached.pdf")
-        try PDFGenerator.writeArchival(letter, to: cold, linkPrintedNotes: true)
-        let height = CGFloat(pixels.height) / CGFloat(pixels.width) * 612 / 792
-        let frame = CGRect(x: 0, y: (1 - height) / 2, width: 1, height: height)
-        try PDFGenerator.writeArchival(letter, to: cached, linkPrintedNotes: true, imageRead: (imageLines, frame))
+        let cold = work.appendingPathComponent("photo-cold.pdf")
+        let cached = work.appendingPathComponent("photo-cached.pdf")
+        try PDFGenerator.writeArchival(photoPDF, to: cold, linkPrintedNotes: true)
+        try PDFGenerator.writeArchival(photoPDF, to: cached, linkPrintedNotes: true, imageRead: imageLines)
         func destinations(in url: URL) throws -> [(bounds: CGRect, page: Int?, point: CGPoint?)] {
             guard let document = PDFDocument(url: url), let page = document.page(at: 0) else {
                 throw PDFError.sourceUnreadable(url)
@@ -426,13 +423,13 @@ extension TextLayerTestDriver {
         }
         let coldLinks = try destinations(in: cold)
         let cachedLinks = try destinations(in: cached)
-        check("S-089 the uncached letter PDF links a printed note", !coldLinks.isEmpty, "\(coldLinks.count) links")
+        check("S-089 the uncached landscape PDF links a printed note", !coldLinks.isEmpty, "\(coldLinks.count) links")
         let destinationsAgree = zip(coldLinks, cachedLinks).allSatisfy { first, second in
             guard let a = first.point, let b = second.point else { return false }
             // A raw-image OCR box and a rasterized PDF OCR box can fit the same ink slightly differently.
             return first.page == 0 && second.page == first.page && abs(a.y - b.y) < 8 && abs(a.x - b.x) < 3
         }
-        check("S-089 translated image cache links the same rectangles to the same lines on letter paper",
+        check("S-089 image cache links the same rectangles to the same lines on a landscape page",
               coldLinks.map(\.bounds) == cachedLinks.map(\.bounds) && destinationsAgree,
               "uncached \(coldLinks.map { $0.point }), image-cache \(cachedLinks.map { $0.point })")
 

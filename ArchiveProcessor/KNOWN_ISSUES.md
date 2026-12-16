@@ -2,6 +2,13 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-16) — Extra white margins around output photos
+
+Generated image pages follow the oriented photo's shape. Straightening still uses a white canvas that holds
+the whole photo. The paired and searchable outputs use the same page geometry. Contents bookmarks strip
+leader dots even when OCR reads the same leader as a mixture of periods and ellipses
+(W50.beta2-proc-r6-output-page-shape).
+
 ## FIXED (2026-12-16) — Process Files repeated document tags on every photo
 
 - The Files pane shows a document’s tags beneath its first photo. The combined Round 6 in-app check covers placement during review and after tagging. (accepted: fixed by W50.beta2-proc-r6-tags-under-first-photo)
@@ -463,7 +470,7 @@ and reject a digit inside a word such as `an2lysis`. (accepted: fixed by W49.pro
 
 - Process Files, Live Capture and Manual Review honor the resolved output switch when writing or merging PDFs.
   An enabled merge skips known handwritten scans and container labels and reuses positioned Vision lines when
-  available. The archival fallback places cached lines where the image sits on the letter page. Live Capture
+  available. The archival fallback uses the image canvas for the cached line coordinates. Live Capture
   links a lone surviving page after an OCR hold. A failed merge keeps the individual PDFs and reports the
   deferred links at Finish. [Verification](../verification/evidence/processor/W49.proc-note-link-switch-verify.md) (accepted: fixed by W49.proc-note-link-switch-verify).
 

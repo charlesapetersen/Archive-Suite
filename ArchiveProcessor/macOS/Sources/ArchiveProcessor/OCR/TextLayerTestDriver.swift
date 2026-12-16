@@ -110,6 +110,14 @@ enum TextLayerTestDriver {
             let layer = image.string ?? ""
             let missing = memo.flatMap { $0.split(separator: " ") }.filter { !layer.contains($0) }
             check("2 \(name) the image page holds every word", missing.isEmpty, "missing \(missing)")
+            let (width, height) = turn == 0 ? (pageW, pageH) : (pageH, pageW)
+            let drawn = (try? Data(contentsOf: out)).flatMap { ReOCRJob.embeddedJPEGWithBounds($0, pageIndex: 0) }
+            let box = image.bounds(for: .mediaBox)
+            check("2 \(name) the oriented scan fills its page",
+                  matchesAspect(box, width: width, height: height) && drawn.map {
+                      abs($0.bounds.minX - box.minX) < 0.01 && abs($0.bounds.minY - box.minY) < 0.01 &&
+                          abs($0.bounds.maxX - box.maxX) < 0.01 && abs($0.bounds.maxY - box.maxY) < 0.01
+                  } == true, "\(box), drawing \(String(describing: drawn?.bounds))")
             if name == "jpeg" {
                 let source = (try? Data(contentsOf: url)) ?? Data()
                 let embedded = jpegStreams(image)
@@ -119,7 +127,7 @@ enum TextLayerTestDriver {
                       (try? Data(contentsOf: out)).flatMap { ReOCRJob.embeddedJPEG($0, pageIndex: 0) } == source)
             }
             if turn == 0 {
-                let passed = linePass(image, lines: memo, imageURL: url)
+                let passed = linePass(image, lines: memo)
                 check("2 \(name) a selection over each line returns it", passed == memo.count, "\(passed)/\(memo.count)")
             }
             lines.append("SIZE \(name) layered \(size(out)) bytes")
@@ -147,6 +155,8 @@ enum TextLayerTestDriver {
                let cg = CGImageSourceCreateWithData(jpg as CFData, nil).flatMap({ CGImageSourceCreateImageAtIndex($0, 0, nil) }) {
                 check("4 on a canvas that holds all of it (nothing cropped)", cg.width > pageW && cg.height > pageH,
                       "\(cg.width)x\(cg.height)")
+                check("4 the page follows the straightened canvas",
+                      matchesAspect(page.bounds(for: .mediaBox), width: cg.width, height: cg.height))
                 let after = await Task.detached { ReadingCopy.lineAngle(of: cg) }.value
                 check("4 the page shown is level", after.map { abs($0) < 0.5 } == true, "\(String(describing: after))")
                 let layer = page.string ?? ""
@@ -263,6 +273,14 @@ enum TextLayerTestDriver {
               output?.form == .searchable && searchableTurn != nil
               && PDFHeaderParser.extract(searchableURL)?.textPages.first?.header?.straightenedDegrees == searchableTurn)
 
+        let pairedBox = PDFDocument(url: pairURL)?.page(at: 0)?.bounds(for: .mediaBox)
+        let searchableBox = PDFDocument(url: searchableURL)?.page(at: 0)?.bounds(for: .mediaBox)
+        if let pairedBox, let searchableBox {
+            check("4 the searchable page takes the paired scan's shape",
+                  abs(pairedBox.width - searchableBox.width) < 0.5 &&
+                      abs(pairedBox.height - searchableBox.height) < 0.5, "\(pairedBox) and \(searchableBox)")
+        } else { check("4 both straightened image pages open", false) }
+
         let gen = PDFGenerator()
         for url in [pairURL, searchableURL] {
             guard let data = try? Data(contentsOf: url),
@@ -286,6 +304,11 @@ enum TextLayerTestDriver {
             check("4 a mixed merge keeps the turn for each source page",
                   PDFHeaderParser.extract(merged)?.textPages.map { $0.header?.straightenedDegrees }
                       == [expected, nil, searchableTurn])
+            let mergedPDF = PDFDocument(url: merged)
+            check("4 a mixed merge keeps both scan sizes",
+                  pairedBox != nil && searchableBox != nil &&
+                      mergedPDF?.page(at: 0)?.bounds(for: .mediaBox) == pairedBox &&
+                      mergedPDF?.page(at: 4)?.bounds(for: .mediaBox) == searchableBox)
             if let keep = ProcessInfo.processInfo.environment["TEXTLAYER_TEST_KEEP"] {
                 for url in [pairURL, searchableURL, merged] {
                     try FileManager.default.copyItem(at: url, to: URL(fileURLWithPath: keep).appendingPathComponent(url.lastPathComponent))
@@ -1193,15 +1216,18 @@ enum TextLayerTestDriver {
         }.value
     }
 
+    private static func matchesAspect(_ bounds: CGRect, width: Int, height: Int) -> Bool {
+        abs(bounds.width - bounds.height * CGFloat(width) / CGFloat(height)) < 0.01
+    }
+
     /// Lines whose selection, a band across the page at the line's drawn height, reads back as exactly the line.
-    private static func linePass(_ page: PDFPage, lines: [String], imageURL: URL) -> Int {
+    private static func linePass(_ page: PDFPage, lines: [String]) -> Int {
         let bounds = page.bounds(for: .mediaBox)
-        let scale = min(bounds.width / CGFloat(pageW), bounds.height / CGFloat(pageH))
-        let (dx, dy) = ((bounds.width - CGFloat(pageW) * scale) / 2, (bounds.height - CGFloat(pageH) * scale) / 2)
+        let scale = bounds.height / CGFloat(pageH)
         var passed = 0
         for (i, line) in lines.enumerated() {
             let baseline = CGFloat(baselineY(i))
-            let band = CGRect(x: dx, y: dy + (baseline - 8) * scale, width: CGFloat(pageW) * scale, height: 36 * scale)
+            let band = CGRect(x: bounds.minX, y: bounds.minY + (baseline - 8) * scale, width: bounds.width, height: 36 * scale)
             let got = (page.selection(for: band)?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             if got == line { passed += 1 } else { self.lines.append("NOTE line \(i) read \"\(got)\"") }
         }
