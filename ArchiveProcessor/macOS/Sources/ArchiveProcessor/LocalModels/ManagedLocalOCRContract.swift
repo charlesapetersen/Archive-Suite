@@ -265,6 +265,41 @@ enum ManagedLocalOCRContract {
         check("6b the supervisor unloads Qwen3-VL 8B before loading Qwen3.5 4B",
               bothEvents.contains("unload Qwen3-VL 8B") && bothEvents.contains("load Qwen3.5 4B"),
               "\(bothEvents)")
+        let one = ItemFieldExtractor.Input(texts: ["one"], pages: [(url: page, rotation: 0)])
+        let two = ItemFieldExtractor.Input(texts: ["two", "three"], pages: [(page, 0), (page, 90)])
+        let cancelled = await Task { @MainActor in
+            var answers: [Int] = []
+            await ItemFieldExtractor.macBatch([(2, one), (9, two)], progress: { _, _ in }) { index, _ in
+                answers.append(index)
+                withUnsafeCurrentTask { $0?.cancel() }
+            }
+            return answers
+        }.value
+        check("6c cancellation stops the next answer and releases the limiter for another batch", cancelled == [2])
+        let beforeBatch = requests().count
+        let eventCount = s.events.count
+        let metrics = StageMetrics()
+        metrics.transition(to: "tagging")
+        var answered: [Int] = []
+        await StageMetrics.$current.withValue(metrics) {
+            await ItemFieldExtractor.macBatch([(2, one), (9, two)], progress: { _, _ in }) { index, result in
+                if case let .mac(image?, text?) = result?.outcome,
+                   image.title == (index == 2 ? "1" : "2"), text.publicationDate == "1967" {
+                    answered.append(index)
+                }
+            }
+        }
+        metrics.transition(to: nil)
+        let batchImages = requests().dropFirst(beforeBatch).compactMap { $0["images"] as? Int }
+        let loads = s.events.dropFirst(eventCount).filter { $0.hasPrefix("load ") }
+        check("6c the two documents share two loads and keep their segment indices",
+              batchImages == [1, 2, 0, 0] && answered == [2, 9]
+                && loads == ["load Qwen3-VL 8B", "load Qwen3.5 4B"]
+                && serverHits.models.count == hitsBeforeManagedBoth, "\(batchImages) \(loads)")
+        check("6c the stage records each managed call once",
+              metrics.lines.count == 1 && metrics.lines[0].contains("Qwen3-VL 8B×2")
+                && metrics.lines[0].contains("Qwen3.5 4B×2") && metrics.lines[0].hasSuffix(" | 2"),
+              "\(metrics.lines)")
         try? await s.remove(LocalModelSupervisor.qwen35_4b)
         NetworkSession.testTransport = nil
         await checkQwenBoxFallback(page: page, scratch: scratch, root: root, gateway: config, check: check)

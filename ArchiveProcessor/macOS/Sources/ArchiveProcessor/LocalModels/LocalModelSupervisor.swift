@@ -457,6 +457,10 @@ final class LocalModelSupervisor: ObservableObject {
         }
     }
 
+    func observeResident(in metrics: StageMetrics) {
+        if let resident { metrics.observe(resident.process, loaded: false) }
+    }
+
     /// Takes the turn for `model`, loading it first (and stopping another) if needed, then runs `body` with its worker.
     /// `wanted` is false once the read is no longer wanted (stopped, turned off, or `proceed` says so).
     private func withWorker<T>(_ model: Model, proceed: @escaping () -> Bool,
@@ -480,7 +484,11 @@ final class LocalModelSupervisor: ObservableObject {
         do {
             try Task.checkCancellation()
             guard wanted() else { throw Failure.stopped }
-            return try await body(child, wanted)
+            let metrics = StageMetrics.current
+            metrics?.observe(child.process, loaded: false)
+            metrics?.call(model.name)
+            defer { metrics?.sample() }
+            return try await StageMetrics.$managedRequest.withValue(true) { try await body(child, wanted) }
         } catch {
             if resident === child { try? await unload() }
             throw wanted() ? error : Failure.stopped
@@ -770,6 +778,8 @@ final class LocalModelSupervisor: ObservableObject {
         // Stopped or turned off while the old worker exited: load nothing.
         guard wanted() else { throw Failure.stopped }
         guard let script else { throw Failure.runtime }
+        // Return free image arenas before allocating the next model's wired pages.
+        malloc_zone_pressure_relief(nil, 0)
         let child = Worker(model: model)
         child.process.executableURL = python
         child.process.arguments = ["-I", script.path, "serve"]
@@ -791,6 +801,7 @@ final class LocalModelSupervisor: ObservableObject {
             throw Failure.start
         }
         resident = child
+        StageMetrics.current?.observe(child.process, loaded: true)
         note("load \(model.name)")
         let deadline = ContinuousClock.now + Self.loadTimeout
         while child.port == nil, resident === child, child.process.isRunning, ContinuousClock.now < deadline {

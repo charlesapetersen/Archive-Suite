@@ -185,15 +185,18 @@ extension OnDeviceModelClient: PageReader {
     var route: String { "\(LLMProvider.appleVision.rawValue)|\(Self.modelID)" }
     /// The bench's request: the page alone, no prompt of the app's, no previous page (`fm_ocr.swift`).
     func read(_ page: PageReaderInput) async throws -> PageReading<OCRResult> {
-        PageReaders.reading(try await ocr(imageURL: page.imageURL))
+        StageMetrics.current?.call("on-device")
+        return PageReaders.reading(try await ocr(imageURL: page.imageURL))
     }
 }
 
 extension VisionClient: PageReader {
     var route: String { "\(LLMProvider.appleVision.rawValue)|macos-vision" }
     func read(_ page: PageReaderInput) async throws -> PageReading<OCRResult> {
-        PageReaders.reading(try await ocr(imageURL: page.imageURL, previousText: page.previousText,
+        let metrics = StageMetrics.current
+        return PageReaders.reading(try await ocr(imageURL: page.imageURL, previousText: page.previousText,
                                           previousImageURL: page.previousImageURL, customPrompt: page.customPrompt,
-                                          imageScale: page.imageScale))
+                                          imageScale: page.imageScale,
+                                          onRecognition: { metrics?.call("system OCR") }))
     }
 }

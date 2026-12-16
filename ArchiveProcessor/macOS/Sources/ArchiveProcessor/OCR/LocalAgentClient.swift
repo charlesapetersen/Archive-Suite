@@ -78,6 +78,7 @@ struct LocalAgentClient: Sendable {
             .appendingPathComponent("localagent-\(UUID().uuidString)", isDirectory: true)
         do {
             try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+            ProcessorScratch.excludeFromBackup(scratch)
         } catch {
             throw OCRError.imageLoadFailed
         }
@@ -235,6 +236,7 @@ struct LocalAgentClient: Sendable {
         } catch {
             return .failure(code: "cli_admission", message: error.localizedDescription)
         }
+        StageMetrics.current?.call(tool.binaryName)
         let cli = await runAsync(binaryPath: binary, args: args, stdinText: explicitPrompt ? "" : prompt, timeout: timeout,
                                  currentDirectory: FileManager.default.temporaryDirectory,
                                  unsetEnvironment: tool.inheritedCredentialVariables, searchDirectories: searchDirectories)

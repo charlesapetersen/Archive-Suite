@@ -66,7 +66,8 @@ struct VisionClient: Sendable {
         previousText: String? = nil,
         previousImageURL: URL? = nil,
         customPrompt: String? = nil,
-        imageScale: Double = 1.0
+        imageScale: Double = 1.0,
+        onRecognition: (@Sendable () -> Void)? = nil
     ) async throws -> OCRResult {
         // The shared client shape deliberately accepts the LLM-only context/prompt/scale arguments. Vision
         // has no prompt or multi-image context channel and reads the original image to retain small text.
@@ -85,6 +86,7 @@ struct VisionClient: Sendable {
         let (settings, rotationDegrees) = (settings, rotationDegrees)
         let key = PageVisionCache.key(imageURL, rotation: rotationDegrees, profile: Self.profile(settings))
         let read: Read = await PageVisionCache.shared.value(key, keeps: { if case .snapshot = $0 { true } else { false } }) {
+            onRecognition?()
             do {
                 return .snapshot(try await Self.visionQueue.run {
                     try Self.recognise(imageURL: imageURL, settings: settings, rotationDegrees: rotationDegrees)

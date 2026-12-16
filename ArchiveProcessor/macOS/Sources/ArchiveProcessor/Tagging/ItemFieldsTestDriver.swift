@@ -90,7 +90,8 @@ enum ItemFieldsTestDriver {
               X.parse(#"{"kind": "pamphlet"}"#)?.kind == "other" && X.parse("{}")?.kind == nil)
         check("1 dates: a bad month drops month and day, a bad day the day, junk nil",
               X.date("1967-13-02") == "1967" && X.date("1967-02-40") == "1967-02" && X.date("May 1967") == nil
-              && X.date(1967) == "1967" && X.date("null") == nil && X.date("67") == nil)
+              && X.date(1967) == "1967" && X.date("null") == nil && X.date("67") == "67",
+              "month=\(X.date("1967-13-02") ?? "-") day=\(X.date("1967-02-40") ?? "-") year=\(X.date("67") ?? "-")")
         check("1 null-like words are nil", X.clean("Not stated") == nil && X.clean(" - ") == nil && X.clean(true) == nil)
         check("1 a reply with no JSON object gives nil", X.parse("I cannot read this.") == nil)
 
@@ -158,6 +159,12 @@ enum ItemFieldsTestDriver {
         let image = ItemFieldExtractor.Reading(kind: "speech", title: "Other field", byline: ["Wrong"],
                                                publicationDate: "1950", recipientPlace: ["Wrong"])
         let text = ItemFieldExtractor.Reading(kind: "newsletter", byline: ["Wrong"], publicationDate: "1967")
+        func reusable(_ visual: ItemFieldExtractor.Reading?, _ words: ItemFieldExtractor.Reading?) -> Bool {
+            let fields = ItemFieldResult(route: ItemFieldExtractor.macRoute, outcome: .mac(image: visual, text: words))
+            return OCRProcessor.answeredForResume(names: nil, dating: nil, fields: fields, requiresMacPair: true)
+        }
+        check("2 only a complete managed pair can skip re-reading on resume",
+              reusable(image, text) && !reusable(image, nil) && !reusable(nil, text) && !reusable(nil, nil))
         let mixed = ItemFieldPolicy.macFields(image: image, text: text)
         check("2 the text model's own kind can allow its date even when the image model's kind does not",
               mixed.kind == "speech" && mixed.publicationDate == "1967" && mixed.byline.isEmpty
@@ -433,6 +440,11 @@ enum ItemFieldsTestDriver {
         defer { try? fm.removeItem(at: tmp) }
         try? fm.createDirectory(at: tmp, withIntermediateDirectories: true)
 
+        // Exercise the fallback server even on machines with installed weights.
+        // ManagedLocalOCRContract covers the installed-worker path separately.
+        LocalModelSupervisor.testOverride = .forTest(root: tmp.appendingPathComponent("models"))
+        defer { LocalModelSupervisor.testOverride = nil }
+
         // A: a two-page article · L: a one-page letter.
         let docs: [(String, Int)] = [("A", 2), ("L", 1)]
         func processor(gateway: GatewayConfig?, out: String, keepsCatalogue: Bool = true) -> (OCRProcessor, [String: URL], [String: URL]) {
@@ -493,7 +505,7 @@ enum ItemFieldsTestDriver {
         // S-097: Auto Date buys a standalone trace. The standalone dating image pass has its own existing charge.
         let autoDate: TaggingMode = .autoDate
         let autoEstimate = CostEstimator.estimate(
-            fileCount: fileCount, model: route.model, enableTagging: autoDate.llmTags,
+            fileCount: fileCount, model: route.model, enableTagging: autoDate.llmTags || autoDate.legacyDatingEnabled,
             sendPreviousImage: false, contextCharCount: 0, useGateway: true,
             measuredRoute: DateRoute.measuredRoute(gateway: gw, usesLocalAgent: false),
             readsCatalogueFacts: true, oneMetadataCall: UnifiedMetadata.applies(gateway: gw),
@@ -507,7 +519,7 @@ enum ItemFieldsTestDriver {
               "without the separate dating image pass: \(extra - standaloneImage), expected \(traceOnly)")
         if let mistral = LLMModel.mistralModels.first {
             let directEstimate = CostEstimator.estimate(
-                fileCount: fileCount, model: mistral, enableTagging: autoDate.llmTags,
+                fileCount: fileCount, model: mistral, enableTagging: autoDate.llmTags || autoDate.legacyDatingEnabled,
                 sendPreviousImage: false, contextCharCount: 0,
                 oneMetadataCall: UnifiedMetadata.applies(gateway: nil), autoDateOnly: autoDate == .autoDate)
             let rates = LLMTextClient.mistralTextRates

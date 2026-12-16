@@ -281,6 +281,7 @@ enum ReadQualityDisagreement {
               let oriented = ImageEncoding.orientedCGImage(url: imageURL),
               let image = ImageEncoding.rotate(oriented, byDegreesClockwise: rotationDegrees) else { throw TileFailure.image }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        ProcessorScratch.excludeFromBackup(directory)
         return try tileBoxes(width: image.width, height: image.height, grid: grid).enumerated().map { index, box in
             guard let crop = image.cropping(to: box) else { throw TileFailure.image }
             let url = directory.appendingPathComponent("tile-\(index).png")

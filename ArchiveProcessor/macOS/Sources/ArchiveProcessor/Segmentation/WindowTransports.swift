@@ -260,6 +260,7 @@ struct LocalAgentWindowTransport: WindowTransport {
         let fm = FileManager.default
         let dir = fm.temporaryDirectory.appendingPathComponent("APSegWindow-\(UUID().uuidString)", isDirectory: true)
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        ProcessorScratch.excludeFromBackup(dir)
         defer { try? fm.removeItem(at: dir) }
         for (n, img) in zip(r.pageNumbers, r.images) {
             try img.write(to: dir.appendingPathComponent(WindowPromptRenderer.fileName(n)))
@@ -272,6 +273,7 @@ struct LocalAgentWindowTransport: WindowTransport {
         }
         let paidAttempt = try await PaidRequests.admitClaudeCLI(billing: billing, modelID: r.voter.modelID,
                                                                 prompt: r.prompt, imageCount: r.images.count)
+        StageMetrics.current?.call("claude")
         let run = await LocalAgentClient.runAsync(binaryPath: binaryPath, args: Self.arguments(model: r.voter.modelID),
                                                   stdinText: r.prompt, timeout: timeout, currentDirectory: dir,
                                                   unsetEnvironment: Self.apiCredentialVariables)

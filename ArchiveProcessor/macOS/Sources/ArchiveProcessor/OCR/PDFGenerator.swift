@@ -47,7 +47,7 @@ struct PDFGenerator {
     /// PDFKit and the external tools run off the main actor. Stop must reach that worker and await its cleanup.
     static func runWorker<T: Sendable>(priority: TaskPriority = .userInitiated,
                                        _ operation: @escaping @Sendable () -> T) async -> T {
-        let worker = Task.detached(priority: priority, operation: operation)
+        let worker = Task.detached(priority: priority) { autoreleasepool(invoking: operation) }
         return await withTaskCancellationHandler {
             await worker.value
         } onCancel: {
@@ -328,6 +328,7 @@ struct PDFGenerator {
         do {
             try Task.checkCancellation()
             try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            ProcessorScratch.excludeFromBackup(dir)
             let positions = unplaced ? (ink ?? TextLayer.visionLines(of: cg)) : nil
             note = try CompressedPage.write(image: cg, lines: lines, ink: positions,
                                             pageSize: size, photographed: photographed, to: page, budget: budget).first
@@ -418,6 +419,7 @@ struct PDFGenerator {
             .appendingPathComponent(".archiveprocessor-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false,
                                                 attributes: [.posixPermissions: 0o700])
+        ProcessorScratch.excludeFromBackup(dir)
         return dir
     }
 
@@ -680,6 +682,7 @@ struct PDFGenerator {
         defer { try? fm.removeItem(at: dir) }
         do {
             try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            ProcessorScratch.excludeFromBackup(dir)
             let plainURL = dir.appendingPathComponent("image.pdf"), layeredURL = dir.appendingPathComponent("layered.pdf")
             try image.pdf.write(to: plainURL)
             let unplaced = try TextLayer.write(imagePage: plainURL, lines: lines, imageFrame: image.frame, to: layeredURL)

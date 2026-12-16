@@ -151,6 +151,9 @@ targets:
         excludes: [Fixtures]
       - path: Sources/ArchiveProcessor/Capture/CaptureTrash.swift
       - path: Sources/ArchiveProcessor/Models/ProcessingQueueStore.swift
+      - path: Sources/ArchiveProcessor/Models/ProcessorScratch.swift
+      - path: Sources/ArchiveProcessor/Models/ProcessorLog.swift
+      - path: Sources/ArchiveProcessor/Models/StageMetrics.swift
       - path: Sources/ArchiveProcessor/OCR/PDFToImageConverter.swift
       - path: Sources/ArchiveProcessor/OCR/ImageEncoding.swift
       - path: Sources/ArchiveProcessor/Settings/SettingsAdvisorIntake.swift

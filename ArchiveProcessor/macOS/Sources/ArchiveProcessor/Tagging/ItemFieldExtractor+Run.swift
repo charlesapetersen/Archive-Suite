@@ -44,12 +44,47 @@ extension ItemFieldExtractor {
         do {
             try await macLimiter.acquire()
         } catch { return nil }
-        let result = await readOnMac(input)
+        let first = await readImageFields(input)
+        let result = if let first { await readTextFields(first) } else { Optional<ItemFieldResult>.none }
         await macLimiter.release()
         return result
     }
 
-    private static func readOnMac(_ input: Input) async -> ItemFieldResult? {
+    /// The only evidence held between passes is capped text and a parsed reply. The
+    /// image bytes, prompt and request die before the next document is decoded.
+    private struct ImageFields: Sendable {
+        let marked: String
+        let image: Reading?
+    }
+
+    /// Use the same request limits, evidence and field ownership as an individual
+    /// extraction. Keep document indices even when either half fails.
+    @MainActor
+    static func macBatch(_ inputs: [(Int, Input)], progress: (Int, Bool) -> Void,
+                         completed: (Int, ItemFieldResult?) async -> Void) async {
+        guard !inputs.isEmpty else { return }
+        do { try await macLimiter.acquire() } catch { return }
+        var first: [(Int, ImageFields)] = []
+        for (index, input) in inputs {
+            if Task.isCancelled { break }
+            progress(index, true)
+            if let fields = await readImageFields(input) {
+                first.append((index, fields))
+            } else if !Task.isCancelled {
+                await completed(index, nil)
+            }
+        }
+        for (index, fields) in first {
+            if Task.isCancelled { break }
+            progress(index, false)
+            let answer = await readTextFields(fields)
+            if !Task.isCancelled { await completed(index, answer) }
+        }
+        await macLimiter.release()
+    }
+
+    private static func readImageFields(_ input: Input) async -> ImageFields? {
+        guard !input.pages.isEmpty else { return nil }
         let pages = capped(Array(input.pages.enumerated()))
         var textPages: [(Int, String)] = []
         var images: [Data] = []
@@ -69,9 +104,14 @@ extension ItemFieldExtractor {
             image = await macReply(model: macImageModel, prompt: macPrompt(marked: marked, images: true), images: images)
         }
         guard !Task.isCancelled else { return nil }
-        let text = await macReply(model: macTextModel, prompt: macPrompt(marked: marked, images: false), images: [])
+        return ImageFields(marked: marked, image: image)
+    }
+
+    private static func readTextFields(_ first: ImageFields) async -> ItemFieldResult? {
         guard !Task.isCancelled else { return nil }
-        return ItemFieldResult(route: macRoute, outcome: .mac(image: image, text: text))
+        let text = await macReply(model: macTextModel, prompt: macPrompt(marked: first.marked, images: false), images: [])
+        guard !Task.isCancelled else { return nil }
+        return ItemFieldResult(route: macRoute, outcome: .mac(image: first.image, text: text))
     }
 
     private static func macReply(model: String, prompt: String, images: [Data]) async -> Reading? {

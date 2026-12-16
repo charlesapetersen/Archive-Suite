@@ -118,6 +118,7 @@ final class ReOCRDialogModel {
         do {
             try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true,
                                                     attributes: [.posixPermissions: 0o700])
+            ProcessorScratch.excludeFromBackup(scratch)
         } catch { return (file, choices) }
         defer { try? FileManager.default.removeItem(at: scratch) }
         for i in choices.indices where choices[i].origin == nil {

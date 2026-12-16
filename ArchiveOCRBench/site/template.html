@@ -186,6 +186,13 @@ footer p { font-size: 13px; }
     <div class="key" id="key"></div>
   </section>
 
+  <section class="panel" aria-labelledby="processor-run">
+    <div class="head"><h2 id="processor-run">Processing 50 scans on an 18 GB Mac</h2><span class="meta">M3 Pro · local models</span></div>
+    <p>Grouping requests kept each model in memory for several documents at a time. Tagging made the same 52 calls in both runs. The largest model still needed about 10 GB while running.</p>
+    <div class="tbl"><table><thead><tr><th scope="col">Measure</th><th scope="col">Before</th><th scope="col">Grouped requests</th></tr></thead><tbody id="processor-run-rows"></tbody></table></div>
+    <p class="note">One run each without the optional label reader or an open window. Both left the same five pages unread. Small memory differences are inconclusive. <a href="https://github.com/charlesapetersen/Archive-Lab/blob/main/ArchiveProcessor/segbench-results/processor-round5-memory.md">Stage timings, full label run and measurement card</a></p>
+  </section>
+
   <header class="part" id="segmentation">
     <div class="eyebrow">Part 2 · Segmentation · two locked test boxes, 363 pages</div>
     <h2>Segmentation: splitting a box into documents</h2>
@@ -920,6 +927,16 @@ if (DATA.vision_gap_placement?.length) {
     }
   }
   document.getElementById('typed-placement').hidden = false;
+}
+const processorRows = document.getElementById('processor-run-rows');
+for (const [measure, before, after] of DATA.processor_round5) {
+  const row = processorRows.insertRow();
+  const header = document.createElement('th');
+  header.scope = 'row';
+  header.textContent = measure;
+  row.appendChild(header);
+  row.insertCell().textContent = before;
+  row.insertCell().textContent = after;
 }
 const scorablePhotoRows = document.getElementById('scorable-photo-rows');
 for (const values of DATA.scorable_photos) {

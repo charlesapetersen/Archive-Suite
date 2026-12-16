@@ -434,6 +434,16 @@ extension OCRProcessor {
 
             // 2. OCR each page image in order (sequential; the prior page's text is carried as light
             //    continuation context, matching the single-image pipeline).
+            let unread = pageImages.enumerated().compactMap { page, url -> URL? in
+                let key = Self.mixedPDFPageKey(index: index, page: page)
+                return activePendingMixedPDF?.pageResults[key] == nil ? url : nil
+            }
+            guard let prepared = await prepareLocalRotations(ocrOverride == nil ? unread : [],
+                    mode: ocrRun.rotationMode, provider: provider, model: model) else {
+                for url in pageImages { try? FileManager.default.removeItem(at: url) }
+                cleanupTempFiles()
+                return
+            }
             var pageResults: [OCRResult] = []
             pageResults.reserveCapacity(pageImages.count)
             for (p, img) in pageImages.enumerated() {
@@ -467,7 +477,7 @@ extension OCRProcessor {
                         previousText: pageResults.last?.text, previousImageURL: nil,
                         customPrompt: customPrompt, imageScale: runConfig?.imageScale ?? 1,
                         gatewayConfig: gatewayConfig, localAgent: localAgent, rotationMode: ocrRun.rotationMode,
-                        standardImageMB: ocrRun.standardImageMB,
+                        preparedRotation: prepared[img], standardImageMB: ocrRun.standardImageMB,
                         visionSettings: ocrRun.visionSettings, cascade: ocrRun.cascade, readers: ocrRun.readers, imported: ocrRun.imported, newspaperSpend: newspaperSpend, scanDetector: scanDetector
                     )
                     }
@@ -564,12 +574,14 @@ extension OCRProcessor {
                 do {
                     for (pageIndex, page) in pageWork.enumerated() {
                         let tmp = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".pdf")
-                        let output = try gen.generateOutput(
-                            imageURL: page.image, result: page.result, model: genModel,
-                            outputURL: tmp, originalFileName: originalName, gatewayDisplayName: gatewayName,
-                            localAgentDisplayName: localAgentDisplayName, localAgentModelName: localAgentModelName,
-                            pdfImageMB: pdfMB, textColumns: txtCols, textLayer: layerOptions, sourceFormat: "pdf",
-                            linkPrintedNotes: linkNotes, linkPrintedNavigation: linkNavigation, deferNoteLinks: true)
+                        let output = try autoreleasepool {
+                            try gen.generateOutput(
+                                imageURL: page.image, result: page.result, model: genModel,
+                                outputURL: tmp, originalFileName: originalName, gatewayDisplayName: gatewayName,
+                                localAgentDisplayName: localAgentDisplayName, localAgentModelName: localAgentModelName,
+                                pdfImageMB: pdfMB, textColumns: txtCols, textLayer: layerOptions, sourceFormat: "pdf",
+                                linkPrintedNotes: linkNotes, linkPrintedNavigation: linkNavigation, deferNoteLinks: true)
+                        }
                         scans[tmp] = output.noteScan
                         if output.imagePage.isPlaceholder { anyPlaceholder = true }
                         let notes = output.layerLogNotes
@@ -837,6 +849,9 @@ extension OCRProcessor {
         mixedPDFOutcomes: [MixedPDFOutcome]? = nil
     ) async {
         let total = fileURLs.count
+
+        StageMetrics.current?.transition(to: "submittingBatch")
+        defer { StageMetrics.current?.transition(to: nil) }
 
         // Find regions before the first irreversible submission. The durable manifest records identities,
         // not scratch paths; the server owns the encoded images once submission has completed.
@@ -1631,6 +1646,40 @@ extension OCRProcessor {
         // whole batch is complete.
         return allPersisted && monthlyStopMessage == nil
     }
+    /// Keep only a verdict and the identity of the file that supplied it. A replaced
+    /// page gets a new check at use. Fixed facing pages never need an orientation vote.
+    struct PreparedRotation: Sendable {
+        let file: PageVisionCache.FileIdentity
+        let verdict: RotationVerdict
+    }
+
+    func prepareLocalRotations(_ files: [URL], mode: RotationMode, provider: LLMProvider,
+                               model: LLMModel) async -> [URL: PreparedRotation]? {
+        guard let gateway = currentGateway, gateway.managedOCR != nil, currentLocalAgent == nil,
+              mode == .agreement || mode == .localVision, !files.isEmpty else { return [:] }
+        let originalJobs = jobs.map(\.id)
+        let metrics = StageMetrics.current
+        metrics?.transition(to: "orientation")
+        defer {
+            RotationLCNet.releaseModel()
+            malloc_zone_pressure_relief(nil, 0)
+            metrics?.transition(to: "readingPages")
+        }
+        let fixed = facingPageURLs
+        var prepared: [URL: PreparedRotation] = [:]
+        for (index, url) in files.enumerated() {
+            guard !Task.isCancelled, !drainingPages else { break }
+            guard !fixed.contains(url), let file = PageVisionCache.FileIdentity(url) else { continue }
+            statusMessage = "Checking page orientation (\(index + 1) of \(files.count))…"
+            metrics?.call("orientation")
+            let verdict = await Self.detectRotation(imageURL: url, provider: provider, apiKey: "",
+                mode: mode, gatewayConfig: gateway, ocrModel: model)
+            prepared[url] = PreparedRotation(file: file, verdict: verdict)
+        }
+        guard !Task.isCancelled, !drainingPages, jobs.map(\.id) == originalJobs else { return nil }
+        return prepared
+    }
+
     func performOCRPhase(
         fileURLs: [URL],
         provider: LLMProvider,
@@ -1691,6 +1740,8 @@ extension OCRProcessor {
         let localAgent = currentLocalAgent
         let ocrRun = Self.ocrCallValues(for: runConfig)
         let fixedOrientations = facingPageURLs
+        guard let prepared = await prepareLocalRotations(fileURLs, mode: ocrRun.rotationMode,
+                                                         provider: provider, model: model) else { return }
         let scanDetector = NewspaperDetector.scans(activeResolvedSettings?.values)
         let newspaperSpend = activeRunHistory?.newspaperSpend
         let postCorrection = newspaperSpend == nil ? nil : activePostCorrection
@@ -1729,6 +1780,7 @@ extension OCRProcessor {
                 imageScale: segmentationContext.imageScale,
                 gatewayConfig: gateway, localAgent: localAgent,
                 rotationMode: ocrRun.rotationMode, fixedOrientation: fixedOrientations.contains(url),
+                preparedRotation: prepared[url],
                 standardImageMB: ocrRun.standardImageMB,
                 visionSettings: ocrRun.visionSettings, cascade: ocrRun.cascade, readers: ocrRun.readers, imported: ocrRun.imported, newspaperSpend: newspaperSpend,
                 scanDetector: scanDetector, postCorrection: postCorrection
@@ -1750,6 +1802,7 @@ extension OCRProcessor {
                     imageScale: segmentationContext.imageScale,
                     gatewayConfig: gateway, localAgent: localAgent,
                     rotationMode: ocrRun.rotationMode, fixedOrientation: fixedOrientations.contains(url),
+                    preparedRotation: prepared[url],
                     standardImageMB: ocrRun.standardImageMB,
                     visionSettings: ocrRun.visionSettings, cascade: ocrRun.cascade, readers: ocrRun.readers, imported: ocrRun.imported, newspaperSpend: newspaperSpend,
                     scanDetector: scanDetector, postCorrection: postCorrection
@@ -1796,6 +1849,8 @@ extension OCRProcessor {
         let localAgent = currentLocalAgent
         let ocrRun = Self.ocrCallValues(for: runConfig)
         let fixedOrientations = facingPageURLs
+        guard let prepared = await prepareLocalRotations(fileURLs, mode: ocrRun.rotationMode,
+                                                         provider: provider, model: model) else { return }
         let scanDetector = NewspaperDetector.scans(activeResolvedSettings?.values)
         let newspaperSpend = activeRunHistory?.newspaperSpend
         let postCorrection = newspaperSpend == nil ? nil : activePostCorrection
@@ -1845,6 +1900,7 @@ extension OCRProcessor {
                         customPrompt: customPrompt, imageScale: imageScale,
                         gatewayConfig: gateway, localAgent: localAgent,
                         rotationMode: ocrRun.rotationMode, fixedOrientation: fixedOrientations.contains(url),
+                        preparedRotation: prepared[url],
                         standardImageMB: ocrRun.standardImageMB,
                         visionSettings: ocrRun.visionSettings, cascade: ocrRun.cascade, readers: ocrRun.readers, imported: ocrRun.imported, newspaperSpend: newspaperSpend,
                         scanDetector: scanDetector, postCorrection: postCorrection
@@ -2242,6 +2298,7 @@ extension OCRProcessor {
         localAgent: LocalAgentConfig? = nil,
         rotationMode: RotationMode,
         fixedOrientation: Bool = false,
+        preparedRotation: PreparedRotation? = nil,
         standardImageMB: Double,
         visionSettings: VisionOCRSettings = .default,
         cascade: OCRCascade,
@@ -2262,7 +2319,8 @@ extension OCRProcessor {
                             imageURL: imageURL, provider: provider, model: model, thinkingLevel: thinkingLevel, apiKey: apiKey,
                             previousText: previousText, previousImageURL: previousImageURL, customPrompt: customPrompt,
                             imageScale: imageScale, gatewayConfig: gatewayConfig, localAgent: localAgent,
-                            rotationMode: fixedOrientation ? .off : rotationMode, standardImageMB: standardImageMB, visionSettings: visionSettings,
+                            rotationMode: fixedOrientation ? .off : rotationMode, preparedRotation: preparedRotation,
+                            standardImageMB: standardImageMB, visionSettings: visionSettings,
                             cascade: cascade, refusalFallback: refusalFallback, refusalRoutes: refusalRoutes,
                             readers: readers, imported: imported)
                         if fixedOrientation {
@@ -2295,6 +2353,7 @@ extension OCRProcessor {
         gatewayConfig: GatewayConfig? = nil,
         localAgent: LocalAgentConfig? = nil,
         rotationMode: RotationMode,
+        preparedRotation: PreparedRotation?,
         standardImageMB: Double,
         visionSettings: VisionOCRSettings = .default,
         cascade: OCRCascade,
@@ -2331,7 +2390,7 @@ extension OCRProcessor {
         async let rotationCorrection = detectRotation(
             imageURL: imageURL, provider: provider, apiKey: apiKey,
             mode: rotationMode,
-            gatewayConfig: gatewayConfig, localAgent: localAgent, ocrModel: model
+            gatewayConfig: gatewayConfig, localAgent: localAgent, ocrModel: model, prepared: preparedRotation
         )
 
         // The incoming `imageScale` is the size-target slider fraction; convert to a per-file
@@ -2460,8 +2519,12 @@ extension OCRProcessor {
         mode: RotationMode,
         gatewayConfig: GatewayConfig?,
         localAgent: LocalAgentConfig? = nil,
-        ocrModel: LLMModel? = nil
+        ocrModel: LLMModel? = nil,
+        prepared: PreparedRotation? = nil
     ) async -> RotationVerdict {
+        if mode != .off, let prepared, prepared.file == PageVisionCache.FileIdentity(imageURL) {
+            return prepared.verdict
+        }
         switch mode {
         case .off:
             return RotationVerdict(correction: nil)

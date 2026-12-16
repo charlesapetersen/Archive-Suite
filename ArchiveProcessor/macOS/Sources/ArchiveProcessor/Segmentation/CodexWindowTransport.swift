@@ -38,6 +38,7 @@ struct CodexWindowTransport: WindowTransport {
         let fm = FileManager.default
         let dir = fm.temporaryDirectory.appendingPathComponent("APCodexWindow-\(UUID().uuidString)", isDirectory: true)
         try fm.createDirectory(at: dir, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        ProcessorScratch.excludeFromBackup(dir)
         defer { try? fm.removeItem(at: dir) }
 
         let answer = dir.appendingPathComponent("answer.txt")
@@ -54,6 +55,7 @@ struct CodexWindowTransport: WindowTransport {
         }
         args.append("-")
 
+        StageMetrics.current?.call("codex")
         let run = await LocalAgentClient.runAsync(binaryPath: binaryPath, args: args, stdinText: request.prompt,
                                                   timeout: timeout, currentDirectory: dir, environment: Self.environment)
         if run.cancelled { throw CancellationError() }

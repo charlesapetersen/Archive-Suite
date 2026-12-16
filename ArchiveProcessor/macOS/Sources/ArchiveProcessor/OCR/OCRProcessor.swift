@@ -51,6 +51,7 @@ class OCRProcessor: ObservableObject {
     var monthlySpend: ProcessFilesMonthlySpend?
     var monthlyStopMessage: String?
     var paidRequestScope: PaidRequests?
+    weak var runMetrics: StageMetrics?
     /// Either wait: the OCR loops start no new page while it holds.
     var drainingPages: Bool { quitWhenPagesSaved || stopWhenPagesSaved }
     /// Whether the run is in its main OCR pass, the one stage a quit or Stop can wait on (`performOCRPhase`, its resume
@@ -83,7 +84,13 @@ class OCRProcessor: ObservableObject {
             }
         }
     }
-    @Published var stageProgress: ProcessingStageProgress?
+    @Published var stageProgress: ProcessingStageProgress? {
+        didSet {
+            if oldValue?.stage != stageProgress?.stage {
+                StageMetrics.current?.transition(to: stageProgress.map { String(describing: $0.stage) })
+            }
+        }
+    }
     var detectedContainerLabels: [String: ContainerLabelGemma.Detection] = [:]
     var upfrontCollectionExtractions: [String: String] = [:]
     var upfrontCollectionClusters: [String: [String: String]] = [:]

@@ -52,6 +52,10 @@ enum ImageEncoding {
     /// resolution setting; the result is then capped at `maxDimension` (default `maxOCRDimension`; the
     /// segmentation windows pass the bench's 1,600 px). Never upscales.
     static func loadImageAsJPEG(url: URL, scale: Double = 1.0, maxDimension: Int = maxOCRDimension) -> Data? {
+        autoreleasepool { loadJPEG(url: url, scale: scale, maxDimension: maxDimension) }
+    }
+
+    private static func loadJPEG(url: URL, scale: Double, maxDimension: Int) -> Data? {
         CloudDrivePolicy.withLocalFile(url) {
             guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
             let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
@@ -213,14 +217,14 @@ enum ImageEncoding {
     }
 
     /// Decode `url` to a full-resolution, EXIF-oriented CGImage (orientation baked into the pixels).
-    static func orientedCGImage(url: URL) -> CGImage? {
+    static func orientedCGImage(url: URL, maxDimension: Int = .max) -> CGImage? {
         CloudDrivePolicy.withLocalFile(url) {
             guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
             let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
             let w = props?[kCGImagePropertyPixelWidth] as? Int ?? 0
             let h = props?[kCGImagePropertyPixelHeight] as? Int ?? 0
             let opts: [CFString: Any] = [
-                kCGImageSourceThumbnailMaxPixelSize: max(w, h) > 0 ? max(w, h) : 100_000,
+                kCGImageSourceThumbnailMaxPixelSize: min(maxDimension, max(w, h) > 0 ? max(w, h) : 100_000),
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
                 kCGImageSourceCreateThumbnailWithTransform: true
             ]
@@ -239,10 +243,14 @@ enum ImageEncoding {
     /// W46.date-route — the page as the dating image pass sends it: EXIF-oriented, turned upright by the run's
     /// correction, long edge `longEdge` px (never upscaled), JPEG at quality 0.9. nil when the file is not an image.
     static func uprightJPEG(url: URL, rotationDegrees: Int, longEdge: Int) -> Data? {
-        guard let oriented = orientedCGImage(url: url),
-              let upright = rotate(oriented, byDegreesClockwise: rotationDegrees),
-              let small = scaled(upright, longEdge: longEdge) else { return nil }
-        return encodeJPEGData(small, quality: 0.9)
+        // Downsample before turning. Never hold two full-resolution bitmaps to
+        // make a small model input. PDF and preservation exports remain full size.
+        autoreleasepool {
+            guard longEdge > 0, let oriented = orientedCGImage(url: url, maxDimension: longEdge),
+                  let upright = rotate(oriented, byDegreesClockwise: rotationDegrees),
+                  let small = scaled(upright, longEdge: longEdge) else { return nil }
+            return encodeJPEGData(small, quality: 0.9)
+        }
     }
 
     /// W49.proc-gemma-request-verify — the file's own bytes when they are already what `uprightJPEG` would draw: a

@@ -999,6 +999,29 @@ extension OCRProcessor {
         return Self.workingOutputOccupied(batchArchive) ? batchArchive : nil
     }
 
+    /// Scope diagnostics to this invocation, including retries and child tasks. A resume gets
+    /// its own timings, so time spent outside the app never counts as processing.
+    private func profiledRun(_ paid: PaidRequests, inputs: Int, output: URL? = nil, denyDataCollection: Bool,
+                             operation: @MainActor () async -> Void) async {
+        let recorder = StageMetrics(inputs: inputs)
+        runMetrics = recorder
+        defer { if runMetrics === recorder { runMetrics = nil } }
+        LocalModelSupervisor.serving.observeResident(in: recorder)
+        await StageMetrics.$current.withValue(recorder) {
+            defer { recorder.finish() }
+            await paid.run(denyDataCollection: denyDataCollection, operation: operation)
+        }
+#if DEBUG
+        // A stopped run has no history record. Keep its measurements in the
+        // isolated driver's own run folder as well as in the unified log.
+        if ProcessFilesTestDriver.isWindowlessSmokeLaunch, let output,
+           ProcessInfo.processInfo.environment["PROCESSFILES_MANAGED_READER"] != nil {
+            try? ([StageMetrics.header] + recorder.lines).joined(separator: "\n").write(
+                to: output.appendingPathComponent("stages.txt"), atomically: true, encoding: .utf8)
+        }
+#endif
+    }
+
     // MARK: - Processing history (cost + run log)
 
     /// The upstream provider family a gateway run bills against — drives the estimator's image-token math.
@@ -1023,18 +1046,23 @@ extension OCRProcessor {
     func recordRunHistory(succeeded: Int) {
         guard let snapshot = activeRunHistory else { return }
 #if DEBUG
+        if ProcessFilesTestDriver.isWindowlessSmokeLaunch {
+            activeRunHistory = nil
+            return
+        }
         if ProcessInfo.processInfo.environment["TEXTLAYER_TEST"] == "1",
            ProcessInfo.processInfo.environment["TEXTLAYER_TEST_STATE"] != nil {
             activeRunHistory = nil
             return
         }
 #endif
-        let run = Self.makeHistoryRun(
+        var run = Self.makeHistoryRun(
             snapshot: snapshot,
             results: jobs.compactMap(\.result),
             succeeded: succeeded,
             readPoorly: FlaggedOCRPage.pages(in: jobs).count,
             failedPhotoRereads: jobs.filter { $0.status == .succeeded && $0.result?.visionPhotoRetryFailed == true }.count)
+        run.stageSummaries = StageMetrics.current?.lines
         ProcessingHistoryStore.shared.record(run)
         activeRunHistory = nil
     }
@@ -2021,7 +2049,7 @@ extension OCRProcessor {
         guard Self.pendingBatchIsSelfConsistent(pending) else { return }
 
         let paid = processPaidRequests(runID: pending.resolvedSettings?.runID, outputDirectory: pending.outputDirectory)
-        await paid.run(denyDataCollection: OpenRouterDataPolicy.deny(pending.resolvedSettings?.values)) {
+        await profiledRun(paid, inputs: pending.fileURLs.count, denyDataCollection: OpenRouterDataPolicy.deny(pending.resolvedSettings?.values)) {
             await resumeBatch(pending, apiKey: apiKey)
         }
     }
@@ -2274,7 +2302,7 @@ extension OCRProcessor {
         guard Self.pendingRunIsSelfConsistent(pending) else { return }
 
         let paid = processPaidRequests(runID: pending.resolvedSettings?.runID, outputDirectory: pending.outputDirectory)
-        await paid.run(denyDataCollection: OpenRouterDataPolicy.deny(pending.resolvedSettings?.values)) {
+        await profiledRun(paid, inputs: pending.fileURLs.count, denyDataCollection: OpenRouterDataPolicy.deny(pending.resolvedSettings?.values)) {
             await resumeRun(pending, apiKey: apiKey, readWithoutClusterText: readWithoutClusterText)
         }
     }
@@ -2735,6 +2763,8 @@ extension OCRProcessor {
         let localAgent = currentLocalAgent
         let ocrRun = Self.ocrCallValues(for: runConfig)
         let fixedOrientations = facingPageURLs
+        guard let prepared = await prepareLocalRotations(indices.map { fileURLs[$0] }, mode: ocrRun.rotationMode,
+                                                         provider: provider, model: model) else { return }
         let scanDetector = NewspaperDetector.scans(activeResolvedSettings?.values)
         let newspaperSpend = activeRunHistory?.newspaperSpend
         let postCorrection = newspaperSpend == nil ? nil : activePostCorrection
@@ -2784,6 +2814,7 @@ extension OCRProcessor {
                             imageScale: scale,
                             gatewayConfig: gateway, localAgent: localAgent,
                             rotationMode: ocrRun.rotationMode, fixedOrientation: fixedOrientations.contains(url),
+                            preparedRotation: prepared[url],
                             standardImageMB: ocrRun.standardImageMB,
                             visionSettings: ocrRun.visionSettings, cascade: ocrRun.cascade, readers: ocrRun.readers, imported: ocrRun.imported, newspaperSpend: newspaperSpend,
                             scanDetector: scanDetector, postCorrection: postCorrection
@@ -2869,6 +2900,7 @@ extension OCRProcessor {
                     imageScale: segmentationContext.imageScale,
                     gatewayConfig: gateway, localAgent: localAgent,
                     rotationMode: ocrRun.rotationMode, fixedOrientation: fixedOrientations.contains(url),
+                    preparedRotation: prepared[url],
                     standardImageMB: ocrRun.standardImageMB,
                     visionSettings: ocrRun.visionSettings, cascade: ocrRun.cascade, readers: ocrRun.readers, imported: ocrRun.imported, newspaperSpend: newspaperSpend,
                     scanDetector: scanDetector, postCorrection: postCorrection
@@ -2885,6 +2917,7 @@ extension OCRProcessor {
                         imageScale: segmentationContext.imageScale,
                         gatewayConfig: gateway, localAgent: localAgent,
                         rotationMode: ocrRun.rotationMode, fixedOrientation: fixedOrientations.contains(url),
+                        preparedRotation: prepared[url],
                         standardImageMB: ocrRun.standardImageMB,
                         visionSettings: ocrRun.visionSettings, cascade: ocrRun.cascade, readers: ocrRun.readers, imported: ocrRun.imported, newspaperSpend: newspaperSpend,
                         scanDetector: scanDetector, postCorrection: postCorrection
@@ -4030,7 +4063,7 @@ extension OCRProcessor {
 
         let paid = processPaidRequests(runID: frozen.runID, outputDirectory: outputDirectory)
         paidRequestScope = paid
-        await paid.run(denyDataCollection: OpenRouterDataPolicy.deny(frozen.values)) {
+        await profiledRun(paid, inputs: files.count, output: outputDirectory, denyDataCollection: OpenRouterDataPolicy.deny(frozen.values)) {
             if autoReOCR {
                 recordActiveRunInCollection(kind: mixedReOCR ? "mixed" : "reOCR")
                 // --- PDF subset: pure render/OCR/rebuild, with no tagging or segmentation. ---
@@ -4608,6 +4641,9 @@ extension OCRProcessor {
         let dateStr = dateFormatter.string(from: Date())
 
         var lines = ["Archive Processor — OCR Log", "Date: \(dateStr)", ""]
+        if let summaries = StageMetrics.current?.lines, !summaries.isEmpty {
+            lines += [StageMetrics.header] + summaries + [""]
+        }
         let removedCount = jobs.filter { $0.status == .removed }.count
         lines.append("Total files: \(jobs.count)")
         lines.append("Succeeded: \(jobs.filter { $0.status == .succeeded }.count)")

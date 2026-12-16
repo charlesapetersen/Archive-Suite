@@ -612,10 +612,12 @@ struct ReOCRJob {
     // MARK: Image input
 
     private static func makePrivateDirectory(_ url: URL) throws {
+        let fresh = !FileManager.default.fileExists(atPath: url.path)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         var st = stat()
         guard lstat(url.path, &st) == 0, (st.st_mode & S_IFMT) == S_IFDIR, st.st_uid == getuid(), chmod(url.path, 0o700) == 0
         else { throw CocoaError(.fileWriteNoPermission) }
+        if fresh { ProcessorScratch.excludeFromBackup(url) }
     }
 
     /// The image page as a JPEG file at `url`: its embedded JPEG stream byte for byte when the page is unrotated and

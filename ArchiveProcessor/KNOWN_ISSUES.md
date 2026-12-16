@@ -10,6 +10,11 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 
 - The recommendation follows changes to the subscription allowance, reader choice, model storage and included models. The wizard shows weekly subscription use with time and cost, and scans a chosen model folder for downloads it can reuse. The final step shows the recommended reader for the selected plan, and Process Files lists additional installed readers. (accepted: fixed by W50.beta2-proc-r5-wizard-flow-and-live-strip)
 
+## FIXED (2026-12-15) — Round 5 local tagging repeatedly reloaded the same models
+
+- Grouping requests in blocks of eight cut model loads during tagging from 42 to 9 on 50 scans. Processor now releases intermediate page buffers earlier, excludes regenerable scratch folders from backups and logs stage time and peak memory. The windowless test did not reproduce the reported 1.94 GB interactive app peak. The [measurements](segbench-results/processor-round5-memory.md) still show a 10.15 GB peak for the model worker. (accepted: fixed by W50.beta2-proc-r5-perf-memory-audit)
+- Four sparse folder tabs and a sideways index still failed reading in both matched runs. (queued: W50.beta2-proc-r5-local-pipeline-parity)
+
 ## FIXED (2026-12-15) — Improve OCR could report a full disk with space available
 
 - The macOS guest reported zero available for important writes even though the filesystem reported 18.7 GB free. Improve OCR now checks the filesystem's ordinary free-space reading when that estimate is zero. The existing minimum-space and verified-copy checks still apply before replacing a PDF. (accepted: fixed by W50.beta2-proc-dogfood-build-r4)

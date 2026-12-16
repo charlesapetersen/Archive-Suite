@@ -266,7 +266,10 @@ struct LocalWindowTransport: WindowTransport {
     let baseURL: String
     let modelID: String
     var managedRevision: String? = nil
-    var http: APIWindowTransport.HTTP = { try await LocalSegmenter.session.data(for: $0) }
+    var http: APIWindowTransport.HTTP = { request in
+        StageMetrics.current?.call("segmenter server")
+        return try await LocalSegmenter.session.data(for: request)
+    }
     var probe: @Sendable (String) async throws -> [String] = { try await LocalModelRoute.listModels(baseURL: $0) }
     private let state = LocalRunState()
 

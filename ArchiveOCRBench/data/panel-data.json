@@ -109595,6 +109595,33 @@
    "baseline_unplaced_runs": 0
   }
  ],
+ "processor_round5": [
+  [
+   "Elapsed time for 50 scans",
+   "48m 01s",
+   "43m 49s"
+  ],
+  [
+   "Tagging time for 17 segments",
+   "16m 05s",
+   "11m 49s"
+  ],
+  [
+   "Model loads during tagging",
+   "42",
+   "9"
+  ],
+  [
+   "Peak app footprint",
+   "855 MB",
+   "844 MB"
+  ],
+  [
+   "Peak worker footprint",
+   "10,144 MB",
+   "10,146 MB"
+  ]
+ ],
  "scorable_photos": [
   [
    "All scorable photos",

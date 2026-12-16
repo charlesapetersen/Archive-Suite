@@ -3132,6 +3132,7 @@ def main():
     vision_gap_placement = RESULTS / "place-print-vision-hybrid.json"
     if vision_gap_placement.exists():
         built["vision_gap_placement"] = json.loads(vision_gap_placement.read_text())["summary"]
+    built["processor_round5"] = table_after((RESULTS / "processor-round5-memory.md").read_text(), "## Matched runs")
     built["scorable_photos"] = table_after((RESULTS / "ocr-scorable-photos.md").read_text(), "## Matched accuracy")
     if CLAUDE_GATEWAY_OCR.exists():
         built["claude_gateway_ocr"] = json.loads(CLAUDE_GATEWAY_OCR.read_text())

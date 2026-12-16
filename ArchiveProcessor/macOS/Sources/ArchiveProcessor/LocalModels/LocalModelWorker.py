@@ -65,7 +65,9 @@ def serve(secret):
     from mlx_vlm.prompt_utils import apply_chat_template
     from PIL import Image
 
-    mx.set_cache_limit(256 * 2**20)
+    # Reusable buffers only. Weights and the current request's attention
+    # cache are live allocations. Never truncate prompt context to meet this cap.
+    mx.set_cache_limit(128 * 2**20)
     model, processor = load(snapshot(local_only=True))
 
     def chat_inputs(data):
@@ -88,6 +90,15 @@ def serve(secret):
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
+            try:
+                self.handle_post()
+            finally:
+                # The generator, request body and images are out of scope. The
+                # library's normal cleanup runs earlier, and a disconnected
+                # repetition stream can skip it altogether.
+                mx.clear_cache()
+
+        def handle_post(self):
             if self.path not in ("/read", "/v1/chat/completions") or not hmac.compare_digest(
                 self.headers.get("Authorization", ""), secret
             ):
@@ -107,7 +118,9 @@ def serve(secret):
                     self.send_error(400)
                     return
                 with Image.open(io.BytesIO(base64.b64decode(data["image"], validate=True))) as photo:
-                    chat = apply_chat_template(processor, model.config, data["prompt"], num_images=1)
+                    prompt = data["prompt"]
+                    del data
+                    chat = apply_chat_template(processor, model.config, prompt, num_images=1)
                     parts, tokens = [], 0
                     for part in stream_generate(
                         model, processor, chat, image=[photo.convert("RGB")],
@@ -150,8 +163,10 @@ def serve(secret):
                 return
             started = False
             try:
+                thinking = data.get("enable_thinking") is True
+                del data
                 chat = apply_chat_template(processor, model.config, prompt, num_images=len(images),
-                                           enable_thinking=data.get("enable_thinking") is True)
+                                           enable_thinking=thinking)
                 if stream:
                     self.send_response(200)
                     self.send_header("Content-Type", "text/event-stream")

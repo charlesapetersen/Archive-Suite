@@ -86,6 +86,8 @@ enum LocalModelSupervisorContract {
                 f.write(json.dumps(options) + "\n")
             looping = "LOOP" in prompt and data.get("repetition_penalty") is None
             content = "Dear Sir, the stub read this page." if images else "STUB TEXT ANSWER"
+            if prompt.startswith("You are labelling catalogue fields"):
+                content = json.dumps({"kind": "newsletter", "title": str(images), "publication_date": "1967"})
             if data.get("model") == "charlesapetersen/archive-suite-seg-qwen3.5-2b-8bit":
                 assert data["model"] == os.environ["ARCHIVE_MODEL_REPO"]
                 assert len(os.environ["ARCHIVE_MODEL_REVISION"]) == 40

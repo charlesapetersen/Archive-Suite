@@ -57,6 +57,13 @@ enum DateRouteTestDriver {
         decision()
         await historicalDates(path: env["DATE_ROUTE_INTL_CASES"])
         await headerLine()
+        // Never launch an installed model for these loopback transport fixtures.
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        LocalModelSupervisor.testOverride = .forTest(root: root)
+        defer {
+            LocalModelSupervisor.testOverride = nil
+            try? FileManager.default.removeItem(at: root)
+        }
         await localImage()
         await endToEnd()
         await independentDating()

@@ -460,6 +460,7 @@ struct NewspaperPagePlan: Sendable {
         let owners = owners(of: lines, boxes: boxes)
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ap-newspaper-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        ProcessorScratch.excludeFromBackup(dir)
         var success = false
         defer { if !success { try? FileManager.default.removeItem(at: dir) } }
         var images: [URL] = []

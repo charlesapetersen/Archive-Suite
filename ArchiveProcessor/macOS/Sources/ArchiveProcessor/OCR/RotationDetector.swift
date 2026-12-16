@@ -23,8 +23,10 @@ enum RotationDetector {
         // A page that did not load or a request that threw is not kept: the next stage tries again, as before.
         let pass: Pass = await PageVisionCache.shared.value(PageVisionCache.key(imageURL, profile: profile),
                                                             keeps: { $0 != .failed }) {
-            guard let image = downscaledCGImage(from: imageURL) else { return .failed }
-            return await visionQueue.run { correction(cgImage: image) }
+            await visionQueue.run {
+                guard let image = downscaledCGImage(from: imageURL) else { return .failed }
+                return correction(cgImage: image)
+            }
         }
         if case .read(let correction) = pass { return correction }
         return nil

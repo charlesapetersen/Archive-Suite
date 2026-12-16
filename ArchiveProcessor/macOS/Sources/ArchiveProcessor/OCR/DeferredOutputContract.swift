@@ -59,6 +59,10 @@ enum DeferredOutputContract {
         let model = LLMModel.appleVisionModels[0]
         var config = SessionProcessingConfig.fromProcessFilesRunStart()
         config.visionTextLLM = nil
+        // Resume the output-only job without importing the operator's independent
+        // Dating switch or prompting for a rotation review in this headless test.
+        config.savedDatingEnabled = false
+        config.rotationReviewMode = .off
         await checkUncertainRotationReview(pages: pages, output: root, model: model, check: check)
 
         func pendingRun(_ processor: OCRProcessor, files: [URL], output: URL,
@@ -84,9 +88,10 @@ enum DeferredOutputContract {
         }
         // The image sits on a letter page, so its turn shows only in the drawn area: the extent of its dark pixels.
         func landscape(_ url: URL?) -> Bool? {
-            guard let url, let page = PDFDocument(url: url)?.page(at: 0),
+            guard let url, let document = PDFDocument(url: url), let page = document.page(at: 0),
                   let cg = page.thumbnail(of: CGSize(width: 240, height: 320), for: .mediaBox)
                     .cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+            defer { withExtendedLifetime(document) {} }
             let (w, h) = (cg.width, cg.height)
             var pixels = [UInt8](repeating: 255, count: w * h)
             guard let ctx = CGContext(data: &pixels, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,

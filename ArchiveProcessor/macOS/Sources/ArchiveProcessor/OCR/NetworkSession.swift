@@ -291,10 +291,16 @@ enum NetworkSession {
         paidBatch: PaidBatch? = nil
     ) async throws -> (Data, URLResponse) {
         try await withRequestSlot(request) {
-            let transport: Transport
-            if let stub = activeTestTransport { transport = stub }
-            else if followRedirects { transport = { try await session(for: $0).data(for: $0) } }
-            else { transport = { try await session(for: $0).data(for: $0, delegate: NoRedirects()) } }
+            let send: Transport
+            if let stub = activeTestTransport { send = stub }
+            else if followRedirects { send = { try await session(for: $0).data(for: $0) } }
+            else { send = { try await session(for: $0).data(for: $0, delegate: NoRedirects()) } }
+            let transport: Transport = { req in
+                if req.httpMethod == "POST", !StageMetrics.managedRequest {
+                    StageMetrics.current?.call(isLoopback(req.url) ? "local server" : "API")
+                }
+                return try await send(req)
+            }
             guard let context = PaidRequests.context, request.httpMethod == "POST" else {
                 return try await performWithRetry(request, policy: policy, maxRetries: maxRetries, transport: transport)
             }
@@ -353,6 +359,7 @@ enum NetworkSession {
         onLine: (String) -> Bool
     ) async throws -> (response: URLResponse, stopped: Bool) {
         try await withRequestSlot(request) {
+            if !StageMetrics.managedRequest { StageMetrics.current?.call("local server") }
             var req = request
             req.setValue("close", forHTTPHeaderField: "Connection")
             var stopped = false

@@ -124,8 +124,19 @@ final class ManagedGemma: ObservableObject {
         return reason + " Check your connection and free disk space, then try again in Settings › Models."
     }
 
+#if DEBUG
+    // Only the explicitly opted-in, isolated Process Files run may use installed
+    // weights in a headless test. This never enables installation or key access.
+    @TaskLocal static var profilingLabels = false
+#endif
+
     func read(jpeg: Data) async -> String? {
-        guard installed, !installing, ContainerLabelCapture.enabled, Self.supported, !KeychainHelper.isHeadlessTestMode,
+#if DEBUG
+        guard !KeychainHelper.isHeadlessTestMode || Self.profilingLabels else { return nil }
+#else
+        guard !KeychainHelper.isHeadlessTestMode else { return nil }
+#endif
+        guard installed, !installing, ContainerLabelCapture.enabled, Self.supported,
               !NetworkSession.testTransportIsActive, !Task.isCancelled, Date() >= nextStart else { return nil }
         let generation = stopGeneration
         do {

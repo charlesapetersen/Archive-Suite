@@ -20,13 +20,13 @@ final class VisionQueue: Sendable {
 
     func run<T: Sendable>(_ body: @escaping @Sendable () throws -> T) async throws -> T {
         try await withCheckedThrowingContinuation { continuation in
-            queue.addOperation { continuation.resume(with: Result { try body() }) }
+            queue.addOperation { continuation.resume(with: Result { try autoreleasepool(invoking: body) }) }
         }
     }
 
     func run<T: Sendable>(_ body: @escaping @Sendable () -> T) async -> T {
         await withCheckedContinuation { continuation in
-            queue.addOperation { continuation.resume(returning: body()) }
+            queue.addOperation { continuation.resume(returning: autoreleasepool(invoking: body)) }
         }
     }
 }

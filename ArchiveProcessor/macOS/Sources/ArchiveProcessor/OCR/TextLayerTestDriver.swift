@@ -1055,8 +1055,14 @@ enum TextLayerTestDriver {
                   refusal == TextLayerRule.reflowReason)
         } catch { check("8 the reflowing hand placement fixture could not be written", false, error.localizedDescription) }
 
-        // test-text-layer.sh gives this driver its own temporary root, and hence its own reader lock.
+        // Foundation may use the user's shared temporary directory despite TMPDIR.
+        // Observe the new placement directory and verify that cancellation removes it.
         let scratch = fm.temporaryDirectory
+        func placementFolders() -> Set<String>? {
+            guard let entries = try? fm.contentsOfDirectory(atPath: scratch.path) else { return nil }
+            return Set(entries.filter { $0.hasPrefix("visionocr-hands-") })
+        }
+        guard let existing = placementFolders() else { check("8 inspect hand scratch", false); return }
         let fd = open(scratch.appendingPathComponent("visionocr-model-reader.lock").path, O_CREAT | O_RDWR, 0o600)
         guard fd >= 0 else { check("8 test slot opened", false); return }
         defer { close(fd) }
@@ -1065,13 +1071,14 @@ enum TextLayerTestDriver {
         let queue = scratch.appendingPathComponent("visionocr-model-reader.queue")
         let waiting = Task { await place() }
         let queued = await ready { ((try? fm.contentsOfDirectory(atPath: queue.path)) ?? []).count == 1 }
+        let pendingFolders = placementFolders()?.subtracting(existing)
         let stoppedWaitingAt = DispatchTime.now()
         waiting.cancel()
         let stoppedWaiting = await waiting.value
         check("8 Stop withdraws a queued hand placer without starting it",
               queued && stoppedWaiting && !fm.fileExists(atPath: started.path)
                 && ((try? fm.contentsOfDirectory(atPath: queue.path)) ?? []).isEmpty
-                && ((try? fm.contentsOfDirectory(atPath: scratch.path)) ?? []).allSatisfy { !$0.hasPrefix("visionocr-hands-") }
+                && pendingFolders?.count == 1 && placementFolders()?.isSubset(of: existing) == true
                 && DispatchTime.now() < stoppedWaitingAt + 3)
     }
 

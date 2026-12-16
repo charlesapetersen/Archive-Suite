@@ -149,7 +149,7 @@ if __name__ == "__main__":
         cases(Path(directory))
     # Parse every migrated caller, including the ones with optional launch prefixes / multiple children.
     callers = [p for p in HERE.glob("*.sh") if "processor_test_start " in p.read_text()]
-    check(len(callers) == 55, "all 54 callers plus the shared helper covered")
+    check(len(callers) == 75, "all 74 callers plus the shared helper covered")
     for caller in callers:
         subprocess.run(["bash", "-n", str(caller)], check=True)
     check(True, "all migrated scripts parse")

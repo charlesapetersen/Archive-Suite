@@ -228,6 +228,18 @@ enum ProcessFilesTestDriver {
             }
             localAgent = LocalAgentConfig(tool: tool, binaryPath: parts[1], modelOverride: nil)
         }
+        // Exercise the installed worker on scratch copies, with no cloud escalation or key.
+        if let raw = env["PROCESSFILES_MANAGED_READER"] {
+            guard isWindowlessSmokeLaunch, env["PROCESSFILES_TEST_STATE"] != nil,
+                  env[Self.meterEnvKey] != "1", env["PROCESSFILES_REDIRECT_URL"] == nil,
+                  gateway == nil, localAgent == nil, key == "local",
+                  let reader = ManagedOCRModel(rawValue: raw),
+                  var installed = GatewayConfig.managed(reader) else {
+                return fail("managed reader unavailable or missing isolated local test configuration", marker: donePath)
+            }
+            installed.localEscalates = false
+            gateway = installed
+        }
         let model = gateway?.asLLMModel() ?? provider.models.first { $0.id == modelId } ?? provider.models[0]
 
         // W40.d4: the provider's batch path (submit, poll, collect), as Process Files takes it with Batch mode on;
@@ -271,7 +283,10 @@ enum ProcessFilesTestDriver {
                     + "\ttotal=\(estimate.totalStandardFormatted)"
                     + (batch || storedBatchFlag ? "\tbatch=\(CostEstimate.money(estimate.totalBatch))" : "")
                     + "\tcap=\(capUSD.map(CostEstimate.money) ?? "none")\n")
-        if gateway != nil && !metered {
+        // Only the installed, non-escalating managed reader above uses a local
+        // worker without the paid gateway meter. The meter would buffer the
+        // token stream and reject the next read for lack of billable usage.
+        if gateway != nil && gateway?.managedOCR == nil && !metered {
             return fail("a gateway run must be metered (\(Self.meterEnvKey)=1 with PROCESSFILES_CAP_USD)", marker: donePath)
         }
         if metered {
@@ -346,6 +361,13 @@ enum ProcessFilesTestDriver {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 300_000_000)
                 if processor.awaitingRetryDecision { gates.lines.append("retry"); processor.continueWithoutRetry() }
+                else if processor.awaitingFlaggedReview, env["PROCESSFILES_MANAGED_READER"] != nil {
+                    for (index, item) in processor.flaggedGapItems.enumerated() where item.answer == nil {
+                        processor.setFlaggedGapAnswer(FlaggedGapAnswer(item.proposal), for: item, at: index)
+                    }
+                    gates.lines.append("flaggedReview")
+                    processor.confirmFlaggedReview()
+                }
                 else if processor.awaitingDocumentReview {
                     gates.lines.append("documentReview\t\(processor.currentReviewCollectionName)")
                     processor.confirmDocumentReview()
@@ -411,24 +433,29 @@ enum ProcessFilesTestDriver {
         // The run is held in `processingTask`, as `OCRView` holds it, so a Stop (`cancel()`) reaches it.
         // The run finishing is the authoritative completion signal (isProcessing briefly
         // lies mid-run because tagging clears it before suspending on the final-review gate).
-        let run = Task { @MainActor in await processor.startProcessing(
-            files: inputs,
-            provider: provider,
-            model: model,
-            thinkingLevel: nil,
-            apiKey: key,
-            outputDirectory: runDir,
-            batchMode: batch || storedBatchFlag,
-            enableTagging: mode.enablesTagging,
-            enableCollectionSegmentation: collectionSegmentation,
-            confirmCollectionIDs: confirmCollections,
-            reviewDocumentSegmentation: reviewDocSegmentation,
-            preOCRedInput: preOCRed,
-            segmentationContext: SegmentationContext(
-                previousTextCharCount: 0, sendPreviousImage: false, customPrompt: nil, imageScale: 1.0),
-            gatewayConfig: gateway,
-            localAgent: localAgent)
-            runFinished = true }
+        let profileLabels = gateway?.managedOCR != nil && env["PROCESSFILES_PROFILE_LABELS"] == "1"
+        let run = Task { @MainActor in
+            await ManagedGemma.$profilingLabels.withValue(profileLabels) {
+                await processor.startProcessing(
+                    files: inputs,
+                    provider: provider,
+                    model: model,
+                    thinkingLevel: nil,
+                    apiKey: key,
+                    outputDirectory: runDir,
+                    batchMode: batch || storedBatchFlag,
+                    enableTagging: mode.enablesTagging,
+                    enableCollectionSegmentation: collectionSegmentation,
+                    confirmCollectionIDs: confirmCollections,
+                    reviewDocumentSegmentation: reviewDocSegmentation,
+                    preOCRedInput: preOCRed,
+                    segmentationContext: SegmentationContext(
+                        previousTextCharCount: 0, sendPreviousImage: false, customPrompt: nil, imageScale: 1.0),
+                    gatewayConfig: gateway,
+                    localAgent: localAgent)
+            }
+            runFinished = true
+        }
         processor.processingTask = run
 
         // W40.d4: the provider's batch IDs, read from the recovery journal once the submission is marked complete,
@@ -469,6 +496,10 @@ enum ProcessFilesTestDriver {
                         recovery.joined(separator: "\n") + "\n")
         }
         autopilot.cancel()
+        if env["PROCESSFILES_MANAGED_READER"] != nil {
+            writeMarker(runDir.appendingPathComponent("workers.txt").path,
+                        LocalModelSupervisor.serving.events.joined(separator: "\n"))
+        }
         if metered {
             writeMarker(runDir.appendingPathComponent("spend.tsv").path, meter.summary + "\n")
         }

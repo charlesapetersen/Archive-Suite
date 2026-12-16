@@ -733,17 +733,20 @@ extension OCRProcessor {
     }
 
     nonisolated static func windowPage(url: URL, text: String, longEdge: Int) -> PageInput? {
-        CloudDrivePolicy.withLocalFile(url) {
-            guard url.pathExtension.lowercased() == "pdf" else {
-                return PageInput.load(imageURL: url, text: text, longEdge: longEdge)
+        autoreleasepool {
+            CloudDrivePolicy.withLocalFile(url) {
+                guard url.pathExtension.lowercased() == "pdf" else {
+                    return PageInput.load(imageURL: url, text: text, longEdge: longEdge)
+                }
+                guard let document = PDFDocument(url: url), let page = document.page(at: 0) else { return nil }
+                defer { withExtendedLifetime(document) {} }
+                let box = page.bounds(for: .mediaBox)
+                let scale = CGFloat(longEdge) / max(box.width, box.height, 1)
+                let image = page.thumbnail(of: CGSize(width: box.width * scale, height: box.height * scale), for: .mediaBox)
+                guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
+                      let jpeg = rep.representation(using: .jpeg, properties: [.compressionFactor: 0.85]) else { return nil }
+                return PageInput(jpeg: jpeg, text: text)
             }
-            guard let page = PDFDocument(url: url)?.page(at: 0) else { return nil }
-            let box = page.bounds(for: .mediaBox)
-            let scale = CGFloat(longEdge) / max(box.width, box.height, 1)
-            let image = page.thumbnail(of: CGSize(width: box.width * scale, height: box.height * scale), for: .mediaBox)
-            guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
-                  let jpeg = rep.representation(using: .jpeg, properties: [.compressionFactor: 0.85]) else { return nil }
-            return PageInput(jpeg: jpeg, text: text)
         }
     }
 

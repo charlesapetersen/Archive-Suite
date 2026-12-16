@@ -869,6 +869,7 @@ extension OCRProcessor {
             if showCards {
                 var dateTask: Task<Void, Never>?
                 if datingEnabled, review?.reopened != true {
+                    StageMetrics.current?.transition(to: "datingReview")
                     dateTask = Task { [weak self] in
                         await self?.prefetchManualDates(provider: provider, model: model, apiKey: apiKey)
                     }
@@ -879,6 +880,7 @@ extension OCRProcessor {
                 awaitingManualTagging = true
                 await withCheckedContinuation { manualTaggingContinuation = $0 }
                 dateTask?.cancel()
+                if dateTask != nil { StageMetrics.current?.transition(to: nil) }
                 guard !Task.isCancelled, window?.rewind == nil else { return false }
                 isProcessing = true
                 settleDates()
@@ -1755,6 +1757,12 @@ extension OCRProcessor {
     /// UI (autoDate with the approach Manual): fetch the LLM date for the pending segment's pages and fill any
     /// empty date fields in the draft. Idempotent — skips if a date is present or a fetch is in flight.
     func fetchManualSegDate(forIndices indices: [Int]) async {
+        await StageMetrics.$current.withValue(runMetrics) {
+            await fetchProfiledManualDate(forIndices: indices)
+        }
+    }
+
+    private func fetchProfiledManualDate(forIndices indices: [Int]) async {
         guard manualSegAutoDate, !manualSegDraftIsRestored, let model = manualSegModel else { return }
         guard manualSegDraftTags.year.isEmpty, !manualSegDateFetching else { return }
         let draftID = manualSegDraftID
@@ -1792,6 +1800,8 @@ extension OCRProcessor {
                 decision = cached
             } else {
                 manualSegDateFetching = true
+                StageMetrics.current?.transition(to: "datingCard")
+                defer { StageMetrics.current?.endIfCurrent("datingCard") }
                 if localImage {
                     decision = await DateRoute.runLocal(input, dayFirst: dayFirst, policy: datePolicy)
                 } else {
@@ -1894,6 +1904,9 @@ extension OCRProcessor {
         datesOnly: Bool = false,
         preserveExistingTags: Bool = false
     ) async {
+        let metrics = StageMetrics.current
+        metrics?.transition(to: datesOnly ? "dating" : "tagging")
+        defer { metrics?.transition(to: nil) }
         let datingEnabled = (runConfig ?? activeRunConfig)?.datingEnabled ?? taggingMode.legacyDatingEnabled
         let localDating = (runConfig ?? activeRunConfig)?.dateLocalImage == true
         let preservesInputDates = preserveExistingTags || (activeRunHistory?.preOCRedInput == true && !datingEnabled)
@@ -2032,6 +2045,12 @@ extension OCRProcessor {
         // (the reply's `format` says whether it is correspondence). Mac-tagged segments skip every call.
         // Then its item fields, on the assigned gateway or Mac route. W49.proc-metadata-unified-apply: off this Mac's
         // models, one call answers the tags and the date (and, on the measured route, the names and item fields).
+        // A managed worker is serial. Finish this block's tag/date/name requests
+        // before switching to its image and publication-date specialists. A resume
+        // or frozen review must never start new calls for an existing answer.
+        let batchFields = gateway?.managedOCR != nil && localAgent == nil && itemFieldRoute?.isMac == true
+            && !datesOnly && LocalModelSupervisor.serving.isInstalled(ManagedOCRModel.qwen3VL8B.model)
+            && LocalModelSupervisor.serving.isInstalled(LocalModelSupervisor.qwen35_4b)
         let work: @Sendable (Int) async -> (Int, SavedSegmentTags) = { i in
             if !datesOnly && !macSubjectsBySeg[i].isEmpty && !datingEnabled {
                 // The operator's subjects bypass subject inference.
@@ -2082,7 +2101,7 @@ extension OCRProcessor {
                                              dayFirst: dayFirst, policy: datePolicy)
             }
             var fields: ItemFieldResult? = nil
-            if let input = itemFieldInputs[i], let itemFieldRoute, !tags.ocrFailed, !Task.isCancelled {
+            if !batchFields, let input = itemFieldInputs[i], let itemFieldRoute, !tags.ocrFailed, !Task.isCancelled {
                 fields = await ItemFieldExtractor.extract(input, via: itemFieldRoute)
             }
             var inputs = entityBase[i]
@@ -2098,52 +2117,82 @@ extension OCRProcessor {
             return (i, SavedSegmentTags(tags: tags, entities: names, dating: dating, fields: fields))
         }
 
-        // Tag segments concurrently (bounded pool) instead of one-at-a-time. Each call is small,
-        // text-only, and independent, so overlapping the network round-trips is a big speedup.
-        // Tagging is a simple text→JSON task, so we skip thinking (`thinkingLevel: nil`).
         var completed = 0
-        await withTaskGroup(of: (Int, SavedSegmentTags).self) { group in
-            var next = 0
-            while next < maxConcurrent {
-                let i = next
-                group.addTask { await work(i) }
-                next += 1
+        func accept(_ i: Int, _ response: SavedSegmentTags) async {
+            let (rawTags, names, dating, fields) = (response.tags, response.entities, response.dating, response.fields)
+            let issue = taggingCallFailures.first { $0.source == snapshot[i].pdfURLs.first }
+            staged?.tagAttempts[progressKeys[i]] = AutomaticTaggingAttempt(
+                response: response, failure: issue?.reason, usedTextFallback: issue?.usedTextFallback)
+            // Kept only when every call answered, so a resume asks a failed one again (the names, item-field
+            // and dating calls report a failure as a value); a Mac-tagged segment made no call.
+            if reused[i] == nil, attempts[i] == nil, !rawTags.ocrFailed,
+               macSubjectsBySeg[i].isEmpty || datingInputs[i] != nil,
+               issue == nil,
+               Self.answeredForResume(names: names, dating: dating, fields: fields, localDating: localDating,
+                                      requiresMacPair: batchFields && itemFieldInputs[i] != nil && macSubjectsBySeg[i].isEmpty) {
+                persistTaggingProgress(response, key: progressKeys[i], sources: snapshot[i].pdfURLs)
             }
-            for await (i, response) in group {
-                if Task.isCancelled { break }
-                let (rawTags, names, dating, fields) = (response.tags, response.entities, response.dating, response.fields)
-                let issue = taggingCallFailures.first { $0.source == snapshot[i].pdfURLs.first }
-                staged?.tagAttempts[progressKeys[i]] = AutomaticTaggingAttempt(
-                    response: response, failure: issue?.reason, usedTextFallback: issue?.usedTextFallback)
-                // Kept only when every call answered, so a resume asks a failed one again (the names, item-field
-                // and dating calls report a failure as a value); a Mac-tagged segment made no call.
-                if reused[i] == nil, attempts[i] == nil, !rawTags.ocrFailed,
-                   macSubjectsBySeg[i].isEmpty || datingInputs[i] != nil,
-                   issue == nil,
-                   Self.answeredForResume(names: names, dating: dating, fields: fields, localDating: localDating) {
-                    persistTaggingProgress(response, key: progressKeys[i], sources: snapshot[i].pdfURLs)
+            // W49.proc-metadata-unified-apply: a document the one call proposes was sent with the one before it
+            // waits too; whether that relation holds is settled in folder order once every reply is in.
+            if Self.validCoverIndex(of: i, in: snapshot) != nil || response.enclosure?.proposesSentWithPrevious == true {
+                deferredEnclosures.append((i, response))
+            } else {
+                finalTagsBySeg[i] = await applyGeneratedTags(rawTags, toSegmentAt: i, in: snapshot,
+                                                       outputDirectory: outputDirectory,
+                                                       runConfig: runConfig, entities: names,
+                                                       dating: dating, folderDate: folderDates[i],
+                                                       itemFields: fields,
+                                                       taggingSenderWithheld: senderWithheld[i], datesOnly: datesOnly,
+                                                       preserveExistingTags: preservesInputDates)
+            }
+            guard !Task.isCancelled else { return }
+            completed += 1
+            progress = 0.7 + (Double(completed) / Double(total)) * 0.3
+            statusMessage = "\(datesOnly ? "Dating" : "Tagging") \(completed)/\(total)…" + itemFieldStatus
+        }
+
+        if batchFields {
+            // Bound unjournaled local work on interruption. Only a complete answer
+            // enters the existing review, enclosure and resume path.
+            let block = 8
+            for start in stride(from: 0, to: total, by: block) {
+                var answers: [Int: SavedSegmentTags] = [:]
+                var pending: [(Int, ItemFieldExtractor.Input)] = []
+                for i in start..<min(start + block, total) {
+                    guard !Task.isCancelled else { return }
+                    statusMessage = "Tagging document \(i + 1) of \(total)…"
+                    let (_, answer) = await work(i)
+                    guard !Task.isCancelled else { return }
+                    if reused[i] == nil, attempts[i] == nil, macSubjectsBySeg[i].isEmpty,
+                       !answer.tags.ocrFailed, let input = itemFieldInputs[i] {
+                        answers[i] = answer
+                        pending.append((i, input))
+                    } else {
+                        await accept(i, answer)
+                    }
                 }
-                // W49.proc-metadata-unified-apply: a document the one call proposes was sent with the one before it
-                // waits too; whether that relation holds is settled in folder order once every reply is in.
-                if Self.validCoverIndex(of: i, in: snapshot) != nil || response.enclosure?.proposesSentWithPrevious == true {
-                    deferredEnclosures.append((i, response))
-                } else {
-                    finalTagsBySeg[i] = await applyGeneratedTags(rawTags, toSegmentAt: i, in: snapshot,
-                                                           outputDirectory: outputDirectory,
-                                                           runConfig: runConfig, entities: names,
-                                                           dating: dating, folderDate: folderDates[i],
-                                                           itemFields: fields,
-                                                           taggingSenderWithheld: senderWithheld[i], datesOnly: datesOnly,
-                                                           preserveExistingTags: preservesInputDates)
+                await ItemFieldExtractor.macBatch(pending, progress: { i, image in
+                    let action = image ? "Reading catalogue fields" : "Checking publication dates"
+                    statusMessage = "\(action) for document \(i + 1) of \(total)…"
+                }) { i, reading in
+                    guard let response = answers[i], !Task.isCancelled else { return }
+                    await accept(i, SavedSegmentTags(tags: response.tags, entities: response.entities,
+                        dating: response.dating, fields: reading, enclosure: response.enclosure))
                 }
-                guard !Task.isCancelled else { break }
-                completed += 1
-                progress = 0.7 + (Double(completed) / Double(total)) * 0.3
-                statusMessage = "\(datesOnly ? "Dating" : "Tagging") \(completed)/\(total)…" + itemFieldStatus
-                if next < total {
-                    let j = next
-                    group.addTask { await work(j) }
-                    next += 1
+            }
+        } else {
+            // Independent network calls still overlap.
+            await withTaskGroup(of: (Int, SavedSegmentTags).self) { group in
+                for i in 0..<maxConcurrent { group.addTask { await work(i) } }
+                var next = maxConcurrent
+                for await (i, response) in group {
+                    if Task.isCancelled { break }
+                    await accept(i, response)
+                    if !Task.isCancelled, next < total {
+                        let j = next
+                        group.addTask { await work(j) }
+                        next += 1
+                    }
                 }
             }
         }
@@ -2224,7 +2273,13 @@ extension OCRProcessor {
     /// for a resume: none is a failed call (the dating route reads a failed trace call as an unparsed reply, and a failed
     /// image pass by its note).
     nonisolated static func answeredForResume(names: EntityResult?, dating: DateRoute.Decision?,
-                                              fields: ItemFieldResult?, localDating: Bool = false) -> Bool {
+                                              fields: ItemFieldResult?, localDating: Bool = false,
+                                              requiresMacPair: Bool = false) -> Bool {
+        // A partially parsed pair can still contribute fields to this review. Only
+        // a full pair should suppress a retry on an interrupted managed run.
+        if requiresMacPair {
+            guard case .mac(.some, .some) = fields?.outcome else { return false }
+        }
         if case .failed = names?.outcome { return false }
         if case .failed = fields?.outcome { return false }
         if let dating, dating.imageNote == DateRoute.imageFailed || (!localDating && !dating.trace.parsed) { return false }

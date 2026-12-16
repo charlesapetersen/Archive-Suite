@@ -28,7 +28,21 @@ enum RotationLCNet {
             model = url.flatMap { try? MLModel(contentsOf: $0, configuration: config) }
         }
     }
-    private static let loaded = Loaded()
+    private static let modelLock = NSLock()
+    nonisolated(unsafe) private static var cached: Loaded?
+    private static var loaded: Loaded {
+        modelLock.withLock {
+            if let cached { return cached }
+            let value = Loaded()
+            cached = value
+            return value
+        }
+    }
+
+    /// Concurrent predictions keep their own strong reference until they return.
+    static func releaseModel() {
+        modelLock.withLock { cached = nil }
+    }
     // Prediction is blocking work; it stays off Swift's cooperative pool like Vision's (VisionQueue).
     // Width 1: each page holds a full-resolution 8-bit copy while it is resized (about 190 MB for a 6000 x 8000 scan),
     // and the prediction itself takes about 20 ms.

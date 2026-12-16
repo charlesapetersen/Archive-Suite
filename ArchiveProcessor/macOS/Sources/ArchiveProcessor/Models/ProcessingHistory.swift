@@ -54,6 +54,7 @@ struct ProcessingRun: Codable, Identifiable, Equatable {
     var labelReads: Int? = nil
     /// Pages whose optional local Ovis photo reread failed and kept Apple Vision's text (W49.proc-s073-check).
     var failedPhotoRereadPages: Int? = nil
+    var stageSummaries: [String]? = nil
 }
 
 /// Parameters captured at the START of a Process-Files run so the pipeline's completion tails can
