@@ -800,3 +800,124 @@ This pass used public documentation and published results, with two
 Sonnet research subagents reading the web and two pages checked
 directly. It froze zero pages and used no Colab compute, no Mac heavy
 lock, no OCR model calls and $0 API spend.
+
+## December 16, 2026 · English manuscripts, new November–December papers and prior-driven errors
+
+### Early modern and 18th-century English hands
+
+L1 to L3 already draw on By the People, the Washington Papers and
+Bentham. This pass looked for a second source with page images that can
+be downloaded and paired with a reviewed human transcription.
+
+- **Papers of the War Department, 1784–1800 · lead.** About 42,880
+  documents in American clerical and secretary hands. Volunteer
+  transcriptions go through editorial approval and are published as
+  markdown under CC BY 4.0 (the repository code is MIT). The same
+  repository also holds AI transcriptions (`data/transcriptions_ai.json`),
+  which must never be drawn. Before a draw, find the image licence, since
+  the images are served from object storage rather than the repository,
+  and count the approved pages. The text has been on GitHub, so treat it
+  as possibly seen in training and report results from it separately.
+  [repository](https://github.com/chnm/pwd) ·
+  [project guide](https://wardepartmentpapers.org/pages/)
+- **Folger Early Modern Manuscripts Online · lead, small.** 100 documents
+  on 296 images, 16th–17th-century English hands, with diplomatic and
+  regularised texts by Folger editors. The homepage gives no licence.
+  Check the Folger terms and a TEI download first. Enough for one stratum
+  at most. [EMMO](https://emmo.folger.edu/)
+- **Shelley-Godwin Archive · hold.** Only the pages marked as vetted
+  qualify (Frankenstein, Prometheus Unbound and a few more). Image terms
+  vary by holding library, and the overall CC BY-NC-SA 2.0 needs checking
+  item by item. The TEI has long been on GitHub.
+  [about](https://shelleygodwinarchive.org/about/)
+- **Skip:** Shakespeare's World (raw volunteer consensus with no edited
+  reference, by its own dataset paper), MarineLives (images only on
+  request, and one volume is a Claude reading), Trove and Papers Past
+  (open, unreviewed line corrections chosen by volunteers, so no defined
+  page set) and Founders Online (no manuscript images). The Newton and
+  Darwin projects were not resolved: Newton's text appears to be
+  CC BY-NC-ND, and Darwin's terms were not found.
+  [Shakespeare's World data](https://openhumanitiesdata.metajnl.com/articles/10.5334/johd.237) ·
+  [MarineLives HCA](https://github.com/Addaci/HCA) ·
+  [Founders FAQ](https://founders.archives.gov/help/FAQ)
+
+No Canadian or other colonial English source turned up; the search was
+narrow, so this is a gap in the search, not evidence that none exists.
+
+### Papers from November and December 2026
+
+- **ATHAAR · lead for E6 manuscripts.** A medieval Arabic scientific
+  manuscript set annotated by hand under guidelines drawn from textual
+  criticism, with several witnesses of the same treatise, several hands
+  and numerals (El Jamiy et al., 5 November 2026). The abstract gives no
+  size, licence or data link. Borrow the idea of scoring several
+  witnesses of one text: it separates a reader's knowledge of the text
+  from what is on the page. [arXiv 2611.08091](https://arxiv.org/abs/2611.08091)
+- **Agents in the Archive · borrow the finding.** Götz (20 November)
+  tested a zoom-and-recheck loop (Mabillon) on 120 printed pages of
+  gazettes and directories with six models. Only two of twelve
+  comparisons improved: Claude Haiku 5.5 CER 0.137 to 0.077 in
+  transcription, GPT-6.1 Sol F1 0.903 to 0.948 in extraction. The loop
+  cost 1.97 to 9.35 times as much. Single calls scored 0.035 to 0.184
+  CER against Tesseract's 0.216. For Archive Processor, a second
+  checking pass should stay optional and be tested per model before it
+  becomes a default. The reference text's origin is not stated, so the
+  figures are not cited on ArchiveOCRBench.
+  [arXiv 2612.11774](https://arxiv.org/abs/2612.11774)
+- **Line-segmentation generalisation · borrow the argument.** A
+  November comparison of Hi-SAM, YOLO and RT-DETR on nine historical
+  sets argues that box mAP does not predict recognition, and reports
+  per-page CER (2.48–6.50%) instead. This matches ArchiveOCRBench's
+  practice of scoring segmentation through the text it yields.
+  [arXiv 2611.24726](https://arxiv.org/abs/2611.24726)
+- **Entity-aware evaluation · already borrowed.** The final version of
+  the Berrutti paper (4 November) adds 5,209 hand-annotated entity
+  mentions, to be released on acceptance. It confirms the earlier pass:
+  the ranking changes when names and dates are scored.
+  [arXiv 2610.33004](https://arxiv.org/abs/2610.33004)
+- **Five-model agreement · hold.** A 10 December paper on the CM/1
+  collection uses agreement among five VLMs to estimate how reliable an
+  extraction is. Agreement may flag pages to look at, but under rule 5 it
+  can never make or correct a reference.
+  [arXiv 2612.16771](https://arxiv.org/abs/2612.16771)
+- **Skip:** socOCRbench v3 (280 private pages, reference source not
+  disclosed) and OmniHandwritingOCR (modern, August).
+  [socOCRbench](https://noahdasanaike.github.io/posts/sococrbench.html)
+
+No new release of Paleo-Bench, Editio-Bench, HTR-United, CATMuS or
+CHURRO turned up in searches; their repositories were not opened.
+
+### Prior-driven errors and memorisation probes
+
+**Borrow WildHandBench's prior-driven error measure as a diagnostic.**
+For each mismatched segment, a base language model (Qwen3-8B-Base in the
+paper) scores the reader's text and the reference text. When the
+reader's text is more probable, the error counts as prior-driven: the
+reader wrote what language expects rather than what the page shows. The
+paper reports 63–91% of model errors prior-driven against 49% for
+people. It needs no new pages and fits beside the overcorrection
+diagnosis of the reading-order pass. It would run on scored outputs
+only, locally under the heavy lock.
+[arXiv 2608.22959](https://arxiv.org/abs/2608.22959)
+
+Two further leads, not yet read in full: Levchenko's 2025 historical OCR
+evaluation (archaic insertion and historical character preservation
+rates, with a contamination-control protocol;
+[arXiv 2510.06743](https://arxiv.org/abs/2510.06743)) and an ICLR 2026
+perturbation probe for multimodal contamination, which could be adapted
+by altering words or dates in a page image and checking that the reading
+follows the pixels ([OpenReview](https://openreview.net/pdf?id=gk6OC3XIZW)).
+The adaptation is this survey's suggestion, not the paper's.
+
+### WildHandBench
+
+Still no public release. The arXiv abstract and HTML give no data link.
+The set is mostly modern Chinese handwriting (333 of 500 documents
+Simplified Chinese, 143 English), and annotators saw three models'
+transcriptions before writing the reference, so it would not meet rule 5
+even if released.
+
+This pass used public documentation and published results, with two
+Sonnet research subagents reading the web and three arXiv pages checked
+directly. It froze zero pages and used no Colab compute, no Mac heavy
+lock, no OCR model calls and $0 API spend.
