@@ -145,6 +145,8 @@ struct SettingsAdvisorSheet: View {
         localAI.inventory.plan(budgetGB: weightBudget, enabled: modelCapabilities)
     }
 
+    private var processEstimate: SetupProcessEstimate { SetupProcessEstimate(features: features) }
+
     private var localOnly: Bool {
         let setting = SettingsAdvisor.resolver(base, target: target, draft: draft).resolve(.staysOnMac)
         #if DEBUG
@@ -180,11 +182,12 @@ struct SettingsAdvisorSheet: View {
         #endif
         let available = localAI.storage.issue == nil ? plan.selected : []
         let profile = preview.answers.writingProfile
+        let timing = processEstimate
         func suggest(_ mode: QuickStartChoice? = nil, tool: LocalAgentTool? = nil,
                      provider: LLMProvider? = nil) -> SetupReader.Suggestion? {
             SetupReader.suggestion(table: table, resources: resources, answers: answers,
                                    profile: profile, available: available, localOnly: localOnly,
-                                   mode: mode, tool: tool, provider: provider)
+                                   mode: mode, tool: tool, provider: provider, timing: timing)
         }
         var result = ReadingRecommendations(automatic: suggest())
         if wizard.step == .review {
@@ -674,7 +677,7 @@ struct SettingsAdvisorSheet: View {
                     }
                     .labelsHidden().pickerStyle(.segmented)
                     .accessibilityIdentifier("ap.advisor.diskSpace")
-                    Text("This is download space. More space can fit additional models and change which reader is recommended. Each reader’s speed and accuracy come from its own tests.")
+                    Text("This is disk space for downloads. More space can fit additional models. It can change the time to process a batch while the same reader keeps the same reading accuracy.")
                         .font(.callout)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -684,6 +687,9 @@ struct SettingsAdvisorSheet: View {
                 priorityPicker
             }
         }
+        Text(processEstimate.note).font(.callout)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("ap.advisor.timeEstimateNote")
     }
 
     private var priorityPicker: some View {

@@ -21,6 +21,7 @@ struct SetupReader {
     struct Suggestion {
         let mode: QuickStartChoice
         let candidate: SettingsSolver.Cand
+        let pages: Int
         var local: ManagedOCRModel?
         var provider: LLMProvider?
         var modelID: String?
@@ -36,7 +37,11 @@ struct SetupReader {
         }
 
         var figures: String {
-            "\(SettingsSheetWords.hours(candidate.hours)) · \(SettingsSolver.money(candidate.usd)) · "
+            let pace = candidate.hours * 3600 / Double(max(1, pages))
+            let seconds = pace.formatted(.number.precision(.fractionLength(pace < 10 ? 1 : 0)))
+            let duration = SettingsSheetWords.hours(candidate.hours)
+            let time = candidate.hours < 1.0 / 60 ? "Under a minute" : "About " + duration
+            return "\(time) (\(seconds) s/page) · \(SettingsSolver.money(candidate.usd)) · "
                 + (roughWeeklyUse ? "roughly " : "") + SettingsSheetWords.weeklyFigure(weeklyPercent)
         }
     }
@@ -63,7 +68,7 @@ struct SetupReader {
 
     private static func subscriptionSuggestion(table: SettingsRouteTable, resources inputResources: SettingsResources,
                                                answers input: SettingsAnswers, state: SettingsSolver.SolveState,
-                                               tool: LocalAgentTool?) -> Suggestion? {
+                                               tool: LocalAgentTool?, timing: SetupProcessEstimate) -> Suggestion? {
         let tier = input.subscriptionTier ?? .low
         var answers = input
         // Price the hypothetical subscription even when the limit excludes it; the caller shows the overrun.
@@ -81,9 +86,11 @@ struct SetupReader {
             resources.keys = []
             resources.plans = Set(route.needs.plan)
             let solver = SettingsSolver(table: table, pairs: nil, resources: resources, answers: answers)
-            let candidate = solver.cand(route, stage: "reading", value: score, units: pages)
+            var candidate = solver.cand(route, stage: "reading", value: score, units: pages)
             guard candidate.blockers.isEmpty, let weekly = solver.weeklyPercent(route, units: pages) else { return nil }
-            return Suggestion(mode: .subscription, candidate: candidate, modelID: spec.model,
+            candidate.hours = timing.hours(readerHours: candidate.hours, mode: .subscription,
+                                           tool: tool, answers: answers, table: table, models: [])
+            return Suggestion(mode: .subscription, candidate: candidate, pages: answers.pages, modelID: spec.model,
                               withinLimits: state.fits(candidate), weeklyPercent: weekly,
                               subscriptionName: tool.displayName, roughWeeklyUse: solver.calibratedWeeklyRate(route) == nil)
         }
@@ -95,14 +102,15 @@ struct SetupReader {
             value: estimates.reduce(0) { $0 + $1.candidate.value } / count, usdPer1000: 0, usd: 0,
             hours: estimates.reduce(0) { $0 + $1.candidate.hours } / count, bucket: .net,
             blockers: [], weeklyPoints: weekly, comparisonID: "subscription-estimate")
-        return Suggestion(mode: .subscription, candidate: candidate, withinLimits: state.fits(candidate),
+        return Suggestion(mode: .subscription, candidate: candidate, pages: answers.pages, withinLimits: state.fits(candidate),
                           weeklyPercent: weekly, subscriptionName: "AI subscription (rough estimate)", roughWeeklyUse: true)
     }
 
     static func suggestion(table: SettingsRouteTable, resources: SettingsResources, answers input: SettingsAnswers,
                            profile: WritingProfile, available: Set<LocalAIPlan.Model>,
                            localOnly: Bool, mode requested: QuickStartChoice? = nil,
-                           tool: LocalAgentTool? = nil, provider requestedProvider: LLMProvider? = nil) -> Suggestion? {
+                           tool: LocalAgentTool? = nil, provider requestedProvider: LLMProvider? = nil,
+                           timing: SetupProcessEstimate = .init()) -> Suggestion? {
         guard let routes = table.stage("reading")?.routes else { return nil }
         var answers = input
         answers.onlyRoutes = [:]
@@ -111,11 +119,13 @@ struct SetupReader {
         let state = SettingsSolver.SolveState(ceiling: answers.ceilingUSD ?? .infinity,
                                              hours: answers.hours, weeklyPlanLimit: input.weeklyPlanLimit ?? .infinity)
         if requested == .subscription {
-            return subscriptionSuggestion(table: table, resources: resources, answers: answers, state: state, tool: tool)
+            return subscriptionSuggestion(table: table, resources: resources, answers: answers, state: state,
+                                          tool: tool, timing: timing)
         }
         let previewPlan = answers.subscriptionTier != nil || answers.weeklyPlanLimit != nil || !resources.plans.isEmpty
         let proxy = requested == nil && previewPlan
-            ? subscriptionSuggestion(table: table, resources: resources, answers: answers, state: state, tool: nil) : nil
+            ? subscriptionSuggestion(table: table, resources: resources, answers: answers, state: state,
+                                     tool: nil, timing: timing) : nil
         var resources = resources
         resources.plans.removeAll()
         if requested == .cloudAPI {
@@ -149,8 +159,10 @@ struct SetupReader {
             // reader in preference to a specialist when both occupy the same tier.
             if (profile.vertical || profile.nonLatin), answers.strata.isEmpty, local == .lightOnOCR3_4B,
                available.contains(.qwenVL) || available.contains(.qwen9) { continue }
-            let candidate = solver.cand(route, stage: "reading", value: score, units: Double(answers.pages))
-            suggestions.append(Suggestion(mode: mode, candidate: candidate, local: local,
+            var candidate = solver.cand(route, stage: "reading", value: score, units: Double(answers.pages))
+            candidate.hours = timing.hours(readerHours: candidate.hours, mode: mode, answers: answers,
+                                           table: table, models: available)
+            suggestions.append(Suggestion(mode: mode, candidate: candidate, pages: answers.pages, local: local,
                                           provider: provider, modelID: direct,
                                           withinLimits: state.fits(candidate), weeklyPercent: 0))
         }

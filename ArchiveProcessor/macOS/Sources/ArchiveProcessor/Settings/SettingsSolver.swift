@@ -482,7 +482,7 @@ struct SettingsSolver {
         let value: Double
         let usdPer1000: Double
         let usd: Double
-        let hours: Double
+        var hours: Double
         let bucket: Bucket
         let blockers: [String]
         var weeklyPoints = 0.0

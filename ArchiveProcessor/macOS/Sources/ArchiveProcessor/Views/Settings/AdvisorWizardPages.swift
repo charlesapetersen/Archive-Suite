@@ -173,7 +173,7 @@ struct AdvisorRecommendation: View {
                 let candidate = suggestion.candidate
                 let accuracy = min(100, max(0, candidate.value))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Estimated accuracy").font(.caption).foregroundStyle(.secondary)
+                    Text("Estimated reading accuracy").font(.caption).foregroundStyle(.secondary)
                     HStack(spacing: 8) {
                         ZStack(alignment: .leading) {
                             Capsule().fill(Color.secondary.opacity(0.2))
@@ -188,7 +188,7 @@ struct AdvisorRecommendation: View {
                 }
             }
             VStack(alignment: .leading, spacing: 4) {
-                Text("Estimated time & cost").font(.caption).foregroundStyle(.secondary)
+                Text("Estimated processing time & cost").font(.caption).foregroundStyle(.secondary)
                 Text(suggestion?.figures ?? mode.map(SetupReader.unknownFigures(for:)) ?? "No estimate within your limits")
                     .monospacedDigit()
                 if suggestion?.withinLimits == false || limit != nil {

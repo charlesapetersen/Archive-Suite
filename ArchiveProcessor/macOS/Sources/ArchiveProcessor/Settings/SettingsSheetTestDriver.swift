@@ -235,6 +235,31 @@ enum SettingsSheetTestDriver {
                                               profile: profile, available: [], localOnly: true)
         check("With no other reader in the plan the wizard offers a working connection",
               fallback?.mode == .fastFree && fallback?.weeklyPercent == 0)
+        var visionBatch = shortBatch
+        visionBatch.pages = 2000
+        visionBatch.hours = 1
+        func vision(workers: Int, chip: String = "Apple M3 Pro") -> SetupReader.Suggestion? {
+            SetupReader.suggestion(table: table, resources: paid.resources, answers: visionBatch,
+                                   profile: profile, available: [], localOnly: true, mode: .fastFree,
+                                   timing: SetupProcessEstimate(visionWorkers: workers, chip: chip))
+        }
+        let reference = vision(workers: 6)
+        let faster = vision(workers: 12, chip: "Apple M4 Max")
+        let visionHours = reference?.candidate.hours ?? 0
+        check("Vision displays full processing time and applies that time to the batch limit",
+              visionHours > 1.8 && visionHours < 2 && reference?.withinLimits == false
+                  && reference?.figures.contains("s/page") == true, reference?.figures ?? "")
+        check("More OCR workers affect time without changing the reading score",
+              (faster?.candidate.hours ?? 0) > 1.25 && (faster?.candidate.hours ?? .infinity) < visionHours
+                  && faster?.candidate.value == reference?.candidate.value)
+        check("Unknown hardware uses the reference timing",
+              vision(workers: 12, chip: "this Mac")?.candidate.hours == reference?.candidate.hours)
+        let estimator = SetupProcessEstimate(visionWorkers: 6)
+        let withoutSpecialists = estimator.hours(readerHours: 15, mode: .higherAccuracyMac, answers: visionBatch,
+                                                 table: table, models: [])
+        let expanded = estimator.hours(readerHours: 15, mode: .higherAccuracyMac, answers: visionBatch,
+                                       table: table, models: [.segmenter, .gemma])
+        check("Additional automatic stages add time even with the same reader", expanded > withoutSpecialists)
         var subscription = paid.resources
         subscription.plans.insert("claude")
         subscription.claudeWeeklyPointsPerUSD = 1

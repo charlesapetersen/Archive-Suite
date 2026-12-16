@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-16) — Setup Wizard used OCR-only batch times
+
+- Time per page now includes PDF and catalogue output and estimates the automatic stages each reader can run. The Limits page adds 20 GB of model download space and a time slider with exact hour entry. Only parallel Apple Vision reading is adjusted for the Mac’s worker count. The interactive wizard check is part of the combined Round 6 pass. See [Process Files timings](segbench-results/processor-wizard-timing.md) (W50.beta2-proc-r6-wizard-estimates).
+
 ## FIXED (2026-12-16) — Extra white margins around output photos
 
 Generated image pages follow the oriented photo's shape. Straightening still uses a white canvas that holds
