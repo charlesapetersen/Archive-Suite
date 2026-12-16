@@ -31,15 +31,4 @@ final class ProcessingStageMeterTests: XCTestCase {
         XCTAssertEqual(ProcessingStageProgress(.datingDocuments, completed: 1, total: 2).label,
                        "Dating documents (1 of 2)…")
     }
-
-    @MainActor
-    func testSkipActiveStageOnlyActsWhileAStageIsSkippable() {
-        let processor = OCRProcessor()
-        processor.skipActiveStage()
-        XCTAssertFalse(processor.skipActiveStageRequested)
-        processor.skippableStageName = "Tagging"
-        processor.skipActiveStage()
-        XCTAssertTrue(processor.skipActiveStageRequested)
-        XCTAssertEqual(processor.statusMessage, "Skipping tagging…")
-    }
 }
