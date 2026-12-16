@@ -3284,6 +3284,13 @@ extension OCRProcessor {
         }
     }
 
+    /// Ends the optional stage that is running (tagging or dating) and lets the run go on to write the PDFs.
+    func skipActiveStage() {
+        guard skippableStageName != nil else { return }
+        skipActiveStageRequested = true
+        statusMessage = "Skipping \(skippableStageName?.lowercased() ?? "this step")…"
+    }
+
     /// W49.proc-stop-saves-inflight: the Stop button and ⌘. In the main OCR pass the first press waits for the pages
     /// being read (a reading that lands after a plain Stop is not saved, so Resume Run would read and pay for that page
     /// again); a second press, shown as Stop Now, stops at once, for a page that hangs. Anywhere else, and with a quit

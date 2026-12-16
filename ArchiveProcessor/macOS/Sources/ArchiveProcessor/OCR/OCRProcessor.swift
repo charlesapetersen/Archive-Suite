@@ -91,6 +91,13 @@ class OCRProcessor: ObservableObject {
             }
         }
     }
+    /// W50.beta2-proc-r5-progress-and-skip-stage: the optional post-OCR stage now running, which Skip can end without
+    /// stopping the run; its name is the button's.
+    @Published var skippableStageName: String?
+    /// Set by Skip while that stage runs: the stage stops asking for more work and the run goes on to write the PDFs.
+    var skipActiveStageRequested = false
+    /// Set by Skip on an interrupted run's card: the resumed run passes over tagging and goes on to write the PDFs.
+    var skipTaggingOnResume = false
     var detectedContainerLabels: [String: ContainerLabelGemma.Detection] = [:]
     var upfrontCollectionExtractions: [String: String] = [:]
     var upfrontCollectionClusters: [String: [String: String]] = [:]

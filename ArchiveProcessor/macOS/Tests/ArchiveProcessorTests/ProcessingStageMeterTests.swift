@@ -22,4 +22,24 @@ final class ProcessingStageMeterTests: XCTestCase {
         XCTAssertGreaterThan(try XCTUnwrap(heights.first), 24)
         XCTAssertEqual(Set(heights).count, 1)
     }
+
+    func testTaggingLabelIsDeterminateAndPlain() {
+        let stage = ProcessingStageProgress(.taggingDocuments, completed: 3, total: 70)
+        XCTAssertEqual(stage.label, "Tagging documents (3 of 70)…")
+        XCTAssertEqual(try XCTUnwrap(stage.fraction), 3.0 / 70.0, accuracy: 1e-9)
+        XCTAssertFalse(stage.label.contains("GB"))
+        XCTAssertEqual(ProcessingStageProgress(.datingDocuments, completed: 1, total: 2).label,
+                       "Dating documents (1 of 2)…")
+    }
+
+    @MainActor
+    func testSkipActiveStageOnlyActsWhileAStageIsSkippable() {
+        let processor = OCRProcessor()
+        processor.skipActiveStage()
+        XCTAssertFalse(processor.skipActiveStageRequested)
+        processor.skippableStageName = "Tagging"
+        processor.skipActiveStage()
+        XCTAssertTrue(processor.skipActiveStageRequested)
+        XCTAssertEqual(processor.statusMessage, "Skipping tagging…")
+    }
 }

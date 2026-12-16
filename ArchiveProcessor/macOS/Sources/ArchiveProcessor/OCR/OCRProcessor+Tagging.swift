@@ -1917,6 +1917,20 @@ extension OCRProcessor {
         staged?.currentTaggingKeys = []
         taggingCallFailures = []   // W49.proc-fix-s042: this pass re-tags every segment
         guard total > 0 else { return }
+        // W50.beta2-proc-r5-progress-and-skip-stage: Skip on the interrupted run's card passes this stage over.
+        if skipTaggingOnResume {
+            skipTaggingOnResume = false
+            statusMessage = "Skipped \(datesOnly ? "dating" : "tagging"). Writing PDFs…"
+            return
+        }
+        skippableStageName = datesOnly ? "Dating" : "Tagging"
+        skipActiveStageRequested = false
+        stageProgress = .init(datesOnly ? .datingDocuments : .taggingDocuments, completed: 0, total: total)
+        defer {
+            skippableStageName = nil
+            skipActiveStageRequested = false
+            stageProgress = nil
+        }
         // Capture immutable inputs for the concurrent tasks.
         let vocabulary = tagVocabulary
         let gateway = currentGateway
@@ -1984,9 +1998,7 @@ extension OCRProcessor {
             }
             return UnifiedMetadata.Input(texts: seg.texts, near: near, pages: pages)
         }
-        let itemFieldStatus = itemFieldRoute?.isMac == true && itemFieldInputs.contains { $0 != nil }
-            ? "  " + ItemFieldExtractor.macCost : ""
-        if !itemFieldStatus.isEmpty { statusMessage += itemFieldStatus }
+        // The Mac item-field cost note (benchmark figures) stays in Settings' help, never on the run's status line.
 
         // Precompute neighbor context per segment on the main actor, so the concurrent tasks capture
         // only immutable, Sendable inputs.
@@ -2148,7 +2160,8 @@ extension OCRProcessor {
             guard !Task.isCancelled else { return }
             completed += 1
             progress = 0.7 + (Double(completed) / Double(total)) * 0.3
-            statusMessage = "\(datesOnly ? "Dating" : "Tagging") \(completed)/\(total)…" + itemFieldStatus
+            stageProgress = .init(datesOnly ? .datingDocuments : .taggingDocuments, completed: completed, total: total)
+            statusMessage = stageProgress?.label ?? ""
         }
 
         if batchFields {
@@ -2160,7 +2173,9 @@ extension OCRProcessor {
                 var pending: [(Int, ItemFieldExtractor.Input)] = []
                 for i in start..<min(start + block, total) {
                     guard !Task.isCancelled else { return }
-                    statusMessage = "Tagging document \(i + 1) of \(total)…"
+                    if skipActiveStageRequested { break }
+                    stageProgress = .init(datesOnly ? .datingDocuments : .taggingDocuments, completed: i, total: total)
+                    statusMessage = stageProgress?.label ?? ""
                     let (_, answer) = await work(i)
                     guard !Task.isCancelled else { return }
                     if reused[i] == nil, attempts[i] == nil, macSubjectsBySeg[i].isEmpty,
@@ -2174,6 +2189,7 @@ extension OCRProcessor {
                 await ItemFieldExtractor.macBatch(pending, progress: { i, image in
                     let action = image ? "Reading catalogue fields" : "Checking publication dates"
                     statusMessage = "\(action) for document \(i + 1) of \(total)…"
+                    stageProgress = .init(datesOnly ? .datingDocuments : .taggingDocuments, completed: i, total: total)
                 }) { i, reading in
                     guard let response = answers[i], !Task.isCancelled else { return }
                     await accept(i, SavedSegmentTags(tags: response.tags, entities: response.entities,
@@ -2187,6 +2203,7 @@ extension OCRProcessor {
                 var next = maxConcurrent
                 for await (i, response) in group {
                     if Task.isCancelled { break }
+                    if skipActiveStageRequested { group.cancelAll(); break }
                     await accept(i, response)
                     if !Task.isCancelled, next < total {
                         let j = next

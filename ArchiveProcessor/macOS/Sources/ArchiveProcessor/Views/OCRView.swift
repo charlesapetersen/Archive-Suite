@@ -995,6 +995,14 @@ struct OCRView: View {
                                     .prominentButtonStyle()
                                     .disabled(processor.isProcessing || !processor.canScheduleProcessing || pendingRunResumeBlockReason != nil)
                                     .accessibilityIdentifier("ap.ocr.resumeRun")
+                                Button("Skip Tagging & Resume") {
+                                    processor.skipTaggingOnResume = true
+                                    resumePendingRun()
+                                }
+                                    .buttonStyle(.bordered)
+                                    .disabled(processor.isProcessing || !processor.canScheduleProcessing || pendingRunResumeBlockReason != nil)
+                                    .help("Continue the saved run without tagging or dating, going straight on to writing the PDFs.")
+                                    .accessibilityIdentifier("ap.ocr.skipTaggingResume")
                                 Button("Dismiss") { processor.dismissPendingRun() }
                                     .buttonStyle(.bordered)
                                     .disabled(processor.isProcessing)
@@ -1771,6 +1779,13 @@ struct OCRView: View {
                 ProcessingStageMeter(stage: stage, status: status,
                                      showsProgress: processor.isProcessing && !processor.isWaitingForProcessingReview)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                if let name = processor.skippableStageName {
+                    Button("Skip \(name)") { processor.skipActiveStage() }
+                        .buttonStyle(.bordered)
+                        .fixedSize()
+                        .disabled(processor.skipActiveStageRequested)
+                        .accessibilityIdentifier("ap.ocr.skipStage")
+                }
                 Button(processor.drainingPages ? "Stop Now" : "Cancel") { processor.requestStop() }
                     .buttonStyle(.bordered)
                     .fixedSize()
