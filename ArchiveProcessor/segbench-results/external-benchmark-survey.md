@@ -1114,3 +1114,111 @@ This pass used public documentation. Two Sonnet research subagents read
 the web, and the TariMa repository was checked directly. It froze zero
 pages and used no Colab compute, no Mac heavy lock, no OCR model calls
 and $0 API spend.
+
+## December 16, 2026 · South Asian gaps and the African leads left open
+
+This pass looked for second sources for the open South Asian rows
+(N20 Dravidian, which is open for replacement, plus Gurmukhi, Modi and
+manuscript Malayalam and Devanagari). It also followed up the places
+the African pass named as not yet checked. The bar was unchanged: page
+images paired with transcriptions that people made and published,
+under open terms.
+
+### Telugu and Kannada for N20
+
+- **N20 · borrow Kannada from the openkannada benchmark.** 235
+  proofread Kannada Wikisource pages from 48 books printed 1848–2024,
+  pinned to Wikisource revisions and scan SHA-256. The text is CC BY-SA
+  4.0, and the scans are public domain or CC BY-SA. The truth is
+  Wikisource's human proofreading, and the project kept these books out
+  of its own Tesseract training. Draw the N20 Kannada pages from its
+  pre-1950 books, re-pinned to our own revisions. Count that subset
+  first: this pass did not. **Borrow its published CER:** Surya 2.5
+  4.0%, dots.mocr 4.9%, the project's fine-tuned Tesseract 5.8%, stock
+  Tesseract 8.4–8.5%, EasyOCR and IndicPhotoOCR about 13.7%. Kannada
+  Wikisource also lists 45 indexes as validated, including Sanderson's
+  *Katha Sangraha* (Bangalore, 1868).
+  [openkannada benchmark](https://github.com/openkannada/kannada-ocr-benchmark) ·
+  [Katha Sangraha index](https://kn.wikisource.org/wiki/ಪರಿವಿಡಿ:Katha_sangraha_or_Canarese_selections_prose_Part_VI_Proverbs.djvu)
+- **N20 · borrow Telugu Wikisource validated indexes.** Telugu
+  Wikisource lists 100 indexes as fully validated. Three were opened:
+  *Andhrula Charitramu* Part 1 (1910, 435 pages; the Commons file is
+  public domain in the US, from the Digital Library of India via the
+  Internet Archive), *Aliya Rama Rayalu* (1931, about 251 pages) and
+  *Krxshhiivaludu* (1924, about 43 pages). Take 20 body pages from each
+  of the first two after checking the Commons terms of the second. The
+  scans come from the Digital Library of India and the text is on the
+  open web, so assume some training exposure.
+  [Validated Telugu indexes](https://te.wikisource.org/wiki/వర్గం:సూచిక_ఆమోదించబడినది) ·
+  [Andhrula Charitramu](https://te.wikisource.org/wiki/సూచిక:Andhrula_Charitramu_Part-1.pdf) ·
+  [Aliya Rama Rayalu](https://te.wikisource.org/wiki/సూచిక:Aliya_Rama_Rayalu.pdf)
+- **Hold IndicVisionBench as a cross-check.** Its OCR track uses 876
+  Wikisource scans in 10 Indic languages, with every word reviewed by
+  people. The licence and per-language counts were not read, and its
+  pages may overlap the Wikisource draws above.
+  [arXiv 2511.04727](https://arxiv.org/abs/2511.04727)
+
+### Gurmukhi, Marathi, Malayalam and Modi
+
+- **Hold Punjabi Wikisource.** It holds 21,580 validated pages, and
+  several books are fully validated, but no publication year or Commons
+  licence was confirmed. *Alochana* issues from 1955–1960 have unknown
+  copyright.
+- **Hold Marathi Wikisource for a second Devanagari period.** 34
+  indexes are validated. The *Narayanrao Peshwe Bakhar* (1887) is
+  validated but has only 22 pages. This is Devanagari print, not Modi.
+- **Hold Malayalam Wikisource.** Only 2,018 validated pages, spread thin;
+  the *Dharmaraja* (1913) index is still marked unfinished.
+- **Skip for intake:** MoDeTrans for Modi (expert-checked
+  transliterations, but the paper gives CC BY-NC-SA, images are cut to
+  three or four lines, and the transcripts are Devanagari rather than
+  Modi); MODI-HHDoc (no transcriptions, no redistribution); the
+  Gurmukhi manuscript line set (line crops only, no licence, includes
+  synthetic lines); a 769-page Gurmukhi set whose labels come from an
+  OCR pipeline; MSPC Sanskrit (AI-assisted references); and the
+  Malayalam palm-leaf sets HMPLMD, LeafOCR-Line and PALM-LAY (no text).
+  **Hold** AnciDev's 3,000 ancient Devanagari lines (seen only in a
+  search snippet) and Heidelberg's FID4SA-GT (the page did not load).
+  [MoDeTrans](https://huggingface.co/datasets/historyHulk/MoDeTrans) ·
+  [Gurmukhi manuscript lines](https://github.com/chaitanyasingla018-cloud/Gurmukhi-Manuscript-OCR)
+- **Borrow UniLipi's figures for Modi's difficulty.** One model for 13
+  Indic scripts (ICDAR 2026), trained on 50–600 real pages per script
+  plus synthetic lines. CER: Kannada 5.5%, Gurmukhi 5.5%, Malayalam
+  5.7%, Newar 5.1%, Sharada 5.2%, Modi 18.6%, Siddham 18.1%. The paper
+  ties the errors to dense ligatures and few training lines. Its test
+  data cannot be borrowed.
+  [UniLipi, arXiv 2608.28195](https://arxiv.org/abs/2608.28195)
+
+Modi and palm-leaf Malayalam still have no open, page-level,
+human-checked source.
+
+### The African leads left open
+
+- **Hold the 2025 Hausa and Fulfulde Ajami release.** 400 pages from 29
+  manuscripts, 6,132 lines, with diplomatic transcriptions made by
+  hand in `manual` folders, CC BY 4.0. It could supply 20 Hausa pages,
+  but only five Fulfulde manuscripts. The scans come from Boston
+  University, Arewa House and HMML, and their reuse terms were not
+  checked.
+  [Zenodo 15691686](https://zenodo.org/records/15691686)
+- **Hold the LREC 2026 Wolof set.** The paper says a philologist
+  transcribed each manuscript and a second person reviewed it, and the
+  model outputs sit in separate folders, so no split's reference text
+  was drafted by a model. But the Zenodo record says CC BY 4.0 and the
+  proceedings page says CC BY-NC 4.0. Settle that before a draw.
+  [Paper](https://aclanthology.org/2026.lrec-1.253.pdf) ·
+  [Zenodo 20392539](https://zenodo.org/records/20392539)
+- **Skip HTR-United and Transkribus for African strata.** The HTR-United
+  catalogue has no Ethiopic, Tifinagh, Afrikaans, Swahili or
+  sub-Saharan Ajami entry; its nearest entry, IRHAS, is Spanish
+  Aljamiado in Maghrebi script. Transkribus lists no public African
+  dataset.
+- **Still unchecked: Wikisource counts for African languages.** The
+  multilingual Wikisource Luganda page lists three books, not three
+  proofread pages. No Sesotho index was found by search. The per-index
+  proofread counts need the Wikisource API, which this pass could not
+  call.
+
+This pass used public documentation. Two Sonnet research subagents read
+the web. It froze zero pages and used no Colab compute, no Mac heavy
+lock, no OCR model calls and $0 API spend.
