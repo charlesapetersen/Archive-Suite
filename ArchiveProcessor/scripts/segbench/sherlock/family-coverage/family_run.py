@@ -61,11 +61,13 @@ def model_len(snapshot):
 
 
 def load_image(path, max_side=None, upscale=False):
-    """The page as PIL RGB and as the URL the chat message carries: the file's own JPEG bytes, or a PNG of the image
+    """The page as PIL RGB and as the URL the chat message carries: the file's own bytes, or a PNG of the image
     scaled so its longest side is max_side (down only, unless upscale: olmOCR renders every page to 1,288 px)."""
     from PIL import Image
     data = Path(path).read_bytes()
-    im = Image.open(io.BytesIO(data)).convert('RGB')
+    with Image.open(io.BytesIO(data)) as source:
+        mime = Image.MIME.get(source.format, 'image/jpeg')
+        im = source.convert('RGB')
     size = im.size
     if max_side and (max(size) > max_side or (upscale and max(size) < max_side)):
         k = max_side / max(size)
@@ -74,7 +76,7 @@ def load_image(path, max_side=None, upscale=False):
         im.save(buf, format='PNG')
         url = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
     else:
-        url = 'data:image/jpeg;base64,' + base64.b64encode(data).decode()
+        url = f'data:{mime};base64,' + base64.b64encode(data).decode()
     return im, url, size
 
 
@@ -87,7 +89,10 @@ def messages(cfg, url):
     if cfg.get('prompt_role') == 'system':
         return [{'role': 'system', 'content': cfg['prompt']}, {'role': 'user', 'content': [image]}]
     text = {'type': 'text', 'text': (cfg.get('prompt_prefix') or '') + cfg['prompt']}
-    user = {'role': 'user', 'content': [text, image] if cfg.get('text_first') else [image, text]}
+    if not text['text']:
+        user = {'role': 'user', 'content': [image]}
+    else:
+        user = {'role': 'user', 'content': [text, image] if cfg.get('text_first') else [image, text]}
     if cfg.get('system_prompt'):
         return [{'role': 'system', 'content': cfg['system_prompt']}, user]
     return [user]

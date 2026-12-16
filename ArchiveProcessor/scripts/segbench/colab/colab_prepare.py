@@ -101,7 +101,12 @@ def prepare_all(candidates_path: Path, *roots_arg: Path) -> list[dict]:
             for field in ("prompt", "system_prompt"):
                 if rec.get(f"{field}_file"):
                     rec[field] = (Path(rec["snapshot"]) / rec[f"{field}_file"]).read_text().strip()
-            if not (rec.get("prompt") or "").strip():
+            image_only = (
+                rec.get("adapter") == "vllm" and rec.get("mode") == "chat"
+                and rec.get("prompt") == "" and rec.get("prompt_role", "user") == "user"
+                and not rec.get("prompt_prefix")
+            )
+            if not image_only and not (rec.get("prompt") or "").strip():
                 raise RuntimeError("no prompt in prepared.json")
             import torch
             import vllm

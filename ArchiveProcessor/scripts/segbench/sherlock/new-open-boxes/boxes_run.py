@@ -289,10 +289,16 @@ def main():
         t = time.time()
         run_rows(adapter, pilot, root, out, cfg, label)
         pilot_wall = round(time.time() - t, 1)
+        # pilot_min_ok (candidate setting, default every pilot page): a multi-stratum batch passes a candidate that
+        # answers at least that many pilot pages, so one hard page does not cost the whole batch slot.
+        need = int(cfg.get('pilot_min_ok', len(pilot)))
+        pilot_ok = 0
         for row in pilot:
             answer = json.loads((out / (row['id'] + '.json')).read_text())
-            if answer['status'] != 'ok' or not answer['raw'].strip():
-                raise ValueError('Pilot failed (capped/empty answer); no full run')
+            if answer['status'] == 'ok' and answer['raw'].strip():
+                pilot_ok += 1
+        if pilot_ok < need:
+            raise ValueError(f'Pilot failed ({pilot_ok}/{len(pilot)} pilot pages answered, {need} needed); no full run')
         if not (root / 'pilot-summary.json').exists():  # farmshare_truth96.py adds its wall_s to the run's
             save(root / 'pilot-summary.json', {'label': label, 'expected': len(pilot), 'wall_s': pilot_wall,
                                                'model': cfg['model'], 'job': os.environ.get('SLURM_JOB_ID')})
