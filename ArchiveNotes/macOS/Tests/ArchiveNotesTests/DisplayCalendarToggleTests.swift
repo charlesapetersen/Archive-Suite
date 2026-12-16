@@ -246,11 +246,11 @@ struct DisplayCalendarToggleTests {
     @Test("the detail header draws a date in a non-Gregorian calendar")
     func headerRendersCalendarDate() throws {
         let s = summary(date: "1752-09-13", calendar: .julianEnglish1752)
-        let actual = try dateRowPNG { ItemHeaderDates(item: s, calendarsEnabled: true) }
-        let julian = try dateRowPNG { Label("2 September 1752 (O.S.)", systemImage: "calendar") }
-        let gregorian = try dateRowPNG { Label("Sep 13, 1752", systemImage: "calendar") }
-        try #require(julian != gregorian, "The reference dates must draw different pixels")
-        #expect(actual == julian, "The header should draw the Julian date")
+        let actual = try dateRow { ItemHeaderDates(item: s, calendarsEnabled: true) }
+        let julian = try dateRow { Label("2 September 1752 (O.S.)", systemImage: "calendar") }
+        let gregorian = try dateRow { Label("Sep 13, 1752", systemImage: "calendar") }
+        try #require(!julian.sameDrawing(as: gregorian), "The reference dates must draw different pixels")
+        #expect(actual.sameDrawing(as: julian), "The header should draw the Julian date")
     }
 
     @Test func headerRendersAllAdditionalDatesInTheChosenCalendar() throws {
@@ -269,7 +269,7 @@ struct DisplayCalendarToggleTests {
         }
         .font(.caption)
         let actual = ItemHeaderAdditionalDates(item: s, calendarsEnabled: true)
-        #expect(try renderedPNG(actual) == renderedPNG(expected), "The header should draw both additional dates")
+        #expect(try rendered(actual).sameDrawing(as: rendered(expected)), "The header should draw both additional dates")
     }
 
     @Test func relatedNotesSectionRendersTheTargetTitleAndDate() async throws {
@@ -279,31 +279,44 @@ struct DisplayCalendarToggleTests {
         item.date = "1835"
         item.datePrecision = .year
         let source = UUID()
-        func sectionPNG(for target: Item) throws -> Data {
+        func section(for target: Item) throws -> Drawing {
             env.model.replaceItems([ItemSummary(item: target, mtime: 0)])
             let view = RelatedNotesSection(model: env.model, source: source, ids: [target.id], open: { _ in })
                 .frame(width: 260, alignment: .leading)
-            return try renderedPNG(view)
+            return try rendered(view)
         }
-        let original = try sectionPNG(for: item)
-        try #require(try sectionPNG(for: item) == original, "Drawing the same note twice should give the same image")
+        let original = try section(for: item)
+        try #require(try section(for: item).sameDrawing(as: original), "Drawing the same note twice should give the same image")
         var differentTitle = item
         differentTitle.title = "Report about locks"
         var differentDate = item
         differentDate.date = "1874"
-        #expect(try sectionPNG(for: differentTitle) != original, "The target title should change the rendered row")
-        #expect(try sectionPNG(for: differentDate) != original, "The target date should change the rendered row")
+        #expect(try !section(for: differentTitle).sameDrawing(as: original), "The target title should change the rendered row")
+        #expect(try !section(for: differentDate).sameDrawing(as: original), "The target date should change the rendered row")
     }
 
-    private func dateRowPNG<Content: View>(@ViewBuilder content: () -> Content) throws -> Data {
+    private func dateRow<Content: View>(@ViewBuilder content: () -> Content) throws -> Drawing {
         let row = HStack(spacing: 10, content: content)
             .labelStyle(.titleAndIcon)
             .font(.caption)
             .frame(width: 260, alignment: .leading)
-        return try renderedPNG(row)
+        return try rendered(row)
     }
 
-    private func renderedPNG(_ content: some View) throws -> Data {
+    /// One rendered image as 8-bit RGBA bytes.
+    struct Drawing {
+        let width: Int, height: Int, rgba: [UInt8]
+
+        /// The same size, and every channel of every pixel within one step of 255. During the full suite the
+        /// renderer is not exactly repeatable: the same label drawn twice differed by one step in 36 pixels on
+        /// the glyph edges (gate-fix, 2026-12-16). A different string differs far beyond that.
+        func sameDrawing(as other: Drawing) -> Bool {
+            width == other.width && height == other.height
+                && zip(rgba, other.rgba).allSatisfy { abs(Int($0) - Int($1)) <= 1 }
+        }
+    }
+
+    private func rendered(_ content: some View) throws -> Drawing {
         let view = content
             .padding(12).background(Color.white).environment(\.colorScheme, .light)
         let renderer = ImageRenderer(content: view)
@@ -311,7 +324,17 @@ struct DisplayCalendarToggleTests {
         let image = try #require(renderer.cgImage)
         #expect(image.width > 0 && image.height > 0)
 
-        return try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+        var rgba = [UInt8](repeating: 0, count: image.width * image.height * 4)
+        let drawn = rgba.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: image.width, height: image.height,
+                                          bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                                          space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            return true
+        }
+        try #require(drawn)
+        return Drawing(width: image.width, height: image.height, rgba: rgba)
     }
 
     // MARK: - Helpers

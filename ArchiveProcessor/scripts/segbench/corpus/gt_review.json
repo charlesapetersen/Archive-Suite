@@ -414,6 +414,7 @@
     "e18_paris_dispatches.py": "46734d256fddf8c8d35ae9878bd7ecb3434d91ce3cbb4e904edbf6a36227f5ca",
     "e1_trade_print.py": "95d386b1ed194c6a1af525d04a35f09c30f98fbe41876a39107c014297e29f7b",
     "enh_ocr_cluster.py": "200197cfc0efcfe5a9b5c27822b8adb1cee39b8e49353ff4f62df77205283a74",
+    "ext_colab_batch.py": "3cf4cece15c85244e7d03247abb1179bb967f6765e30ff8b8a8b9632d022dd26",
     "ext_paddle_cached.py": "9a3f8dd8ffd730aac81e3091877c44d94ebd7f270c986a3bd9a561830267073e",
     "ext_vision_sweep.py": "f3d93ddf51b31bde3aa4d2fb331790a4c9ed50ea8a6574a8456af8b44286ffc0",
     "extension_manifest.py": "860ed55818c17567b7b322fb17969ac0a534a1fcdeb0a05ab74168224e66243d",
