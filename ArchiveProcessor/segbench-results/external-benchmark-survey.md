@@ -247,3 +247,11 @@ when multiple pages share a source. The lowest reading CER in this group belongs
 to PaddleOCR-VL-1.8, and the lowest diplomatic CER to Kraken + PP-OCRv6.
 [Board release](https://github.com/finebooks/bhl-ocr-eval/releases/tag/board-2026-12-15) ·
 [Scoring methodology](https://github.com/finebooks/bhl-ocr-eval/blob/main/DESIGN.md).
+
+On the separate ArchiveOCRBench Mac pilot, OvisOCR2 returned text on ten of
+twelve pages. Its two repetition stops lowered mean normalized edit
+similarity from 86.83% on answered pages to 72.36% over all attempts. The
+small pilot and the BHL release use different images, checkpoints and serving
+settings. Their different loop rates motivate keeping failure-inclusive
+scores visible alongside each route’s answered-page results.
+[Mac benchmark and deployment evidence](indra-bhl-compact-20261216.md).
