@@ -1,0 +1,20 @@
+[
+  {
+    "key": "lightonocr3-4b",
+    "model": "lightonai/LightOnOCR-3-4B",
+    "ref": "b71010f095dc3735de7ee6b9969bff8f8f50b39a",
+    "expected_sha": "b71010f095dc3735de7ee6b9969bff8f8f50b39a",
+    "licence": "Apache-2.0",
+    "adapter": "vllm",
+    "mode": "chat",
+    "prompt": "",
+    "reduce": "plain",
+    "card": "https://huggingface.co/lightonai/LightOnOCR-3-4B",
+    "weight_limit_bytes": 10000000000,
+    "vllm": {
+      "max_num_seqs": 8,
+      "gdn_prefill_backend": "triton"
+    },
+    "pilot_min_ok": 1
+  }
+]
