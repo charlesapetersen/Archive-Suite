@@ -46,12 +46,21 @@ struct OCRRetrySheet: View {
                                     .truncationMode(.middle)
                             }
                             if let msg = job.result?.errorMessage {
-                                Text(msg)
+                                let code = job.result?.errorCode
+                                Text(OCRFailurePresentation.plainReason(errorCode: code, errorMessage: msg))
                                     .font(.caption)
                                     .foregroundStyle(.primary)
                                     .fixedSize(horizontal: false, vertical: true)
                                     .textSelection(.enabled)
                                     .accessibilityIdentifier("ap.ocr.retryFailureReason")
+                                if OCRFailurePresentation.hasTechnicalDetails(errorCode: code, errorMessage: msg) {
+                                    DisclosureGroup("Details") {
+                                        Text(msg).font(.caption2).textSelection(.enabled)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    .font(.caption)
+                                    .accessibilityIdentifier("ap.ocr.retryFailureDetails")
+                                }
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -123,6 +132,12 @@ struct OCRRetrySheet: View {
                 original: processor.activeRunConfig,
                 staysOnMac: keepPages?.layer != nil && keepPages?.value.bool == true,
                 hasMonthlyLimit: processor.paidRequestScope?.limit != nil)
+            // W50.beta2-proc-r5-local-pipeline-parity: the reader that just failed is not the first offer.
+            if selectedID == nil {
+                selectedID = OCRRetryBackend.defaultChoice(
+                    among: backends,
+                    failures: processor.failedFileIndices.compactMap { processor.jobs.indices.contains($0) ? processor.jobs[$0].result : nil })?.id
+            }
         }
     }
 }

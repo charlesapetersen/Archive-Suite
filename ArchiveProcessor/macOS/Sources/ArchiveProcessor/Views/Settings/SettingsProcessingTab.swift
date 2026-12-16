@@ -60,6 +60,8 @@ struct SettingsProcessingTab: View {
                                  datingEnabled: datingEnabled)
     }
     private var isDirect: Bool { !useAppleVision && !useGateway && !useLocalAgent }
+    /// W50.beta2-proc-r5-local-pipeline-parity: a model downloaded to this Mac also sends handwritten pages to a stronger download.
+    private var readsWithDownload: Bool { useGateway && !useAppleVision && !useLocalAgent && ManagedOCRModel(rawValue: gatewayManagedModel) != nil }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -263,14 +265,14 @@ struct SettingsProcessingTab: View {
             SettingsReaderPicker(keyed: keyed, grayOffMac: grayOffMac)
             // Shown only where it applies: a dimmed switch measured 1.25:1 in the accessibility audit.
             // W49.proc-kind-split-mac: Apple Vision has the split too, to a reader downloaded on this Mac.
-            if isDirect || useAppleVision || ocrPageKindRouting {
+            if isDirect || useAppleVision || readsWithDownload || ocrPageKindRouting {
             Toggle(isOn: $ocrPageKindRouting) {
-                HelpLabel("Use a different reader for handwritten pages", help: "Before a run, this Mac tells each dropped photo's kind with Apple Vision, free (about 0.6 s a page). Typed, printed and form pages keep the reader above; a handwritten page goes to the best measured handwriting reader you have a key or a download for. With Apple Vision above, that is a reader downloaded on this Mac (Settings › Models), so the pages never leave it and cost nothing; it takes about 35 s a page, one page at a time. A page whose kind is unsure keeps the reader above. You can change the reader for one page in the file list, and the estimate follows. Needs macOS 26.")
+                HelpLabel("Use a different reader for handwritten pages", help: "Before a run, this Mac tells each dropped photo's kind with Apple Vision, free (about 0.6 s a page). Typed, printed and form pages keep the reader above; a handwritten page goes to the best measured handwriting reader you have a key or a download for. With a downloaded model or Apple Vision above, that is a stronger reader downloaded on this Mac (Settings › Models), so the pages never leave it and cost nothing; it takes about 35 s a page, one page at a time. A page whose kind is unsure keeps the reader above. You can change the reader for one page in the file list, and the estimate follows. Needs macOS 26.")
             }
             .accessibilityIdentifier("ap.settings.pageKindRouting")
             }
-            if !isDirect && !useAppleVision {
-                Text("Handwritten pages go to a second reader only with a cloud reader or Apple Vision above.")
+            if !isDirect && !useAppleVision && !readsWithDownload {
+                Text("Handwritten pages go to a second reader only with a cloud reader, a model downloaded to this Mac or Apple Vision above.")
                     .font(.caption2).foregroundStyle(.primary)
             }
             if ReaderChoice.current(store: modelStore) == .appleVision {

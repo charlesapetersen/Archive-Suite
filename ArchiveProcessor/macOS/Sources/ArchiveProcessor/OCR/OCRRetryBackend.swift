@@ -43,8 +43,15 @@ struct OCRRetryBackend: Identifiable, Sendable {
             return Self(id: model.rawValue, name: model.model.name, group: .local,
                         provider: .anthropic, model: gateway.asLLMModel(), gateway: gateway)
         }
+        // Every downloaded model that can read an image is offered, Gemma 3 12B included.
+        if original?.gateway?.managedModel != LocalModelSupervisor.gemma3_12b.repo,
+           let gateway = GatewayConfig.managedGemma(root: managedRoot) {
+            choices.append(Self(id: gateway.modelID, name: gateway.displayName, group: .local,
+                                provider: .anthropic, model: gateway.asLLMModel(), gateway: gateway))
+        }
         for model in LLMProvider.appleVision.models {
-            if model.id == OnDeviceModelClient.modelID && !OnDeviceModelClient.isAvailable { continue }
+            // The macOS on-device model was not helpful on failed pages (owner, 2026-12-15, Round 5), so it is not offered.
+            if model.id == OnDeviceModelClient.modelID { continue }
             if original?.provider == .appleVision && original?.model.id == model.id { continue }
             choices.append(Self(id: model.id, name: model.id == OnDeviceModelClient.modelID ? model.displayName : "Apple Vision", group: .local,
                                 provider: .appleVision, model: model))
@@ -79,5 +86,31 @@ struct OCRRetryBackend: Identifiable, Sendable {
             }
         }
         return choices
+    }
+
+    /// A failure a second try with the same reader can clear: a busy or rate-limited service, a timeout.
+    static func isTransient(_ result: OCRResult) -> Bool {
+        let code = result.errorCode ?? ""
+        let message = (result.errorMessage ?? "").lowercased()
+        return ["503", "429", "529"].contains(code) || OCRProcessor.isTimeoutError(result)
+            || message.contains("high use") || message.contains("high demand") || message.contains("overloaded")
+    }
+
+    /// The reader the OCR Failures sheet selects first (W50.beta2-proc-r5-local-pipeline-parity): nil, the original
+    /// reader, when every failure is transient; otherwise the strongest other reader on this Mac by measured handwriting
+    /// score, then Gemma 3 12B, then Apple Vision. Subscriptions and paid services are never chosen for the user.
+    static func defaultChoice(among backends: [Self], failures: [OCRResult?]) -> Self? {
+        let results = failures.compactMap { $0 }
+        if !results.isEmpty, results.allSatisfy(isTransient) { return nil }
+        return backends.compactMap { b in localRank(b).map { (b, $0) } }.max { $0.1 < $1.1 }?.0
+    }
+
+    /// How strong a reader on this Mac is for a page the first one failed; nil for anything that leaves the Mac.
+    static func localRank(_ b: Self) -> Double? {
+        guard b.group == .local else { return nil }
+        if let id = b.gateway?.managedOCR?.rawValue ?? b.gateway?.modelID,
+           let pick = LocalModelRoute.pick(forModelID: id) { return 1000 + pick.handwrittenNES }
+        if b.gateway?.managedModel == LocalModelSupervisor.gemma3_12b.repo { return 500 }
+        return b.provider == .appleVision && b.gateway == nil ? 100 : nil
     }
 }

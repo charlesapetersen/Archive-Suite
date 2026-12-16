@@ -654,7 +654,7 @@ final class MessageJourneyUITests: XCTestCase {
             "-APUITestStandInKey", "OpenAI"
         ])
         start()
-        let guidance = text("Review failed files in OCR Failures after the reading pass.")
+        let guidance = text("Set aside. It will be tried with another reader when this pass finishes.")
         XCTAssertTrue(guidance.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["OCR Failures"].exists)
         XCTAssertFalse(text("check your key").exists)
@@ -662,7 +662,7 @@ final class MessageJourneyUITests: XCTestCase {
 
         let sheet = app.sheets.firstMatch
         XCTAssertTrue(sheet.staticTexts["OCR Failures"].waitForExistence(timeout: 15))
-        XCTAssertTrue(text("finished without returning any text").exists)
+        XCTAssertTrue(text("The reader found no text on this page").exists)
         let picker = element("ap.ocr.retryBackend")
         XCTAssertTrue(picker.exists && picker.isEnabled)
         picker.click()

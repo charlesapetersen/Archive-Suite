@@ -28,9 +28,8 @@ final class OCRFailurePresentationTests: XCTestCase {
     }
 
     func testFailedFileGuidanceFollowsWhenRetryIsAvailable() {
-        let running = OCRFailurePresentation.retryHint(whileProcessing: true, canRetryFile: true)
-        XCTAssertEqual(running, "Review failed files in OCR Failures after the reading pass.")
-        XCTAssertEqual(running, OCRFailurePresentation.retryHint(whileProcessing: true, canRetryFile: false))
+        XCTAssertNil(OCRFailurePresentation.retryHint(whileProcessing: true, canRetryFile: true))
+        XCTAssertNil(OCRFailurePresentation.retryHint(whileProcessing: true, canRetryFile: false))
         XCTAssertEqual(OCRFailurePresentation.retryHint(whileProcessing: false, canRetryFile: true),
                        "Open this row to retry the file or adjust its rotation.")
         XCTAssertNil(OCRFailurePresentation.retryHint(whileProcessing: false, canRetryFile: false))
@@ -55,5 +54,21 @@ final class OCRFailurePresentationTests: XCTestCase {
             OCRFailurePresentation.statusFailedSummary(failedCount: 4),
             "4 files failed OCR. Review and retry or continue."
         )
+    }
+
+    func testPlainReasonsHideTokenCapsAndParserJargon() {
+        let capped = OCRFailurePresentation.plainReason(
+            errorCode: "length",
+            errorMessage: "The reply was cut off at the token limit (read twice: the first reply reached the 4096-token cap; the second, with a repetition penalty, failed too)")
+        XCTAssertFalse(capped.contains("4096"))
+        XCTAssertFalse(capped.contains("token"))
+        XCTAssertFalse(capped.contains("(length)"))
+        let empty = OCRFailurePresentation.plainReason(errorCode: "unparsable", errorMessage: "anything")
+        XCTAssertTrue(empty.contains("no text"))
+        XCTAssertFalse(empty.contains("unparsable"))
+        XCTAssertEqual(OCRFailurePresentation.plainReason(errorCode: "401", errorMessage: "The key was refused."),
+                       "The key was refused.")
+        XCTAssertTrue(OCRFailurePresentation.hasTechnicalDetails(errorCode: "length", errorMessage: "cut off at the token limit"))
+        XCTAssertFalse(OCRFailurePresentation.hasTechnicalDetails(errorCode: "401", errorMessage: "The key was refused."))
     }
 }

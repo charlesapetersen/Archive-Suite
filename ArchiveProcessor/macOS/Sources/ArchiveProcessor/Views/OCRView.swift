@@ -346,10 +346,19 @@ struct OCRView: View {
     /// (W49.proc-kind-split-mac): a handwritten page goes to a model downloaded on this Mac, never to a paid one, since
     /// moving a free run's pages to a paid model is not what choosing Vision asks for.
     private var pageKindsActive: Bool {
-        ocrPageKindRouting && (allowsPageReaders || (useAppleVision && !preOCRedInput))
+        ocrPageKindRouting && (allowsPageReaders || (useAppleVision && !preOCRedInput) || (pageKindLocalRun != nil && !preOCRedInput))
+    }
+    /// W50.beta2-proc-r5-local-pipeline-parity: a run through a model downloaded to this Mac has the same split as the
+    /// free Apple Vision run: its handwritten pages go to the strongest other download.
+    private var pageKindLocalRun: ManagedOCRModel? {
+        currentGatewayConfig?.managedOCR.flatMap { selectedManagedReader == $0 ? $0 : nil }
     }
     private var pageKindRunDefault: PageKindRouting.Candidate {
-        .init(provider: effectiveModel.provider, modelID: effectiveModel.id)
+        if let m = pageKindLocalRun { return .init(provider: .appleVision, modelID: m.rawValue) }
+        return .init(provider: effectiveModel.provider, modelID: effectiveModel.id)
+    }
+    private var pageKindRunModel: LLMModel {
+        PageKindRouting.model(pageKindRunDefault) ?? effectiveModel
     }
     private var pageReaderPlan: PageReaderPlan {
         pageKindsActive ? pageKinds.plan(droppedFiles, guidance: .bundled, runDefault: pageKindRunDefault) : .empty
@@ -471,7 +480,7 @@ struct OCRView: View {
         guard imageFileCount > 0 else { return nil }
         let model = usesVisionJudgmentForRun ? selectedModel : effectiveModel
         let readersDelta = pageKindsActive
-            ? pageReaderPlan.ocrCostDelta(runModel: effectiveModel, imageScale: imageScale / 100.0,
+            ? pageReaderPlan.ocrCostDelta(runModel: pageKindRunModel, imageScale: imageScale / 100.0,
                                           sendPreviousImage: sendPreviousImage && segmentationPlan.usesPerPageClassifier,
                                           contextCharCount: 0) : 0
         let settings = settingsStore.resolver(at: outputDirectory)
@@ -1248,7 +1257,7 @@ struct OCRView: View {
                         segmentationCostLine
                         if pageKindsActive {
                             PageKindBatchControl(store: pageKinds, plan: pageReaderPlan,
-                                                 runDefault: pageKindRunDefault, runModel: effectiveModel)
+                                                 runDefault: pageKindRunDefault, runModel: pageKindRunModel)
                         }
                     }
                 }
@@ -1417,7 +1426,7 @@ struct OCRView: View {
                         }
                         if pageKindsActive && !droppedFiles.isEmpty {
                             PageKindBatchControl(store: pageKinds, plan: pageReaderPlan,
-                                                 runDefault: pageKindRunDefault, runModel: effectiveModel)
+                                                 runDefault: pageKindRunDefault, runModel: pageKindRunModel)
                         }
                         let cascade = OCRCascade(routeID: ocrCascadeRoute, onDisagreement: ocrCascadeOnDisagreement)
                         if (!useGateway || currentGatewayConfig?.localEscalates == true) && !useLocalAgent && !preOCRedInput,
@@ -1945,7 +1954,7 @@ struct OCRView: View {
     @ViewBuilder private func pageKindLine(_ url: URL) -> some View {
         if pageKindsActive {
             PageKindRowLine(store: pageKinds, url: url, guidance: .bundled, runDefault: pageKindRunDefault,
-                            runModel: effectiveModel)
+                            runModel: pageKindRunModel)
                 .padding(.trailing, 8)
         }
     }

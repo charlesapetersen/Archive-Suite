@@ -41,9 +41,37 @@ public enum OCRFailurePresentation {
         return "\(count) \(noun) failed OCR. Review and retry or continue."
     }
 
-    /// The Files pane already displays the reader's actual error on the line above this hint.
+    /// What a reader's failure means for someone who has never seen a model (W50.beta2-proc-r5-local-pipeline-parity):
+    /// one short plain sentence. The reader's own wording (token caps, `unparsable`, retry counts) stays available as
+    /// the details line, never the headline. A reason with no plain form is returned as the reader wrote it.
+    public static func plainReason(errorCode: String?, errorMessage: String?) -> String {
+        let message = (errorMessage ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let lower = message.lowercased()
+        if errorCode == "length" || lower.contains("token limit") || lower.contains("token cap") {
+            return "The reader got stuck on this page and could not finish it. A different reader may manage it."
+        }
+        if errorCode == "unparsable" || lower.contains("without returning any text") {
+            return "The reader found no text on this page. It may be mostly blank, or turned the wrong way."
+        }
+        if lower.contains("reasoning without a transcription") {
+            return "The reader did not give a transcription for this page. A different reader may manage it."
+        }
+        return message
+    }
+
+    /// True when `plainReason` shortened the reader's wording, so a details line is worth offering.
+    public static func hasTechnicalDetails(errorCode: String?, errorMessage: String?) -> Bool {
+        let message = (errorMessage ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return !message.isEmpty && plainReason(errorCode: errorCode, errorMessage: message) != message
+    }
+
+    /// The quiet note on a file the reader could not read while the pass is still running; the failure itself is not
+    /// shown until every planned fallback reader has had the page.
+    public static let setAsideNote = "Set aside. It will be tried with another reader when this pass finishes."
+
+    /// The Files pane shows nothing about a failure while the reading pass runs (see `setAsideNote`).
     public static func retryHint(whileProcessing: Bool, canRetryFile: Bool) -> String? {
-        if whileProcessing { return "Review failed files in OCR Failures after the reading pass." }
+        if whileProcessing { return nil }
         if canRetryFile { return "Open this row to retry the file or adjust its rotation." }
         return nil
     }

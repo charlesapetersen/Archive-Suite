@@ -13,7 +13,7 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 ## FIXED (2026-12-15) — Round 5 local tagging repeatedly reloaded the same models
 
 - Grouping requests in blocks of eight cut model loads during tagging from 42 to 9 on 50 scans. Processor now releases intermediate page buffers earlier, excludes regenerable scratch folders from backups and logs stage time and peak memory. The windowless test did not reproduce the reported 1.94 GB interactive app peak. The [measurements](segbench-results/processor-round5-memory.md) still show a 10.15 GB peak for the model worker. (accepted: fixed by W50.beta2-proc-r5-perf-memory-audit)
-- Four sparse folder tabs and a sideways index still failed reading in both matched runs. (queued: W50.beta2-proc-r5-local-pipeline-parity)
+- The two 50-scan runs left the same five pages unread (four sparse folder tabs, one sideways index page). (accepted: fixed by W50.beta2-proc-r5-local-pipeline-parity, which turns a page upright before a reader on this Mac sees it and tries each missed page with the other readers on this Mac before reporting it)
 
 ## FIXED (2026-12-15) — Improve OCR could report a full disk with space available
 

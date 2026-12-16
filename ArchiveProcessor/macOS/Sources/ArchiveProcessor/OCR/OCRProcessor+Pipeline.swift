@@ -3897,7 +3897,10 @@ extension OCRProcessor {
         // (W49.proc-kind-split-mac; `PageKindRouting.reader` never sends one of its pages off the Mac).
         let allowsPageReaders = isDirectOCR && !useBatch
         let visionReaders = provider == .appleVision && gatewayConfig == nil && localAgent == nil && !preOCRedInput
-        runConfig.pageReaders = allowsPageReaders || visionReaders ? plannedReaders : .empty
+        // W50.beta2-proc-r5-local-pipeline-parity: a run through a downloaded model keeps its plan too; it had been
+        // dropped here, so the page-kind split never reached a run on a model on this Mac.
+        let downloadedReaders = gatewayConfig?.managedOCR != nil && localAgent == nil && !preOCRedInput
+        runConfig.pageReaders = allowsPageReaders || visionReaders || downloadedReaders ? plannedReaders : .empty
         runConfig.institutionalComputeImport = allowsPageReaders ? plannedImport : nil
         if let resumingMixedPDF {
             applyMixedPDFRuntimeConfig(resumingMixedPDF.runtimeConfig, to: &runConfig, apiKey: apiKey,
@@ -4378,12 +4381,49 @@ extension OCRProcessor {
             retryContinuation = continuation
         }
     }
+    /// W50.beta2-proc-r5-local-pipeline-parity: a run through a model downloaded to this Mac does not stop at the first
+    /// reader. Once the pass is over, each page it left unread goes to the other readers on this Mac in turn, strongest
+    /// first and Apple Vision last, one reader at a time so each model loads once for all the pages left. Only a page
+    /// every reader failed reaches the OCR Failures sheet; nothing leaves the Mac and nothing is spent.
+    func fallbackUnreadPagesOnThisMac(imageURLs: [URL], outputDirectory: URL,
+                                      runConfig: SessionProcessingConfig? = nil) async {
+        guard let original = runConfigForRetry(runConfig), original.localAgent == nil,
+              original.gateway?.managedOCR != nil else { return }
+        let readers = OCRRetryBackend.available(original: original, staysOnMac: true, hasMonthlyLimit: false)
+            .filter { $0.group == .local }
+            .compactMap { b in OCRRetryBackend.localRank(b).map { (b, $0) } }
+            .sorted { $0.1 > $1.1 }
+            .map(\.0)
+        for backend in readers {
+            guard !Task.isCancelled, isProcessing else { return }
+            let pending = jobs.indices.filter {
+                guard jobs[$0].status == .failed, imageURLs.indices.contains($0) else { return false }
+                let code = jobs[$0].result?.errorCode ?? ""
+                // A page that was never read for another reason (missing, not a PDF, a failed write) is not a reader's miss.
+                return !(code == "source_missing" || code.hasPrefix("pdf_") || code.hasPrefix("not_a_pdf"))
+            }
+            guard !pending.isEmpty else { return }
+            let retryConfig = backend.applying(to: original)
+            stageProgress = .init(.readingPages, completed: 0, total: pending.count)
+            for (attempt, index) in pending.enumerated() {
+                guard !Task.isCancelled, isProcessing else { stageProgress = nil; return }
+                statusMessage = "Trying \(pending.count == 1 ? "1 page" : "\(pending.count) pages") "
+                    + "the first reader missed with \(backend.name) (\(attempt + 1) of \(pending.count))…"
+                _ = await retryOne(index: index, imageURL: imageURLs[index], outputDirectory: outputDirectory,
+                                   runConfig: retryConfig, usesExplicitBackend: true)
+                stageProgress = .init(.readingPages, completed: attempt + 1, total: pending.count)
+            }
+        }
+        stageProgress = nil
+    }
+
     /// Retry loop: keeps presenting the retry dialog until all files succeed or user continues.
     private func retryLoopForFailedFiles(
         imageURLs: [URL],
         outputDirectory: URL,
         runConfig: SessionProcessingConfig? = nil
     ) async {
+        await fallbackUnreadPagesOnThisMac(imageURLs: imageURLs, outputDirectory: outputDirectory, runConfig: runConfig)
         while true {
             guard !Task.isCancelled else { return }
 

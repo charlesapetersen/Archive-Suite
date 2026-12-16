@@ -147,17 +147,34 @@ struct ProcessableItemRow: View {
             // Wrap the reason so it stays legible in a narrow panel. The status icon marks the failed item.
             if case .failed = item.state, let msg = failureText {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(msg)
-                        .font(.caption2).foregroundStyle(.primary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("ap.files.failureReason")
-                    if let hint = Self.remediationHint(errorCode: item.errorCode, errorMessage: item.errorMessage,
-                                                      whileProcessing: isReadingFiles, canRetryFile: canRetryFile) {
-                        Text(hint)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
+                    if isReadingFiles {
+                        // W50.beta2-proc-r5-local-pipeline-parity: no red failure mid-run; the page waits for the fallback pass.
+                        Text(OCRFailurePresentation.setAsideNote)
+                            .font(.caption2).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("ap.files.remediationHint")
+                            .accessibilityIdentifier("ap.files.setAside")
+                    } else {
+                        Text(OCRFailurePresentation.plainReason(errorCode: item.errorCode, errorMessage: item.errorMessage)
+                             .nonEmpty ?? msg)
+                            .font(.caption2).foregroundStyle(.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("ap.files.failureReason")
+                        if OCRFailurePresentation.hasTechnicalDetails(errorCode: item.errorCode, errorMessage: item.errorMessage) {
+                            DisclosureGroup("Details") {
+                                Text(msg).font(.caption2).textSelection(.enabled)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .font(.caption2)
+                            .accessibilityIdentifier("ap.files.failureDetails")
+                        }
+                        if let hint = Self.remediationHint(errorCode: item.errorCode, errorMessage: item.errorMessage,
+                                                          whileProcessing: false, canRetryFile: canRetryFile) {
+                            Text(hint)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("ap.files.remediationHint")
+                        }
                     }
                 }
                 .padding(.leading, 22)
@@ -282,4 +299,8 @@ struct ProcessableItemRow: View {
         case .documentContinuation: return .gray
         }
     }
+}
+
+private extension String {
+    var nonEmpty: String? { isEmpty ? nil : self }
 }

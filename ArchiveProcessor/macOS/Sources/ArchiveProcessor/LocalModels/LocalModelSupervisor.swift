@@ -43,7 +43,7 @@ final class LocalModelSupervisor: ObservableObject {
 
     /// The box and folder label reader (W47.ct-capture-gemma): 8.95 and 9.00 GB lifetime peak footprint through this
     /// supervisor on the 18 GB M3 Pro, one synthetic label each (8.04 GB in `segbench-results/ct-read.md`, outside the app).
-    static let gemma3_12b = Model(name: "Gemma 3 12B", repo: "mlx-community/gemma-3-12b-it-4bit",
+    nonisolated static let gemma3_12b = Model(name: "Gemma 3 12B", repo: "mlx-community/gemma-3-12b-it-4bit",
                                   revision: "86cc6a8dedbc456dd0e4af01a9d09f396f77e558", peakGB: 9.0,
                                   downloadGB: 8.0)
 

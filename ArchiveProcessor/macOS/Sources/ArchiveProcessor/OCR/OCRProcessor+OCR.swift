@@ -1879,6 +1879,11 @@ extension OCRProcessor {
                 primaryQueue.append(i)
             }
         }
+        // W50.beta2-proc-r5-local-pipeline-parity: on a downloaded model each reader loads once. The run's own pages
+        // go first, then each other download's pages together, instead of swapping models page by page.
+        if localAgent == nil, let own = gateway?.managedOCR?.rawValue, !ocrRun.readers.isEmpty {
+            primaryQueue = Self.groupedByLocalReader(primaryQueue, urls: fileURLs, plan: ocrRun.readers, runModelID: own)
+        }
         statusMessage = localQueue.isEmpty
             ? "OCR 0/\(total)… (parallel, \(concurrency) workers)"
             : "OCR 0/\(total)… (parallel, \(concurrency) Vision + 1 local)"
@@ -2400,22 +2405,50 @@ extension OCRProcessor {
             sizeFraction: imageScale,
             standardImageMB: standardImageMB)
 
-        // W41.app-page-kind: the reader the page's kind chose, on the direct-provider path only (the gateway and the
-        // Local Agent are the user's single route, as for the cascade). Rotation stays on the run's provider above.
-        let routed = localAgent == nil && gatewayConfig == nil
+        // W41.app-page-kind: the reader the page's kind chose, on the direct-provider path, and (W50.beta2-proc-r5-local-
+        // pipeline-parity) on a run through a model downloaded to this Mac, whose handwritten pages go to the strongest
+        // other download. The AI subscription's Local Agent and a user-configured gateway are the user's single route.
+        // Rotation stays on the run's provider above.
+        let managedLocal = localAgent == nil ? gatewayConfig?.managedOCR : nil
+        let localRunModel = managedLocal.flatMap { PageKindRouting.model(.init(provider: .appleVision, modelID: $0.rawValue)) }
+        let routed = localAgent == nil && (gatewayConfig == nil || localRunModel != nil)
             ? readers.entry(for: imageURL).map {
-                PageKindRouting.reader($0, provider: provider, model: model, apiKey: apiKey, thinkingLevel: thinkingLevel,
+                PageKindRouting.reader($0, provider: localRunModel == nil ? provider : .appleVision,
+                                       model: localRunModel ?? model, apiKey: apiKey, thinkingLevel: thinkingLevel,
                                        imageScale: imageScale, sendPreviousImage: previousImageURL != nil,
                                        contextCharCount: previousText?.count ?? 0) }
             : nil
         let runProvider = provider, runModel = model, runKey = apiKey, runThinking = thinkingLevel
-        let provider = routed?.provider ?? provider
-        let model = routed?.model ?? model
-        let apiKey = routed?.apiKey ?? apiKey
-        let thinkingLevel = routed.map { $0.thinkingLevel } ?? thinkingLevel
+        // A run through a downloaded model keeps its own gateway identity unless the page moved to another download.
+        let adoptsRoute = localRunModel == nil
+        let provider = adoptsRoute ? (routed?.provider ?? provider) : provider
+        let model = adoptsRoute ? (routed?.model ?? model) : model
+        let apiKey = adoptsRoute ? (routed?.apiKey ?? apiKey) : apiKey
+        let thinkingLevel = adoptsRoute ? (routed.map { $0.thinkingLevel } ?? thinkingLevel) : thinkingLevel
         // W49.proc-kind-split-mac: a free run's handwritten page reads through the downloaded model's gateway.
         let localGatewayRoute = routed?.gateway
         var routedRecord = routed?.record
+        if !adoptsRoute, localGatewayRoute == nil, let record = routedRecord, let gatewayConfig {
+            // Kept on the run's own download: named as that download, not as the placeholder route.
+            routedRecord = PageReaderRecord(kind: record.kind, confidence: record.confidence, reason: record.reason,
+                                            provider: gatewayConfig.displayName, model: gatewayConfig.modelID,
+                                            readingKind: record.readingKind)
+        }
+
+        // W50.beta2-proc-r5-local-pipeline-parity: a reader on this Mac gets the page upright. The correction is known
+        // before the read (the run's pre-pass, else detected now), so a sideways or upside-down page is not handed over
+        // as photographed. The record of the correction for the PDF is unchanged and still comes from the original.
+        let readsOnThisMac = localGatewayRoute != nil || gatewayConfig?.isLocalModel == true
+        var earlyVerdict: RotationVerdict?
+        var readURL = imageURL
+        if readsOnThisMac, rotationMode != .off {
+            let verdict = await rotationCorrection
+            earlyVerdict = verdict
+            if let turn = verdict.correction, turn % 360 != 0, let upright = writeUprightCopy(of: imageURL, degrees: turn) {
+                readURL = upright
+            }
+        }
+        defer { if readURL != imageURL { try? FileManager.default.removeItem(at: readURL) } }
 
         var networkResult: OCRResult
         do {
@@ -2425,7 +2458,7 @@ extension OCRProcessor {
                 provider: provider, model: model, apiKey: apiKey, thinkingLevel: thinkingLevel,
                 gateway: localGatewayRoute ?? gatewayConfig, localAgent: localAgent, visionSettings: visionSettings)
             networkResult = try await reader.read(PageReaderInput(
-                imageURL: imageURL, previousText: previousText, previousImageURL: previousImageURL,
+                imageURL: readURL, previousText: previousText, previousImageURL: previousImageURL,
                 customPrompt: customPrompt, imageScale: scale, costScale: imageScale)).detail
         } catch where localGatewayRoute != nil {
             networkResult = OCRResult(text: nil, classification: nil, errorMessage: error.localizedDescription, errorCode: nil)
@@ -2442,8 +2475,10 @@ extension OCRProcessor {
         }
 
         // A free run keeps every page it can: a page its reader on this Mac failed (a loop, a cut reply, a worker that
-        // would not start) is read by the run's own Apple Vision, and its record says so.
-        if localGatewayRoute != nil, networkResult.text == nil, !Task.isCancelled, let first = routedRecord {
+        // would not start) is read by the run's own Apple Vision, and its record says so. A run through a downloaded
+        // model leaves the failed page for the run's batched fallback pass instead, which tries the other downloads
+        // first and reads each model once.
+        if adoptsRoute, localGatewayRoute != nil, networkResult.text == nil, !Task.isCancelled, let first = routedRecord {
             NSLog("[OCR] \(imageURL.lastPathComponent): the reader on this Mac failed (\(networkResult.errorMessage ?? "no text")); Apple Vision reads it")
             if let vision = try? PageReaders.reader(provider: runProvider, model: runModel, apiKey: runKey,
                                                     thinkingLevel: runThinking, visionSettings: visionSettings),
@@ -2484,7 +2519,9 @@ extension OCRProcessor {
 
         // Override rotation with the detected correction when OCR produced text and a
         // correction was found; otherwise keep the LLM prompt's parsed rotation.
-        var merged = mergeRotation(into: resolved, verdict: await rotationCorrection)
+        let finalVerdict: RotationVerdict
+        if let earlyVerdict { finalVerdict = earlyVerdict } else { finalVerdict = await rotationCorrection }
+        var merged = mergeRotation(into: resolved, verdict: finalVerdict)
         if var routedRecord {
             if merged.secondReader == nil, let count = merged.providerRequestCount, count > 1,
                let singleCost = routedRecord.estimatedCost {
@@ -2565,6 +2602,27 @@ extension OCRProcessor {
             let fallback = await RotationDetector.detectCorrection(imageURL: imageURL)
             return RotationVerdict(correction: fallback, unsure: true, comparativeVoteFailed: true)
         }
+    }
+
+    /// `queue` ordered so the pages one downloaded model reads sit together: the run's own model first, then the others
+    /// by id, each group in its original order.
+    nonisolated static func groupedByLocalReader(_ queue: [Int], urls: [URL], plan: PageReaderPlan,
+                                                 runModelID: String) -> [Int] {
+        func group(_ i: Int) -> String {
+            guard let c = plan.entry(for: urls[i])?.choice, c.reason.routes, c.provider == .appleVision,
+                  c.modelID != runModelID else { return "" }
+            return c.modelID
+        }
+        return queue.enumerated().sorted {
+            let (a, b) = (group($0.element), group($1.element))
+            return a != b ? a < b : $0.offset < $1.offset
+        }.map(\.element)
+    }
+
+    /// A copy of the page turned upright by `degrees` clockwise, for a reader on this Mac; the caller removes it.
+    nonisolated static func writeUprightCopy(of url: URL, degrees: Int) -> URL? {
+        let dest = FileManager.default.temporaryDirectory.appendingPathComponent("ap-upright-\(UUID().uuidString).jpg")
+        return ImageEncoding.writeSizedJPEG(from: url, to: dest, targetMB: 40, rotationDegrees: degrees) ? dest : nil
     }
 
     /// Record the verdict on a successful read, keeping the OCR rotation when detection abstains.

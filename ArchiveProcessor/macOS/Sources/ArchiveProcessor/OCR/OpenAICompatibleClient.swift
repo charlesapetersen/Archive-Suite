@@ -31,7 +31,7 @@ struct OpenAICompatibleClient: Sendable {
         return OpenAICompatibleClient(baseURL: baseURL, apiKey: config.apiKey, modelID: config.modelID,
                                       maxTokensParam: usesPublicOpenAI ? "max_completion_tokens" : "max_tokens",
                                       localModel: config.isLocalModel, paidGateway: config.isLocalModel ? nil : config,
-                                      managed: config.managedOCR?.model)
+                                      managed: config.managedWorkerModel)
     }
 
     private var requestTimeout: TimeInterval { localModel ? LocalModelRoute.requestTimeout : 120 }

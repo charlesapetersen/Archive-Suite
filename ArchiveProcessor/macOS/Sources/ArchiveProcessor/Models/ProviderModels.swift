@@ -1085,6 +1085,12 @@ struct GatewayConfig: Codable, Equatable {
 
     var isLocalModel: Bool { localModel == true }
     var managedOCR: ManagedOCRModel? { managedModel.flatMap(ManagedOCRModel.init(rawValue:)) }
+    /// The downloaded model the app's worker runs for this gateway: one of the page readers, or Gemma 3 12B, which the
+    /// OCR Failures retry offers as a reader of last resort (W50.beta2-proc-r5-local-pipeline-parity).
+    var managedWorkerModel: LocalModelSupervisor.Model? {
+        if let m = managedOCR { return m.model }
+        return managedModel == LocalModelSupervisor.gemma3_12b.repo ? LocalModelSupervisor.gemma3_12b : nil
+    }
 
     /// The base URL the field wants (`https://…/v1`), from what the user typed or pasted. A pasted full endpoint
     /// (`…/v1/chat/completions`) had the path appended a second time and every call answered 404 (owner session
@@ -1147,6 +1153,14 @@ struct GatewayConfig: Codable, Equatable {
         return GatewayConfig(baseURL: ManagedOCRModel.baseURL, modelID: m.rawValue, displayName: m.pick.displayName,
                              localModel: true, localEscalates: d.bool(forKey: DefaultsKeys.gatewayLocalEscalates) ? true : nil,
                              managedModel: m.rawValue)
+    }
+
+    /// The gateway that reads with the downloaded Gemma 3 12B, or nil until it is installed.
+    static func managedGemma(root: URL = LocalModelSupervisor.defaultRoot) -> GatewayConfig? {
+        let m = LocalModelSupervisor.gemma3_12b
+        guard LocalModelSupervisor.isInstalled(m, root: root) else { return nil }
+        return GatewayConfig(baseURL: ManagedOCRModel.baseURL, modelID: m.repo, displayName: m.name,
+                             localModel: true, managedModel: m.repo)
     }
 
     func asLLMModel() -> LLMModel {

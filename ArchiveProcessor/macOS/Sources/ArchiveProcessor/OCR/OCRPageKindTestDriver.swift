@@ -737,6 +737,70 @@ enum OCRPageKindTestDriver {
         check("13 with nothing downloaded the batch control says where to download one (\(noLocal) dark px against \(withLocal))",
               noLocal > withLocal + 300)
 
+        // W50.beta2-proc-r5-local-pipeline-parity: the same split for a run through a model downloaded to this Mac, the
+        // pre-OCR turn of the page the reader sees, one load per model, and the retry sheet's first offer.
+        let lightOn = PageKindRouting.Candidate(provider: .appleVision, modelID: ManagedOCRModel.lightOnOCR3_4B.rawValue)
+        let lightOnModel = PageKindRouting.model(lightOn) ?? visionModel
+        check("14 a run on a downloaded model sends a handwritten page to the strongest other download",
+              choose(.handwritten, available: [q8], run: lightOn) == .init(provider: .appleVision, modelID: q8.modelID, reason: .kind)
+              && choose(.printed, available: [q8], run: lightOn).reason == .same)
+        let downloadReader = PageKindRouting.reader(
+            .init(kind: PageKind(kind: .handwritten, confidence: 0.9),
+                  choice: .init(provider: .appleVision, modelID: q8.modelID, reason: .kind)),
+            provider: .appleVision, model: lightOnModel, apiKey: "", thinkingLevel: nil, imageScale: 1)
+        check("14 its reader is the other download's gateway, free, named as that download",
+              downloadReader.gateway?.modelID == q8.modelID && downloadReader.record.estimatedCost == 0
+              && downloadReader.record.provider == localGW.displayName, "\(downloadReader.record)")
+        let dURL = URL(fileURLWithPath: "/tmp/w50-r5-parity-d.jpg")
+        var groupPlan = PageReaderPlan()
+        for (url, id, reason) in [(a, lightOn.modelID, PageKindRouting.Reason.same), (b, q8.modelID, .kind),
+                                  (c, lightOn.modelID, .same), (dURL, q8.modelID, .kind)] {
+            groupPlan.pages[PageReaderPlan.key(url)] = .init(kind: nil, choice: .init(provider: .appleVision, modelID: id, reason: reason))
+        }
+        check("14 each download reads its pages together: the run's own model first, each group in order",
+              OCRProcessor.groupedByLocalReader([0, 1, 2, 3], urls: [a, b, c, dURL], plan: groupPlan, runModelID: lightOn.modelID)
+                == [0, 2, 1, 3])
+        let side = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("w50-r5-side-\(UUID().uuidString).jpg")
+        if let ctx = CGContext(data: nil, width: 40, height: 20, bitsPerComponent: 8, bytesPerRow: 0,
+                               space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
+           let cg = ctx.makeImage(), let dest = CGImageDestinationCreateWithURL(side as CFURL, "public.jpeg" as CFString, 1, nil) {
+            CGImageDestinationAddImage(dest, cg, nil)
+            CGImageDestinationFinalize(dest)
+        }
+        let upright = OCRProcessor.writeUprightCopy(of: side, degrees: 90)
+        let uprightSize = upright.flatMap { CGImageSourceCreateWithURL($0 as CFURL, nil) }
+            .flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] }
+        check("14 a sideways page is turned before a reader on this Mac sees it",
+              (uprightSize?[kCGImagePropertyPixelWidth] as? Int) == 20 && (uprightSize?[kCGImagePropertyPixelHeight] as? Int) == 40,
+              "\(String(describing: uprightSize))")
+        try? FileManager.default.removeItem(at: side)
+        if let upright { try? FileManager.default.removeItem(at: upright) }
+        func downloaded(_ m: ManagedOCRModel) -> GatewayConfig {
+            GatewayConfig(baseURL: ManagedOCRModel.baseURL, modelID: m.rawValue, displayName: m.pick.displayName,
+                          localModel: true, managedModel: m.rawValue)
+        }
+        func offer(_ id: String, _ group: OCRRetryBackend.Group, gateway: GatewayConfig? = nil,
+                   provider: LLMProvider = .anthropic) -> OCRRetryBackend {
+            OCRRetryBackend(id: id, name: id, group: group, provider: provider,
+                            model: gateway?.asLLMModel() ?? visionModel, gateway: gateway)
+        }
+        let gemmaRepo = LocalModelSupervisor.gemma3_12b.repo
+        let gemmaGW = GatewayConfig(baseURL: ManagedOCRModel.baseURL, modelID: gemmaRepo, displayName: "Gemma 3 12B",
+                                    localModel: true, managedModel: gemmaRepo)
+        let offers = [offer("vision", .local, provider: .appleVision), offer("gemma", .local, gateway: gemmaGW),
+                      offer("q9", .local, gateway: downloaded(.qwen35_9B)), offer("q8", .local, gateway: downloaded(.qwen3VL8B)),
+                      offer("sub", .subscription)]
+        let emptyRead = OCRResult(text: nil, classification: nil, errorMessage: "empty", errorCode: OCRFailureCode.unparsable)
+        let busy = OCRResult(text: nil, classification: nil, errorMessage: "busy", errorCode: "503")
+        check("14 the retry sheet's first offer after a reader's miss is the strongest other download, never a subscription",
+              OCRRetryBackend.defaultChoice(among: offers, failures: [emptyRead])?.id == "q8"
+              && OCRRetryBackend.defaultChoice(among: offers.filter { $0.id != "q8" && $0.id != "q9" }, failures: [emptyRead])?.id == "gemma"
+              && OCRRetryBackend.defaultChoice(among: offers.filter { $0.id == "vision" || $0.id == "sub" }, failures: [emptyRead])?.id == "vision"
+              && OCRRetryBackend.defaultChoice(among: offers.filter { $0.id == "sub" }, failures: [emptyRead]) == nil)
+        check("14 a busy or timed-out reader keeps the original reader as the first offer",
+              OCRRetryBackend.defaultChoice(among: offers, failures: [busy, busy]) == nil
+              && OCRRetryBackend.defaultChoice(among: offers, failures: [busy, emptyRead])?.id == "q8")
+
         let localText = #"{"choices":[{"finish_reason":"stop","message":{"content":"[document_start]\nLOCAL-TEXT"}}]}"#
         let localCut = #"{"choices":[{"finish_reason":"length","message":{"content":"[document_start]\nloop loop"}}]}"#
         func visionOCR(_ readers: PageReaderPlan) async -> OCRResult {
