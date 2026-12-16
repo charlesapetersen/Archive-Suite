@@ -42,7 +42,16 @@ The same greedy Torch decode on all **60/60** held-out parity strips supplied th
 
 ### Mac conversion and parity
 
-**8-bit B7 passed. Both 60-strip `b13_v3_strict` receipts failed, so `train_full` remains blocked.** Both builds met the 4.0 pt center-displacement cap and matched all 60 Torch image grids. The strict verdicts retain every frozen row, including the schema failures.
+**8-bit B7 passed. As first scored, both 60-strip `b13_v3_strict` receipts failed. The 2026-12-16 rescore below corrects the 8-bit verdict to a pass: its only failure was a schema error Torch shares on the same strip. The 4-bit receipt still fails. `train_full` stays blocked because Gate 3 has not been measured, not on the 8-bit parity.** Both builds met the 4.0 pt center-displacement cap and matched all 60 Torch image grids. The strict verdicts retain every frozen row, including the schema failures.
+
+**Rescore, 2026-12-16 (W46.p23-mlx-parity-shared-invalid; measurement review pass 23, finding 5).** The scorer counted an invalid status on either side as an MLX failure, so a defect in the Torch reference made the gate impossible to pass. `compare_receipts` now applies one policy in every parity mode. A strip invalid on both sides is left out of the pairing and reported in `shared_invalid_strips`. It still counts towards the 60-strip coverage floor. Status fails the gate only when MLX adds an invalid status that Torch lacks. A strip invalid on Torch alone stays paired, so its box and hard-negative checks still apply. Both saved receipts were rescored from their JSON with the frozen 60 strip IDs, without rerunning anything:
+
+| Saved receipt | Paired / compared strips | Shared invalid | MLX-only invalid | Other checks | Rescored verdict |
+|---|---:|---:|---:|---|---|
+| 8-bit `b13_v3_strict` | 59 / 60 | 1 (the dense symbol control, `schema` on both) | 0 | Unchanged: 60/60 grids, 0 displacements above 4.0 pt, median / p90 0.000 / 0.492 pt, ΔF1 +0.016529, hard-negative boxes 2 vs 2 | **PASS** |
+| 4-bit `b13_v3_strict` | 60 / 60 | 0 | 1 (a worn strip) | Torch-only schema error on the dense symbol control stays paired; 18 additional hard-negative boxes; ΔF1 −0.093424 | **FAIL · MLX-only schema, hard negatives, F1** |
+
+Gate 3 is reported beside this, as the plan requires. Its ≥99.0% valid-schema bar has **not been measured**: it needs the 400-strip unseen validation set, and 72 strips are frozen ([1A-1 full-pack gap](note-link-v3-1a1-primary.md#full-pack-gap)). On this 60-strip dry run, Torch and 8-bit MLX each returned 59/60 valid schemas (98.3%). That would fall short of 99% if the bar applied here, so the shared failure is a model-quality question for Gate 3, not a quantization one. The rescore alone does not unblock `train_full`.
 
 | Check on the 60 held-out strips | 8-bit MLX vs Torch | 4-bit MLX vs Torch |
 |---|---:|---:|
@@ -57,7 +66,8 @@ The same greedy Torch decode on all **60/60** held-out parity strips supplied th
 | MLX center F1 / delta vs Torch, delta floor −0.015 | 0.892562 / +0.016529 | 0.782609 / **−0.093424** |
 | Paired center gains / losses | +1 / 0 | +2 / −1 |
 | MLX hard-negative false-positive boxes / additional boxes vs Torch | 2 / 0 | 20 / **18** |
-| Strict B13 verdict | **FAIL · schema** | **FAIL · schema, hard negatives, F1** |
+| Strict B13 verdict as first scored | **FAIL · schema** | **FAIL · schema, hard negatives, F1** |
+| Rescored 2026-12-16, shared-invalid policy | **PASS** (59 paired, 1 shared invalid) | **FAIL · MLX-only schema, hard negatives, F1** |
 
 Torch and 8-bit MLX each produced an invalid schema on the same dense symbol control. The 4-bit run produced an invalid schema on a worn strip and added 16 boxes to the dense symbol control and two to a footnote-block control. Its one paired center loss was numeric label `36` in the worn stratum. The 8-bit run had zero paired losses by label or layout. None of the three arms hit the token cap.
 

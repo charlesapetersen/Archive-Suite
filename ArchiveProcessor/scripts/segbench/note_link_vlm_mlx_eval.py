@@ -678,6 +678,18 @@ def compare_receipts(
           - `center_f1_delta >= -0.05`
           - `paired_center_losses <= paired_center_gains + 2`
           - `paired_box_agreement >= 0.90`
+
+    Invalid statuses (every mode; W46.p23-mlx-parity-shared-invalid, measurement review 2026-12-16 pass 23):
+    the gate measures whether MLX departs from the Torch reference, so a reference-side defect is not an MLX
+    parity failure.
+      - A strip invalid/error/capped on BOTH sides is excluded from pairing (no grid, geometry, box, F1 or
+        hard-negative comparison) and reported in `shared_invalid_strips`. It still counts towards
+        `compared_strips` and `min_strips`, which measure coverage of the frozen set; the schema rate itself
+        is the separate Gate-3 check, not this one.
+      - Status fails the gate only when MLX adds an invalid status Torch lacks (`mlx_only_invalid_statuses`).
+      - A strip invalid on Torch alone stays paired and is reported in `torch_only_invalid_statuses`; its
+        other checks (geometry, boxes, hard negatives) still apply.
+    `mlx_invalid_statuses` / `torch_invalid_statuses` keep listing every invalid strip on each side.
     """
     if parity_mode not in VALID_PARITY_MODES:
         raise ValueError(f"Unsupported parity_mode {parity_mode!r}; expected one of {VALID_PARITY_MODES}")
@@ -741,19 +753,36 @@ def compare_receipts(
 
     paired_mlx: list[dict[str, Any]] = []
     paired_torch: list[dict[str, Any]] = []
+    shared_invalid_strips: list[dict[str, Any]] = []
+    mlx_only_invalid_statuses: list[dict[str, Any]] = []
+    torch_only_invalid_statuses: list[dict[str, Any]] = []
+    paired_ids: list[str] = []
 
     for sid in common_ids:
         mr = mlx_by_id[sid]
         tr = torch_by_id[sid]
-        paired_mlx.append(mr)
-        paired_torch.append(tr)
-
         mst = str(mr.get("status", "unknown"))
         tst = str(tr.get("status", "unknown"))
-        if mst not in VALID_NON_ERROR_STATUSES or mr.get("capped"):
-            mlx_invalid_statuses.append({"strip_id": sid, "status": mst, "capped": bool(mr.get("capped"))})
-        if tst not in VALID_NON_ERROR_STATUSES or tr.get("capped"):
-            torch_invalid_statuses.append({"strip_id": sid, "status": tst, "capped": bool(tr.get("capped"))})
+        m_bad = mst not in VALID_NON_ERROR_STATUSES or bool(mr.get("capped"))
+        t_bad = tst not in VALID_NON_ERROR_STATUSES or bool(tr.get("capped"))
+        m_row = {"strip_id": sid, "status": mst, "capped": bool(mr.get("capped"))}
+        t_row = {"strip_id": sid, "status": tst, "capped": bool(tr.get("capped"))}
+        if m_bad:
+            mlx_invalid_statuses.append(m_row)
+        if t_bad:
+            torch_invalid_statuses.append(t_row)
+        if m_bad and t_bad:
+            # Shared defect: excluded from pairing, reported (see docstring).
+            shared_invalid_strips.append({"strip_id": sid, "mlx_status": mst, "torch_status": tst,
+                                          "mlx_capped": m_row["capped"], "torch_capped": t_row["capped"]})
+            continue
+        if m_bad:
+            mlx_only_invalid_statuses.append(m_row)
+        if t_bad:
+            torch_only_invalid_statuses.append(t_row)
+        paired_ids.append(sid)
+        paired_mlx.append(mr)
+        paired_torch.append(tr)
 
         m_geom_ok = _receipt_has_valid_geometry(mr)
         t_geom_ok = _receipt_has_valid_geometry(tr)
@@ -870,10 +899,11 @@ def compare_receipts(
         unmatched_torch_boxes += len(t_boxes) - len(used_t)
 
     n = len(common_ids)
+    n_paired = len(paired_ids)
     compared_boxes = len(box_deltas)
-    grid_match_rate = (grid_matches / n) if n else None
-    raw_match_rate = round(raw_matches / n, 6) if n else None
-    status_match_rate = round(status_matches / n, 6) if n else None
+    grid_match_rate = (grid_matches / n_paired) if n_paired else None
+    raw_match_rate = round(raw_matches / n_paired, 6) if n_paired else None
+    status_match_rate = round(status_matches / n_paired, 6) if n_paired else None
     # Keep unrounded floats for strict threshold comparisons.
     max_box_delta = float(max(box_deltas)) if box_deltas else None
     med_box_delta = float(statistics.median(box_deltas)) if box_deltas else None
@@ -917,14 +947,17 @@ def compare_receipts(
         failure_reasons.append(f"extra {len(missing_in_torch)} strips in MLX not in Torch: {missing_in_torch[:5]}")
     if len(torch_by_id) < int(min_strips) or n < int(min_strips):
         failure_reasons.append(f"insufficient strips compared: {n} < min_strips={int(min_strips)}")
-    if mlx_invalid_statuses:
-        failure_reasons.append(f"MLX has {len(mlx_invalid_statuses)} invalid/error/capped statuses")
-    if torch_invalid_statuses:
-        failure_reasons.append(f"Torch has {len(torch_invalid_statuses)} invalid/error/capped statuses")
+    if mlx_only_invalid_statuses:
+        failure_reasons.append(
+            f"MLX adds {len(mlx_only_invalid_statuses)} invalid/error/capped statuses Torch lacks: "
+            f"{[r['strip_id'] for r in mlx_only_invalid_statuses][:5]}"
+        )
+    if n and not n_paired:
+        failure_reasons.append("no strips left to pair: every compared strip is invalid on both sides")
     if invalid_geometry_strips:
         failure_reasons.append(f"{len(invalid_geometry_strips)} strips missing valid geometry")
     if grid_mismatches or grid_match_rate != 1.0:
-        failure_reasons.append(f"image_grid_thw mismatch on {len(grid_mismatches)}/{n} strips")
+        failure_reasons.append(f"image_grid_thw mismatch on {len(grid_mismatches)}/{n_paired} paired strips")
     if require_gt:
         if missing_gt_strips:
             failure_reasons.append(
@@ -1037,6 +1070,10 @@ def compare_receipts(
         "missing_in_mlx": missing_in_mlx,
         "mlx_invalid_statuses": mlx_invalid_statuses,
         "torch_invalid_statuses": torch_invalid_statuses,
+        "paired_strips": n_paired,
+        "shared_invalid_strips": shared_invalid_strips,
+        "mlx_only_invalid_statuses": mlx_only_invalid_statuses,
+        "torch_only_invalid_statuses": torch_only_invalid_statuses,
         "invalid_geometry_strips": invalid_geometry_strips,
         "missing_gt_strips": missing_gt_strips,
         "gt_mismatch_strips": gt_mismatch_strips,

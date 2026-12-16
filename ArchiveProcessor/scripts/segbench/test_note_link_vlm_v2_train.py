@@ -634,6 +634,51 @@ class Blocker2MlxParityTests(unittest.TestCase):
         self.assertFalse(p_small["parity_passed"])
         self.assertTrue(any("min_strips=30" in r for r in p_small["failure_reasons"]))
 
+    def test_shared_invalid_status_is_excluded_from_pairing_not_an_mlx_failure(self) -> None:
+        # W46.p23-mlx-parity-shared-invalid: a schema failure Torch and MLX share on one strip is reported and
+        # excluded from pairing; only an invalid status MLX adds over Torch fails the gate.
+        mlx_list, torch_list = self._pair_strips(30, delta_pt=0.4)
+        mlx_bad = [dict(r) for r in mlx_list]
+        torch_bad = [dict(r) for r in torch_list]
+        mlx_bad[1]["status"] = "schema"
+        torch_bad[1]["status"] = "schema"
+        for mode in ("b7_strict", "b13_quant", "b13_v3_strict"):
+            p = mlx_eval.compare_receipts(mlx_bad, torch_bad, parity_mode=mode)
+            self.assertTrue(p["parity_passed"], (mode, p["failure_reasons"]))
+            self.assertEqual(p["compared_strips"], 30)  # coverage of the frozen set, for min_strips
+            self.assertEqual(p["paired_strips"], 29)
+            self.assertEqual([r["strip_id"] for r in p["shared_invalid_strips"]], ["dev-01"])
+            self.assertEqual(len(p["mlx_invalid_statuses"]), 1)
+            self.assertEqual(len(p["torch_invalid_statuses"]), 1)
+            self.assertEqual(p["mlx_only_invalid_statuses"], [])
+
+        # MLX adds an invalid status Torch lacks: fails.
+        mlx_more = [dict(r) for r in mlx_bad]
+        mlx_more[2]["capped"] = True
+        p_more = mlx_eval.compare_receipts(mlx_more, torch_bad, parity_mode="b13_v3_strict")
+        self.assertFalse(p_more["parity_passed"])
+        self.assertEqual([r["strip_id"] for r in p_more["mlx_only_invalid_statuses"]], ["dev-02"])
+        self.assertTrue(any("MLX adds 1" in r for r in p_more["failure_reasons"]), p_more["failure_reasons"])
+
+        # Torch alone invalid: reported, still paired, so its other checks still apply.
+        torch_only = [dict(r) for r in torch_list]
+        torch_only[0]["status"] = "schema"  # dev-00 is a hard negative
+        mlx_fp = [dict(r) for r in mlx_list]
+        mlx_fp[0]["pdf_markers"] = [{"label": "1", "bbox_2d": [10.0, 10.0, 17.0, 17.0]}]
+        p_t = mlx_eval.compare_receipts(mlx_fp, torch_only, parity_mode="b13_v3_strict")
+        self.assertEqual(p_t["paired_strips"], 30)
+        self.assertEqual([r["strip_id"] for r in p_t["torch_only_invalid_statuses"]], ["dev-00"])
+        self.assertFalse(any("invalid/error/capped" in r for r in p_t["failure_reasons"]))
+        self.assertFalse(p_t["parity_passed"])
+        self.assertTrue(any("hard negatives" in r for r in p_t["failure_reasons"]), p_t["failure_reasons"])
+
+        # Every strip invalid on both sides leaves nothing to pair: fails.
+        all_m = [dict(r, status="schema") for r in mlx_list]
+        all_t = [dict(r, status="schema") for r in torch_list]
+        p_all = mlx_eval.compare_receipts(all_m, all_t, parity_mode="b13_v3_strict")
+        self.assertFalse(p_all["parity_passed"])
+        self.assertTrue(any("no strips left to pair" in r for r in p_all["failure_reasons"]))
+
     def test_unrounded_tolerance_and_invalid_geometry_enforced(self) -> None:
         # Unrounded delta = 2.00001 must NOT round down to 2.0 or pass `< 2.0`
         mlx_edge, torch_edge = self._pair_strips(4, delta_pt=2.00001)
