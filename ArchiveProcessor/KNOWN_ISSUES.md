@@ -4510,3 +4510,15 @@ re-written with the correct epoch if it changes mid-loop.
   spending limits and overnight pricing. Advanced holds historical and stamp date settings.
   Search and setup directions point to the new tabs. Help and status text in Models, Subscriptions,
   APIs and the Setup Wizard uses stronger contrast in the light appearance. (accepted: fixed by W50.beta2-proc-r5-settings-reorg)
+
+## FIXED (2026-12-16) — Setup treated reading speed as a switch to Apple Vision
+
+Round 6 finding 21 (W50.beta2-proc-r6-solver-reader-per-kind). Setup compares combinations
+for confident typewritten, printed and handwritten photos using the collection mix. The choices
+show estimated accuracy, time and cost. Less time picks the most accurate option in the faster
+half of the available time range. The user can choose a different point.
+
+Finish setup saves the selected default and per-kind readers for Process Files. An uncertain
+photo or a PDF page uses the default. A manual page choice still wins. A mix stays within one
+connection, so an on-Mac plan stays on this Mac. The combined Round 6 app check covers the wizard
+and timing a real batch.

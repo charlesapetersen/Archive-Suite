@@ -43,6 +43,7 @@ struct SettingsAdvisorSheet: View {
     @State private var fromInput: String?
     @State private var toInput: String?
     @State private var hoursInput: String?
+    @State private var measuredPDFShare = 0.0
     @State private var countSummary: String?
     @State private var pageInput: String?
     @State private var budgetInput: String?
@@ -161,6 +162,7 @@ struct SettingsAdvisorSheet: View {
         var automatic: SetupReader.Suggestion?
         var cards: [QuickStartChoice: SetupReader.Suggestion] = [:]
         var selected: SetupReader.Suggestion?
+        var frontier: [SetupReader.Suggestion] = []
         var mode: QuickStartChoice? { automatic?.mode }
     }
 
@@ -183,21 +185,32 @@ struct SettingsAdvisorSheet: View {
         let available = localAI.storage.issue == nil ? plan.selected : []
         let profile = preview.answers.writingProfile
         let timing = processEstimate
+        let measured = preview.answers.measurement
+        let readable = (measured?.sample ?? 0) - (measured?.unreadable ?? 0)
+        let uncertainShare = readable > 0 && !preview.answers.correctedMix
+            ? Double((measured?.unsure ?? 0) + (measured?.unclassified ?? 0)) / Double(readable) : 0
+        let defaultShare = measuredPDFShare + (1 - measuredPDFShare) * uncertainShare
         func suggest(_ mode: QuickStartChoice? = nil, tool: LocalAgentTool? = nil,
-                     provider: LLMProvider? = nil) -> SetupReader.Suggestion? {
+                     provider: LLMProvider? = nil, selectedPlanID: String? = nil) -> SetupReader.Suggestion? {
             SetupReader.suggestion(table: table, resources: resources, answers: answers,
                                    profile: profile, available: available, localOnly: localOnly,
-                                   mode: mode, tool: tool, provider: provider, timing: timing)
+                                   mode: mode, tool: tool, provider: provider, timing: timing,
+                                   defaultShare: defaultShare, selectedPlanID: selectedPlanID)
         }
-        var result = ReadingRecommendations(automatic: suggest())
+        let options = SetupReader.readingOptions(table: table, resources: resources, answers: answers, profile: profile,
+                                                available: available, localOnly: localOnly, timing: timing,
+                                                defaultShare: defaultShare)
+        var result = ReadingRecommendations(automatic: options.first)
         if wizard.step == .review {
+            result.frontier = options.filter(\.withinLimits).sorted { $0.candidate.hours < $1.candidate.hours }
             for mode in QuickStartChoice.allCases { result.cards[mode] = suggest(mode) }
         }
         if let mode = reader.choice, wizard.step.rawValue >= AdvisorWizard.Step.review.rawValue {
             if mode == .subscription && wizard.step.rawValue >= AdvisorWizard.Step.connection.rawValue {
                 if !reader.unsupportedSubscription { result.selected = suggest(mode, tool: reader.tool) }
             } else {
-                result.selected = suggest(mode, provider: mode == .cloudAPI ? reader.provider : nil)
+                result.selected = suggest(mode, provider: mode == .cloudAPI ? reader.provider : nil,
+                                          selectedPlanID: reader.selectedPlanID)
             }
         } else {
             result.selected = result.automatic
@@ -249,6 +262,9 @@ struct SettingsAdvisorSheet: View {
                                                    connectionEdited: { manuallySelectedReader = true }) { mode in
                                     manuallySelectedReader = true
                                     selectReader(mode, estimate: recommendations.cards[mode])
+                                }
+                                if wizard.step == .review, recommendations.frontier.count > 1 {
+                                    readingFrontier(recommendations)
                                 }
                             case .features:
                                 FeatureChoicesView(features: $features)
@@ -507,6 +523,37 @@ struct SettingsAdvisorSheet: View {
             Link(SettingsAdvisorIntake.guideTitle, destination: SettingsAdvisorIntake.guideURL)
                 .accessibilityIdentifier("ap.advisor.historicalOCRGuide")
         }
+    }
+
+    private func readingFrontier(_ recommendations: ReadingRecommendations) -> some View {
+        let options = recommendations.frontier
+        let fastest = options.first?.planID
+        let best = options.max { $0.candidate.value < $1.candidate.value }?.planID
+        let lowest = options.min { $0.candidate.usd < $1.candidate.usd }?.planID
+        let selected = recommendations.selected?.planID
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("Compare reading plans").font(.headline)
+            ForEach(options, id: \.planID) { option in
+                let label = option.planID == fastest ? "Fastest" : option.planID == best ? "Best accuracy"
+                    : option.planID == lowest ? "Lowest cost" : "Faster with higher accuracy"
+                Button {
+                    manuallySelectedReader = true
+                    selectReader(option.mode, estimate: option)
+                } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Label(label, systemImage: option.planID == selected ? "largecircle.fill.circle" : "circle")
+                        Text("\(SettingsSolver.num(option.candidate.value))% estimated accuracy · " + option.figures)
+                            .monospacedDigit()
+                        Text(option.kindSummary ?? option.name).font(.caption).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(6)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityAddTraits(option.planID == selected ? .isSelected : [])
+            }
+        }
+        .accessibilityIdentifier("ap.advisor.readingFrontier")
     }
 
     private var inputProblem: String? {
@@ -1060,6 +1107,13 @@ struct SettingsAdvisorSheet: View {
             var appliedReader = reader
             if let estimate { appliedReader.suggestedModelID = estimate.modelID }
             appliedReader.apply(local: local, features: skipFeatures ? nil : features)
+            if let estimate, let assignment = estimate.assignment {
+                UserDefaults.standard.set(assignment.stored, forKey: DefaultsKeys.wizardReadingAssignment)
+                if !estimate.readers.isEmpty {
+                    UserDefaults.standard.set(true, forKey: DefaultsKeys.ocrPageKindRouting)
+                    UserDefaults.standard.set(false, forKey: DefaultsKeys.batchMode)
+                }
+            }
             if reader.choice == .higherAccuracyMac {
                 UserDefaults.standard.set(weightBudget, forKey: DefaultsKeys.localAIWeightBudget)
                 UserDefaults.standard.set(modelOmissions, forKey: DefaultsKeys.localAIOmissions)
@@ -1153,6 +1207,7 @@ struct SettingsAdvisorSheet: View {
                 return
             }
             draft.pages = scan.total
+            measuredPDFShare = Double(scan.pdfPages) / Double(max(1, scan.total))
             pageInput = nil
             countSummary = "\(scan.images) images · \(scan.pdfPages) PDF pages"
                 + (scan.skippedPDFs > 0 ? " · \(scan.skippedPDFs) unreadable PDFs skipped" : "")

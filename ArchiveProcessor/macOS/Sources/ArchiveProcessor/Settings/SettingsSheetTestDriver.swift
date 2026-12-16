@@ -218,8 +218,16 @@ enum SettingsSheetTestDriver {
         let best = suggest(paid, .bestMeasured, local: false)
         let cheap = suggest(paid, .lowerCost, local: false)
         check("Best accuracy uses the strongest reader on the all-models Mac", bestLocal?.local == .qwen35_9B, "\(String(describing: bestLocal?.local))")
-        check("Less time finds a materially faster local reader",
-              fastLocal?.local == .lightOnOCR3_4B && (fastLocal?.candidate.hours ?? .infinity) < 0.8 * (bestLocal?.candidate.hours ?? 0))
+        check("Less time uses a mixed plan with Vision on typewritten pages",
+              fastLocal?.plan?.byKind[.typewritten]?.id == "apple-vision"
+                && fastLocal?.plan?.byKind[.handwritten]?.id != "apple-vision"
+                && fastLocal?.mode == .higherAccuracyMac
+                && (fastLocal?.candidate.hours ?? .infinity) < 0.8 * (bestLocal?.candidate.hours ?? 0),
+              "\(fastLocal?.planID ?? "nil") · \(fastLocal?.figures ?? "nil")")
+        check("The accuracy plan uses different measured readers for print and handwriting",
+              bestLocal?.plan?.byKind[.printed]?.id == ManagedOCRModel.qwen35_9B.benchmarkRouteID
+                && bestLocal?.plan?.byKind[.handwritten]?.id == ManagedOCRModel.lightOnOCR3_4B.benchmarkRouteID,
+              bestLocal?.planID ?? "nil")
         check("Lower cost reduces spend when the best reader uses a paid API",
               (cheap?.candidate.usd ?? .infinity) < (best?.candidate.usd ?? 0), "\(best?.candidate.usd ?? -1) -> \(cheap?.candidate.usd ?? -1)")
         check("The free recommendation never requires a paid API", suggest(free, .bestMeasured, local: false)?.mode != .cloudAPI)

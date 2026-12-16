@@ -73,6 +73,7 @@ struct TimeEstimator {
         usesLocalAgent: Bool = false,
         routedLocalSeconds: Double = 0,
         routedLocalPageCount: Int = 0,
+        routedVisionPageCount: Int = 0,
         parallelLocalReading: (secondsPerPage: Double, workers: Int)? = nil
     ) -> TimeEstimate {
         let n = Double(fileCount)
@@ -89,8 +90,9 @@ struct TimeEstimator {
                 ocr = ceil(n / w) * callSeconds(outputTokens: CostEstimator.estimatedClassificationOutputTokens, speed: speed)
             }
         } else if let localSecondsPerPage {
-            // W41.app-local-models: a model on this Mac reads one page at a time, at its own measured pace.
-            ocr = n * localSecondsPerPage
+            // A managed-reader run reads one page at a time, including when a kind uses a different local reader.
+            let defaultCount = max(0, fileCount - routedLocalPageCount - routedVisionPageCount)
+            ocr = Double(defaultCount) * localSecondsPerPage + routedLocalSeconds + Double(routedVisionPageCount) * 0.19
         } else {
             // W49.proc-kind-split-mac-fu: local-routed pages run on their own one-worker lane concurrently with
             // Vision's workers, so exclude them from Vision's share and count them once.
@@ -101,7 +103,7 @@ struct TimeEstimator {
                 ocr = ceil(primaryCount / w) * callSeconds(outputTokens: CostEstimator.estimatedOutputTokens, speed: speed)
             }
         }
-        if routedLocalSeconds > 0 {
+        if localSecondsPerPage == nil, routedLocalSeconds > 0 {
             ocr = max(ocr, routedLocalSeconds)
         }
 

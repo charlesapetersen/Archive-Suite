@@ -90,18 +90,21 @@ final class PageKindStore: ObservableObject {
     }
 
     /// The page's reader now, with the choices as they stand.
-    func choice(for url: URL, guidance: OCRPageGuidance?, runDefault: PageKindRouting.Candidate) -> PageKindRouting.Choice? {
+    func choice(for url: URL, guidance: OCRPageGuidance?, runDefault: PageKindRouting.Candidate,
+                assignment: PageKindRouting.Assignment? = nil) -> PageKindRouting.Choice? {
         guard let told = kind(for: url) else { return nil }   // not classified yet
         return PageKindRouting.choose(kind: told, guidance: guidance, available: candidates(for: runDefault),
                                       runDefault: runDefault,
-                                      override: (overrides[PageReaderPlan.key(url)] ?? batchOverride)?.resolve(runDefault))
+                                      override: (overrides[PageReaderPlan.key(url)] ?? batchOverride)?.resolve(runDefault),
+                                      assignment: assignment)
     }
 
     /// The run's plan: every classified image file among `urls`. A page still waiting is left out (the run's model).
-    func plan(_ urls: [URL], guidance: OCRPageGuidance?, runDefault: PageKindRouting.Candidate) -> PageReaderPlan {
+    func plan(_ urls: [URL], guidance: OCRPageGuidance?, runDefault: PageKindRouting.Candidate,
+              assignment: PageKindRouting.Assignment? = nil) -> PageReaderPlan {
         var plan = PageReaderPlan()
         for url in urls {
-            guard let told = kind(for: url), let c = choice(for: url, guidance: guidance, runDefault: runDefault)
+            guard let told = kind(for: url), let c = choice(for: url, guidance: guidance, runDefault: runDefault, assignment: assignment)
             else { continue }
             plan.pages[PageReaderPlan.key(url)] = .init(kind: told, choice: c)
         }
@@ -133,10 +136,11 @@ struct PageKindRowLine: View {
     let guidance: OCRPageGuidance?
     let runDefault: PageKindRouting.Candidate
     let runModel: LLMModel
+    var assignment: PageKindRouting.Assignment?
 
     /// The line's text and whether it names another model than the run's; nil until the page is told.
     var label: (text: String, routed: Bool)? {
-        guard let told = store.kind(for: url), let c = store.choice(for: url, guidance: guidance, runDefault: runDefault)
+        guard let told = store.kind(for: url), let c = store.choice(for: url, guidance: guidance, runDefault: runDefault, assignment: assignment)
         else { return nil }
         let name = PageKindRouting.model(.init(provider: c.provider, modelID: c.modelID))?.displayName ?? runModel.displayName
         let routed = c.reason.routes && c != runDefaultChoice(c.reason)
@@ -188,6 +192,9 @@ struct PageKindBatchControl: View {
     let plan: PageReaderPlan
     let runDefault: PageKindRouting.Candidate
     let runModel: LLMModel
+    var assignment: PageKindRouting.Assignment?
+
+    private var hasPlan: Bool { assignment?.applies(to: runDefault) == true }
 
     var title: String {
         "Page readers: " + (store.batchOverride.flatMap { PageKindRouting.model($0.resolve(runDefault))?.displayName }
@@ -211,7 +218,7 @@ struct PageKindBatchControl: View {
             .fixedSize()
             .accessibilityIdentifier("ap.ocr.pageKindBatch")
             // W47.settings-panels: these menus choose for this batch only and store nothing; say where the stored switch is.
-            Text("For this batch only. Sending handwritten pages to a handwriting reader is set in Settings › Processing.")
+            Text("For this batch only. Automatic routing is set in Settings › Processing.")
                 .font(.caption2).foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
             let routed = plan.routedCounts(runModel: runModel)
@@ -221,14 +228,14 @@ struct PageKindBatchControl: View {
                     .font(.caption2).foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if runDefault.provider == .appleVision && PageKindRouting.bestLocal(store.local) == nil {
+            if !hasPlan && runDefault.provider == .appleVision && PageKindRouting.bestLocal(store.local) == nil {
                 Text("No reader for handwriting is available on this Mac, so handwritten pages stay on Apple Vision. "
                      + "Download one in Settings › Models, or set up a local server in Settings › Advanced.")
                     .font(.caption2).foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if store.pending > 0 {
-                Text("Telling \(store.pending) \(store.pending == 1 ? "page's" : "pages'") kind; a page not told by Start keeps the run's model.")
+                Text("Identifying the kind of \(store.pending) \(store.pending == 1 ? "page" : "pages")…")
                     .font(.caption2).foregroundStyle(.primary)
             }
         }

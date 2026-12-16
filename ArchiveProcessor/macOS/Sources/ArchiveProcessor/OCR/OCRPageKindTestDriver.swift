@@ -1,6 +1,7 @@
 #if DEBUG // W40.a5: a test driver/contract, compiled out of Release
 import AppKit
 import ArchiveCore
+import CoreText
 import Foundation
 import PDFKit
 import SwiftUI
@@ -901,6 +902,52 @@ enum OCRPageKindTestDriver {
               OCRRetryBackend.defaultChoice(among: offers, failures: [busy, busy]) == nil
               && OCRRetryBackend.defaultChoice(among: offers, failures: [busy, emptyRead])?.id == "q8")
 
+        let managedGateway = downloaded(.qwen35_9B)
+        let defaultReader = PageKindRouting.runCandidate(gateway: managedGateway)
+        let assignment = PageKindRouting.Assignment(defaultReader: defaultReader,
+                                                     readers: [.typewritten: visionModel.id, .handwritten: q8.modelID])
+        check("R6 the wizard plan round-trips and follows only its own run reader",
+              assignment.stored.flatMap(PageKindRouting.Assignment.init(stored:)) == assignment
+              && assignment.applies(to: defaultReader) && !assignment.applies(to: vision))
+        let selectedPlan = macStore.plan([a, b, c], guidance: nil, runDefault: defaultReader, assignment: assignment)
+        check("R6 the file list freezes the assigned readers and leaves unsure pages on the default",
+              selectedPlan.entry(for: a)?.choice.modelID == visionModel.id
+                && selectedPlan.entry(for: b)?.choice.modelID == q8.modelID
+                && selectedPlan.entry(for: c)?.choice.reason == .uncertain
+                && selectedPlan.entry(for: c)?.choice.modelID == q9.modelID)
+        macStore.overrides[PageReaderPlan.key(a)] = .run
+        check("R6 a manual page selection wins over the plan",
+              macStore.plan([a], guidance: guide, runDefault: defaultReader, assignment: assignment)
+                .entry(for: a)?.choice.modelID == q9.modelID)
+        macStore.clearChoices()
+        let missing = PageKindRouting.choose(kind: .init(kind: .handwritten, confidence: 1), guidance: guide,
+                                            available: [], runDefault: defaultReader, assignment: assignment)
+        check("R6 a missing specialist keeps the page on the default",
+              missing.reason == .noPick && missing.modelID == q9.modelID)
+        let defaultPace = ManagedOCRModel.qwen35_9B.pick.secondsPerPage
+        let managedTime = TimeEstimator.estimate(fileCount: 3, model: visionModel, enableTagging: false,
+            useGateway: true, localSecondsPerPage: defaultPace, routedLocalSeconds: selectedPlan.localSeconds,
+            routedLocalPageCount: selectedPlan.localPageCount, routedVisionPageCount: selectedPlan.routedVisionPageCount)
+        check("R6 a managed run counts each route's own pace once",
+              abs(managedTime.ocrSeconds - (defaultPace + ManagedOCRModel.qwen3VL8B.pick.secondsPerPage + 0.19)) < 1e-9)
+        let typedImage = root.appendingPathComponent("typed-reading-plan.jpg")
+        if makeTypedJPEG(at: typedImage) {
+            var typedPlan = PageReaderPlan()
+            typedPlan.pages[PageReaderPlan.key(typedImage)] = selectedPlan.entry(for: a)
+            await script.set([:])
+            let typedResult = await OCRProcessor.performOCRCall(
+                imageURL: typedImage, provider: .appleVision, model: managedGateway.asLLMModel(), thinkingLevel: nil,
+                apiKey: "", previousText: nil, previousImageURL: nil, gatewayConfig: managedGateway, rotationMode: .off,
+                standardImageMB: 4, cascade: .off, readers: typedPlan)
+            let typedCalls = await script.calls()
+            check("R6 a typed page on the managed-reader run is read by Vision without a gateway call",
+                  typedResult.text?.localizedCaseInsensitiveContains("typed page") == true && typedResult.pageReader?.reason == .kind
+                    && typedResult.pageReader?.model == visionModel.displayName && typedCalls.isEmpty,
+                  "\(String(describing: typedResult.pageReader)) · \(typedResult.errorMessage ?? "") · \(typedCalls)")
+        } else {
+            check("R6 create the typed page scratch image", false)
+        }
+
         let localText = #"{"choices":[{"finish_reason":"stop","message":{"content":"[document_start]\nLOCAL-TEXT"}}]}"#
         let localCut = #"{"choices":[{"finish_reason":"length","message":{"content":"[document_start]\nloop loop"}}]}"#
         func visionOCR(_ readers: PageReaderPlan) async -> OCRResult {
@@ -1164,6 +1211,23 @@ enum OCRPageKindTestDriver {
             results.append("\(fields[0])\t\(kind)\t\(confidence)\t\(seconds)")
         }
         try (results.joined(separator: "\n") + "\n").write(toFile: output, atomically: true, encoding: .utf8)
+    }
+
+    private static func makeTypedJPEG(at url: URL) -> Bool {
+        guard let ctx = CGContext(data: nil, width: 800, height: 400, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+        ctx.setFillColor(gray: 1, alpha: 1)
+        ctx.fill(CGRect(x: 0, y: 0, width: 800, height: 400))
+        let text = NSAttributedString(string: "Typed page for the reading plan",
+                                      attributes: [.font: NSFont.systemFont(ofSize: 40), .foregroundColor: NSColor.black])
+        ctx.textPosition = CGPoint(x: 70, y: 260)
+        CTLineDraw(CTLineCreateWithAttributedString(text), ctx)
+        guard let image = ctx.makeImage(),
+              let destination = CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil)
+        else { return false }
+        CGImageDestinationAddImage(destination, image, nil)
+        return CGImageDestinationFinalize(destination)
     }
 
     private static func makeJPEG(at url: URL) -> URL? {

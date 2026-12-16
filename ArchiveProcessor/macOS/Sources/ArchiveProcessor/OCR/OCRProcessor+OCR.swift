@@ -2430,8 +2430,11 @@ extension OCRProcessor {
                                        contextCharCount: previousText?.count ?? 0) }
             : nil
         let runProvider = provider, runModel = model, runKey = apiKey, runThinking = thinkingLevel
-        // A run through a gateway keeps its own gateway identity unless the page moved to a download on this Mac.
-        let adoptsRoute = localRunModel == nil
+        let routedToVision = gatewayConfig?.managedOCR != nil && routed?.record.reason == .kind
+            && routed?.model.id == LLMModel.appleVisionModels[0].id
+        let pageGateway = routedToVision ? nil : gatewayConfig
+        // A run through a gateway keeps its own identity when the page uses its reader.
+        let adoptsRoute = localRunModel == nil || routedToVision
         let provider = adoptsRoute ? (routed?.provider ?? provider) : provider
         let model = adoptsRoute ? (routed?.model ?? model) : model
         let apiKey = adoptsRoute ? (routed?.apiKey ?? apiKey) : apiKey
@@ -2467,7 +2470,7 @@ extension OCRProcessor {
             // Agent CLI, then the gateway, then the direct provider).
             let reader = try PageReaders.reader(
                 provider: provider, model: model, apiKey: apiKey, thinkingLevel: thinkingLevel,
-                gateway: localGatewayRoute ?? gatewayConfig, localAgent: readAgent, visionSettings: visionSettings)
+                gateway: localGatewayRoute ?? pageGateway, localAgent: readAgent, visionSettings: visionSettings)
             networkResult = try await reader.read(PageReaderInput(
                 imageURL: readURL, previousText: previousText, previousImageURL: previousImageURL,
                 customPrompt: customPrompt, imageScale: scale, costScale: imageScale)).detail
@@ -2572,7 +2575,7 @@ extension OCRProcessor {
         // W47.wh-read-flag-readers: another reader's page is flagged when it disagrees with Vision past its own cut. A
         // page a model on this Mac read is flagged by that model's rule, as on a run through its gateway.
         let fellBack = routedRecord?.reason == .localFailed
-        let readGateway = fellBack ? gatewayConfig : localGatewayRoute ?? gatewayConfig
+        let readGateway = fellBack ? gatewayConfig : localGatewayRoute ?? pageGateway
         let route = localAgent == nil
             ? ReadQualityDisagreement.Route(provider: readGateway.map { $0.asLLMModel().provider } ?? provider,
                                             modelID: readGateway?.modelID ?? (fellBack ? runModel.id : model.id),

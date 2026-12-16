@@ -100,6 +100,8 @@ enum ReaderChoice: Hashable {
             d.set(gateway, forKey: DefaultsKeys.useGateway)
             d.set("", forKey: DefaultsKeys.gatewayManagedModel)
         }
+        if case .managed(let model) = self, !model.canBeDefaultReader { return }
+        d.removeObject(forKey: DefaultsKeys.wizardReadingAssignment)
         switch self {
         case .appleVision, .onDevice:
             let id = self == .onDevice ? OnDeviceModelClient.modelID : LLMModel.appleVisionModels[0].id
@@ -111,7 +113,6 @@ enum ReaderChoice: Hashable {
         case .gateway:
             flags(vision: false, agent: false, gateway: true)
         case .managed(let m):
-            guard m.canBeDefaultReader else { return }
             flags(vision: false, agent: false, gateway: true)
             d.set(m.rawValue, forKey: DefaultsKeys.gatewayManagedModel)
             d.set(false, forKey: DefaultsKeys.batchMode) // side effect: local readers cannot use API batch pricing

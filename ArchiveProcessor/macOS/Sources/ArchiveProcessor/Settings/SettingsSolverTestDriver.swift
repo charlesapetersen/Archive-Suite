@@ -105,6 +105,55 @@ enum SettingsSolverTestDriver {
            SettingsTraining.segmentationWays(.perPageReview, routes: SegmentationRoutes(), options: options), [])
     }
 
+    private static func readingFrontierChecks(_ table: SettingsRouteTable) {
+        var answers = SettingsAnswers()
+        answers.pages = 2000
+        answers.mix = ["typewritten": 50, "printed": 28, "handwritten": 16]
+        let solver = SettingsSolver(table: table, pairs: nil, resources: .init(macMemoryGB: 64), answers: answers)
+        let ids = ["apple-vision", ManagedOCRModel.qwen35_9B.benchmarkRouteID, ManagedOCRModel.lightOnOCR3_4B.benchmarkRouteID]
+        let candidates = ids.compactMap { id -> SettingsSolver.Cand? in
+            guard let row = table.stage("reading")?.route(id), let score = row.strict("overall") else { return nil }
+            return solver.cand(row, stage: "reading", value: score, units: Double(answers.pages))
+        }
+        guard candidates.count == 3 else { check("R6 the measured readers exist", false); return }
+        func plans(defaultShare: Double) -> [SettingsSolver.ReadingPlan] {
+            solver.readingPlans(readers: candidates, defaults: candidates, defaultShare: defaultShare) { _, hours, visionShare in
+                hours + candidates[0].hours * visionShare
+            }
+        }
+        let all = plans(defaultShare: 0)
+        let frontier = SettingsSolver.readingFrontier(all)
+        let point = frontier.first {
+            $0.byKind[.typewritten]?.id == ids[0] && $0.byKind[.printed]?.id == ids[1]
+                && $0.byKind[.handwritten]?.id == ids[2]
+        }
+        check("R6 the measured Vision, Qwen and LightOn mix is on the zero-cost frontier",
+              point.map { $0.accuracy > 92 && $0.accuracy < 93 && $0.hours > 7 && $0.hours < 9 && $0.usd == 0 } == true,
+              "\(String(describing: point.map { ($0.accuracy, $0.hours) }))")
+        check("R6 the zero-cost frontier is ordered from highest accuracy to fastest",
+              zip(frontier, frontier.dropFirst()).allSatisfy { a, b in a.accuracy >= b.accuracy && a.hours > b.hours })
+        let timingPoint = SettingsSolver.preferredReadingPlan(frontier, preference: .lessTime)
+        check("R6 Less time chooses an intermediate point",
+              timingPoint?.id != frontier.first?.id && timingPoint?.id != frontier.last?.id)
+        let uncertain = plans(defaultShare: 1)
+        check("R6 fully uncertain batches use the default for the entire batch",
+              uncertain.count == 3 && uncertain.allSatisfy { $0.byKind.isEmpty && $0.hours == $0.fallback.hours
+                  && $0.accuracy == $0.fallback.value })
+        if let point {
+            check("R6 a point exceeding the batch time is excluded",
+                  !point.fits(.init(ceiling: 0, hours: point.hours - 0.1)))
+        }
+        let paid = SettingsSolver.ReadingPlan(fallback: candidates[0], byKind: [:], accuracy: 98, hours: 1,
+                                             usd: 5, weeklyPoints: 0)
+        let slow = SettingsSolver.ReadingPlan(fallback: candidates[2], byKind: [:], accuracy: 97, hours: 2,
+                                             usd: 0, weeklyPoints: 0)
+        let dominated = SettingsSolver.ReadingPlan(fallback: candidates[1], byKind: [:], accuracy: 96, hours: 3,
+                                                  usd: 1, weeklyPoints: 0)
+        let paidFrontier = SettingsSolver.readingFrontier([dominated, slow, paid])
+        check("R6 the frontier retains cheaper points and removes a plan beaten on all three estimates",
+              paidFrontier.map(\.id) == [paid.id, slow.id] && !paid.fits(.init(ceiling: 1, hours: 6)))
+    }
+
     /// S-256 (W50.rc2-proc-s256-verify): on a synthetic table and pair matrix, route A leads B on its own answered
     /// pages while B leads A past the floor on the pages both answered. The leader is the route no other usable route
     /// beats past the floor on the pair matrix; the unpaired figure still ranks where no pair was measured.
@@ -470,6 +519,7 @@ enum SettingsSolverTestDriver {
 
         trainingRunChecks()
         pairedLeaderChecks()
+        readingFrontierChecks(table)
 
         // C. An OpenRouter key, Gemini models not used. W41.app-openrouter-claude: Claude Sonnet 5.5 is reached through
         // OpenRouter now, and leads reading (96.48); left out below too, so C stays the open models' profile.

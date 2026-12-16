@@ -154,7 +154,7 @@ struct AdvisorRecommendation: View {
     var body: some View {
         HStack(spacing: 24) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Recommended reader").font(.caption).foregroundStyle(.secondary)
+                Text(suggestion?.kindSummary == nil ? "Reader" : "Default reader").font(.caption).foregroundStyle(.secondary)
                 Text(name)
                     .font(.callout.weight(.semibold))
                     .contentTransition(.opacity)
@@ -166,6 +166,9 @@ struct AdvisorRecommendation: View {
                                    additional > 0 ? "\(additional) other \(additional == 1 ? "reader" : "readers")" : nil]
                     Text(figures.compactMap { $0 }.joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary)
+                }
+                if let summary = suggestion?.kindSummary {
+                    Text(summary).font(.caption).foregroundStyle(.secondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

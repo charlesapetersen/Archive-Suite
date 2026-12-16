@@ -81,7 +81,8 @@ struct SettingsProcessingTab: View {
             // W49.proc-kind-split-mac: Apple Vision has the split too, to a reader downloaded on this Mac.
             // W50.beta2-proc-r5-page-kind-subscription-gateway: every reader has the split now, each on its own terms.
             Toggle(isOn: $ocrPageKindRouting) {
-                HelpLabel("Use a different reader for handwritten pages", help: "Before a run, this Mac tells each dropped photo's kind with Apple Vision, free (about 0.6 s a page). Typed, printed and form pages keep the reader above; a handwritten page goes to a reader measured better at handwriting. With a cloud reader that is the best handwriting model you have a key for. With a downloaded model, a gateway or Apple Vision above, it is a stronger reader downloaded on this Mac (Settings › Models), so the pages never leave it and cost nothing; it takes about 35 s a page, one page at a time, and a page it cannot read goes back to the reader above. With your AI subscription, the signed-in app (Claude Code, Gemini CLI or Codex) reads handwriting with its maker's best handwriting model, on the same subscription. A page whose kind is unsure keeps the reader above. You can change the reader for one page in the file list, and the estimate follows. Needs macOS 26.")
+                HelpLabel("Use readers by page kind",
+                          help: "This Mac identifies the kind of each photo before reading it. Process Files uses the readers chosen in Setup when they are available. Without a Setup plan it can use a handwriting reader for confidently classified handwritten photos. Uncertain photos and PDF pages use the main reader. You can choose a different reader for a photo in the file list. Requires macOS 26.")
             }
             .accessibilityIdentifier("ap.settings.pageKindRouting")
             if ocrPageKindRouting, useLocalAgent, !useAppleVision, localAgentTool != .gemini {

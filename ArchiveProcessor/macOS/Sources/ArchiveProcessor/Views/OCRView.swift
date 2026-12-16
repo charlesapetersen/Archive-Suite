@@ -153,6 +153,7 @@ struct OCRView: View {
     @AppStorage(DefaultsKeys.visionUseLLMJudgment) private var visionUseLLMJudgment: Bool = false
     @AppStorage(DefaultsKeys.ocrCascadeRoute) private var ocrCascadeRoute: String = ""
     @AppStorage(DefaultsKeys.ocrCascadeOnDisagreement) private var ocrCascadeOnDisagreement: Bool = false
+    @AppStorage(DefaultsKeys.wizardReadingAssignment) private var wizardReadingAssignment = ""
     @AppStorage(DefaultsKeys.ocrPageKindRouting) private var ocrPageKindRouting: Bool = false
     /// W41.app-page-kind — each dropped image's kind and the reader it chose.
     @StateObject private var pageKinds = PageKindStore()
@@ -366,8 +367,13 @@ struct OCRView: View {
     }
     /// A subscription's pages cost nothing extra and a page on this Mac is free, so the plan adds to no estimate there.
     private var pageKindPlanPricesOCR: Bool { !useLocalAgent }
+    private var pageKindAssignment: PageKindRouting.Assignment? {
+        PageKindRouting.Assignment(stored: wizardReadingAssignment)
+    }
+
     private var pageReaderPlan: PageReaderPlan {
-        pageKindsActive ? pageKinds.plan(droppedFiles, guidance: .bundled, runDefault: pageKindRunDefault) : .empty
+        pageKindsActive ? pageKinds.plan(droppedFiles, guidance: .bundled, runDefault: pageKindRunDefault,
+                                         assignment: pageKindAssignment) : .empty
     }
     private var visionLocalAutoDate: Bool {
         useAppleVision && !visionUseLLMJudgment && !preOCRedInput && datingEnabled && !taggingMode.llmTags
@@ -573,6 +579,7 @@ struct OCRView: View {
         // Warm whole-page reads on the M3 Pro (segbench-results/ocr-time-like-for-like.md).
         let localReading: (secondsPerPage: Double, workers: Int)? = useAppleVision
             ? (usesSystemReader ? 3.97 : 0.19, VisionClient.recommendedConcurrency) : nil
+        let plan = pageReaderPlan
         return TimeEstimator.estimate(
             fileCount: imageFileCount + (preOCRedInput ? 0 : droppedPDFPageCount),
             model: model, rotationMode: rotationMode,
@@ -584,8 +591,8 @@ struct OCRView: View {
             localSecondsPerPage: currentGatewayConfig.flatMap {
                 $0.isLocalModel ? LocalModelRoute.secondsPerPage(modelID: $0.modelID) : nil },
             gatewayRotation: gatewayRotation, usesLocalAgent: useLocalAgent,
-            routedLocalSeconds: pageReaderPlan.localSeconds,
-            routedLocalPageCount: pageReaderPlan.localPageCount, parallelLocalReading: localReading)
+            routedLocalSeconds: plan.localSeconds, routedLocalPageCount: plan.localPageCount,
+            routedVisionPageCount: plan.routedVisionPageCount, parallelLocalReading: localReading)
     }
 
     private func timeEstimateRow(_ estimate: TimeEstimate) -> some View {
@@ -1278,7 +1285,8 @@ struct OCRView: View {
                         segmentationCostLine
                         if pageKindsActive {
                             PageKindBatchControl(store: pageKinds, plan: pageReaderPlan,
-                                                 runDefault: pageKindRunDefault, runModel: pageKindRunModel)
+                                                 runDefault: pageKindRunDefault, runModel: pageKindRunModel,
+                                                 assignment: pageKindAssignment)
                         }
                     }
                 }
@@ -1447,7 +1455,8 @@ struct OCRView: View {
                         }
                         if pageKindsActive && !droppedFiles.isEmpty {
                             PageKindBatchControl(store: pageKinds, plan: pageReaderPlan,
-                                                 runDefault: pageKindRunDefault, runModel: pageKindRunModel)
+                                                 runDefault: pageKindRunDefault, runModel: pageKindRunModel,
+                                                 assignment: pageKindAssignment)
                         }
                         let cascade = OCRCascade(routeID: ocrCascadeRoute, onDisagreement: ocrCascadeOnDisagreement)
                         if (!useGateway || currentGatewayConfig?.localEscalates == true) && !useLocalAgent && !preOCRedInput,
@@ -1588,6 +1597,11 @@ struct OCRView: View {
             return "This selection includes photos already filed. To process another capture, start from Live Capture."
         }
         if readingTree { return "Reading the folders inside…" }   // W47.ct-processor-intake
+        if pageKindsActive, let assignment = pageKindAssignment, assignment.applies(to: pageKindRunDefault),
+           !assignment.readers.isEmpty, pageKinds.pending > 0,
+           droppedFiles.contains(where: { !PageKindStore.isPDF($0) && pageKinds.kind(for: $0) == nil }) {
+            return "Identifying page kinds so each photo goes to its assigned reader…"
+        }
         if let error = migrationPreview.error, !preOCRedInput { return error }
         if !isMigrationIntake && !visionWorkflowIsSupported {
             if visionTaggingUnavailable { return "Automatic subject tags need a text model. Choose one in Settings › Processing." }
@@ -1975,7 +1989,7 @@ struct OCRView: View {
     @ViewBuilder private func pageKindLine(_ url: URL) -> some View {
         if pageKindsActive {
             PageKindRowLine(store: pageKinds, url: url, guidance: .bundled, runDefault: pageKindRunDefault,
-                            runModel: pageKindRunModel)
+                            runModel: pageKindRunModel, assignment: pageKindAssignment)
                 .padding(.trailing, 8)
         }
     }

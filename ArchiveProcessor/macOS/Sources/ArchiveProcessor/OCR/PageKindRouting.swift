@@ -1,5 +1,6 @@
 import ArchiveCore
 import Foundation
+import ProcessorCore
 
 /// Which model reads a page, from its kind (W41.app-page-kind), split two ways (owner, 2026-11-24,
 /// W49.proc-pipeline-prune-ok 2): a typed or printed page (forms, newspapers, clippings and registers with them) keeps
@@ -68,6 +69,7 @@ enum PageKindRouting {
         case localAgent(LocalAgentTool)
         /// A user-configured gateway: a handwritten page may go to a reader downloaded to this Mac, never to a paid key.
         case gateway
+        case managedGateway
     }
 
     /// The API provider whose models a CLI serves (Claude Code, Gemini CLI, Codex).
@@ -92,18 +94,60 @@ enum PageKindRouting {
                   route: .localAgent(localAgent.tool))
     }
     static func runCandidate(gateway: GatewayConfig) -> Candidate {
-        Candidate(provider: .appleVision, modelID: gateway.managedOCR?.rawValue ?? gateway.modelID, route: .gateway)
+        if let managed = gateway.managedOCR {
+            return Candidate(provider: .appleVision, modelID: managed.rawValue, route: .managedGateway)
+        }
+        return Candidate(provider: .appleVision, modelID: gateway.modelID, route: .gateway)
+    }
+
+    /// Saved by setup for the active reader. An exact default match prevents an old plan from
+    /// following a later manual reader change. The run still freezes its individual page choices.
+    struct Assignment: Codable, Equatable {
+        let provider: LLMProvider
+        let modelID: String
+        let managed: Bool
+        let readers: [String: String]
+
+        init(defaultReader: Candidate, readers: [PageKindName: String]) {
+            provider = defaultReader.provider
+            modelID = defaultReader.modelID
+            managed = defaultReader.route == .managedGateway
+            self.readers = Dictionary(uniqueKeysWithValues: readers.map { ($0.key.rawValue, $0.value) })
+        }
+
+        var stored: String? {
+            (try? JSONEncoder().encode(self)).flatMap { String(data: $0, encoding: .utf8) }
+        }
+
+        init?(stored: String) {
+            guard let assignment = try? JSONDecoder().decode(Self.self, from: Data(stored.utf8)) else { return nil }
+            self = assignment
+        }
+
+        func applies(to reader: Candidate) -> Bool {
+            reader.provider == provider && reader.modelID == modelID
+                && reader.route == (managed ? .managedGateway : .direct)
+        }
     }
 
     /// The page's reader. `available` is every built-in model the user can run now (a keyed provider, or a local
     /// route), in no order; the guide's order decides. A user override wins over everything. A sure handwritten page
     /// takes the handwritten kind's first runnable pick; every other page keeps the run's model.
     static func choose(kind: PageKind?, guidance: OCRPageGuidance?, available: Set<Candidate>,
-                       runDefault: Candidate, override: Candidate? = nil) -> Choice {
+                       runDefault: Candidate, override: Candidate? = nil, assignment: Assignment? = nil) -> Choice {
         if let o = override { return Choice(provider: o.provider, modelID: o.modelID, reason: .override) }
         func keep(_ r: Reason) -> Choice { Choice(provider: runDefault.provider, modelID: runDefault.modelID, reason: r) }
-        guard let kind, let guidance else { return keep(.unknown) }
+        guard let kind else { return keep(.unknown) }
         guard kind.confidence >= minimumConfidence else { return keep(.uncertain) }
+        if let assignment, assignment.applies(to: runDefault) {
+            guard let id = assignment.readers[kind.routingKind.rawValue], id != runDefault.modelID else { return keep(.same) }
+            let usesVision = assignment.managed && id == LLMModel.appleVisionModels[0].id
+            guard usesVision || available.contains(Candidate(provider: runDefault.provider, modelID: id)) else {
+                return keep(.noPick)
+            }
+            return Choice(provider: runDefault.provider, modelID: id, reason: .kind)
+        }
+        guard let guidance else { return keep(.unknown) }
         func firstPick(_ id: String) -> Candidate? {
             guard let entry = guidance.kinds.first(where: { $0.id == id }) else { return nil }
             for pick in entry.picks {
@@ -254,6 +298,12 @@ enum PageKindRouting {
         // unconfigured server keeps the run's Vision (no_pick). The record names the reader as a gateway run on the
         // same model does (its name, then its id), and prices it at nothing.
         if provider == .appleVision || c.provider == .appleVision {
+            let vision = LLMModel.appleVisionModels[0]
+            if provider == .appleVision, c.provider == .appleVision, c.modelID == vision.id,
+               ManagedOCRModel(rawValue: model.id)?.canBeDefaultReader == true, c.reason == .kind {
+                return Reader(provider: .appleVision, model: vision, apiKey: "", thinkingLevel: nil,
+                              record: record(c.reason, .appleVision, vision))
+            }
             guard provider == .appleVision,
                   allowsLocalChoice(modelID: c.modelID, runModelID: model.id),
                   let gateway = localGateway(for: c.modelID),
@@ -321,6 +371,9 @@ enum PageKindRouting {
 
     /// The built-in model a candidate names, or nil. A model on this Mac is free and named as Settings names it.
     static func model(_ c: Candidate) -> LLMModel? {
+        if c.provider == .appleVision, c.modelID == LLMModel.appleVisionModels[0].id {
+            return LLMModel.appleVisionModels[0]
+        }
         if c.provider == .appleVision, let pick = ManagedOCRModel(rawValue: c.modelID)?.pick ?? LocalModelRoute.pick(forModelID: c.modelID) {
             return LLMModel(id: c.modelID, displayName: pick.displayName, provider: .appleVision,
                             supportsThinking: false, returnsMd: false, inputCostPer1M: 0, outputCostPer1M: 0,
@@ -404,6 +457,14 @@ struct PageReaderPlan: Codable, Equatable, Sendable {
             guard entry.choice.reason.routes, entry.choice.provider == .appleVision,
                   LocalModelRoute.pick(forModelID: entry.choice.modelID) != nil else { return count }
             return count + 1
+        }
+    }
+
+    /// Pages sent back from a managed gateway to the built-in Vision reader.
+    var routedVisionPageCount: Int {
+        let visionID = LLMModel.appleVisionModels[0].id
+        return pages.values.count { entry in
+            entry.choice.reason == .kind && entry.choice.provider == .appleVision && entry.choice.modelID == visionID
         }
     }
 

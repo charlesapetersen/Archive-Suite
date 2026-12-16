@@ -18,7 +18,7 @@ struct SetupProcessEstimate {
 
     func hours(readerHours: Double, mode: QuickStartChoice,
                tool: LocalAgentTool? = nil, answers: SettingsAnswers, table: SettingsRouteTable,
-               models: Set<LocalAIPlan.Model>) -> Double {
+               models: Set<LocalAIPlan.Model>, visionShare: Double = 0) -> Double {
         let pages = Double(answers.pages)
         let documents = Double(answers.documentCount)
         let readSeconds = readerHours * 3600
@@ -32,7 +32,7 @@ struct SetupProcessEstimate {
             // Built-in Vision reads and files. Automatic AI subject tags need a capable reader.
             seconds = pages * (visionRead * visionTimeFactor + visionOutput)
         case .higherAccuracyMac:
-            seconds = readSeconds * localReadCalibration + pages * localOutput
+            seconds = readSeconds * localReadCalibration + pages * (localOutput + visionShare * visionRead)
             if features.groupsDocuments, models.contains(.segmenter) {
                 let windows = max(1, ceil(pages / 3))  // approximately a window every three pages
                 if pages > 1 { seconds += windows * (288.02 / 18) }
