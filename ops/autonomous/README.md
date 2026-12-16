@@ -1546,7 +1546,11 @@ item reports it rather than downloading again. Bench cache folders go to `/Volum
 original path. 15 Dec: `bench-corpus`, `ocr-truth`, `W52.proc-note-link-def-and-router`, the local
 `W52.bench-lang-script-expand-2026121{3,4}-*` folders, `ArchiveSuite-Colab` and `bench-corpus-frozen` from Application
 Support, and the engine's `artifacts` and `model-files`, about 28 GB. The VM (`~/.tart`) and its share root
-(`~/.tart-mirror/vm-artifacts`) stay on the internal disk.
+(`~/.tart-mirror/vm-artifacts`) stay on the internal disk. 16 Dec: the models came back to the internal disk (owner:
+"keep the models on the internal drive"): the rehearsal Hugging Face cache (`mlx-hf/hub`, about 34 GB) and the
+engine's `model-files`, with Processor's test sets `processor-set`, `owner-set-grow`, `layout-order` and
+`layout-photo-newspapers`, so Processor runs need no drive and Agent Manager no longer holds them while it is out.
+The copies on the drive are a backup as of that day.
 
 The walkthrough moves what is movable now (`~/Claude/CLAUDE.md`, "The walkthrough", step 7). Sessions cannot
 read OneDrive (macOS blocks `~/Library/CloudStorage`), so an item that needs a moved folder reports it and asks the
