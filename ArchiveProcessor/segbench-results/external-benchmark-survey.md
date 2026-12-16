@@ -307,3 +307,53 @@ scan reuse.
 [Scoring and split rules](https://hipe-eval.github.io/HIPE-OCRepair-2026/evaluation) ·
 [Competition findings](https://arxiv.org/abs/2607.08143) ·
 [Final data and reference changes](https://github.com/hipe-eval/HIPE-OCRepair-2026-data/releases/tag/v0.9.5)
+
+## December 16, 2026 · Arabic memoirs and Hebrew press
+
+**Borrow the NAKBA NLP 2026 line benchmark as external evidence for
+mid-century Arabic handwriting.** On the Omar Al-Saleh memoirs
+(1951–1965), Misraj AI led the official ranking at 7.9% character error
+rate (CER), while Ketaba led the per-line ranking at 8.2% and had 9.4%
+on the official metric. The 2,671-line test clips both measures at
+100%. Report whether CER pools edits across all characters or averages
+individual lines, since the choice changed the winner here. The
+organizers list scans and expert DOCX transcriptions under CC BY 4.0,
+with a Hugging Face sign-in and acceptance of access terms required.
+For a future full-page draw, use that original release and require
+stable page-to-text joins for at least 20 distinct pages. **Skip using the supplied line crops
+as page references or using system submissions as truth.** Trace the
+task crops to the original volumes before testing. Models trained on
+the memoirs, including shared-task fine-tunes, lack an independent
+comparison on this source. Exposure of general readers remains unverified.
+[Shared-task paper and scoring protocol](https://aclanthology.org/2026.nakbanlp-1.7/) ·
+[Publisher's page release](https://huggingface.co/datasets/U4RASD/omar-al-saleh-manuscripts-full) ·
+[Publisher's line release](https://huggingface.co/datasets/U4RASD/omar-al-saleh-manuscripts-segments)
+
+**Borrow HaZefira as a published Hebrew newspaper layout diagnostic.**
+HebOCRBench locks 34 pages of mixed square and Rashi type. On this
+material, Rivok's Docling comparison reports that 83–93% of side-by-side
+blocks were ordered left first across four OCR routes, with the number
+of block pairs changing by route. Score right-to-left order on the
+same annotated block pairs for all readers and report coverage for
+missed pairs. Preserve logical Unicode order for text scoring. **Skip
+using this as a pure-Rashi result or an independent extension draw.**
+HeOCR's partial training-roster check found exact line text matches on
+four of the 34 pages. The benchmark's MIT license covers its code.
+Before reusing any scans, confirm the terms for the exact OmiLab archive
+and the National Library of Israel images.
+[Benchmark and source notices](https://github.com/alexs88320/HebOCRBench/blob/main/THIRD_PARTY_NOTICES.md) ·
+[Docling layout measurements](https://github.com/RivoksLab/docling-hebrew-ocr/blob/main/bench/RESULTS.md) ·
+[HeOCR overlap disclosure](https://heocr.org/en/benchmarks.html) ·
+[OmiLab source project](https://github.com/omilab/historical_press)
+
+**Borrow MAKHZAN's annotation coverage field.** Its paper identifies
+292 pages with complete text-region segmentation, including marginal
+and interlinear elements, out of 1,497 page images. Use an explicit
+coverage field when scoring layout so a reader that finds genuine prose
+outside a main-text-only reference is scored against the intended scope.
+Retain the upstream training, evaluation or research designation by
+page and group any new split by document. **Skip importing the release
+as an open-redistribution or model-independent test set.** The release
+uses CC BY-NC-SA, and its training subset is documented as such.
+[Dataset paper and metadata](https://reference-global.com/article/10.5334/johd.465?tab=article) ·
+[Versioned dataset deposit](https://doi.org/10.5281/zenodo.19861912)
