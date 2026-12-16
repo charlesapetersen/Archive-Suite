@@ -261,6 +261,23 @@ Sasha 340; Cal State Library/Stanton 250; Cal State Archives Second Sequence 231
 PDFs in the JPEG tree not in the corpus: Hoover/Ed Zschau papers 252; Stanford Admissions ~90; HBS cases and
 Dennison ~18.
 
+**Odd names, found 2026-12-16 while backing up to OneDrive.**
+- **38 folders whose names end in `.pdf`** (20 in Stanford University Archives, most under `0 — This material,
+  Re-OCRed/`, e.g. `UA part 1.pdf`, `Kennedy, part 1.pdf`; 6 in Computer History Museum; 4 Huntington; 3 NYPL;
+  2 Babbage; 1 each Cambridge (`Young papers.pdf`, 607 files), Othmer, San Jose State). They hold about 8,250
+  files, almost all one-page PDFs, and look like multi-page PDFs that were split into pages. The converter's walk
+  enters them and converts what is inside, so nothing is lost, but each output keeps a folder named like a PDF
+  (`…/UA part 1.pdf/00001 ….pdf`). Some names carry working notes (`UA, part 2 — fucked up.pdf`,
+  `UA, part 4, needs to be rearranged.pdf`), so page order in those folders may be wrong.
+- **Two files with no name but a space:** `…/Re-OCRed/UA part 1.pdf/ .pdf` and
+  `Archival Photos JPEGS/…/1 Admissions/SC0099 — Lyman Provost/ .jpg`.
+- **Names OneDrive cannot store:** two Wescon Convention Records PDFs that begin with a space, the folder
+  `Rutgers/Susman papers/R-MC 118, Box 6, Folder 2.` (ends with a period; it also holds a JPG and a non-OCRed
+  original beside its PDF), `JPEGS/…/0 Tech/Grove unprocessed ` (ends with a space) and
+  `JPEGS/…/0 Tech/Fairchild : Intel Related` (a colon, shown in Finder as `/`). They were renamed with an
+  underscore in the OneDrive copy only; `RENAMED-FOR-ONEDRIVE.txt` there lists each original name. The Archive
+  Test copy keeps the original names, which the output also inherits unless the owner decides otherwise.
+
 **Decisions for the owner at Phase 2 start** (one at a time, per the workspace's decision rules):
 1. Loose JPEGs, audio and documents among the PDFs: how each carries over (JPEGs as catalogue items; audio and
    documents copied unchanged beside them, or another form).
@@ -271,3 +288,6 @@ Dennison ~18.
    JPEG tree): confirm they can be left out.
 5. HEIC, TIF and the ~350 PDFs found only in the JPEG tree.
 6. Whether to copy PDF tags onto the matched JPEGs, given the reasons above.
+7. The odd names above: whether the `.pdf`-named folders are renamed or merged back into multi-page documents
+   (and whether their page order needs checking), what the two unnamed files are, and whether output names drop
+   leading or trailing spaces, trailing periods and colons so the derived archive can itself go to OneDrive.
