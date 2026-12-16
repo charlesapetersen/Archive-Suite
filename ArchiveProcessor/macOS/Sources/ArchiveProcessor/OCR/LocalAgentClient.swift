@@ -1,7 +1,7 @@
 import Foundation
 import ProcessorCore
 
-/// OCR + text-completion backend that runs a locally installed CLI (`claude` / `gemini` / `codex`). Exposes the same two
+/// OCR + text-completion backend that runs a locally installed CLI (`claude` / `agy` / `codex`). Exposes the same two
 /// operations as `OpenAICompatibleClient` (`ocr` → `OCRResult`, `textCompletion` → `String`) so it
 /// plugs into the same construction sites (wired in a later checkpoint).
 ///
@@ -38,7 +38,7 @@ struct LocalAgentClient: Sendable {
 
     /// Dedicated concurrency ceiling for Local Agent CLI model calls. The subprocess path does NOT flow
     /// through `NetworkSession`'s HTTP `RequestLimiter`, so without this a wide OCR task group could
-    /// spawn a swarm of `claude`/`gemini` children at once against a *personal subscription*. This caps
+    /// spawn a swarm of `claude`/`agy` children at once against a *personal subscription*. This caps
     /// the number of simultaneous CLI model calls at the top of the supported 1…2 range; the finer
     /// per-run 1-vs-2 choice (`LocalAgentConfig.effectiveConcurrencyCap`) rides the OCR task-group width
     /// (wired in W13.cli-4). Reuses the same cancellation-aware limiter the HTTP path uses — a separate
@@ -224,10 +224,7 @@ struct LocalAgentClient: Sendable {
     private static func spawnAndClassify(binary: String, tool: LocalAgentTool, modelOverride: String?,
                                          prompt: String, timeout: TimeInterval, searchDirectories: [String], pacing: UsageWindowPacing?,
                                          billing: ClaudeCLIBilling, isProbe: Bool) async -> InvokeOutcome {
-        var args = tool.arguments(model: modelOverride, claudeSystemPrompt: systemContract)
-        // An explicit query guarantees headless mode for the short Gemini sign-in probe.
-        let explicitPrompt = isProbe && tool == .gemini
-        if explicitPrompt { args += ["--prompt", prompt] }
+        let args = tool.arguments(model: modelOverride, claudeSystemPrompt: systemContract)
         let paidAttempt: PaidRequests.Attempt?
         do {
             paidAttempt = tool == .claude
@@ -237,7 +234,7 @@ struct LocalAgentClient: Sendable {
             return .failure(code: "cli_admission", message: error.localizedDescription)
         }
         StageMetrics.current?.call(tool.binaryName)
-        let cli = await runAsync(binaryPath: binary, args: args, stdinText: explicitPrompt ? "" : prompt, timeout: timeout,
+        let cli = await runAsync(binaryPath: binary, args: args, stdinText: tool.stdinPayload(prompt: prompt), timeout: timeout,
                                  currentDirectory: FileManager.default.temporaryDirectory,
                                  unsetEnvironment: tool.inheritedCredentialVariables, searchDirectories: searchDirectories)
 
@@ -264,13 +261,19 @@ struct LocalAgentClient: Sendable {
             return classifyClaude(cli, stream: stream, now: Date(), byPlan: !byAPIKey && (billing == .subscription || (billing == .unknown && stream.hasPlanEvidence)))
         }
         if cli.exitCode != 0 {
-            // Gemini can emit its structured error on stdout. Codex sends both error events and stderr.
-            let diagnostics = cli.stderr + "\n" + cli.stdout
+            // `agy` reports its error in the stdout result event. Codex sends both error events and stderr.
+            let diagnostics = tool.diagnostics(stdout: cli.stdout, stderr: cli.stderr)
             let code = LocalAgentVerification.errorCode(diagnostics: diagnostics, exitCode: cli.exitCode)
             return .failure(code: code, message: friendlyExitMessage(tool: tool, diagnostics: diagnostics, code: code))
         }
         guard let text = tool.headlessAnswer(stdout: cli.stdout),
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            // `agy` can finish with exit 0 and an ERROR result; classify its reason when it names one.
+            let diagnostics = tool.diagnostics(stdout: cli.stdout, stderr: cli.stderr)
+            let code = LocalAgentVerification.errorCode(diagnostics: diagnostics, exitCode: cli.exitCode)
+            if tool == .gemini, !code.hasPrefix("cli_exit_") {
+                return .failure(code: code, message: friendlyExitMessage(tool: tool, diagnostics: diagnostics, code: code))
+            }
             return .failure(code: "cli_bad_response",
                             message: "The \(tool.displayName) returned an unreadable response.")
         }

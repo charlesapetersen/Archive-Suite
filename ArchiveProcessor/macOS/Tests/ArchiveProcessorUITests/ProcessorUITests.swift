@@ -773,7 +773,7 @@ final class ProcessorUITests: XCTestCase {
         let wizardToolPicker = element("ap.localAgentWizard.toolPicker")
         XCTAssertTrue(wizardToolPicker.waitForExistence(timeout: 10),
                       "the Local Agent wizard must expose its subscription selector")
-        for name in ["Claude Code", "Gemini CLI", "OpenAI Codex CLI"] {
+        for name in ["Claude Code", "Antigravity CLI", "OpenAI Codex CLI"] {
             XCTAssertTrue(wizardToolPicker.label.contains(name), name)
         }
         XCTAssertTrue(waitUntil {
@@ -1146,7 +1146,7 @@ final class ProcessorUITests: XCTestCase {
 
         let notice = element("live.training-warning")
         XCTAssertTrue(notice.waitForExistence(timeout: 10))
-        XCTAssertTrue(renderedText(of: notice).contains("Gemini CLI"))
+        XCTAssertTrue(renderedText(of: notice).contains("Antigravity CLI"))
         let finish = element("live.finish")
         XCTAssertTrue(app.staticTexts["2 photos · 1 group"].exists, "Both received photos should be available in Live Capture")
         XCTAssertTrue(finish.exists)
@@ -1427,8 +1427,8 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(waitUntil { summary().contains("Claude Sonnet") && summary().contains("Weekly use unknown") })
         next.click()
         element("ap.quickStart.subscription").click()
-        app.menuItems["Gemini CLI"].click()
-        XCTAssertTrue(waitUntil { summary().contains("Gemini CLI") && summary().contains("Weekly use unknown") })
+        app.menuItems["Antigravity CLI"].click()
+        XCTAssertTrue(waitUntil { summary().contains("Antigravity CLI") && summary().contains("Weekly use unknown") })
         back.click()
         element("ap.quickStart.choice.higherAccuracyMac").click()
         next.click()
@@ -1641,8 +1641,8 @@ final class ProcessorUITests: XCTestCase {
         let content = sheet.scrollViews.firstMatch
         revealWizardControl(picker, in: content)
         picker.click()
-        XCTAssertTrue(app.menuItems["Gemini CLI"].waitForExistence(timeout: 5),
-                      "The subscription menu must open and offer Gemini CLI")
+        XCTAssertTrue(app.menuItems["Antigravity CLI"].waitForExistence(timeout: 5),
+                      "The subscription menu must open and offer Antigravity CLI")
         app.menuItems["ChatGPT (Codex CLI)"].click()
         XCTAssertTrue(waitUntil { self.renderedText(of: picker).contains("Codex") })
         attachScreenshot("processor-onboarding-subscription")
@@ -1711,7 +1711,7 @@ final class ProcessorUITests: XCTestCase {
         let picker = sheet.popUpButtons["ap.quickStart.subscription"]
 
         for (menu, name) in [("Claude Code", "Claude Code"), ("ChatGPT (Codex CLI)", "OpenAI Codex CLI"),
-                             ("Gemini CLI", "Gemini CLI")] {
+                             ("Antigravity CLI", "Antigravity CLI")] {
             let content = sheet.scrollViews.firstMatch
             for _ in 0..<8 where !content.frame.contains(picker.frame) {
                 content.scroll(byDeltaX: 0, deltaY: -120)
@@ -1730,9 +1730,9 @@ final class ProcessorUITests: XCTestCase {
             setup.click()
 
             assertInstalledSubscriptionWizard(name)
-            if name == "Gemini CLI" {
+            if name == "Antigravity CLI" {
                 let googleSignIn = NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@",
-                                               "Login with Google", "Login with Google")
+                                               "sign in with your Google account", "sign in with your Google account")
                 XCTAssertTrue(app.staticTexts.matching(googleSignIn).firstMatch.exists)
                 let claudeWarning = "If Claude Code uses an API key, it bills that key."
                 XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label == %@ OR value == %@",
@@ -1748,7 +1748,7 @@ final class ProcessorUITests: XCTestCase {
     func testSubscriptionsGuidedSetupHidesInstallForAllThreeSubscriptionCLIs() throws {
         relaunch(extra: ["-APUITestLocalAgent"], environment: try subscriptionCLIFixtureEnvironment())
         openSettings("Subscriptions")
-        for name in ["Claude Code", "OpenAI Codex CLI", "Gemini CLI"] {
+        for name in ["Claude Code", "OpenAI Codex CLI", "Antigravity CLI"] {
             let picker = element("ap.settings.localAgentToolPicker")
             XCTAssertTrue(picker.waitForExistence(timeout: 5))
             picker.click()

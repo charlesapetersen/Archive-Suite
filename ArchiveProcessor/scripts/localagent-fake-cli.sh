@@ -33,21 +33,25 @@
 #   streamnometer  the same with no rate_limit_event (an older CLI, or an API-key login)          exit 0
 mode="${LOCALAGENT_FAKE_MODE:-ok}"
 
-# Named copies exercise the three guided verification commands.
+# Named copies exercise the three guided verification commands (`agy` is the Antigravity CLI, the `.gemini` tool).
 case "${0##*/}" in
-  claude|codex|gemini)
+  claude|codex|agy)
     if [ "${1:-}" = --version ]; then printf '1.0.0\n'; exit 0; fi
     case "${0##*/}" in
-      gemini)
+      agy)
         case " $* " in
-          *" --output-format json "*"--prompt "*"PROBE OK"*) ;;
-          *) echo "expected a headless probe" >&2; exit 3 ;;
+          *" --input-format stream-json --output-format stream-json --disable-slash-commands --settings "*'"deny":["command(*)"'*" -p  "*) ;;
+          *) echo "expected read-only stream-json print mode with the prompt on stdin" >&2; exit 3 ;;
         esac
+        body=$(cat)   # one NDJSON line; JSONSerialization does not fix the key order
+        case "$body" in *'"event":"user"'*) ;; *) echo "expected a user event on stdin" >&2; exit 3 ;; esac
+        case "$body" in *'PROBE OK'*) ;; *) echo "expected the probe prompt on stdin" >&2; exit 3 ;; esac
+        printf '%s\n' '{"event":"init","init":{"tools":["ask_permission","search_web"]}}'
         if [ "$mode" = notlogged ]; then
-            printf '%s\n' '{"error":{"message":"Please set an Auth method or specify GEMINI_API_KEY"}}'
+            printf '%s\n' '{"event":"result","result":{"status":"ERROR","response":"","error":"Not signed in. Run agy to sign in with Google."}}'
             exit 1
         fi
-        printf '%s\n' '{"response":"PROBE OK"}'
+        printf '%s\n' '{"event":"result","result":{"status":"SUCCESS","response":"PROBE OK"}}'
         exit 0 ;;
       codex)
         case " $* " in

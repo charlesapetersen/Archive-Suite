@@ -55,7 +55,7 @@ struct SettingsSubscriptionsTab: View {
                     Label("Set up (guided)…", systemImage: "wand.and.stars")
                 }
                 .accessibilityIdentifier("ap.settings.localAgentGuidedSetup")
-                .help("Set up and verify Claude Code, OpenAI Codex CLI, or Gemini CLI.")
+                .help("Set up and verify Claude Code, OpenAI Codex CLI, or Antigravity CLI.")
             }
             if !localAgentStatus.isEmpty {
                 Text(localAgentStatus).font(.caption).foregroundStyle(.primary)

@@ -53,11 +53,11 @@ enum SettingsTraining {
                           source: "https://help.mistral.ai/en/articles/455207-can-i-opt-out-of-my-input-or-output-data-being-used-for-training"),
     ]
 
-    /// The signed-in subscription plans, by the route table's plan name (and the Gemini CLI, which the table lacks).
+    /// The signed-in subscription plans, by the route table's plan name (and the Antigravity CLI, which the table lacks; its key stays `gemini-cli`).
     static let plans: [String: Record] = [
-        "gemini-cli": Record(provider: "the Gemini CLI", terms: .mayTrain,
-                             summary: "the Gemini CLI signs in with a Google account, whose free use Google may train on",
-                             source: "https://developers.google.com/gemini-code-assist/resources/privacy-notice-gemini-code-assist-individuals"),
+        "gemini-cli": Record(provider: "the Antigravity CLI", terms: .mayTrain,
+                             summary: "the Antigravity CLI signs in with a personal Google account, whose use Google's terms may let it train on",
+                             source: "https://antigravity.google"),
         "claude": Record(provider: "a Claude plan", terms: .unlessOptedOut,
                          summary: "Anthropic trains on Free, Pro and Max sessions when the account's “Help improve Claude” setting is on",
                          source: "https://www.anthropic.com/news/updates-to-our-consumer-terms"),
@@ -276,7 +276,7 @@ extension SettingsTraining {
         switch localAgent {
         case .claude?: return .plan("claude")
         case .codex?: return .plan("chatgpt")
-        // The Gemini CLI signs in with a personal Google account, whose free entitlement Google may train on; the
+        // The Antigravity CLI signs in with a personal Google account, whose use Google may train on; the
         // billed-key answer does not cover it, so it is a plan no answer lifts.
         case .gemini?: return .plan("gemini-cli")
         case nil: break

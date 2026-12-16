@@ -76,7 +76,7 @@ and "recoverable" seem to conflict, ship both — err toward keeping data.
   repetition check + one re-read with a repetition penalty, 600 s → `length`, temp 0, one page at a time) are required. Contract: `scripts/test-local-models.sh`.
 - **Gateways and the Local Agent skip batch. Remote gateways support LLM rotation.** Local Agent
   (`OCR/LocalAgentClient.swift`): no shell, prompt on stdin not argv, absolute-path binary, per-call timeout, friendly
-  errors (never raw stderr), **CLI-owned login**. Setup offers Claude Code, Gemini CLI and Codex CLI.
+  errors (never raw stderr), **CLI-owned login**. Setup offers Claude Code, the Antigravity CLI (`agy`, the `.gemini` tool; Google ended the Gemini CLI's personal sign-in on 2026-12-16) and Codex CLI.
   Precedence localAgent > gateway > direct;
   concurrency 1–2 + usage-window pacing; at 90% of the five-hour meter or a hard limit, new Claude plan reads wait for
   the reset. $0 harness: `scripts/test-localagent.sh`. Detail: REFERENCE.md §"Bullets compacted in CLAUDE.md (doc-fix, 2026-11-25)".

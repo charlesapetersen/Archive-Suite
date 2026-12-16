@@ -72,7 +72,7 @@ enum PageKindRouting {
         case managedGateway
     }
 
-    /// The API provider whose models a CLI serves (Claude Code, Gemini CLI, Codex).
+    /// The API provider whose models a CLI serves (Claude Code, the Antigravity CLI, Codex).
     static func provider(of tool: LocalAgentTool) -> LLMProvider {
         switch tool {
         case .claude: return .anthropic
@@ -82,7 +82,10 @@ enum PageKindRouting {
     }
 
     /// The built-in models a Local Agent CLI can read a page with: its maker's, no key needed (the CLI is signed in).
+    /// None for the Antigravity CLI (`agy`): it names its own Gemini models (`agy models`, e.g. `gemini-4-hydrogen-low`), not the
+    /// API ids the app's benchmarks measured, so an API id passed as its `--model` would fail; its pages stay on its model.
     static func agentCandidates(_ tool: LocalAgentTool) -> Set<Candidate> {
+        guard tool != .gemini else { return [] }
         let maker = provider(of: tool)
         return Set(OCRCascade.candidates.filter { $0.provider == maker }
             .map { Candidate(provider: maker, modelID: $0.id, route: .localAgent(tool)) })

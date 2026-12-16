@@ -405,7 +405,7 @@ struct SetupReaderChoices: View {
             }
             .accessibilityIdentifier("ap.quickStart.subscription")
             if reader.unsupportedSubscription {
-                Text("Archive Processor can use subscriptions through Claude Code, Codex CLI or Gemini CLI. Choose one of those or go back and choose another reader.")
+                Text("Archive Processor can use subscriptions through Claude Code, Codex CLI or Antigravity CLI. Choose one of those or go back and choose another reader.")
                     .font(.callout)
                     .accessibilityIdentifier("ap.quickStart.unsupportedSubscription")
             } else {

@@ -88,7 +88,7 @@ enum SettingsSolverTestDriver {
         let geminiCLI = SettingsTraining.readingWay(provider: .gemini, modelID: "m", gateway: false, localAgent: .gemini)
         var allAnswered = none
         allAnswered.trainingOff = Set(SettingsTraining.answerableWays.map(\.way))
-        check("T4 the Gemini CLI warns whatever the answers",
+        check("T4 the Antigravity CLI warns whatever the answers",
               SettingsTraining.runWarning([(geminiCLI, "reading")], resources: allAnswered) != nil)
         let custom = SettingsTraining.readingWay(provider: .gemini, modelID: "m", gateway: true, gatewayKnown: false, localAgent: nil)
         check("T4 a gateway other than Stanford's warns",

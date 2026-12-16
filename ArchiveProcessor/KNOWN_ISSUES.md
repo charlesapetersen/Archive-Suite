@@ -90,7 +90,8 @@ leader dots even when OCR reads the same leader as a mixture of periods and elli
 
 ## FIXED (2026-12-14) — Setup Wizard skipped Codex setup and offered to install existing CLIs
 
-- Setup Wizard and Settings offer guided setup for Claude Code, OpenAI Codex CLI and Gemini CLI. The subscription step checks the login shell and common install folders on open, and guided setup shows Install only when the executable is missing. Gemini verification can use Node from the login shell and runs an explicit headless prompt. Its sheet explains Google sign-in. (accepted: fixed by W50.beta2-proc-cli-wizard-autodetect)
+- Setup Wizard and Settings offer guided setup for Claude Code, OpenAI Codex CLI and the Antigravity CLI (`agy`). The subscription step checks the login shell and common install folders on open, and guided setup shows Install only when the executable is missing. Antigravity verification sends its headless prompt as one stream-json message on stdin. Its sheet explains Google sign-in. (accepted: fixed by W50.beta2-proc-cli-wizard-autodetect)
+- The Antigravity CLI (`agy`) route reads with `agy`'s own default Gemini model. Its model names (`agy models`, e.g. `gemini-4-hydrogen-low`) are not the API ids the benchmarks measured, so a page-kind run gives handwritten pages no separate pick on it, and the wizard's accuracy and pace estimates for it still come from the Gemini 3.8 Flash API benchmark. Each call denies `agy` every command, file write, MCP tool and URL for that session, since its print mode otherwise runs tools without asking. Whether Google's terms allow another app to drive `agy` this way was not established; the owner chose to switch on 2026-12-16. (accepted: owner call 2026-12-16, W50.beta2-proc-gemini-agy-route)
 
 ## FIXED (2026-12-14) — Finishing Setup Wizard left local models at 0 MB installed
 

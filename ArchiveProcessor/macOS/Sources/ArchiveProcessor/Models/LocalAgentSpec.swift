@@ -28,10 +28,10 @@ struct LocalAgentSpec: Identifiable, Sendable {
 
     static let gemini = LocalAgentSpec(
         tool: .gemini,
-        blurb: "Use Gemini CLI to read your archive photos with your Google sign-in.",
-        installURL: URL(string: "https://github.com/google-gemini/gemini-cli")!,
-        docsURL: URL(string: "https://developers.google.com/gemini-code-assist/docs/gemini-cli")!,
-        entitlementNote: "Sign in with a Google account that has access to Gemini CLI. For a work or school account, your administrator may need to enable access."
+        blurb: "Use Google's Antigravity CLI (agy) to read your archive photos with Gemini under your Google sign-in. Google replaced the Gemini CLI's personal sign-in with Antigravity.",
+        installURL: URL(string: "https://antigravity.google")!,
+        docsURL: nil,
+        entitlementNote: "Sign in with a Google account that can use Antigravity. For a work or school account, your administrator may need to enable access."
     )
 
     static let codex = LocalAgentSpec(

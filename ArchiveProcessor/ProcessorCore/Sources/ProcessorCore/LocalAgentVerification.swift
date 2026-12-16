@@ -78,7 +78,7 @@ public enum LocalAgentVerification: Equatable, Sendable {
             || s.contains("cannot find module") || s.contains("requires node.js") || s.contains("bad cpu type") {
             return "cli_runtime_missing"
         }
-        if s.contains("not logged in") || s.contains("please log in") || s.contains("unauthenticated")
+        if s.contains("not logged in") || s.contains("not signed in") || s.contains("please log in") || s.contains("unauthenticated")
             || s.contains("authenticate") || s.contains("sign in") || s.contains("set an auth method")
             || s.contains("invalid_grant") {
             return "cli_not_logged_in"

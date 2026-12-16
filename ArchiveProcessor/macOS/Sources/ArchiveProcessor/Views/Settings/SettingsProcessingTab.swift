@@ -85,8 +85,8 @@ struct SettingsProcessingTab: View {
                           help: "This Mac identifies the kind of each photo before reading it. Process Files uses the readers chosen in Setup when they are available. Without a Setup plan it can use a handwriting reader for confidently classified handwritten photos. Uncertain photos and PDF pages use the main reader. You can choose a different reader for a photo in the file list. Requires macOS 26.")
             }
             .accessibilityIdentifier("ap.settings.pageKindRouting")
-            if ocrPageKindRouting, useLocalAgent, !useAppleVision, localAgentTool != .gemini {
-                Text("\(localAgentTool.displayName) has no measured handwriting model of its own, so handwritten pages stay on its model. Gemini CLI has one.")
+            if ocrPageKindRouting, useLocalAgent, !useAppleVision {
+                Text("\(localAgentTool.displayName) has no measured handwriting model of its own, so handwritten pages stay on its model.")
                     .font(.caption2).foregroundStyle(.primary)
             }
             if ReaderChoice.current(store: modelStore) == .appleVision {

@@ -132,7 +132,7 @@ final class InteractiveCopyAuditUITests: XCTestCase {
         click("ap.quickStart.choice.subscription")
         click("ap.advisor.next")
         click("ap.quickStart.subscription")
-        XCTAssertTrue(app.menuItems["Gemini CLI"].exists)
+        XCTAssertTrue(app.menuItems["Antigravity CLI"].exists)
         app.menuItems["ChatGPT (Codex CLI)"].click()
         attachScreenshot("audit-09-subscription")
 

@@ -8,7 +8,7 @@ struct SettingsResources: Equatable, Sendable {
     var macMemoryGB: Double
     /// API keys, by the table's names: `gemini`, `openrouter`, `openai`, `mistral`, `anthropic`, `gateway`.
     var keys: Set<String> = []
-    /// Signed-in plans: `claude`, `chatgpt`, `gemini-cli`.
+    /// Signed-in plans: `claude`, `chatgpt`, `gemini-cli` (the Antigravity CLI).
     var plans: Set<String> = []
     var cluster = false
     var gpusPerJob = 1
@@ -384,7 +384,7 @@ struct SettingsSolver {
                 var ways: [String] = []
                 if !n.key.isEmpty { ways.append("a " + n.key.map(Self.keyName).joined(separator: " or ") + " key") }
                 if !n.plan.isEmpty {
-                    let names = ["claude": "Claude", "chatgpt": "ChatGPT", "gemini-cli": "Gemini CLI"]
+                    let names = ["claude": "Claude", "chatgpt": "ChatGPT", "gemini-cli": "Antigravity CLI"]
                     ways.append("the " + n.plan.map { names[$0] ?? $0 }.joined(separator: " and ")
                                 + (n.plan.count > 1 ? " plans" : " plan"))
                 }

@@ -325,7 +325,7 @@ enum LocalAgentTestDriver {
             try? fm.createDirectory(at: runtimeBin, withIntermediateDirectories: true)
             try? fm.createSymbolicLink(atPath: runtimeBin.appendingPathComponent("fixture-node").path,
                                        withDestinationPath: "/bin/bash")
-            let geminiLauncher = bin.appendingPathComponent("gemini")
+            let geminiLauncher = bin.appendingPathComponent(LocalAgentTool.gemini.binaryName)
             if let script = try? String(contentsOfFile: fakeCLI, encoding: .utf8) {
                 let launcher = script.replacingOccurrences(of: "#!/bin/bash", with: "#!/usr/bin/env fixture-node")
                 try? launcher.write(to: geminiLauncher, atomically: true, encoding: .utf8)
@@ -350,7 +350,7 @@ enum LocalAgentTestDriver {
                 check("\(spec.id): guided setup renders headlessly", (renderer.cgImage?.height ?? 0) > 100)
             }
             setenv("LOCALAGENT_FAKE_MODE", "notlogged", 1)
-            let gemini = LocalAgentConfig(tool: .gemini, binaryPath: bin.appendingPathComponent("gemini").path)
+            let gemini = LocalAgentConfig(tool: .gemini, binaryPath: bin.appendingPathComponent(LocalAgentTool.gemini.binaryName).path)
             let signedOut = await LocalAgentValidator.detectAndVerify(config: gemini, scan: scan)
             check("gemini: structured sign-in failure is actionable", signedOut == .cliNotLoggedIn)
             unsetenv("LOCALAGENT_FAKE_MODE")

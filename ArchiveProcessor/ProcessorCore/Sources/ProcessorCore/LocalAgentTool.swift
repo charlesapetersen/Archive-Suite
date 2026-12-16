@@ -6,12 +6,15 @@ public enum LocalAgentTool: String, Codable, Sendable, CaseIterable {
     case gemini
     case codex
 
-    public var binaryName: String { rawValue }
+    /// The executable. `.gemini` runs Google's Antigravity CLI (`agy`): Google ended personal Google sign-in for the
+    /// Gemini CLI ("no longer supported for Gemini Code Assist for individuals", 2026-12-16). The raw value stays
+    /// `gemini`, the name saved settings and run snapshots use.
+    public var binaryName: String { self == .gemini ? "agy" : rawValue }
 
     public var displayName: String {
         switch self {
         case .claude: return "Claude Code"
-        case .gemini: return "Gemini CLI"
+        case .gemini: return "Antigravity CLI"
         case .codex: return "OpenAI Codex CLI"
         }
     }
@@ -19,7 +22,7 @@ public enum LocalAgentTool: String, Codable, Sendable, CaseIterable {
     public var loginInstruction: String {
         switch self {
         case .claude: return "Run claude auth login in Terminal and sign in with your Claude subscription."
-        case .gemini: return "Run gemini in Terminal and choose Login with Google."
+        case .gemini: return "Run agy in Terminal and sign in with your Google account."
         case .codex: return "Run codex login in Terminal and sign in with your ChatGPT account."
         }
     }
@@ -32,15 +35,33 @@ public enum LocalAgentTool: String, Codable, Sendable, CaseIterable {
             args = ["-p", "--output-format", "stream-json", "--verbose", "--allowedTools", "Read",
                     "--no-session-persistence", "--append-system-prompt", claudeSystemPrompt]
         case .gemini:
-            // A pipe on stdin selects headless mode and supplies the query.
-            args = ["--output-format", "json"]
+            // Print mode reading one NDJSON user message from stdin (`stdinPayload`); `-p ""` selects print mode and the
+            // stream supplies the prompt. Slash commands are off so page text can't trigger one. Print mode runs tools
+            // without asking (measured 2026-12-16: it wrote a file and ran `touch`), so this session's settings deny
+            // every command, file write, MCP tool and URL; reading the page image stays allowed.
+            args = ["--input-format", "stream-json", "--output-format", "stream-json", "--disable-slash-commands",
+                    "--settings", Self.antigravityReadOnlySettings]
         case .codex:
             // A Finder launch needn't start in a Git repo. Keep tool execution read-only.
             args = ["-a", "never", "exec", "--skip-git-repo-check", "--sandbox", "read-only", "--json"]
         }
         if let model, !model.isEmpty { args += ["--model", model] }
         if self == .codex { args.append("-") }
+        if self == .gemini { args += ["-p", ""] }
         return args
+    }
+
+    /// Session-only `agy` settings (never saved): Deny wins over Ask and Allow, so nothing but reading files runs.
+    public static let antigravityReadOnlySettings =
+        #"{"permissions":{"deny":["command(*)","write_file(*)","mcp(*)","read_url(*)","execute_url(*)"]}}"#
+
+    /// What goes on stdin for a prompt: the prompt itself, or for `agy` one stream-json user message carrying it.
+    public func stdinPayload(prompt: String) -> String {
+        guard self == .gemini else { return prompt }
+        let message: [String: Any] = ["event": "user", "message": ["content": prompt]]
+        guard let data = try? JSONSerialization.data(withJSONObject: message),
+              let line = String(data: data, encoding: .utf8) else { return "" }
+        return line + "\n"
     }
 
     /// Claude can still use credentials saved by Claude Code itself. Its billing check accounts for that.
@@ -52,13 +73,20 @@ public enum LocalAgentTool: String, Codable, Sendable, CaseIterable {
         }
     }
 
-    /// Gemini returns a JSON response. Codex streams events, where only a completed agent message is an answer.
+    /// `agy` streams events ending in `{"event":"result","result":{"status":"SUCCESS","response":…}}`. Codex streams events, where only a completed agent message is an answer.
     public func headlessAnswer(stdout: String) -> String? {
         switch self {
         case .claude:
             return nil  // ClaudeStreamOutput handles billing, limits and full result events.
         case .gemini:
-            return Self.jsonObject(stdout)?["response"] as? String
+            return stdout.split(whereSeparator: \.isNewline).reversed().lazy
+                .compactMap { Self.jsonObject(String($0)) }
+                .compactMap { event -> String? in
+                    guard event["event"] as? String == "result",
+                          let result = event["result"] as? [String: Any],
+                          result["status"] as? String == "SUCCESS" else { return nil }
+                    return result["response"] as? String
+                }.first
         case .codex:
             return stdout.split(whereSeparator: \.isNewline).reversed().lazy
                 .compactMap { Self.jsonObject(String($0)) }
@@ -69,6 +97,19 @@ public enum LocalAgentTool: String, Codable, Sendable, CaseIterable {
                     return item["text"] as? String
                 }.first
         }
+    }
+
+    /// The text to classify a failed call by. `agy`'s stdout opens with an init event listing its tools, whose names
+    /// must not be read as diagnostics, so only its result event's `error` is taken from stdout.
+    public func diagnostics(stdout: String, stderr: String) -> String {
+        guard self == .gemini else { return stderr + "\n" + stdout }
+        let events = stdout.split(whereSeparator: \.isNewline).compactMap { Self.jsonObject(String($0)) }
+        // No JSON events at all: a plain-text failure (an older or broken `agy`) is the diagnostic itself.
+        if events.isEmpty { return stderr + "\n" + stdout }
+        let errors = events
+            .filter { $0["event"] as? String == "result" }
+            .compactMap { ($0["result"] as? [String: Any])?["error"] as? String }
+        return ([stderr] + errors).joined(separator: "\n")
     }
 
     private static func jsonObject(_ text: String) -> [String: Any]? {

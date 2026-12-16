@@ -47,5 +47,5 @@ grep -rnE "(gatewayConfig|gateway|currentGateway) *(==|!=) *nil|(localAgent|curr
 - A photo that failed page OCR is not offered to the Box & Folder detector's Gemma stage
   (`W50.beta2-proc-r5-fast-box-folder-detector`, "Not done"). The detector and the stage are on this Mac and are not a route
   guard, so this audit does not change them.
-- The CLI model ids the page plan hands to the Gemini CLI (`gemini-3.8-flash`, `gemini-3.1-pro`) are the app's API ids. A
-  CLI that rejects one reads the page again on the run's own model (`pick_failed`); the real CLI was not run here.
+- The page plan hands the Antigravity CLI (`agy`, which replaced the Gemini CLI on 2026-12-16) no model ids: its own names
+  (`gemini-4-hydrogen-low`) are not the app's API ids, so its pages stay on its model (W50.beta2-proc-gemini-agy-route).

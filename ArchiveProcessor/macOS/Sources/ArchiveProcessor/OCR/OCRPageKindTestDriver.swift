@@ -786,7 +786,11 @@ enum OCRPageKindTestDriver {
         // W50.beta2-proc-r5-page-kind-subscription-gateway: the split on the AI subscription and on a gateway.
         let geminiCLI = LocalAgentConfig(tool: .gemini)
         let geminiRun = PageKindRouting.runCandidate(localAgent: geminiCLI)
-        let geminiPool = PageKindRouting.agentCandidates(.gemini)
+        // The routing mechanism, on an explicit pool: `agy` offers none of the API's model ids, so the app gives it none.
+        let geminiPool: Set<PageKindRouting.Candidate> = [.init(provider: .gemini, modelID: "gemini-3.8-flash", route: .localAgent(.gemini))]
+        check("15 the Antigravity CLI gets no handwriting pick: its model names are not the API's, so its pages stay",
+              PageKindRouting.agentCandidates(.gemini).isEmpty
+              && choose(.handwritten, available: PageKindRouting.agentCandidates(.gemini), run: geminiRun).reason == .noPick)
         let handwrittenPlan = PageReaderPlan.Entry(
             kind: PageKind(kind: .handwritten, confidence: 0.9),
             choice: choose(.handwritten, available: geminiPool, run: geminiRun))
@@ -824,8 +828,9 @@ enum OCRPageKindTestDriver {
         agentStore.update([])
         PageKindStore.availableOverride = nil
         check("15 the menus of a subscription run offer only the CLI maker's models, never a keyed API's",
-              Set(agentStore.menuCandidates(for: geminiRun).map(\.0.provider)) == [.gemini]
-              && !agentStore.menuCandidates(for: geminiRun).contains { $0.0.provider == .anthropic })
+              agentStore.menuCandidates(for: geminiRun).isEmpty
+              && !agentStore.menuCandidates(for: claudeRun).isEmpty
+              && agentStore.menuCandidates(for: claudeRun).allSatisfy { $0.0.provider == .anthropic && $0.0.route == .localAgent(.claude) })
         let remote = GatewayConfig(baseURL: "https://gateway.kind.invalid/v1", modelID: "remote-reader", displayName: "Remote reader",
                                    inputCostPer1M: nil, outputCostPer1M: nil)
         let remoteRun = PageKindRouting.runCandidate(gateway: remote)

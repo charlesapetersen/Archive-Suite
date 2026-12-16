@@ -45,7 +45,7 @@ struct SettingsSearchDestination: Hashable {
     static let itemModel = Self(.models, "Qwen3.5 4B", "download item publication dates")
     static let newspaperHelper = Self(.models, "Newspaper layout helper", "download columns")
 
-    static let subscriptions = Self(.subscriptions, "Subscriptions", "Claude Code ChatGPT Gemini CLI command-line agent sign in accounts")
+    static let subscriptions = Self(.subscriptions, "Subscriptions", "Claude Code ChatGPT Gemini Antigravity CLI command-line agent sign in accounts")
     static let weeklyBudget = Self(.subscriptions, "Weekly subscription budget", "LLM plan percent usage limit")
     static let keys = Self(.apis, "API keys", "guided setup enter edit Keychain OpenRouter OpenAI Gateway Gemini Mistral Anthropic accounts")
     static let spending = Self(.apis, "Spending limit", "cost money ceiling per month batch")

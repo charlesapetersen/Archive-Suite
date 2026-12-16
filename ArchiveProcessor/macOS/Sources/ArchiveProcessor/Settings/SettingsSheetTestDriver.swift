@@ -304,7 +304,7 @@ enum SettingsSheetTestDriver {
               generic?.mode == .subscription && generic?.modelID == nil && generic?.roughWeeklyUse == true
                 && abs((generic?.weeklyPercent ?? 0) - 100 * 500 / 3_000.0) < 0.001)
         let meanScore = estimates.reduce(0) { $0 + $1.candidate.value } / 3
-        check("The generic accuracy averages Claude Code, Codex CLI and Gemini CLI",
+        check("The generic accuracy averages Claude Code, Codex CLI and Antigravity CLI",
               estimates.count == 3 && abs((generic?.candidate.value ?? 0) - meanScore) < 0.001)
         check("Codex and Gemini remain feasible with a 50% limit and supply distinct model estimates",
               estimates.allSatisfy { $0.withinLimits && $0.roughWeeklyUse }

@@ -7,11 +7,11 @@ final class LocalAgentVerificationTests: XCTestCase {
         let home = "/Users/example"
         let custom = "/custom Node/bin"
         let paths = [".", "", "relative/bin", custom]
-        let installed = Set(["/opt/homebrew/bin/claude", "\(home)/.npm-global/bin/codex", "\(custom)/gemini"])
+        let installed = Set(["/opt/homebrew/bin/claude", "\(home)/.npm-global/bin/codex", "\(custom)/agy"])
         for (tool, expected) in [
             (LocalAgentTool.claude, "/opt/homebrew/bin/claude"),
             (.codex, "\(home)/.npm-global/bin/codex"),
-            (.gemini, "\(custom)/gemini"),
+            (.gemini, "\(custom)/agy"),
         ] {
             XCTAssertEqual(LocalAgentBinary.resolve(name: tool.binaryName, override: "", home: home,
                                                     searchDirectories: paths, isExecutable: installed.contains), expected)
@@ -61,8 +61,50 @@ final class LocalAgentVerificationTests: XCTestCase {
             """
         XCTAssertEqual(LocalAgentTool.codex.headlessAnswer(stdout: events), "PROBE OK")
         XCTAssertNil(LocalAgentTool.codex.headlessAnswer(stdout: #"{"type":"error","message":"no answer"}"#))
-        XCTAssertEqual(LocalAgentTool.gemini.headlessAnswer(stdout: #"{"response":"PROBE OK","stats":{}}"#), "PROBE OK")
-        XCTAssertNil(LocalAgentTool.gemini.headlessAnswer(stdout: #"{"error":{"message":"no answer"}}"#))
+        let agy = """
+            {"event":"init","init":{"tools":["view_file"]}}
+            {"event":"step_update","step_update":{"text_delta":"not the answer"}}
+            {"event":"result","result":{"status":"SUCCESS","response":"PROBE OK","num_turns":1}}
+            """
+        XCTAssertEqual(LocalAgentTool.gemini.headlessAnswer(stdout: agy), "PROBE OK")
+        XCTAssertNil(LocalAgentTool.gemini.headlessAnswer(stdout: #"{"event":"result","result":{"status":"ERROR","response":"partial","error":"no answer"}}"#))
+        XCTAssertNil(LocalAgentTool.gemini.headlessAnswer(stdout: #"{"response":"old Gemini CLI envelope"}"#))
+    }
+
+    func testAntigravityTakesItsPromptAsOneStreamMessageOnStdin() throws {
+        XCTAssertEqual(LocalAgentTool.gemini.binaryName, "agy")
+        XCTAssertEqual(LocalAgentTool.gemini.rawValue, "gemini")
+        XCTAssertEqual(LocalAgentTool.gemini.arguments(model: "gemini-4-hydrogen-low", claudeSystemPrompt: "ignored"),
+                       ["--input-format", "stream-json", "--output-format", "stream-json", "--disable-slash-commands",
+                        "--settings", LocalAgentTool.antigravityReadOnlySettings,
+                        "--model", "gemini-4-hydrogen-low", "-p", ""])
+        let settings = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(LocalAgentTool.antigravityReadOnlySettings.utf8))
+                                     as? [String: Any])
+        let deny = try XCTUnwrap((settings["permissions"] as? [String: Any])?["deny"] as? [String])
+        XCTAssertEqual(Set(deny), ["command(*)", "write_file(*)", "mcp(*)", "read_url(*)", "execute_url(*)"])
+        XCTAssertFalse(deny.contains { $0.hasPrefix("read_file") }, "reading the page image must stay allowed")
+        let prompt = "Read \"page\" at /tmp/x y/page.jpg\nline two"
+        let line = LocalAgentTool.gemini.stdinPayload(prompt: prompt)
+        XCTAssertTrue(line.hasSuffix("\n"))
+        XCTAssertEqual(line.filter { $0 == "\n" }.count, 1, "one NDJSON line")
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
+        XCTAssertEqual(object["event"] as? String, "user")
+        XCTAssertEqual((object["message"] as? [String: Any])?["content"] as? String, prompt)
+        XCTAssertEqual(LocalAgentTool.claude.stdinPayload(prompt: prompt), prompt)
+        XCTAssertEqual(LocalAgentTool.codex.stdinPayload(prompt: prompt), prompt)
+    }
+
+    func testAntigravityDiagnosticsSkipItsToolListAndKeepTheResultError() {
+        let out = """
+            {"event":"init","init":{"tools":["ask_permission","search_web","rate_limit_probe"]}}
+            {"event":"result","result":{"status":"ERROR","error":"Not signed in. Run agy to sign in with Google."}}
+            """
+        let d = LocalAgentTool.gemini.diagnostics(stdout: out, stderr: "warning")
+        XCTAssertFalse(d.contains("rate_limit_probe"))
+        XCTAssertEqual(LocalAgentVerification(code: LocalAgentVerification.errorCode(diagnostics: d, exitCode: 1)), .cliNotLoggedIn)
+        XCTAssertEqual(LocalAgentTool.codex.diagnostics(stdout: "o", stderr: "e"), "e\no")
+        let plain = LocalAgentTool.gemini.diagnostics(stdout: "Error: Not signed in", stderr: "")
+        XCTAssertEqual(LocalAgentVerification(code: LocalAgentVerification.errorCode(diagnostics: plain, exitCode: 1)), .cliNotLoggedIn)
     }
 
     func testRealLaunchDiagnosticsMapToActionableStatuses() {
@@ -96,7 +138,7 @@ final class LocalAgentVerificationTests: XCTestCase {
             XCTAssertTrue(LocalAgentVerification.failed.message(tool: tool).contains("Terminal"))
         }
         XCTAssertTrue(LocalAgentVerification.cliNotLoggedIn.message(tool: .codex).contains("codex login"))
-        XCTAssertTrue(LocalAgentVerification.cliNotLoggedIn.message(tool: .gemini).contains("Login with Google"))
+        XCTAssertTrue(LocalAgentVerification.cliNotLoggedIn.message(tool: .gemini).contains("Run agy in Terminal"))
         XCTAssertTrue(LocalAgentVerification.cliNotLoggedIn.message(tool: .claude).contains("claude auth login"))
     }
 }
