@@ -1606,7 +1606,8 @@ Persian and Ottoman manuscript sources are non-commercial (NC).
 ### Coptic (N26)
 
 - **Borrow SCAM, Sahidic Coptic Ancient Manuscripts, for a Coptic
-  manuscript stratum, pending one check.** 53 pages (27 leaves) of the
+  manuscript stratum, pending one check.** (Superseded: the next pass
+  moved SCAM to hold, as its images are not distributed.) 53 pages (27 leaves) of the
   11th-century manuscript CLM 359, in 3,240 lines: SCAM-A from
   professional scans and SCAM-B from camera photographs. "An expert
   Coptologist" wrote diplomatic transcriptions of every line. CC BY 4.0.
@@ -1635,3 +1636,58 @@ it still unreleased.
 This pass read public documentation through two Sonnet research
 subagents. It froze zero pages and used no Colab compute, no Mac heavy
 lock, no OCR model calls and $0 API spend.
+
+## December 16, 2026 · Rechecking the Coptic, Armenian and Persian holds
+
+This short pass read the primary records behind four entries in the
+previous pass. Two of them change.
+
+- **SCAM moves from borrow to hold.** The Hugging Face card
+  (`blowing-up-groundhogs/scam`, CC BY 4.0, not gated) says the images
+  are not in the repository "due to intellectual property restrictions".
+  Only the XML and RTF transcriptions are there. It also counts 39 pages,
+  not 53: 24 from the Biblioteca Apostolica Vaticana (SCAM-A) and 15 from
+  the Biblioteca Nazionale di Napoli (SCAM-B). The Vatican images are on
+  DigiVatLib, and the card says to "inquire with the library regarding
+  the terms". Naples images "must be requested directly from the
+  library". So the CC BY licence covers only the transcriptions. The 24
+  Vatican pages are below the 40-page bar, and the camera half, which is
+  the most useful contrast, needs a request to Naples. Keep it as a lead
+  for a Coptic manuscript stratum and do not freeze it. The figures
+  borrowed in the previous pass stand: they are published results and do
+  not depend on our getting the images.
+  [Card](https://huggingface.co/datasets/blowing-up-groundhogs/scam) ·
+  [Project page](https://scam.silviacascianelli.com)
+- **Skip KELLIA/CopticOCR.** The repository holds trained Ocropy models
+  (`.pyrnn.gz`) and a few sample images. No ground-truth lines are in it.
+  The Apophthegmata model was trained on human-keyed ground truth from
+  Chaîne's 1960 edition, which may still be in copyright, and the
+  Bohairic model on Tattam's 1836 Minor Prophets. A Bohairic lead would
+  have to start from the Tattam scan and a keyed text, with no ground
+  truth to borrow. [Repository](https://github.com/KELLIA/CopticOCR)
+- **Calfa's Dulaurier set stays held, with two points settled.** The
+  repository has no images, only BnF IIIF identifiers in
+  `list-images.tsv`. The README says the annotations were made on Calfa
+  Vision. It does not say whether a model drafted them first, and it does
+  not state BnF reuse terms. Gallica refused the fetch of its terms page
+  (403), so the BnF terms are still unread.
+  [Repository](https://github.com/calfa-co/datalab-dulaurier)
+- **OpenITI MAKHZAN: the release notes add no per-source image terms.**
+  The record holds one 6.1 GB zip with the 1,497 page images, the
+  metadata TSV and the notes. The notes put everything under the
+  release's CC BY-NC-SA 4.0 and name no library-specific restriction. Two
+  facts matter for selection. 270 pages have segmented lines that were
+  never transcribed, so a page can be used only where Transcribed Lines
+  Count equals Total Lines Count. And 292 pages are segmentation-complete,
+  with marginalia and interlinear text included: the ACDC-Evaluation
+  subset, the Urdu print and some research manuscripts. Those 292 are the
+  pages to draw from if the NC hold is lifted. The NC licence is still the
+  reason for the hold. [Release](https://zenodo.org/records/19861912)
+
+### WildHandBench
+
+Not rechecked in this pass.
+
+This pass read public records directly, with no subagents. It froze zero
+pages and used no Colab compute, no Mac heavy lock, no OCR model calls
+and $0 API spend.
