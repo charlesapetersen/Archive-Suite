@@ -12,6 +12,7 @@ struct SettingsGeneralTab: View {
     @AppStorage(DefaultsKeys.useLocalAgent) private var useLocalAgent = false
     @AppStorage(DefaultsKeys.selectedProvider) private var selectedProvider: LLMProvider = .gemini
     @AppStorage(AppAppearance.defaultsKey) private var appearance: AppAppearance = AppAppearance.defaultValue
+    @AppStorage(DefaultsKeys.hideSetupWizardCard) private var hideSetupWizardCard = false
     @ObservedObject private var modelStore = ModelSelectionStore.shared
     @State private var keyed: Set<LLMProvider> = []
     @State private var showNewProject = false
@@ -198,6 +199,8 @@ struct SettingsGeneralTab: View {
             }
             .accessibilityIdentifier("ap.settings.setupQuestions")
             .id(SettingsSearchDestination.setup)
+            Toggle("Hide the Setup Wizard card in Process Files", isOn: $hideSetupWizardCard)
+                .accessibilityIdentifier("ap.settings.hideSetupWizardCard")
         }
     }
 

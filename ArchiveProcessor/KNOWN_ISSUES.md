@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-16) — Setup Wizard feature choices and a slow Stop
+
+- Dates, AI subject tags and collection naming start on in Features. Settings › Output controls rotation review, which defaults to uncertain pages. Settings › General now holds the Setup Wizard card visibility toggle. Stop immediately restores the sample controls while the current file or page finishes in the background. The combined Round 6 in-app check covers these changes. (accepted: fixed by W50.beta2-proc-r6-wizard-features-and-settings)
+
 ## FIXED (2026-12-16) — Setup Wizard showed storage advice and reader details out of place
 
 - The materials page drops the cloud-drive storage note, the model setup page describes what each capability does, and Features focuses on feature choices and any pending download. Process Files and its Setup Wizard card list OvisOCR3 by name. The combined Round 6 in-app check will verify the wording on those screens. (accepted: fixed by W50.beta2-proc-r6-wizard-copy)

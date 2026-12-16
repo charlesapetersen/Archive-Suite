@@ -46,7 +46,8 @@ enum SettingsTabOwnership {
         var out: [(String, SettingsTab)] = []
         func add(_ tab: SettingsTab, _ keys: [String]) { out += keys.map { ($0, tab) } }
 
-        add(.general, [AppAppearance.defaultsKey, DefaultsKeys.outputDirectory, SettingsKey.staysOnMac.rawValue])
+        add(.general, [AppAppearance.defaultsKey, DefaultsKeys.outputDirectory, SettingsKey.staysOnMac.rawValue,
+                       DefaultsKeys.hideSetupWizardCard])
         add(.processing, [
             DefaultsKeys.selectedProvider, DefaultsKeys.useGateway, DefaultsKeys.useLocalAgent, DefaultsKeys.useAppleVision,
             DefaultsKeys.gatewayManagedModel, DefaultsKeys.visionLanguages, DefaultsKeys.visionUseLLMJudgment, DefaultsKeys.ocrPageKindRouting, DefaultsKeys.visionPhotoRetry,
@@ -84,7 +85,6 @@ enum SettingsTabOwnership {
             DefaultsKeys.gatewayInputCost, DefaultsKeys.gatewayOutputCost, DefaultsKeys.gatewayUpstreamProvider,
             DefaultsKeys.gatewayLocalModel, DefaultsKeys.gatewayLocalEscalates,
             DefaultsKeys.outputImageFile, DefaultsKeys.exportedImageSizeMB, DefaultsKeys.overrideBreakConnection,
-            DefaultsKeys.hideSetupWizardCard,
             DefaultsKeys.splitFacingPages, DefaultsKeys.facingSpreadOrder,
             SettingsKey.cluster.rawValue, SettingsKey.gpusPerJob.rawValue, SettingsKey.fineTuning.rawValue,
             SettingsKey.dateYearRange.rawValue, SettingsKey.dateOldStyleDualYears.rawValue, SettingsKey.dateImageEveryDocument.rawValue,

@@ -144,13 +144,10 @@ final class InteractiveCopyAuditUITests: XCTestCase {
         step("ap.quickStart.subscription", "audit-12-back-from-advanced")
         click("ap.advisor.next")
         step("ap.features.save", "audit-13-features")
-        click("ap.features.grouping")
-        XCTAssertEqual(checkboxValue(element("ap.features.grouping")), 1)
-        click("ap.features.tagging")
-        app.menuItems["Suggest with AI"].click()
-        for id in ["ap.features.rotation", "ap.features.naming"] where checkboxValue(element(id)) == 0 {
-            click(id)
+        for id in ["dating", "grouping", "naming"] {
+            XCTAssertEqual(checkboxValue(element("ap.features." + id)), 1, id)
         }
+        click("ap.features.dating")
         attachScreenshot("audit-14-chosen-features")
 
         // Walk back through the questions before retracing them and finishing.
@@ -174,7 +171,8 @@ final class InteractiveCopyAuditUITests: XCTestCase {
         click("ap.advisor.next")
         click("ap.advisor.next")
         step("ap.features.save", "audit-18-return-to-features")
-        for id in ["grouping", "rotation", "naming"] {
+        XCTAssertEqual(checkboxValue(element("ap.features.dating")), 0)
+        for id in ["grouping", "naming"] {
             XCTAssertEqual(checkboxValue(element("ap.features." + id)), 1, id)
         }
         click("ap.features.save")
@@ -205,7 +203,7 @@ final class InteractiveCopyAuditUITests: XCTestCase {
         click("ap.advisor.next")
         step("ap.features.skip", "audit-23-skip-features")
         click("ap.features.grouping")
-        XCTAssertFalse(element("ap.features.tagging").exists)
+        XCTAssertEqual(checkboxValue(element("ap.features.grouping")), 0)
         click("ap.features.skip")
         XCTAssertTrue(wizard.waitForNonExistence(timeout: 8))
         XCTAssertTrue(renderedText(of: element("ap.ocr.taggingMode")).contains("Automatic"))

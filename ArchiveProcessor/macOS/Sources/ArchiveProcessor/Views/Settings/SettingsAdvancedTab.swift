@@ -7,7 +7,6 @@ import ArchiveCore
 /// switches. Each group says why it is here; any of them in use is named on Settings › Processing.
 struct SettingsAdvancedTab: View {
     @EnvironmentObject private var scope: SettingsScopeModel
-    @AppStorage(DefaultsKeys.hideSetupWizardCard) private var hideSetupWizardCard = false
     @AppStorage(DefaultsKeys.splitFacingPages) private var splitFacingPages = false
     @AppStorage(DefaultsKeys.facingSpreadOrder) private var facingSpreadOrder: FacingSpread.Order = .leftToRight
     @AppStorage(DefaultsKeys.offerExperimentalRoutes) private var offerExperimental = false
@@ -105,8 +104,6 @@ struct SettingsAdvancedTab: View {
 
     private var processingSection: some View {
         Section("Processing options") {
-            Toggle("Hide the Setup Wizard card in Process Files", isOn: $hideSetupWizardCard)
-                .accessibilityIdentifier("ap.settings.hideSetupWizardCard")
             HStack {
                 Button("Batch settings…") { processingOptions = .batch }
                     .accessibilityIdentifier("ap.settings.openBatchSettings")

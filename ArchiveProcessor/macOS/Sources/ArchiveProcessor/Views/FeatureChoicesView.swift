@@ -5,14 +5,18 @@ import SwiftUI
 struct SetupFeatures {
     var tagging: TaggingMode
     var dating: Bool
-    var rotation: RotationReviewMode
     var naming: Bool
 
-    init(_ d: UserDefaults = .standard) {
+    init() {
+        tagging = .automatic
+        dating = true
+        naming = true
+    }
+
+    init(savedIn d: UserDefaults) {
         let taggingRaw = d.string(forKey: DefaultsKeys.taggingModeRaw)
         tagging = TaggingMode.fromPreference(taggingRaw)
         dating = TaggingMode.datingPreference(in: d)
-        rotation = DefaultsKeys.rotationReviewMode(d)
         naming = d.bool(forKey: DefaultsKeys.enableCollectionSegmentation)
     }
 
@@ -20,7 +24,7 @@ struct SetupFeatures {
     var needsModel: Bool { groupsDocuments || naming }
 
     @MainActor func save(_ d: UserDefaults = .standard) {
-        let old = SetupFeatures(d)
+        let old = SetupFeatures(savedIn: d)
         if tagging != old.tagging {
             d.set(dating, forKey: DefaultsKeys.datingEnabled)
             TaggingMode.setPreference(tagging, in: d)
@@ -31,12 +35,6 @@ struct SetupFeatures {
         if naming != old.naming {
             d.set(naming, forKey: DefaultsKeys.enableCollectionSegmentation)
             if naming { d.set(true, forKey: DefaultsKeys.confirmCollectionIDs) }
-        }
-        if rotation != old.rotation {
-            d.set(rotation.rawValue, forKey: DefaultsKeys.reviewRotation)
-            if rotation != .off && d.string(forKey: DefaultsKeys.rotationModeRaw) == RotationMode.off.rawValue {
-                d.set(RotationMode.standard.rawValue, forKey: DefaultsKeys.rotationModeRaw)
-            }
         }
     }
 }
@@ -51,20 +49,9 @@ struct FeatureChoicesView: View {
             option("Dates", "dating", isOn: $features.dating,
                    detail: "Look for each document’s date.")
             option("Tags", "grouping", isOn: Binding(
-                get: { features.tagging.enablesTagging },
-                set: { features.tagging = $0 ? .human : .none }),
-                detail: "Add subject tags to each document.")
-            if features.tagging.enablesTagging {
-                Picker("Subject tags", selection: $features.tagging) {
-                    Text("Enter manually").tag(TaggingMode.human)
-                    Text("Suggest with AI").tag(TaggingMode.automatic)
-                }
-                .accessibilityIdentifier("ap.features.tagging")
-                .padding(.leading, 20)
-            }
-            option("Review uncertain rotations", "rotation", isOn: Binding(
-                get: { features.rotation != .off }, set: { features.rotation = $0 ? .uncertainOnly : .off }),
-                detail: features.rotation == .allPages ? "Keep your current review of all pages." : "Pause only for pages the reader could not confidently turn upright.")
+                get: { features.tagging == .automatic },
+                set: { features.tagging = $0 ? .automatic : .none }),
+                detail: "Use AI to suggest subject tags for each document.")
             option("Name files and folders from box labels", "naming", isOn: $features.naming,
                    detail: "Confirm collection names before filing numbered PDFs.")
         }
@@ -81,7 +68,8 @@ struct FeatureChoicesView: View {
 
 extension DefaultsKeys {
     static func rotationReviewMode(_ defaults: UserDefaults = .standard) -> RotationReviewMode {
-        RotationReviewMode(preference: defaults.string(forKey: reviewRotation),
-                           legacyEnabled: defaults.bool(forKey: reviewRotation))
+        let preference = defaults.string(forKey: reviewRotation)
+        guard let preference, !preference.isEmpty else { return .uncertainOnly }
+        return RotationReviewMode(preference: preference, legacyEnabled: defaults.bool(forKey: reviewRotation))
     }
 }

@@ -1085,24 +1085,26 @@ enum SettingsSheetTestDriver {
         scratch.set(LocalAgentTool.claude.rawValue, forKey: DefaultsKeys.localAgentTool)
         scratch.set("obsolete", forKey: DefaultsKeys.localAgentModel)
         scratch.set("obsolete", forKey: DefaultsKeys.localAgentBinaryPath)
-        var features = SetupFeatures(scratch)
-        features.tagging = .automatic
-        features.naming = true
-        features.rotation = .uncertainOnly
-        SetupReader(choice: .subscription, tool: .codex).apply(local: nil, features: features, defaults: scratch)
+        scratch.set(TaggingMode.none.rawValue, forKey: DefaultsKeys.taggingModeRaw)
+        scratch.set(RotationReviewMode.off.rawValue, forKey: DefaultsKeys.reviewRotation)
+        SetupReader(choice: .subscription, tool: .codex).apply(local: nil, features: SetupFeatures(), defaults: scratch)
+        let applied = SetupFeatures(savedIn: scratch)
         check("Subscription features need no API key and discard the previous tool's settings",
-              ReaderChoice.current(scratch) == .localAgent && SetupFeatures(scratch).tagging == .automatic
-              && SetupFeatures(scratch).naming && SetupFeatures(scratch).rotation == .uncertainOnly
+              ReaderChoice.current(scratch) == .localAgent && applied.tagging == .automatic
+              && applied.dating && applied.naming
               && scratch.string(forKey: DefaultsKeys.localAgentModel) == nil
               && scratch.string(forKey: DefaultsKeys.localAgentBinaryPath) == nil
               && ChatGPTRoute.stored(scratch) == .codexCLI
               && SegmentationApproach.stored(scratch) == .openai)
         SetupReader(choice: .higherAccuracyMac).apply(local: .qwen35_9B, defaults: scratch)
+        let retained = SetupFeatures(savedIn: scratch)
         check("Switching from Codex to local AI with Skip keeps features and drops cloud grouping",
               [.local, .manual].contains(SegmentationApproach.stored(scratch))
-              && SetupFeatures(scratch).naming && SetupFeatures(scratch).rotation == .uncertainOnly)
+              && retained.dating && retained.naming)
+        check("Saving and skipping Features keep the Settings rotation review choice",
+              DefaultsKeys.rotationReviewMode(scratch) == .off)
         check("Local AI keeps features available without a key",
-              ReaderChoice.current(scratch) == .managed(.qwen35_9B) && SetupFeatures(scratch).tagging == .automatic)
+              ReaderChoice.current(scratch) == .managed(.qwen35_9B) && retained.tagging == .automatic)
         let summary = resolver.advisorSummary
         check("Sidebar uses the effective limits", summary.contains("5 hours") && summary.contains("$0"))
         let card = WorkflowCard(title: "Setup Wizard", summary: summary,

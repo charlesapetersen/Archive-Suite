@@ -121,7 +121,7 @@ enum SettingsTabsTestDriver {
             check("3 \(key) belongs to Processing", SettingsTabOwnership.owner(of: key) == .processing, seen[key]?.home ?? "nil")
         }
         let moved: [(SettingsTab, [String])] = [
-            (.general, [AppAppearance.defaultsKey, SettingsKey.staysOnMac.rawValue]),
+            (.general, [AppAppearance.defaultsKey, SettingsKey.staysOnMac.rawValue, DefaultsKeys.hideSetupWizardCard]),
             (.subscriptions, [DefaultsKeys.localAgentTool, SettingsKey.weeklyPlanLimit.rawValue]),
             (.apis, [DefaultsKeys.batchMode, SettingsKey.noTraining.rawValue, SettingsKey.moneyHabit.rawValue,
                      SettingsKey.monthCeilingUSD.rawValue, SettingsKey.batchCeilingUSD.rawValue, "keychain:Gateway"]),
@@ -444,6 +444,9 @@ enum SettingsTabsTestDriver {
         check("7 and so does its record copy", back?.forRecord == config.forRecord
               && config.forRecord.forRecord == config.forRecord)
 
+        check("7 fresh settings review uncertain rotations", config.rotationReviewMode == .uncertainOnly)
+        d.set(false, forKey: DefaultsKeys.reviewRotation)
+        check("7 a saved Off preference stays off", ResolvedRunConfig.fromDefaults(d).rotationReviewMode == .off)
         d.set(true, forKey: DefaultsKeys.reviewRotation)
         check("7 a saved enabled preference selects uncertain rotations",
               ResolvedRunConfig.fromDefaults(d).rotationReviewMode == .uncertainOnly)
@@ -470,13 +473,16 @@ enum SettingsTabsTestDriver {
         let suite = "settings-dating-test-\(UUID().uuidString)"
         guard let defaults = UserDefaults(suiteName: suite) else { return check("8 a scratch defaults domain", false) }
         defer { defaults.removePersistentDomain(forName: suite) }
-        let implicit = SetupFeatures(defaults)
+        let implicit = SetupFeatures(savedIn: defaults)
         check("8 an upgraded setup with neither key agrees with the legacy automatic default",
               implicit.tagging == .automatic && implicit.dating)
         // First-launch reader setup stores No tagging before the wizard opens.
         defaults.set(TaggingMode.none.rawValue, forKey: DefaultsKeys.taggingModeRaw)
-        let firstRun = SetupFeatures(defaults)
-        check("8 the fresh wizard starts with both features off", firstRun.tagging == .none && !firstRun.dating)
+        let firstRun = SetupFeatures()
+        check("8 the wizard offers all features even after first-launch reader setup",
+              firstRun.tagging == .automatic && firstRun.dating && firstRun.naming)
+        check("8 opening the wizard leaves the saved No tagging preference alone",
+              SetupFeatures(savedIn: defaults).tagging == .none && !SetupFeatures(savedIn: defaults).dating)
 
         for (old, subjects, dates) in [
             (TaggingMode.automatic, TaggingMode.automatic, true),
@@ -485,7 +491,7 @@ enum SettingsTabsTestDriver {
             defaults.removeObject(forKey: DefaultsKeys.datingEnabled)
             defaults.set(old.rawValue, forKey: DefaultsKeys.taggingModeRaw)
             let config = ResolvedRunConfig.fromDefaults(defaults)
-            let features = SetupFeatures(defaults)
+            let features = SetupFeatures(savedIn: defaults)
             check("8 legacy \(old.rawValue) restores both choices", config.taggingMode == subjects
                   && config.datingEnabled == dates && features.tagging == subjects && features.dating == dates)
             TaggingMode.setPreference(subjects == .none ? .automatic : .none, in: defaults)
@@ -494,7 +500,7 @@ enum SettingsTabsTestDriver {
         }
         for subjects in TaggingMode.settingsChoices {
             for dates in [false, true] {
-                var features = SetupFeatures(defaults)
+                var features = SetupFeatures()
                 features.tagging = subjects
                 features.dating = dates
                 features.save(defaults)

@@ -1515,14 +1515,17 @@ final class ProcessorUITests: XCTestCase {
         element("ap.advisor.cancel").click()
     }
 
-    func testAdvancedOpensProcessingOptionsAndHidesSetupCard() {
+    func testGeneralHidesSetupCardAndAdvancedOpensProcessingOptions() {
         let card = element("ap.ocr.advisor")
         XCTAssertTrue(card.waitForExistence(timeout: 8))
-        openSettings("Advanced")
+        openSettings("General")
         let toggle = element("ap.settings.hideSetupWizardCard")
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        XCTAssertTrue(element("ap.settings.setupQuestions").exists)
         toggle.click()
         XCTAssertTrue(card.waitForNonExistence(timeout: 5))
+        openSettings("Advanced")
+        XCTAssertFalse(toggle.exists)
 
         for (entry, control) in [("openBatchSettings", "ap.advisor.weeklyPlanLimit"),
                                  ("openStageModels", "ap.advisor.stage.reading"),
@@ -1537,6 +1540,7 @@ final class ProcessorUITests: XCTestCase {
             element("ap.advisor.cancel").click()
             XCTAssertTrue(element(control).waitForNonExistence(timeout: 5))
         }
+        openSettings("General")
         toggle.click()
         XCTAssertTrue(card.waitForExistence(timeout: 5))
     }
@@ -1642,27 +1646,12 @@ final class ProcessorUITests: XCTestCase {
         element("ap.advisor.next").click()
         let finish = element("ap.features.save")
         XCTAssertTrue(finish.waitForExistence(timeout: 8))
-        let tagging = app.sheets.firstMatch.popUpButtons["ap.features.tagging"]
         let grouping = element("ap.features.grouping")
-        XCTAssertEqual(checkboxValue(grouping), 0)
-        revealWizardControl(grouping, in: content)
-        grouping.click()
-        XCTAssertTrue(tagging.waitForExistence(timeout: 5))
-        revealWizardControl(tagging, in: content)
-        tagging.click()
-        app.menuItems["Suggest with AI"].click()
-        XCTAssertEqual(checkboxValue(grouping), 1)
         let dating = element("ap.features.dating")
-        XCTAssertEqual(checkboxValue(dating), 0)
-        revealWizardControl(dating, in: content)
-        dating.click()
-        XCTAssertTrue(renderedText(of: tagging).contains("Suggest with AI"))
-        let rotation = element("ap.features.rotation")
         let naming = element("ap.features.naming")
-        for option in [rotation, naming] where checkboxValue(option) == 0 {
-            revealWizardControl(option, in: content)
-            option.click()
-        }
+        for option in [grouping, dating, naming] { XCTAssertEqual(checkboxValue(option), 1) }
+        XCTAssertFalse(element("ap.features.tagging").exists)
+        XCTAssertFalse(element("ap.features.rotation").exists)
         attachScreenshot("processor-onboarding-features")
         finish.click()
         XCTAssertTrue(finish.waitForNonExistence(timeout: 5))
@@ -1682,11 +1671,10 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(renderedText(of: picker).contains("Codex"))
         element("ap.advisor.next").click()
         XCTAssertTrue(finish.waitForExistence(timeout: 5))
-        for option in [grouping, dating, rotation, naming] { XCTAssertEqual(checkboxValue(option), 1) }
-        XCTAssertTrue(renderedText(of: tagging).contains("Suggest with AI"))
+        for option in [grouping, dating, naming] { XCTAssertEqual(checkboxValue(option), 1) }
         revealWizardControl(grouping, in: content)
         grouping.click()
-        XCTAssertFalse(tagging.exists)
+        XCTAssertEqual(checkboxValue(grouping), 0)
         XCTAssertEqual(checkboxValue(dating), 1)
         element("ap.features.skip").click()
         XCTAssertTrue(finish.waitForNonExistence(timeout: 5))

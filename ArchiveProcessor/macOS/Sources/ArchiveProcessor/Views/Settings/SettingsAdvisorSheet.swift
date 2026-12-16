@@ -56,7 +56,7 @@ struct SettingsAdvisorSheet: View {
     @State private var planTask: Task<Void, Never>?
     /// Something was saved: Cancel no longer means nothing was.
     @State private var saved = false
-    @State private var measuring = false
+    @State private var stoppingMeasurement = false
     @State private var measuredCount = 0
     @State private var measureTotal = 0
     @State private var pickedFiles: [URL]?
@@ -265,12 +265,12 @@ struct SettingsAdvisorSheet: View {
         .task(id: pickedFiles) {
             guard let urls = pickedFiles else { return }
             defer { pickedFiles = nil }
-            guard await CloudDriveWarning.confirmUse(of: urls) else { return }
+            guard await CloudDriveWarning.confirmUse(of: urls), !Task.isCancelled else { return }
             measure(urls, expandFolders: true)
         }
         .onDisappear {
             pickedFiles = nil
-            measureTask?.cancel()
+            stopMeasurement()
             planTask?.cancel()
         }
     }
@@ -298,6 +298,7 @@ struct SettingsAdvisorSheet: View {
 
     private var directBatch: Bool { initialAdvancedTab != nil && wizard.advancedTab == .batch }
 
+    private var measuring: Bool { measureTask != nil && !stoppingMeasurement }
     private var busy: Bool { !loaded || measuring || pickedFiles != nil || applying }
     private var missingFigures: some View {
         Text("The measured figures are missing from this build. You can still save your answers.")
@@ -408,7 +409,7 @@ struct SettingsAdvisorSheet: View {
                     .accessibilityIdentifier("ap.advisor.bench")
                 Spacer()
                 Button(saved ? "Close" : launch == .firstLaunch ? "Skip for now" : "Cancel") {
-                    measureTask?.cancel()
+                    stopMeasurement()
                     planTask?.cancel()
                     onDone(AdvisorWizard.dismissal(launch: launch, alreadySaved: saved))
                 }
@@ -770,16 +771,25 @@ struct SettingsAdvisorSheet: View {
                         ProgressView(value: Double(measuredCount), total: Double(measureTotal)).frame(width: 80)
                         Text("\(measuredCount) of \(measureTotal)").font(.caption).monospacedDigit()
                     }
-                    Button("Stop") { measureTask?.cancel() }.controlSize(.small)
+                    Button("Stop", action: stopMeasurement)
+                        .controlSize(.small)
+                        .accessibilityIdentifier("ap.advisor.stopMeasurement")
                 } else {
+                    if stoppingMeasurement {
+                        ProgressView().controlSize(.small)
+                        Text("Stopping…").font(.caption)
+                            .accessibilityIdentifier("ap.advisor.stoppingMeasurement")
+                    }
                     if isPostIntake && wizard.advancedTab == nil {
-                        Button("Choose folder…") { chooseFiles() }.controlSize(.small)
+                        Button("Choose folder…") { chooseFiles() }
+                            .controlSize(.small)
+                            .disabled(stoppingMeasurement)
                     }
                     Button(measureButtonTitle) {
                         if isPostIntake { measure(files) } else { chooseFiles() }
                     }
                         .controlSize(.small)
-                        .disabled(pickedFiles != nil || sampleSize == nil)
+                        .disabled(stoppingMeasurement || pickedFiles != nil || sampleSize == nil)
                         .help("Check a sample of pages on this Mac for document types.")
                         .accessibilityIdentifier("ap.advisor.measure")
                 }
@@ -956,9 +966,9 @@ struct SettingsAdvisorSheet: View {
             problem = LocalAIStorageStatus.shared.issue ?? "Go back and allow space for a local reader or choose another mode."
             return
         }
-        if (skipFeatures ? SetupFeatures() : features).needsModel && (reader.choice == .fastFree ||
+        if (skipFeatures ? SetupFeatures(savedIn: .standard) : features).needsModel && (reader.choice == .fastFree ||
             (reader.choice == nil && useAppleVision && !UserDefaults.standard.bool(forKey: DefaultsKeys.visionUseLLMJudgment))) {
-            problem = "The selected features need a model. Go back to choose local AI, a subscription or an API reader."
+            problem = "Dates, Tags and naming need an AI model. Turn them off to use Apple Vision, or go back to choose local AI, a subscription or an API reader."
             return
         }
         func save() -> String? {
@@ -1017,6 +1027,12 @@ struct SettingsAdvisorSheet: View {
 
     // MARK: Measuring
 
+    private func stopMeasurement() {
+        guard let measureTask else { return }
+        stoppingMeasurement = true
+        measureTask.cancel()
+    }
+
     private func chooseFiles() {
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
@@ -1030,13 +1046,16 @@ struct SettingsAdvisorSheet: View {
     }
 
     private func measure(_ urls: [URL], expandFolders: Bool = false) {
-        guard let sampleSize else { return }
+        // Let an in-flight classifier drain before allowing another measurement.
+        guard measureTask == nil, let sampleSize else { return }
         problem = nil
-        measuring = true
         measuredCount = 0
         measureTotal = 0
         measureTask = Task {
-            defer { measuring = false }
+            defer {
+                measureTask = nil
+                stoppingMeasurement = false
+            }
             let sampling = Task.detached(priority: .utility) {
                 KindMeasurement.scan(expandFolders ? KindMeasurement.inputFiles(in: urls) : urls, sampleSize: sampleSize)
             }
@@ -1060,10 +1079,10 @@ struct SettingsAdvisorSheet: View {
             for page in sample {
                 if Task.isCancelled { return }
                 let outcome = await Task.detached(priority: .utility) { await page.classify() }.value
+                if Task.isCancelled { return }
                 outcomes.append(outcome)
                 measuredCount = outcomes.count
             }
-            guard !Task.isCancelled else { return }
             let m = KindMeasurement.tally(outcomes)
             if m.counts.isEmpty {
                 let reason: String
