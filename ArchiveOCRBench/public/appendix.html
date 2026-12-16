@@ -742,7 +742,19 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
     <section class="chapter" id="paddleocr-vl18-screen" aria-labelledby="paddleocr-vl18-title">
       <div class="section-heading"><h2 id="paddleocr-vl18-title">PaddleOCR-VL-1.8 on a Mac</h2></div>
       <article class="card">
-        <p>The 8-bit model running offline returned text on five of six public pilot pages and repeated itself on a newspaper page. Median reading time was 6.12 seconds per page, including the failure. The pilot checks whether the model runs on these scans. Accuracy comparisons need the larger matched set.</p>
+        <p>The 8-bit offline reader completed 26 of 30 public development pages at a median of 9.95 seconds per page. It repeated itself on four of five newspaper pages.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Text similarity on the same 30 development pages"><table>
+          <caption>Mean text similarity, including failures as zero</caption>
+          <thead><tr><th scope="col">Reader</th><th scope="col">Similarity</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">PaddleOCR-VL-1.8 8-bit, Mac</th><td>72.34%</td></tr>
+            <tr><th scope="row">LightOnOCR-3 0.8B, GPU</th><td>80.16%</td></tr>
+            <tr><th scope="row">LightOnOCR-3 4B, GPU</th><td>82.76%</td></tr>
+            <tr><th scope="row">PaddleOCR-VL 1.6, GPU</th><td>58.96%</td></tr>
+            <tr><th scope="row">CHURRO-3B, GPU</th><td>84.06%</td></tr>
+          </tbody>
+        </table></div>
+        <p>The paired difference from LightOnOCR-3 0.8B was −7.83 percentage points. Its 95% uncertainty interval ranged from −20.73 to +3.32 points. This sample was used to decide whether to run the full benchmark.</p>
       </article>
     </section>
 

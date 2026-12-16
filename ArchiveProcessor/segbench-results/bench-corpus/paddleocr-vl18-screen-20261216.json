@@ -1,0 +1,411 @@
+{
+  "pilot": {
+    "n": 6,
+    "statuses": {
+      "ok": 5,
+      "loop": 1
+    },
+    "nes": 0.6647978752992089,
+    "word_f1": 0.6383630623515325,
+    "median_s": 6.124909603968263,
+    "peak_gib": 1.8602168783545494
+  },
+  "screen": {
+    "n": 30,
+    "statuses": {
+      "ok": 26,
+      "loop": 4
+    },
+    "nes": 0.7233581592358048,
+    "word_f1": 0.7123609723205092,
+    "median_s": 9.946284416480921,
+    "peak_gib": 1.895303137600422
+  },
+  "strata": {
+    "L1": {
+      "n": 5,
+      "statuses": {
+        "ok": 5
+      },
+      "nes": 0.9127372132012229,
+      "word_f1": 0.8895544870393924,
+      "median_s": 5.423118959064595,
+      "peak_gib": 1.8616208098828793
+    },
+    "L3": {
+      "n": 5,
+      "statuses": {
+        "ok": 5
+      },
+      "nes": 0.9779123320707984,
+      "word_f1": 0.968195263200703,
+      "median_s": 3.0956970000406727,
+      "peak_gib": 1.8531516874209046
+    },
+    "L4": {
+      "n": 5,
+      "statuses": {
+        "ok": 5
+      },
+      "nes": 0.7087309817141907,
+      "word_f1": 0.7692572931611669,
+      "median_s": 2.503356875036843,
+      "peak_gib": 1.895303137600422
+    },
+    "L8": {
+      "n": 5,
+      "statuses": {
+        "ok": 5
+      },
+      "nes": 0.9072463415712144,
+      "word_f1": 0.7452065174563108,
+      "median_s": 14.860149375046603,
+      "peak_gib": 1.8631615871563554
+    },
+    "L9": {
+      "n": 5,
+      "statuses": {
+        "ok": 1,
+        "loop": 4
+      },
+      "nes": 0.11518066025474397,
+      "word_f1": 0.1460946094609461,
+      "median_s": 36.4557192500215,
+      "peak_gib": 1.8630838012322783
+    },
+    "N6": {
+      "n": 5,
+      "statuses": {
+        "ok": 5
+      },
+      "nes": 0.7183414266026584,
+      "word_f1": 0.755857663604536,
+      "median_s": 13.637950083008036,
+      "peak_gib": 1.861619584262371
+    }
+  },
+  "public_comparison": {
+    "lightonocr3-0.8b": {
+      "nes": 0.8016484666666667,
+      "n": 30,
+      "delta": -0.07829030743086185,
+      "p": 0.22997700229977003,
+      "lo": -0.20731509219887612,
+      "hi": 0.033220399014034487
+    },
+    "lightonocr3-4b": {
+      "nes": 0.8275752,
+      "n": 30,
+      "delta": -0.10421704076419519,
+      "p": 0.098990100989901,
+      "lo": -0.23022862373655822,
+      "hi": 0.004359157915005352
+    },
+    "paddleocr-vl1.6": {
+      "nes": 0.5895907666666667,
+      "n": 30,
+      "delta": 0.13376739256913817,
+      "p": 9.999000099990002e-05,
+      "lo": 0.07117272265652322,
+      "hi": 0.2123842501607003
+    },
+    "churro-3b": {
+      "nes": 0.8406141333333333,
+      "n": 30,
+      "delta": -0.11725597409752851,
+      "p": 0.036196380361963806,
+      "lo": -0.23040121210373343,
+      "hi": -0.019152770754243913
+    }
+  },
+  "runtime": {
+    "split": "screen",
+    "model": "models--mlx-community--PaddleOCR-VL-1.8-8bit",
+    "revision": "4c7db27f2445ca044fd9fca33096ad1e1733e166",
+    "mlx_vlm": "0.8.5",
+    "mlx": "0.32.5",
+    "pillow": "13.0.0",
+    "transformers": "5.27.1"
+  },
+  "hardware": "Apple M3 Pro",
+  "prompt": "OCR:",
+  "max_side": 2048,
+  "max_tokens": 4096,
+  "temperature": 0.0,
+  "spend_usd": 0,
+  "colab_compute_units": 0,
+  "promoted": false,
+  "manifest_sha256": "27673d67e648a1864f16515ed6d73bf9a0b35a4895e8821455ea36c17f4236eb",
+  "screen_pages": [
+    {
+      "image_sha256": "d45b1394e39afd9f713f5b2385baf4424cafcfd4e6ebb602508aeb1817a0c066",
+      "stratum": "L1",
+      "status": "ok",
+      "nes": 0.8079231692677071,
+      "word_f1": 0.8975265017667845,
+      "seconds": 12.346183000016026,
+      "peak_gib": 1.7320572901517153
+    },
+    {
+      "image_sha256": "616de739f15c96859d22b02c0572e0731a46c12366f111405acae8924809ea78",
+      "stratum": "L1",
+      "status": "ok",
+      "nes": 0.9759036144578314,
+      "word_f1": 0.8703703703703703,
+      "seconds": 5.423118959064595,
+      "peak_gib": 1.836245834827423
+    },
+    {
+      "image_sha256": "956af8908fdcca6c8506315b7b1b71e57b9375b096e2c8215bdf558722d8aca7",
+      "stratum": "L1",
+      "status": "ok",
+      "nes": 0.8641618497109826,
+      "word_f1": 0.852589641434263,
+      "seconds": 6.271601416985504,
+      "peak_gib": 1.7578717842698097
+    },
+    {
+      "image_sha256": "466818ea02ce37fdc7bd969df5c701f01826942070a8d9d112b4b7b9879f27f0",
+      "stratum": "L1",
+      "status": "ok",
+      "nes": 0.9202898550724637,
+      "word_f1": 0.8461538461538461,
+      "seconds": 3.267488291952759,
+      "peak_gib": 1.8616208098828793
+    },
+    {
+      "image_sha256": "8ff4a9e08c6abace1548d1312ec699122a5cb4adc3c8b71f6bbe2314c1089a24",
+      "stratum": "L1",
+      "status": "ok",
+      "nes": 0.9954075774971297,
+      "word_f1": 0.9811320754716981,
+      "seconds": 3.717885124962777,
+      "peak_gib": 1.836245834827423
+    },
+    {
+      "image_sha256": "788cf57c1c68c156749ba2bde3d1789e134e9241dd4be3089b3a7aef201deec3",
+      "stratum": "L3",
+      "status": "ok",
+      "nes": 0.9919571045576407,
+      "word_f1": 0.9672131147540983,
+      "seconds": 2.4081455420237035,
+      "peak_gib": 1.8491519736126065
+    },
+    {
+      "image_sha256": "3d0d2f7e909db8f2003bb1ca7547079f0c52c6f61619ccf54352fe8f80cb45df",
+      "stratum": "L3",
+      "status": "ok",
+      "nes": 1.0,
+      "word_f1": 1.0,
+      "seconds": 3.0956970000406727,
+      "peak_gib": 1.7264878638088703
+    },
+    {
+      "image_sha256": "ac11dc3a8d7fbcbfda3919e6c01ceba3fae45e26ba3023176fcff2c8f0020b8e",
+      "stratum": "L3",
+      "status": "ok",
+      "nes": 0.9323076923076923,
+      "word_f1": 0.892018779342723,
+      "seconds": 3.0188561669783667,
+      "peak_gib": 1.850481703877449
+    },
+    {
+      "image_sha256": "3ac314d159d26e1dc9cd6644d41fe7ac51ecd4fe2545c74df5dcc3de3ee6a0ce",
+      "stratum": "L3",
+      "status": "ok",
+      "nes": 0.9709425939050319,
+      "word_f1": 0.9817444219066938,
+      "seconds": 20.532532416982576,
+      "peak_gib": 1.8531516874209046
+    },
+    {
+      "image_sha256": "a9994bd10db89fc280bc695521b30ad32102207b76fa4acfc758d4f9e0ec1e77",
+      "stratum": "L3",
+      "status": "ok",
+      "nes": 0.9943542695836274,
+      "word_f1": 1.0,
+      "seconds": 10.618785707978532,
+      "peak_gib": 1.8491351837292314
+    },
+    {
+      "image_sha256": "e51d9340f31be3e151eb3936fe9ba7ba7eb125dca71145bd890dd8efb7c351f8",
+      "stratum": "L4",
+      "status": "ok",
+      "nes": 0.7910112359550562,
+      "word_f1": 0.675,
+      "seconds": 5.362581666908227,
+      "peak_gib": 1.8522670157253742
+    },
+    {
+      "image_sha256": "a8a6f1a8d1b1439c6707c1ab139163ef0be3556b1811172531d44d0be9db3882",
+      "stratum": "L4",
+      "status": "ok",
+      "nes": 0.32900432900432897,
+      "word_f1": 0.6235294117647059,
+      "seconds": 3.1851019579917192,
+      "peak_gib": 1.895303137600422
+    },
+    {
+      "image_sha256": "e2da4e6151e9b2a579ab81da4e2cde6e6d287b1eae37952ed542bfbbe225b5cf",
+      "stratum": "L4",
+      "status": "ok",
+      "nes": 0.8915094339622641,
+      "word_f1": 0.8235294117647058,
+      "seconds": 2.2990034579997882,
+      "peak_gib": 1.8565083555877209
+    },
+    {
+      "image_sha256": "b6461b624768374bf7dff0d313205c15a740deecb0e81120b8dd95fd26318e4d",
+      "stratum": "L4",
+      "status": "ok",
+      "nes": 0.7410071942446044,
+      "word_f1": 0.96,
+      "seconds": 2.1371374159352854,
+      "peak_gib": 1.8565522553399205
+    },
+    {
+      "image_sha256": "6bedca54487825fc38bf3908ceb9bbe360455202d12cbd78fec8341d0729ffa0",
+      "stratum": "L4",
+      "status": "ok",
+      "nes": 0.7911227154046998,
+      "word_f1": 0.7642276422764228,
+      "seconds": 2.503356875036843,
+      "peak_gib": 1.8522670157253742
+    },
+    {
+      "image_sha256": "892dc057f965ddd815f49faebfcfe84ac050cf5debaf9cc9d67d4b2c0c005545",
+      "stratum": "L8",
+      "status": "ok",
+      "nes": 0.8656987295825771,
+      "word_f1": 0.74,
+      "seconds": 14.860149375046603,
+      "peak_gib": 1.8631596798077226
+    },
+    {
+      "image_sha256": "10ebde305710b51486ddce6b5e321015956febfe64adf3e6f290a0ae374abb48",
+      "stratum": "L8",
+      "status": "ok",
+      "nes": 0.896962706651288,
+      "word_f1": 0.7516254876462939,
+      "seconds": 29.021918207989074,
+      "peak_gib": 1.8602312505245209
+    },
+    {
+      "image_sha256": "c117633ffc615c35f323a7ea4d97c886c22f761f3745fb60f369f6ed14bdda6e",
+      "stratum": "L8",
+      "status": "ok",
+      "nes": 0.9545816733067729,
+      "word_f1": 0.7705882352941177,
+      "seconds": 9.27378312498331,
+      "peak_gib": 1.7223081775009632
+    },
+    {
+      "image_sha256": "dbd23d946dd48ede7d31debea157e0756a6d2487c4ead122a6f68de970a5a3f8",
+      "stratum": "L8",
+      "status": "ok",
+      "nes": 0.9393019726858877,
+      "word_f1": 0.8677685950413223,
+      "seconds": 11.53298308304511,
+      "peak_gib": 1.8631615871563554
+    },
+    {
+      "image_sha256": "2b0113d708d4e6b01a14640b23d843560b42673e3ba79dc3b68bb99b29b4f563",
+      "stratum": "L8",
+      "status": "ok",
+      "nes": 0.8796866256295467,
+      "word_f1": 0.5960502692998204,
+      "seconds": 20.438073833007365,
+      "peak_gib": 1.8602312728762627
+    },
+    {
+      "image_sha256": "d9e733450fcad6d50627aaccd9d6e70e3567fe1b251226cf09e09c12f3362d7b",
+      "stratum": "L9",
+      "status": "ok",
+      "nes": 0.5759033012737198,
+      "word_f1": 0.7304730473047305,
+      "seconds": 36.4557192500215,
+      "peak_gib": 1.850481703877449
+    },
+    {
+      "image_sha256": "5f8ed49f2944178082a418d89a8fbb4817532202c05a785197d8b25d3db6fcf3",
+      "stratum": "L9",
+      "status": "loop",
+      "nes": 0.0,
+      "word_f1": 0.0,
+      "seconds": 44.64323945797514,
+      "peak_gib": 1.8630838012322783
+    },
+    {
+      "image_sha256": "85fae1b8fed2a792f8f0dde65196bf15ff53316ce58f0b526ca60a3fe76d0b88",
+      "stratum": "L9",
+      "status": "loop",
+      "nes": 0.0,
+      "word_f1": 0.0,
+      "seconds": 29.524993625003844,
+      "peak_gib": 1.8515804968774319
+    },
+    {
+      "image_sha256": "4d34fe1f2a046ec3fed6f631d573da09dc4df729d7fff0c8f77a9923269731dd",
+      "stratum": "L9",
+      "status": "loop",
+      "nes": 0.0,
+      "word_f1": 0.0,
+      "seconds": 33.94637754210271,
+      "peak_gib": 1.8522660620510578
+    },
+    {
+      "image_sha256": "5abfe518c6495a79504071a391613b527ed2e46b44a82714e94e449e9163c99f",
+      "stratum": "L9",
+      "status": "loop",
+      "nes": 0.0,
+      "word_f1": 0.0,
+      "seconds": 47.984152582939714,
+      "peak_gib": 1.8206056952476501
+    },
+    {
+      "image_sha256": "89dc5329b64293f456e17b8ca8f60ba6c021b38e5dce87288f0a33b65ee11d9e",
+      "stratum": "N6",
+      "status": "ok",
+      "nes": 0.7160804020100502,
+      "word_f1": 0.8257575757575758,
+      "seconds": 5.578136583091691,
+      "peak_gib": 1.8531371541321278
+    },
+    {
+      "image_sha256": "e557a5ac1f9559bd2c7fdb263c6717b5bdc6337f2ede85d88ab63ef58d911327",
+      "stratum": "N6",
+      "status": "ok",
+      "nes": 0.6603773584905661,
+      "word_f1": 0.7766990291262136,
+      "seconds": 3.7938471250236034,
+      "peak_gib": 1.861619584262371
+    },
+    {
+      "image_sha256": "696a972ce79cdafdcef02bbaea1f6e06a7d45d3010d503adc28f43f8fa9cc04f",
+      "stratum": "N6",
+      "status": "ok",
+      "nes": 0.6202321724709785,
+      "word_f1": 0.7253886010362695,
+      "seconds": 13.637950083008036,
+      "peak_gib": 1.8548898082226515
+    },
+    {
+      "image_sha256": "991a78a546471dc25c1d9713e45cae3f272801ad98f1a3561c35b032d3ffd275",
+      "stratum": "N6",
+      "status": "ok",
+      "nes": 0.8226415094339623,
+      "word_f1": 0.8011363636363636,
+      "seconds": 18.64195425005164,
+      "peak_gib": 1.7593058720231056
+    },
+    {
+      "image_sha256": "74fed15c80dd30605bb92d59df4fb1991bbe1147a9b03c944bf5231a8e054fae",
+      "stratum": "N6",
+      "status": "ok",
+      "nes": 0.7723756906077348,
+      "word_f1": 0.6503067484662577,
+      "seconds": 17.708747874945402,
+      "peak_gib": 1.8531357487663627
+    }
+  ]
+}

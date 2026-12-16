@@ -374,8 +374,8 @@ Part 7 shows the [local newspaper crop pilot](../ArchiveProcessor/segbench-resul
 on the one public scan that capped in both whole-page Inkling runs.
 
 
-The [PaddleOCR-VL-1.8 Mac pilot](../ArchiveProcessor/segbench-results/bench-corpus/paddleocr-vl18-screen-20261216.md)
-records the six-page execution check and the December model release inventory.
+The [PaddleOCR-VL-1.8 Mac screen](../ArchiveProcessor/segbench-results/bench-corpus/paddleocr-vl18-screen-20261216.md)
+records the six-page smoke, a 30-page comparison across six strata, and the December release inventory.
 
 ## What is here
 
