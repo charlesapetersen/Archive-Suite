@@ -120,6 +120,27 @@ struct AdvisorMaterialChoices: View {
     }
 }
 
+struct AdvisorPrivacyBanner: View {
+    @Binding var isOn: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(isOn: $isOn) {
+                Label("Keep pages on this Mac", systemImage: "lock.shield")
+                    .font(.headline)
+            }
+            .toggleStyle(.switch)
+            .accessibilityIdentifier("ap.advisor.staysOnMac")
+            Text("Turn on to use readers that keep page images on this Mac. Turn off to allow readers that send page images to a subscription or API provider.")
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
+    }
+}
+
 /// The recommendation follows the draft across steps and the estimate covers reading the batch.
 struct AdvisorRecommendation: View {
     let suggestion: SetupReader.Suggestion?

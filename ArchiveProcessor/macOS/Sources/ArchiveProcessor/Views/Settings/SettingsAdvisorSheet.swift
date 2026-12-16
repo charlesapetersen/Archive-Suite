@@ -288,7 +288,7 @@ struct SettingsAdvisorSheet: View {
         }
         wizard.advancedTab = initialAdvancedTab
         refreshKeys()
-        draft = SettingsAdvisor.draft(target, base: base, pages: pages)
+        draft = SettingsAdvisor.draft(target, base: base, pages: pages, setupWizard: initialAdvancedTab == nil)
         weightBudget = UserDefaults.standard.object(forKey: DefaultsKeys.localAIWeightBudget) as? Double ?? 10
         reader.provider = selectedProvider == .appleVision ? .gemini : selectedProvider
         loaded = true
@@ -572,6 +572,9 @@ struct SettingsAdvisorSheet: View {
 
     @ViewBuilder private var limitsStep: some View {
         let resolved = SettingsAdvisor.resolver(base, target: target, draft: draft)
+        AdvisorPrivacyBanner(isOn: Binding(
+            get: { localOnly },
+            set: { bind(\.staysOnMac, .staysOnMac).wrappedValue = $0 }))
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 24, verticalSpacing: 18) {
             GridRow {
                 Text("Most to spend")
@@ -608,9 +611,7 @@ struct SettingsAdvisorSheet: View {
                 priorityPicker
             }
         }
-        Toggle("Keep pages on this Mac", isOn: Binding(get: { localOnly }, set: { bind(\.staysOnMac, .staysOnMac).wrappedValue = $0 }))
-            .accessibilityIdentifier("ap.advisor.staysOnMac")
-        Text("Subscriptions and API keys send pages off this Mac. A weekly limit only recommends subscriptions with an estimate within that limit.")
+        Text("A weekly limit only recommends subscriptions with an estimate within that limit.")
             .font(.callout).foregroundStyle(.primary)
     }
 

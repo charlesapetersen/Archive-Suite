@@ -873,6 +873,15 @@ enum SettingsSheetTestDriver {
 
         let general = layer(.general, [])
         let intakeBase = SettingsResolver(general: general)
+        let fresh = SettingsAdvisor.draft(.general, base: intakeBase, pages: 500, setupWizard: true)
+        let freshResolved = SettingsAdvisor.resolver(intakeBase, target: .general, draft: fresh)
+        check("The wizard opens with Keep pages on this Mac off when unset",
+              !freshResolved.answers(pages: 500).staysOnMac)
+        let privateBase = SettingsResolver(general: layer(.general, [(.staysOnMac, .bool(true))]))
+        check("The wizard respects an existing privacy choice",
+              SettingsAdvisor.draft(target, base: privateBase, pages: 500, setupWizard: true).answers.staysOnMac)
+        check("The wizard privacy banner renders", renderedInk(AdvisorPrivacyBanner(isOn: .constant(false)),
+              saveAs: "wizard-privacy") > 500)
         var wizard = SettingsAdvisor.draft(target, base: intakeBase, pages: 500)
         wizard.toggleKind("handwritten")
         check("9 wizard estimates a single type", wizard.answers.documentKindShares == ["handwritten": 100])

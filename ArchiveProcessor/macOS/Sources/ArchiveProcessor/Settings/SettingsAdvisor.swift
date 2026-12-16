@@ -81,8 +81,13 @@ enum SettingsAdvisor {
 
     /// The answers the sheet opens with: every value as the layers resolve it now, with the target's own values counted
     /// as answered (`CollectionInterviewAnswers`).
-    static func draft(_ target: Target, base: SettingsResolver, pages: Int) -> Draft {
-        Draft(answers: CollectionInterviewAnswers(resolver: base, own: ownLayer(target, base: base)), pages: max(1, pages))
+    static func draft(_ target: Target, base: SettingsResolver, pages: Int, setupWizard: Bool = false) -> Draft {
+        var answers = CollectionInterviewAnswers(resolver: base, own: ownLayer(target, base: base))
+        if setupWizard && base.resolve(.staysOnMac).layer == nil {
+            answers.staysOnMac = false
+            answers.touch(.staysOnMac)
+        }
+        return Draft(answers: answers, pages: max(1, pages))
     }
 
     /// The layers as they would stand after Apply: the figures the sheet shows follow the draft before anything is saved.
