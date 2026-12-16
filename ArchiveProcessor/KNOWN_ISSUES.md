@@ -87,6 +87,11 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 
 - Cancel and Stop Now sit beside the Files progress bar and the stopping message. The smaller window minimum, fitted restored window and scrollable setup keep Start visible. The progress text reserves two lines, so changing the PDF filename or write stage keeps the Files list in place. (accepted: fixed by W50.beta2-proc-stop-dismiss-flicker)
 - Stop Now releases the catalogue lock as soon as a stopped image-reading pass can no longer write. Dismiss shows a problem on the Interrupted Run card if recovery files are still in use. Dismiss keeps the recovery records and reports their location in diagnostics. The card describes a saved local reader as a model on this Mac. (accepted: fixed by W50.beta2-proc-stop-dismiss-flicker)
+## FIXED (2026-12-15) — Local and subscription runs showed disputed pages bare in Rotation Review
+
+- When Vision and PP-LCNet disagreed and no cloud tiebreaker existed, the page was shown at 0° and flagged. It now carries Vision's vote (else PP-LCNet's) as an unsure suggestion. (accepted: fixed by W50.beta2-proc-r5-rotation-and-review-keys)
+- Segmentation Review lost its arrow and number keys after the size slider or a click; Confirm Box & Folder Labels had no keys. Both fixed. (accepted: fixed by W50.beta2-proc-r5-rotation-and-review-keys)
+
 ## FIXED (2026-12-14) — Rotation review asked for every page
 
 - An enabled rotation review now defaults to pages whose orientation detection was uncertain. Settings › Output also offers All pages and Off. (accepted: fixed by W50.beta2-proc-rotation-review-default)

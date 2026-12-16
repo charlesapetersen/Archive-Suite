@@ -7,6 +7,8 @@ import AppKit
 struct BoxFolderConfirmSheet: View {
     @ObservedObject var processor: OCRProcessor
     @State private var localHistory = ReviewUndoHistory()
+    @State private var focusedID: DocumentReviewItem.ID?
+    @FocusState private var keysFocused: Bool
     private var retainedWindow: WindowBoundaryReview? {
         processor.windowBoundaryReview.flatMap { $0.retainsTaggingReview ? $0 : nil }
     }
@@ -56,13 +58,21 @@ struct BoxFolderConfirmSheet: View {
 
             Divider()
 
+            ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 8) {
                     ForEach(processor.boxFolderConfirmItems) { item in
-                        BoxFolderConfirmRow(item: reviewItem(item))
+                        BoxFolderConfirmRow(item: reviewItem(item), isFocused: item.id == focusedID)
+                            .id(item.id)
+                            .simultaneousGesture(TapGesture().onEnded { focusedID = item.id; reclaimKeys() })
                     }
                 }
                 .padding()
+            }
+            .onChange(of: focusedID) { _, id in
+                guard let id else { return }
+                withAnimation { proxy.scrollTo(id, anchor: .center) }
+            }
             }
 
             Divider()
@@ -87,16 +97,62 @@ struct BoxFolderConfirmSheet: View {
             .padding()
         }
         .frame(minWidth: 700, idealWidth: 1000, maxWidth: .infinity, minHeight: 500, idealHeight: 800, maxHeight: .infinity)
+        .focusable(true)
+        .focusEffectDisabled()
+        .focused($keysFocused)
         .onAppear {
+            focusedID = focusedID ?? processor.boxFolderConfirmItems.first?.id
+            keysFocused = true
             DispatchQueue.main.async {
                 NSApp.keyWindow?.styleMask.insert(.resizable)
             }
         }
+        // Up/Down move between rows; B, F and D (or 1, 2, 3; X too) set Box, Folder or Not a label (document); Return confirms. The same ergonomics as the segmentation review.
+        .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+            guard keysFocused, press.isUnmodifiedNavigationKey else { return .ignored }
+            move(press.key == .upArrow ? -1 : 1)
+            return .handled
+        }
+        .onKeyPress(characters: CharacterSet(charactersIn: "1bB")) { press in classify(.boxLabel, press) }
+        .onKeyPress(characters: CharacterSet(charactersIn: "2fF")) { press in classify(.folderLabel, press) }
+        .onKeyPress(characters: CharacterSet(charactersIn: "3dDxX")) { press in classify(.documentStart, press) }
+        .onKeyPress(.return) {
+            guard keysFocused, !TextEditingGuard.isEditingText else { return .ignored }
+            processor.confirmBoxFolderReview()
+            return .handled
+        }
+    }
+
+    private var focusedItem: DocumentReviewItem? {
+        processor.boxFolderConfirmItems.first { $0.id == focusedID }
+    }
+
+    private func classify(_ classification: DocumentClassification, _ press: KeyPress) -> KeyPress.Result {
+        guard keysFocused, press.modifiers.subtracting(.shift).isEmpty, !TextEditingGuard.isEditingText,
+              let item = focusedItem else { return .ignored }
+        var edited = reviewItem(item)
+        edited.wrappedValue.classification = classification
+        return .handled
+    }
+
+    private func move(_ offset: Int) {
+        let ids = processor.boxFolderConfirmItems.map(\.id)
+        guard !ids.isEmpty else { return }
+        let current = focusedID.flatMap { ids.firstIndex(of: $0) } ?? (offset > 0 ? -1 : ids.count)
+        focusedID = ids[min(max(current + offset, 0), ids.count - 1)]
+        reclaimKeys()
+    }
+
+    /// A radio button takes first responder without changing `keysFocused`; drop and re-raise it so the keys return.
+    private func reclaimKeys() {
+        keysFocused = false
+        DispatchQueue.main.async { keysFocused = true }
     }
 }
 
 struct BoxFolderConfirmRow: View {
     @Binding var item: DocumentReviewItem
+    var isFocused = false
 
     private var rowBackground: Color {
         switch item.classification {
@@ -135,5 +191,7 @@ struct BoxFolderConfirmRow: View {
         .padding(10)
         .background(rowBackground)
         .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.accentColor, lineWidth: isFocused ? 2 : 0))
+        .accessibilityAddTraits(isFocused ? .isSelected : [])
     }
 }

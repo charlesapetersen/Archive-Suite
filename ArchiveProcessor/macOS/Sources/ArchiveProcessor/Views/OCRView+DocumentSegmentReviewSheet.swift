@@ -131,7 +131,9 @@ struct DocumentSegmentReviewSheet: View {
                 Image(systemName: "photo.artframe")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                Slider(value: $thumbnailSize, in: 60...800, step: 10)
+                Slider(value: $thumbnailSize, in: 60...800, step: 10) { editing in
+                    if !editing { reclaimKeys() }
+                }
                 Image(systemName: "photo.artframe")
                     .font(.body)
                     .foregroundStyle(.secondary)
@@ -189,7 +191,7 @@ struct DocumentSegmentReviewSheet: View {
                             .accessibilityAddTraits(idx == focusedIndex ? .isSelected : [])
                             // A click anywhere in a row, its radios included, makes it the row the keys act on
                             // and gives the keys back to the window.
-                            .simultaneousGesture(TapGesture().onEnded { focusedIndex = idx; keysFocused = true })
+                            .simultaneousGesture(TapGesture().onEnded { focusedIndex = idx; reclaimKeys() })
                         }
                     }
                     .padding()
@@ -357,6 +359,14 @@ struct DocumentSegmentReviewSheet: View {
             focusPages()
             focusedIndex = next
         }
+    }
+
+    /// A slider or radio button takes first responder without changing `keysFocused`, which stays true, so setting it
+    /// true again does nothing and the keys work for one press at most (W50.beta2-proc-r5-rotation-and-review-keys).
+    /// Dropping the flag and raising it on the next turn makes SwiftUI hand the window its focus back.
+    private func reclaimKeys() {
+        keysFocused = false
+        DispatchQueue.main.async { keysFocused = true }
     }
 
     private func focusPages() {

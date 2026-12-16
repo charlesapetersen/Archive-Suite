@@ -17,19 +17,24 @@ final class RotationAgreementTests: XCTestCase {
         XCTAssertEqual(v, V(correction: 0))
     }
 
-    func testDisagreementWithNoCloudRouteIsLeftUnsure() async {
+    func testDisagreementWithNoCloudRoutePreRotatesToVisionUnsure() async {
         let v = await RotationAgreement.verdict(vision: 90, lcnet: 270, cloud: nil)
-        XCTAssertEqual(v, V(correction: 0, unsure: true))
+        XCTAssertEqual(v, V(correction: 90, unsure: true))
     }
 
-    func testVisionAbstainingWithNoCloudRouteIsLeftUnsure() async {
+    func testVisionAbstainingWithNoCloudRouteSuggestsLCNetUnsure() async {
         let v = await RotationAgreement.verdict(vision: nil, lcnet: 180, cloud: nil)
+        XCTAssertEqual(v, V(correction: 180, unsure: true))
+    }
+
+    func testNeitherDetectorAnsweringLeavesThePageBareUnsure() async {
+        let v = await RotationAgreement.verdict(vision: nil, lcnet: nil, cloud: nil)
         XCTAssertEqual(v, V(correction: 0, unsure: true))
     }
 
     func testLCNetAnsweringNothingNeverSettlesAPage() async {
         let v = await RotationAgreement.verdict(vision: 90, lcnet: nil, cloud: nil)
-        XCTAssertEqual(v, V(correction: 0, unsure: true))
+        XCTAssertEqual(v, V(correction: 90, unsure: true))
     }
 
     func testBuildWithoutLCNetRunsVisionAloneUnsure() async {
@@ -47,9 +52,9 @@ final class RotationAgreementTests: XCTestCase {
         XCTAssertEqual(v, V(correction: 90, unsure: true))
     }
 
-    func testFailedCloudCallWithVisionAbstainingIsUnsure() async {
+    func testFailedCloudCallWithVisionAbstainingSuggestsLCNetUnsure() async {
         let v = await RotationAgreement.verdict(vision: nil, lcnet: 270, cloud: answers(nil))
-        XCTAssertEqual(v, V(correction: 0, unsure: true))
+        XCTAssertEqual(v, V(correction: 270, unsure: true))
     }
 
     func testNoVerdictMarksAComparativeVoteFailure() async {
