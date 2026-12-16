@@ -39,7 +39,10 @@ HISTORICAL_WORK_SHA = "1257937c4b1000441e744042a633841d581873aa58fad5a071505e9f5
 HISTORICAL_RECOVERED_SHA = "c6bc89aeef2786f932dfbd52ad165bea0abc00828468b5ca9911c8ce79fc5c30"
 SUPPORT = ("note_def_pack.py", "note_def_contract.py", "note_def_train.py",
            "note_link_split.py", "note_link_vlm_common.py", "note_link_vlm_v2_train.py")
-MIN_RESERVE = 45_000_000_000
+# Free space kept on the internal disk while a pack freezes. The pack is staged on Archive Test and only the small
+# recovered-crop cache is read internally, so this is a margin, not room the build fills (owner, Dec 16: lowered
+# from 45 GB, which had no recorded basis and held the item at 39.9 GB free).
+MIN_RESERVE = 10_000_000_000
 MODES = {"smoke": (20, 8), ARCHIVAL_DRY_RUN: (20, 8), "standalone": (2000, 250)}
 SHIFT_OFFSETS = ((25, -17), (-25, 17))
 # The historical crops and reserved source-page sample are distinct proofs.
@@ -437,7 +440,7 @@ def freeze_pack(root: Path, name: str, mode: str, seed: int, intake: Path | None
         if root.resolve() != OFFLOAD.resolve() or not os.path.ismount(VOLUME):
             raise ValueError("use the mounted external Priority 1B staging root")
         if shutil.disk_usage(Path.home()).free <= MIN_RESERVE:
-            raise ValueError("internal free space is below the 45 GB floor")
+            raise ValueError(f"internal free space is below the {MIN_RESERVE // 1_000_000_000} GB floor")
         if intake and not intake.resolve().is_relative_to(root.resolve()):
             raise ValueError("private intake must be under the external staging root")
     packs = root / "packs"

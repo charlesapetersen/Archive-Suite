@@ -136,6 +136,22 @@ class DefinitionReaderTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "differs from its freeze"):
                     packs.make_historical_proof()
 
+    def test_mac_internal_reserve_is_ten_gb(self):
+        # Owner, Dec 16: the pack stages on Archive Test, so the internal disk needs only a margin.
+        class Usage:
+            def __init__(self, free):
+                self.free = free
+        with tempfile.TemporaryDirectory() as temp, patch.object(packs.os, "uname") as uname:
+            uname.return_value.sysname = "Darwin"
+            root = Path(temp)
+            with (patch.object(packs, "OFFLOAD", root), patch.object(packs.os.path, "ismount", return_value=True)):
+                with patch.object(packs.shutil, "disk_usage", return_value=Usage(9_000_000_000)):
+                    with self.assertRaisesRegex(ValueError, "below the 10 GB floor"):
+                        packs.freeze_pack(root, packs.SMOKE_PACK, "smoke", 42, None)
+                with patch.object(packs.shutil, "disk_usage", return_value=Usage(39_900_000_000)):
+                    report = packs.freeze_pack(root, packs.SMOKE_PACK, "smoke", 42, None)
+            self.assertEqual(report["splits"]["train"]["crops"], 20)
+
     def test_freeze_preflight_and_tamper(self):
         with tempfile.TemporaryDirectory() as temp, patch.object(packs.os, "uname") as uname:
             uname.return_value.sysname = "Linux"
