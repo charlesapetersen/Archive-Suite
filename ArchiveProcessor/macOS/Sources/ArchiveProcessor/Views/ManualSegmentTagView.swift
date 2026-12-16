@@ -733,16 +733,12 @@ private struct ManualSegTagCard: View {
     }
 }
 
-// MARK: - Review window presentation (rotation/segmentation review + Segment & Tag)
+// MARK: - Review window presentation
 
 extension View {
-    /// Present `content` in a real, standalone, MOVABLE + resizable window that fills the visible
-    /// screen — NOT a SwiftUI `.sheet` (sheets are anchored/centered by AppKit and can't be moved,
-    /// and detaching one fights SwiftUI, causing a flash + re-centering). The window is created when
-    /// `isPresented` becomes true and closed when it becomes false (driven by the dialog's own
-    /// Confirm/Finish actions). No close/minimize button, so it can't be dismissed without resuming
-    /// the review's continuation.
-    func reviewWindow<C: View>(isPresented: Binding<Bool>, title: String = "Archive Processor",
+    /// The review's Confirm and Stop actions own its continuation, so the native window has
+    /// resize, minimize and full-screen controls while its close control stays disabled.
+    func reviewWindow<C: View>(isPresented: Binding<Bool>, title: String,
                                initialSize: CGSize? = nil, @ViewBuilder content: @escaping () -> C) -> some View {
         background(ReviewWindowPresenter(isPresented: isPresented, title: title, initialSize: initialSize, content: content))
     }
@@ -757,7 +753,8 @@ private struct ReviewWindowPresenter<Content: View>: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeNSView(context: Context) -> NSView { NSView() }
     func updateNSView(_ nsView: NSView, context: Context) {
-        context.coordinator.sync(isPresented: isPresented, title: title, initialSize: initialSize, content: content)
+        context.coordinator.sync(isPresented: isPresented, title: title, initialSize: initialSize,
+                                 screen: nsView.window?.screen, content: content)
     }
     static func dismantleNSView(_ nsView: NSView, coordinator: Coordinator) {
         MainActor.assumeIsolated { coordinator.closeWindow() }   // teardown runs on the main thread
@@ -767,33 +764,36 @@ private struct ReviewWindowPresenter<Content: View>: NSViewRepresentable {
     final class Coordinator {
         private var window: NSWindow?
 
-        func sync(isPresented: Bool, title: String, initialSize: CGSize?, content: () -> Content) {
-            if isPresented {
-                guard window == nil else { return }
-                let hosting = NSHostingController(rootView: content())
-                let w = NSWindow(contentViewController: hosting)
-                w.styleMask = [.titled, .resizable]   // titled = draggable title bar; no close/minimize
-                w.title = title
-                w.isReleasedWhenClosed = false
-                if let visible = (NSApp.mainWindow?.screen ?? NSScreen.main)?.visibleFrame {
-                    let size = initialSize.map {
-                        CGSize(width: min(visible.width, $0.width), height: min(visible.height, $0.height))
-                    } ?? visible.size
-                    let frame = CGRect(x: visible.midX - size.width / 2, y: visible.midY - size.height / 2,
-                                       width: size.width, height: size.height)
-                    w.setFrame(frame, display: true)
-                }
-                w.makeKeyAndOrderFront(nil)
-                window = w
-            } else {
-                closeWindow()
+        func sync(isPresented: Bool, title: String, initialSize: CGSize?, screen: NSScreen?, content: () -> Content) {
+            guard isPresented else { closeWindow(); return }
+            guard window == nil else { return }
+
+            let hosting = NSHostingController(rootView: content())
+            let window = NSWindow(contentViewController: hosting)
+            window.styleMask = [.titled, .miniaturizable, .resizable]
+            window.collectionBehavior.insert(.fullScreenPrimary)
+            window.title = title
+            window.isReleasedWhenClosed = false
+            let frameName = "Processor Review " + title
+            if !window.setFrameUsingName(frameName),
+               let visible = (screen ?? NSScreen.main)?.visibleFrame {
+                let size = initialSize.map {
+                    CGSize(width: min(visible.width, $0.width), height: min(visible.height, $0.height))
+                } ?? visible.size
+                let frame = CGRect(x: visible.midX - size.width / 2, y: visible.midY - size.height / 2,
+                                   width: size.width, height: size.height)
+                window.setFrame(frame, display: false)
             }
+            _ = window.setFrameAutosaveName(frameName)
+            self.window = window
+            window.makeKeyAndOrderFront(nil)
         }
 
         func closeWindow() {
-            window?.orderOut(nil)
-            window?.close()
-            window = nil
+            guard let window else { return }
+            self.window = nil
+            window.orderOut(nil)
+            window.close()
         }
     }
 }

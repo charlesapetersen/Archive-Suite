@@ -103,9 +103,6 @@ struct BoxFolderConfirmSheet: View {
         .onAppear {
             focusedID = focusedID ?? processor.boxFolderConfirmItems.first?.id
             keysFocused = true
-            DispatchQueue.main.async {
-                NSApp.keyWindow?.styleMask.insert(.resizable)
-            }
         }
         // Up/Down move between rows; B, F and D (or 1, 2, 3; X too) set Box, Folder or Not a label (document); Return confirms. The same ergonomics as the segmentation review.
         .onKeyPress(keys: [.upArrow, .downArrow]) { press in

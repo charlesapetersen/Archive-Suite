@@ -94,13 +94,6 @@ struct CollectionReviewSheet: View {
             .padding()
         }
         .frame(minWidth: 700, idealWidth: 1000, maxWidth: .infinity, minHeight: hasBoxes ? 500 : 250, idealHeight: hasBoxes ? 700 : 300, maxHeight: .infinity)
-        .onAppear {
-            DispatchQueue.main.async {
-                if let window = NSApp.keyWindow {
-                    window.styleMask.insert(.resizable)
-                }
-            }
-        }
     }
 
     private func nameBinding(for source: URL?, fallback: String) -> Binding<String> {

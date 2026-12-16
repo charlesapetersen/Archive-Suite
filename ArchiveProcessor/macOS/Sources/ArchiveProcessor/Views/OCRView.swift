@@ -842,7 +842,7 @@ struct OCRView: View {
         .sheet(item: $collectionInterview) { target in
             SettingsAdvisorSheet(target: target, files: droppedFiles, pages: droppedFiles.isEmpty ? 1000 : droppedFiles.count) { _ in collectionInterview = nil }
         }
-        .sheet(isPresented: $processor.awaitingCollectionConfirmation) {
+        .reviewWindow(isPresented: $processor.awaitingCollectionConfirmation, title: "Review Collection Names") {
             CollectionReviewSheet(processor: processor)
         }
         .sheet(isPresented: $processor.awaitingRetryDecision) {
@@ -891,17 +891,17 @@ struct OCRView: View {
         }
         // Rotation/segmentation review + Segment & Tag open as real, movable, resizable windows filling
         // the screen (not sheets — sheets are anchored/centered and can't be moved).
-        .reviewWindow(isPresented: $processor.awaitingDocumentReview) {
+        .reviewWindow(isPresented: $processor.awaitingDocumentReview, title: "Rotation and Segmentation") {
             DocumentSegmentReviewSheet(processor: processor)
         }
-        .sheet(isPresented: $processor.awaitingBoxFolderConfirmation) {
+        .reviewWindow(isPresented: $processor.awaitingBoxFolderConfirmation, title: "Confirm Box & Folder Labels") {
             BoxFolderConfirmSheet(processor: processor)
         }
         .reviewWindow(isPresented: $processor.awaitingManualTagging, title: "Manual Tagging Review",
                       initialSize: CGSize(width: 1150, height: 780)) {
             ManualTaggingReviewView(processor: processor)
         }
-        .reviewWindow(isPresented: $processor.awaitingManualSegTag) {
+        .reviewWindow(isPresented: $processor.awaitingManualSegTag, title: "Segment & Tag") {
             ManualSegmentTagView(processor: processor)
         }
         .modifier(SegmentationStagePresentations(processor: processor))
@@ -3005,7 +3005,7 @@ private struct SegmentationStagePresentations: ViewModifier {
     func body(content: Content) -> some View {
         content
             // W36.seg-opt-review: the flagged pass, and the choice when a window run cannot finish.
-            .reviewWindow(isPresented: $processor.awaitingFlaggedReview) {
+            .reviewWindow(isPresented: $processor.awaitingFlaggedReview, title: "Check Flagged Boundaries") {
                 FlaggedBoundaryReviewSheet(processor: processor)
             }
             // W36.seg-opt-subscription: the Claude plan's first measurement on this account.

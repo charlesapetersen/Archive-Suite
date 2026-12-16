@@ -134,7 +134,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertTrue(app.buttons["ap.review.undo"].firstMatch.isEnabled)
         complete.click()
 
-        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let names = app.windows["Review Collection Names"]
         let organize = names.buttons["Confirm and Organize"]
         XCTAssertTrue(organize.waitForExistence(timeout: 60))
         XCTAssertTrue(names.staticTexts["1 box"].exists, "the pending classification supplies the collection's box")
@@ -285,7 +285,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
         XCTAssertTrue(complete.waitForExistence(timeout: 90))
         complete.click()
-        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let names = app.windows["Review Collection Names"]
         let organize = names.buttons["Confirm and Organize"]
         XCTAssertTrue(organize.waitForExistence(timeout: 60))
         let field = names.textFields.firstMatch
@@ -355,7 +355,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         app.typeKey(.return, modifierFlags: [])
         waitGone(review, "segmentation is confirmed")
 
-        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        let labels = app.windows["Confirm Box & Folder Labels"]
         XCTAssertTrue(labels.waitForExistence(timeout: 60))
         app.typeKey("z", modifierFlags: .command)
         _ = reviewWindow("Document Segmentation Review", timeout: 60)
@@ -420,7 +420,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         app.typeKey("4", modifierFlags: [])
         app.typeKey("x", modifierFlags: [])
         app.typeKey(.return, modifierFlags: [])
-        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        let labels = app.windows["Confirm Box & Folder Labels"]
         XCTAssertTrue(labels.waitForExistence(timeout: 60))
         app.typeKey("z", modifierFlags: .command)
         _ = reviewWindow("Document Segmentation Review", timeout: 60)
@@ -502,7 +502,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         shot("s047-cover-chosen")
         app.typeKey(.return, modifierFlags: [])
         waitGone(review, "the page review has been confirmed")
-        let boxConfirmation = app.sheets.buttons["Confirm"]
+        let boxConfirmation = app.windows["Confirm Box & Folder Labels"].buttons["Confirm"]
         if boxConfirmation.waitForExistence(timeout: 30) { boxConfirmation.click() }
         let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
         if complete.waitForExistence(timeout: 120) { complete.click() }
@@ -562,7 +562,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
                 waitGone(review, "Return confirms the whole-run review")
             }
 
-            let boxConfirmation = app.sheets.buttons["Confirm"]
+            let boxConfirmation = app.windows["Confirm Box & Folder Labels"].buttons["Confirm"]
             XCTAssertTrue(boxConfirmation.waitForExistence(timeout: 120),
                           "a detected box and folder still go through label confirmation")
             shot("\(name)-box-folder")
@@ -573,7 +573,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
             shot("\(name)-final-review")
             complete.click()
 
-            let organize = app.sheets.buttons["Confirm and Organize"]
+            let organize = app.windows["Review Collection Names"].buttons["Confirm and Organize"]
             XCTAssertTrue(organize.waitForExistence(timeout: 60))
             shot("\(name)-collection-names")
             organize.click()
@@ -624,7 +624,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         app.typeKey(.return, modifierFlags: [])
 
         if !windowSegmentation {
-            let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+            let labels = app.windows["Confirm Box & Folder Labels"]
             XCTAssertTrue(labels.waitForExistence(timeout: 60))
             labels.buttons["Confirm"].click()
         }
@@ -632,7 +632,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertTrue(complete.waitForExistence(timeout: 90))
         complete.click()
 
-        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let names = app.windows["Review Collection Names"]
         let organize = names.buttons["Confirm and Organize"]
         XCTAssertTrue(organize.waitForExistence(timeout: 60))
         XCTAssertTrue(names.staticTexts["1 box"].exists)
@@ -727,7 +727,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
             clickStart()
 
             let firstReview = app.windows.containing(.staticText, identifier: "Document Segmentation Review").firstMatch
-            let boxSheet = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+            let boxSheet = app.windows["Confirm Box & Folder Labels"]
             let interruptionPoint = enabled ? firstReview : boxSheet
             XCTAssertTrue(interruptionPoint.waitForExistence(timeout: 120),
                           "the first applicable review opens after all pages are saved")
@@ -774,7 +774,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
             shot("\(name)-final-tagging-review")
             complete.click()
 
-            let organize = app.sheets.buttons["Confirm and Organize"]
+            let organize = app.windows["Review Collection Names"].buttons["Confirm and Organize"]
             XCTAssertTrue(organize.waitForExistence(timeout: 60))
             organize.click()
 
@@ -918,7 +918,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         subject.typeKey(.tab, modifierFlags: [])
         for _ in 0..<5 where review.buttons["Next"].exists { review.buttons["Next"].click() }
         review.buttons["Finish"].click()
-        let organize = app.sheets.buttons["Confirm and Organize"]
+        let organize = app.windows["Review Collection Names"].buttons["Confirm and Organize"]
         XCTAssertTrue(organize.waitForExistence(timeout: 45))
         organize.click()
         waitForDone(name)
@@ -1085,7 +1085,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         }
         manual.buttons["Finish"].click()
 
-        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let names = app.windows["Review Collection Names"]
         let organize = names.buttons["Confirm and Organize"]
         let field = names.textFields.firstMatch
         let undo = names.buttons["ap.review.undo"]
@@ -1142,7 +1142,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         )).firstMatch
         press(["]"], turned, reads: "1 rotated", "turn the first photo")
         rotation.buttons["Confirm"].click()
-        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        let labels = app.windows["Confirm Box & Folder Labels"]
         XCTAssertTrue(labels.staticTexts["1 box, 1 folder"].waitForExistence(timeout: 60))
         labels.buttons["ap.review.undo"].click()
         _ = reviewWindow("Review Rotation", timeout: 30)
@@ -1308,7 +1308,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         press(["]"], turned, reads: "1 rotated", "turn the first photo")
         rotation.buttons["Confirm"].click()
 
-        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        let labels = app.windows["Confirm Box & Folder Labels"]
         let original = labels.staticTexts["1 box, 1 folder"]
         XCTAssertTrue(original.waitForExistence(timeout: 60))
         XCTAssertFalse(skim.exists)
@@ -1321,7 +1321,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
         XCTAssertTrue(complete.waitForExistence(timeout: 90))
         complete.click()
-        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let names = app.windows["Review Collection Names"]
         let organize = names.buttons["Confirm and Organize"]
         XCTAssertTrue(organize.waitForExistence(timeout: 60))
         names.buttons["ap.review.undo"].click()
@@ -1455,7 +1455,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         }
         readAllCards()
         manual.buttons["Finish"].click()
-        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let names = app.windows["Review Collection Names"]
         let organize = names.buttons["Confirm and Organize"]
         XCTAssertTrue(organize.waitForExistence(timeout: 60))
         names.buttons["ap.review.undo"].click()
@@ -1560,7 +1560,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         ]
         _ = try launch(name, settings, classificationCycle: true)
         clickStart()
-        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        let labels = app.windows["Confirm Box & Folder Labels"]
         let originalLabels = labels.staticTexts["1 box, 1 folder"]
         let labelConfirm = labels.buttons["Confirm"]
         XCTAssertTrue(originalLabels.waitForExistence(timeout: 60))
@@ -1753,7 +1753,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
             ], collectionID: true, classificationCycle: true, input: input)
             clickStart()
             confirmLabelReviews()
-            let organize = app.sheets.buttons["Confirm and Organize"]
+            let organize = app.windows["Review Collection Names"].buttons["Confirm and Organize"]
             XCTAssertTrue(organize.waitForExistence(timeout: 90))
             organize.click()
             waitForDone("s034-\(mode)")
@@ -1793,10 +1793,10 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertTrue(complete.waitForExistence(timeout: 90))
         complete.click()
 
-        let organize = app.sheets.buttons["Confirm and Organize"]
+        let organize = app.windows["Review Collection Names"].buttons["Confirm and Organize"]
         XCTAssertTrue(organize.waitForExistence(timeout: 60))
-        XCTAssertEqual(app.sheets.textFields.count, 1, "one box name to edit")
-        let field = app.sheets.textFields.firstMatch
+        XCTAssertEqual(app.windows["Review Collection Names"].textFields.count, 1, "one box name to edit")
+        let field = app.windows["Review Collection Names"].textFields.firstMatch
         func type(_ name: String) {
             field.click()
             field.typeKey("a", modifierFlags: .command)
@@ -1808,7 +1808,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
             type(invalidName)
             if submitWithReturn { field.typeKey(.return, modifierFlags: []) }
             XCTAssertFalse(organize.isEnabled, "the sheet cannot organize with an invalid name (\(invalidName))")
-            XCTAssertTrue(app.sheets.staticTexts["ap.collectionName.invalid"].exists)
+            XCTAssertTrue(app.windows["Review Collection Names"].staticTexts["ap.collectionName.invalid"].exists)
             if !invalidName.isEmpty { XCTAssertEqual(field.value as? String, invalidName) }
         }
         shot("\(run)-invalid")
@@ -1818,10 +1818,10 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         if submitWithReturn {
             field.typeKey(.return, modifierFlags: [])
             XCTAssertEqual(field.value as? String, "Scratch RG Papers")
-            app.sheets.buttons["ap.review.undo"].click()
+            app.windows["Review Collection Names"].buttons["ap.review.undo"].click()
             XCTAssertEqual(field.value as? String, previousName)
             XCTAssertFalse(organize.isEnabled, "undo brings back the earlier name and its validation")
-            app.sheets.buttons["ap.review.redo"].click()
+            app.windows["Review Collection Names"].buttons["ap.review.redo"].click()
             XCTAssertEqual(field.value as? String, "Scratch RG Papers")
         }
         XCTAssertTrue(organize.isEnabled)
@@ -1860,10 +1860,10 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         press(["x"], summary, reads: "1 removed", "remove the only box")
         app.typeKey(.return, modifierFlags: [])
 
-        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        let labels = app.windows["Confirm Box & Folder Labels"]
         XCTAssertTrue(labels.waitForExistence(timeout: 60))
         labels.buttons["Confirm"].click()
-        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let names = app.windows["Review Collection Names"]
         let organize = names.buttons["Confirm and Organize"]
         let noBoxes = names.staticTexts["No box labels were identified. Enter a name for this collection."]
         let undo = names.buttons["ap.review.undo"]
@@ -1934,7 +1934,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         app.typeKey(.return, modifierFlags: [])
         waitGone(review, "the page review has been confirmed")
 
-        let boxConfirmation = app.sheets.buttons["Confirm"]
+        let boxConfirmation = app.windows["Confirm Box & Folder Labels"].buttons["Confirm"]
         XCTAssertTrue(boxConfirmation.waitForExistence(timeout: 60))
         boxConfirmation.click()
     }
@@ -1965,7 +1965,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         resume.click()
 
         let page = app.windows.containing(.staticText, identifier: "Document Segmentation Review").firstMatch
-        let boxes = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        let boxes = app.windows["Confirm Box & Folder Labels"]
         _ = reviewWindow("Document Segmentation Review", timeout: 90)
         let summary = page.staticTexts.matching(NSPredicate(
             format: "label CONTAINS 'new document' OR value CONTAINS 'new document'"
@@ -1987,7 +1987,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         resume.click()
 
         let tags = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
-        let names = app.sheets.buttons["Confirm and Organize"]
+        let names = app.windows["Review Collection Names"].buttons["Confirm and Organize"]
         let done = app.staticTexts.matching(NSPredicate(
             format: "label BEGINSWITH 'Done.' OR value BEGINSWITH 'Done.'")).firstMatch
         let deadline = Date().addingTimeInterval(140)
@@ -2070,7 +2070,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertTrue(resume.waitForExistence(timeout: 30) && resume.isEnabled)
         resume.click()
 
-        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        let labels = app.windows["Confirm Box & Folder Labels"]
         if windowSegmentation {
             XCTAssertTrue(labels.waitForExistence(timeout: 90))
             labels.buttons["Confirm"].click()
@@ -2104,7 +2104,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         }
         XCTAssertTrue(complete.waitForExistence(timeout: 90))
         complete.click()
-        let organize = app.sheets.buttons["Confirm and Organize"]
+        let organize = app.windows["Review Collection Names"].buttons["Confirm and Organize"]
         XCTAssertTrue(organize.waitForExistence(timeout: 60))
         organize.click()
         waitForDone(name)
@@ -2127,7 +2127,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let resume = app.buttons["Resume Batch"]
         XCTAssertTrue(resume.waitForExistence(timeout: 30) && resume.isEnabled)
         resume.click()
-        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
+        let labels = app.windows["Confirm Box & Folder Labels"]
         XCTAssertTrue(labels.waitForExistence(timeout: 60))
         labels.buttons["Confirm"].click()
 
@@ -2149,8 +2149,8 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
             "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
             "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "NO"
         ]
-        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
-        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let labels = app.windows["Confirm Box & Folder Labels"]
+        let names = app.windows["Review Collection Names"]
         let manual = app.windows["Manual Tagging Review"]
         let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
 
@@ -2236,8 +2236,8 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
     /// Resume Run, then answer every review it opens until the run is done.
     private func finishAfterResume(_ name: String, out: URL) throws {
         app.descendants(matching: .any)["ap.ocr.resumeRun"].click()
-        let labels = app.sheets.containing(.staticText, identifier: "Confirm Box & Folder Labels").firstMatch
-        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let labels = app.windows["Confirm Box & Folder Labels"]
+        let names = app.windows["Review Collection Names"]
         let manual = app.windows["Manual Tagging Review"]
         let pages = app.windows.containing(.staticText, identifier: "Document Segmentation Review").firstMatch
         let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
@@ -2575,7 +2575,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         fillCard(in: window, date: "1968", subject: "Scratch Archive", quality: nil, name: name)
         window.buttons["Finish ▸"].click()
 
-        let names = app.sheets.containing(.staticText, identifier: "Review Collection Names").firstMatch
+        let names = app.windows["Review Collection Names"]
         let organize = names.buttons["Confirm and Organize"]
         XCTAssertTrue(organize.waitForExistence(timeout: 60))
         XCTAssertTrue(filedPDFs(in: out).isEmpty, "the confirmed card is still a draft while naming the collection")
