@@ -50,7 +50,9 @@ struct BoxFolderConfirmSheet: View {
                         .fontWeight(.semibold)
                     Text("Verify each identification. Choose “Not a label” for anything that is actually a document.")
                         .font(.caption)
-                        .foregroundStyle(.primary)
+                    Text("↑ ↓ Move · B or 1 Box · F or 2 Folder · D, X or 3 Not a label · Return Confirm")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
                 Spacer()
             }
@@ -127,7 +129,7 @@ struct BoxFolderConfirmSheet: View {
     private func classify(_ classification: DocumentClassification, _ press: KeyPress) -> KeyPress.Result {
         guard keysFocused, press.modifiers.subtracting(.shift).isEmpty, !TextEditingGuard.isEditingText,
               let item = focusedItem else { return .ignored }
-        var edited = reviewItem(item)
+        let edited = reviewItem(item)
         edited.wrappedValue.classification = classification
         return .handled
     }
@@ -161,9 +163,8 @@ struct BoxFolderConfirmRow: View {
 
     var body: some View {
         HStack(spacing: 16) {
-            ArchiveThumbnail(url: item.fileURL, maxSize: 500, rotationDegrees: item.rotationDegrees)
-                .frame(width: 200, height: 200)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
+            ReviewLabelPhoto(url: item.fileURL, rotationDegrees: item.rotationDegrees)
+                .frame(width: 320, height: 300)
 
             VStack(alignment: .leading, spacing: 10) {
                 Text(item.fileName)

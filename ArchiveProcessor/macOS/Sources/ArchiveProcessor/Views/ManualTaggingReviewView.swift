@@ -35,10 +35,15 @@ struct ManualTaggingReviewView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text("Segment \(min(processor.currentManualIndex + 1, count)) of \(count)")
-                .font(.headline)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
+            HStack {
+                Text("Segment \(min(processor.currentManualIndex + 1, count)) of \(count)")
+                    .font(.headline)
+                Spacer()
+                Text("← → Photos · Space Preview · ⌘+/−/0 Zoom · Return Next or Finish")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding()
 
             Divider()
 
@@ -214,12 +219,6 @@ struct ManualTaggingReviewView: View {
         resetZoom += 1
     }
 
-    private func stepZoom(_ factor: CGFloat) {
-        withAnimation(.easeOut(duration: 0.15)) {
-            zoom = ZoomableImageView.clampZoom(zoom * factor)
-        }
-    }
-
     private var imageCaption: String {
         let image = currentImages[focusedImage]
         return image.isContext ? "Context — previous box/folder (not tagged)" : "Active document"
@@ -241,10 +240,6 @@ struct ManualTaggingReviewView: View {
         }
     }
 
-    private var zoomPercent: String {
-        Double(zoom).formatted(.percent.precision(.fractionLength(0)))
-    }
-
     private var scanHeader: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
@@ -258,32 +253,9 @@ struct ManualTaggingReviewView: View {
                     .truncationMode(.middle)
             }
             Spacer(minLength: 6)
-            Button("Zoom out", systemImage: "minus.magnifyingglass") { stepZoom(1 / 1.3) }
-                .labelStyle(.iconOnly)
-                .keyboardShortcut("-", modifiers: .command)
-                .help("Zoom out (⌘−)")
-                .accessibilityIdentifier("ap.manual.zoom.out")
-            Button { fitScan() } label: {
-                Text(zoomPercent).monospacedDigit()
-            }
-            .keyboardShortcut("0", modifiers: .command)
-            .help("Fit scan to window (⌘0)")
-            .accessibilityLabel("Fit scan to window, \(zoomPercent)")
-            .accessibilityIdentifier("ap.manual.zoom.fit")
-            Button("Zoom in", systemImage: "plus.magnifyingglass") { stepZoom(1.3) }
-                .labelStyle(.iconOnly)
-                .keyboardShortcut("+", modifiers: .command)
-                .help("Zoom in (⌘+)")
-                .background {
-                    Button("") { stepZoom(1.3) }
-                        .keyboardShortcut("=", modifiers: .command)
-                        .frame(width: 0, height: 0)
-                        .accessibilityHidden(true)
-                }
-                .accessibilityIdentifier("ap.manual.zoom.in")
+            ScanZoomControls(zoom: $zoom, idPrefix: "ap.manual.zoom", target: "scan",
+                             usesKeyboardShortcuts: true, onFit: { resetZoom += 1 })
         }
-        .buttonStyle(.borderless)
-        .controlSize(.small)
     }
 
     private var scan: some View {

@@ -464,6 +464,17 @@ final class ProcessorUITests: XCTestCase {
         }, "both fixed-white sample pages must show their printed line in Dark mode")
         attachScreenshot("processor-flagged-review-first-gap")
 
+        let leftFit = element("flaggedReview.zoom.2.fit")
+        let rightFit = element("flaggedReview.zoom.3.fit")
+        element("flaggedReview.zoom.2.in").click()
+        XCTAssertTrue(leftFit.label.contains("130%"))
+        XCTAssertTrue(rightFit.label.contains("100%"), "one photo can zoom independently")
+        element("flaggedReview.zoom.all.in").click()
+        XCTAssertTrue(leftFit.label.contains("130%") && rightFit.label.contains("130%"),
+                      "the shared controls set both photos to the same zoom")
+        element("flaggedReview.zoom.all.fit").click()
+        XCTAssertTrue(leftFit.label.contains("100%") && rightFit.label.contains("100%"))
+
         app.typeKey("s", modifierFlags: [])
         XCTAssertTrue(waitUntil { self.renderedText(of: counter).contains("2 of 2") },
                       "an answer moves on to the next unanswered gap")

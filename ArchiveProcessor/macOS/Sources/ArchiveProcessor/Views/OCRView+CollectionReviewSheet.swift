@@ -1,7 +1,4 @@
 import SwiftUI
-import UniformTypeIdentifiers
-import PDFKit
-import ImageIO
 
 // MARK: - Collection Review Sheet
 
@@ -44,14 +41,18 @@ struct CollectionReviewSheet: View {
 
             if hasBoxes {
                 // Box list with editable collection names
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 2) {
-                        ForEach(processor.collectionReviewItems) { item in
-                            CollectionReviewRow(item: item, name: nameBinding(for: item.fileURL, fallback: item.collectionName),
-                                                history: history, focus: $focusedName)
+                GeometryReader { geometry in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 8) {
+                            ForEach(processor.collectionReviewItems) { item in
+                                CollectionReviewRow(item: item,
+                                                    name: nameBinding(for: item.fileURL, fallback: item.collectionName),
+                                                    history: history, focus: $focusedName)
+                                    .frame(height: max(260, geometry.size.height - 24))
+                            }
                         }
+                        .padding(12)
                     }
-                    .padding()
                 }
             } else {
                 // No boxes — show collection name text field
@@ -82,6 +83,9 @@ struct CollectionReviewSheet: View {
                         .foregroundStyle(.primary)
                 }
                 Spacer()
+                Text("Return Ends Editing · ⌘Z Undo · ⇧⌘Z Redo · ⌘. Stop")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 ReviewUndoButtons(history: history, usesKeyboardShortcuts: focusedName == nil)
                 ReviewStopButton(processor: processor)
                 Button("Confirm and Organize") {
@@ -158,82 +162,25 @@ struct CollectionReviewRow: View {
     let name: Binding<String>
     let history: ReviewUndoHistory
     let focus: FocusState<Int?>.Binding
-    @State private var loadedImage: NSImage?
 
     var body: some View {
-        HStack(spacing: 10) {
-            // Thumbnail
-            thumbnail
-                .frame(width: 180, height: 180)
-                .clipShape(RoundedRectangle(cornerRadius: 6))
+        HStack(alignment: .top, spacing: 12) {
+            ReviewLabelPhoto(url: item.fileURL, rotationDegrees: item.rotationDegrees)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            // Filename
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text(item.fileName)
-                    .font(.system(size: 11, design: .monospaced))
+                    .font(.system(.caption, design: .monospaced))
                     .lineLimit(1)
                     .truncationMode(.middle)
-                Text("Box")
-                    .font(.caption2)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(Color.red.opacity(0.15))
-                    .foregroundStyle(.primary)
-                    .clipShape(Capsule())
+                    .help(item.fileName)
+                CollectionNameField(prompt: "Collection name", name: name,
+                                    history: history, focus: focus, fieldID: item.fileIndex)
             }
-            .frame(minWidth: 180, alignment: .leading)
-
-            Spacer(minLength: 0)
-
-            // Collection name (editable)
-            CollectionNameField(prompt: "Collection name", name: name,
-                                history: history, focus: focus, fieldID: item.fileIndex)
-                .frame(idealWidth: 280, maxWidth: 280)
+            .frame(width: 260, alignment: .leading)
         }
-        .padding(.vertical, 4)
-        .padding(.horizontal, 8)
+        .padding(8)
         .background(Color.red.opacity(0.05))
         .clipShape(RoundedRectangle(cornerRadius: 6))
     }
-
-    @ViewBuilder
-    private var thumbnail: some View {
-        Group {
-            if let loadedImage {
-                Image(nsImage: loadedImage)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-            } else {
-                Rectangle()
-                    .fill(Color.secondary.opacity(0.1))
-                    .overlay {
-                        Image(systemName: "photo")
-                            .foregroundStyle(.secondary)
-                            .font(.caption)
-                    }
-            }
-        }
-        // Decode off the main thread so the collection-review pane fills without stalling.
-        // Keyed on URL + rotation so it re-renders if either changes; shows the CORRECTED orientation.
-        .task(id: "\(item.fileURL.path)#\(item.rotationDegrees)") {
-            loadedImage = await Self.loadThumbnailAsync(url: item.fileURL, maxSize: 500, rotationDegrees: item.rotationDegrees)
-        }
-    }
-
-    private static func loadThumbnailAsync(url: URL, maxSize: Int, rotationDegrees: Int) async -> NSImage? {
-        let base: NSImage?
-        if url.pathExtension.lowercased() == "pdf" {
-            guard let doc = PDFKit.PDFDocument(url: url), let page = doc.page(at: 0) else { return nil }
-            base = page.thumbnail(of: NSSize(width: maxSize, height: maxSize), for: .mediaBox)
-        } else {
-            base = await ArchiveThumbnail.loadImageThumbnail(url: url, maxSize: maxSize)
-        }
-        guard let img = base else { return nil }
-        // Bake in the correction so the box label displays upright (matches the PDF/exported output).
-        guard rotationDegrees % 360 != 0,
-              let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil),
-              let rotated = ImageEncoding.rotate(cg, byDegreesClockwise: rotationDegrees) else { return img }
-        return NSImage(cgImage: rotated, size: NSSize(width: rotated.width, height: rotated.height))
-    }
 }
-

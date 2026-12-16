@@ -195,11 +195,19 @@ final class KeyboardNavigationUITests: XCTestCase {
         let first = row("ap.segmentReview.page.1", in: review)
         let second = row("ap.segmentReview.page.2", in: review)
         XCTAssertTrue(first.wait(for: \.isSelected, toEqual: true, timeout: 5), review.debugDescription)
+        let keepShown = first.buttons["0°"]
+        let halfTurn = first.buttons["180°"]
+        XCTAssertTrue(keepShown.isSelected, "the first photo is already corrected by 180°")
+        halfTurn.click()
+        XCTAssertTrue(review.staticTexts["3 pages"].waitForExistence(timeout: 5),
+                      "a half turn from the shown orientation returns to the original")
+        keepShown.click()
+        XCTAssertTrue(review.staticTexts["3 pages, 1 rotated"].waitForExistence(timeout: 5))
         app.typeKey("]", modifierFlags: .command)
         XCTAssertTrue(second.wait(for: \.isSelected, toEqual: true, timeout: 5))
-        XCTAssertTrue(review.staticTexts["3 pages"].exists)
+        XCTAssertTrue(review.staticTexts["3 pages, 1 rotated"].exists)
         app.typeKey("]", modifierFlags: [])
-        XCTAssertTrue(review.staticTexts["3 pages, 1 rotated"].waitForExistence(timeout: 5))
+        XCTAssertTrue(review.staticTexts["3 pages, 2 rotated"].waitForExistence(timeout: 5))
         app.typeKey("f", modifierFlags: .command)
         let filter = review.textFields["navigation.filter"]
         XCTAssertTrue(filter.waitForExistence(timeout: 5), app.debugDescription)

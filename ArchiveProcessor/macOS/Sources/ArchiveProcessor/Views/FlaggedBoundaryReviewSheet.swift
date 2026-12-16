@@ -13,6 +13,19 @@ struct FlaggedBoundaryReviewSheet: View {
     @State private var localHistory = ReviewUndoHistory()
     @FocusState private var keyboardFocused: Bool
     @State private var pagePreview: URL?
+    @State private var sharedZoom: CGFloat = 1
+    @State private var photoZoom: [Int: CGFloat] = [:]
+
+    private let gapWidth: CGFloat = 50
+    private let stripSpacing: CGFloat = 6
+    private let stripPadding: CGFloat = 8
+
+    private var allPhotosZoom: Binding<CGFloat> {
+        Binding(get: { sharedZoom }, set: {
+            sharedZoom = $0
+            photoZoom.removeAll()
+        })
+    }
 
     private var history: ReviewUndoHistory { processor.windowBoundaryReview?.history ?? localHistory }
     private var items: [FlaggedGapItem] { processor.flaggedGapItems }
@@ -31,7 +44,8 @@ struct FlaggedBoundaryReviewSheet: View {
             Divider()
             footer
         }
-        .frame(minWidth: 900, idealWidth: 1200, minHeight: 600, idealHeight: 740)
+        .frame(minWidth: 740, idealWidth: 1200, maxWidth: .infinity, minHeight: 440, idealHeight: 740,
+               maxHeight: .infinity)
         .focusable()
         .focused($keyboardFocused)
         .focusEffectDisabled()
@@ -39,10 +53,21 @@ struct FlaggedBoundaryReviewSheet: View {
         .windowNavigation(navigation, contentFocused: keyboardFocused)
         .filePreviewSheet($pagePreview) { keyboardFocused = true }
         .onKeyPress(characters: ["z", "Z"]) { history.handleKey($0) }
-        .onKeyPress(characters: ["s", "S"]) { _ in answer(.split); return .handled }
-        .onKeyPress(characters: ["j", "J"]) { _ in answer(.join); return .handled }
-        .onKeyPress(.leftArrow) { move(-1); return .handled }
-        .onKeyPress(.rightArrow) { move(1); return .handled }
+        .onKeyPress(characters: ["s", "S"]) { press in
+            guard press.modifiers.subtracting(.shift).isEmpty else { return .ignored }
+            answer(.split)
+            return .handled
+        }
+        .onKeyPress(characters: ["j", "J"]) { press in
+            guard press.modifiers.subtracting(.shift).isEmpty else { return .ignored }
+            answer(.join)
+            return .handled
+        }
+        .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in
+            guard press.isUnmodifiedNavigationKey else { return .ignored }
+            move(press.key == .leftArrow ? -1 : 1)
+            return .handled
+        }
         .onKeyPress(.escape) {
             confirmDiscardRun("Your answers so far will be lost.") { processor.cancel() }
             return .handled
@@ -63,82 +88,85 @@ struct FlaggedBoundaryReviewSheet: View {
     }
 
     private var header: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Check Flagged Boundaries")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                Text((processor.flaggedReviewPartnerName.map {
-                        "\(processor.flaggedReviewApproachName) and \($0) disagree about these boundaries, or one of them gave no answer. "
-                    } ?? "\(processor.flaggedReviewApproachName) was unsure about these boundaries. ")
-                     + "Does the right page start a new document, or continue the left one? Keys: S=Split  J=Join  \u{2190}\u{2192}=Move")
-                    .font(.caption)
-                    .foregroundStyle(.primary)
+        VStack(alignment: .leading, spacing: 3) {
+            HStack {
+                Text("Check Flagged Boundaries").font(.headline)
+                Spacer()
+                Text("\(focus + 1) of \(items.count)")
+                    .monospacedDigit()
+                    .accessibilityIdentifier("flaggedReview.counter")
+                Divider().frame(height: 14)
+                Text("Zoom all")
+                ScanZoomControls(zoom: allPhotosZoom, idPrefix: "flaggedReview.zoom.all", target: "all photos",
+                                 usesKeyboardShortcuts: true)
             }
-            Spacer()
-            Text("\(focus + 1) of \(items.count)")
-                .font(.headline)
-                .monospacedDigit()
-                .accessibilityIdentifier("flaggedReview.counter")
+            Text(processor.flaggedReviewPartnerName.map {
+                "\(processor.flaggedReviewApproachName) and \($0) did not agree. Does the right page start a new document?"
+            } ?? "\(processor.flaggedReviewApproachName) was unsure. Does the right page start a new document?")
+            Text("S Split · J Join · ← → Move · ⌘+/−/0 Zoom all · Drag to pan a zoomed photo · Scroll sideways for context")
+                .foregroundStyle(.secondary)
         }
-        .padding()
+        .font(.caption)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
     }
 
     private func gap(_ item: FlaggedGapItem) -> some View {
-        VStack(spacing: 12) {
-            Text("Scroll sideways to see up to three pages on each side. Only your answers are marked.")
-                .font(.caption)
-                .foregroundStyle(.primary)
-            GeometryReader { geometry in
-                ScrollViewReader { scroll in
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 8) {
-                            ForEach(item.displayedPages) { p in
-                                let central = p.id == item.id || p.id == item.id + 1
-                                page(p, central: central, before: p.id == item.id)
-                                    .frame(width: central ? geometry.size.width * 0.32 : geometry.size.width * 0.16,
-                                           height: central ? geometry.size.height - 16 : geometry.size.height * 0.62)
-                                if p.id != item.displayedPages.last?.id {
-                                    contextGap(after: p, item: item)
-                                        .id(p.id == item.id ? "current-gap" : "gap-\(p.id)")
-                                }
+        GeometryReader { geometry in
+            // Fit the central pair and its gap across the viewport. Each context photo uses the same
+            // canvas dimensions so navigating to another gap does not change the size of a page.
+            let pairWidth = geometry.size.width - gapWidth - 2 * (stripSpacing + stripPadding)
+            let photoWidth = max(1, floor(pairWidth / 2))
+            ScrollViewReader { scroll in
+                ScrollView(.horizontal) {
+                    HStack(spacing: stripSpacing) {
+                        ForEach(item.displayedPages) { photo in
+                            page(photo, item: item)
+                                .frame(width: photoWidth, height: geometry.size.height)
+                            if photo.id != item.displayedPages.last?.id {
+                                contextGap(after: photo, item: item)
+                                    .id(photo.id == item.id ? "current-gap" : "gap-\(photo.id)")
                             }
                         }
-                        .padding(.horizontal, 12)
-                        .frame(minWidth: geometry.size.width, minHeight: geometry.size.height)
                     }
-                    .accessibilityIdentifier("flaggedReview.context")
-                    .onAppear { scroll.scrollTo("current-gap", anchor: .center) }
-                    .onChange(of: focus) { _, _ in scroll.scrollTo("current-gap", anchor: .center) }
+                    .padding(.horizontal, stripPadding)
+                    .frame(minWidth: geometry.size.width)
                 }
+                .accessibilityIdentifier("flaggedReview.context")
+                .onAppear { scroll.scrollTo("current-gap", anchor: .center) }
+                .onChange(of: focus) { _, _ in scroll.scrollTo("current-gap", anchor: .center) }
+                .onChange(of: photoWidth) { _, _ in scroll.scrollTo("current-gap", anchor: .center) }
             }
-            HStack(spacing: 12) {
-                choice("Split", .split, item, help: "The right page starts a new document (S)")
-                choice("Join", .join, item, help: "The right page continues the left one (J)")
-            }
-            .padding(.bottom, 8)
         }
-        .padding(.top, 8)
     }
 
-    private func page(_ p: FlaggedContextPage, central: Bool, before: Bool) -> some View {
-        VStack(spacing: 4) {
-            ArchiveThumbnail(url: p.url, maxSize: central ? 1600 : 600,
-                             rotationDegrees: p.rotation, framed: true)
-                .id(central)
-                .padding(4)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Text(central ? (before ? "Page before" : "Page after") : "Context")
-                .fontWeight(central ? .semibold : .regular)
-            Text("\(p.id + 1): \(p.url.lastPathComponent)")
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .help(p.url.lastPathComponent)
+    private func page(_ photo: FlaggedContextPage, item: FlaggedGapItem) -> some View {
+        let central = photo.id == item.id || photo.id == item.id + 1
+        let zoom = Binding(
+            get: { photoZoom[photo.id] ?? sharedZoom },
+            set: { photoZoom[photo.id] = $0 }
+        )
+        return VStack(spacing: 3) {
+            ZoomableImageView(url: photo.url, rotationDegrees: photo.rotation, zoom: zoom,
+                              anchorTopOnLoad: false, anchorTopOnZoom: false, commandScrollZoom: true,
+                              panWithScrollWheel: false, maximumImageSize: 1800, framesImage: true)
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(central ? (photo.id == item.id ? "Page before" : "Page after") : "Context")
+                        .fontWeight(central ? .semibold : .regular)
+                    Text("\(photo.id + 1): \(photo.url.lastPathComponent)")
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(photo.url.lastPathComponent)
+                }
+                Spacer()
+                ScanZoomControls(zoom: zoom, idPrefix: "flaggedReview.zoom.\(photo.id)")
+            }
         }
+        .padding(.vertical, 4)
         .font(.caption)
-        .foregroundStyle(.primary)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("flaggedReview.page.\(p.id)")
+        .accessibilityIdentifier("flaggedReview.page.\(photo.id)")
     }
 
     private func contextGap(after p: FlaggedContextPage, item: FlaggedGapItem) -> some View {
@@ -162,7 +190,7 @@ struct FlaggedBoundaryReviewSheet: View {
         .font(.caption)
         .multilineTextAlignment(.center)
         .foregroundStyle(.primary)
-        .frame(width: 56)
+        .frame(width: gapWidth)
     }
 
     /// The chosen answer is drawn accent-filled, the others plain, so the pick reads at a glance and is not
@@ -187,6 +215,11 @@ struct FlaggedBoundaryReviewSheet: View {
             Button("Previous") { move(-1) }.disabled(focus == 0)
             Button("Next") { move(1) }.disabled(focus >= items.count - 1)
             Spacer()
+            if items.indices.contains(focus) {
+                choice("Split", .split, items[focus], help: "The right page starts a new document (S)")
+                choice("Join", .join, items[focus], help: "The right page continues the left one (J)")
+            }
+            Spacer()
             Text("\(answered) of \(items.count) answered")
                 .font(.caption)
                 .foregroundStyle(.primary)
@@ -202,7 +235,8 @@ struct FlaggedBoundaryReviewSheet: View {
                 .disabled(!FlaggedReview.isComplete(items))
                 .accessibilityIdentifier("flaggedReview.done")
         }
-        .padding()
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
     }
 
     /// Record the answer on the gap in view and move to the next unanswered one.

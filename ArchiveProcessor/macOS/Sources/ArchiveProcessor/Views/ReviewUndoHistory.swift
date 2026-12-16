@@ -157,12 +157,14 @@ struct ReviewUndoButtons: View {
         }
         .keyboardShortcut(usesKeyboardShortcuts ? KeyboardShortcut("z", modifiers: .command) : nil)
         .disabled(!history.canUndo(in: scope))
+        .help(usesKeyboardShortcuts ? "Undo (⌘Z)" : "Undo")
         .accessibilityIdentifier("ap.review.undo")
         Button("Redo") {
             if scope == .all || history.canRedo(in: scope) { history.redo() }
         }
         .keyboardShortcut(usesKeyboardShortcuts ? KeyboardShortcut("z", modifiers: [.command, .shift]) : nil)
         .disabled(!history.canRedo(in: scope))
+        .help(usesKeyboardShortcuts ? "Redo (⇧⌘Z)" : "Redo")
         .accessibilityIdentifier("ap.review.redo")
     }
 }

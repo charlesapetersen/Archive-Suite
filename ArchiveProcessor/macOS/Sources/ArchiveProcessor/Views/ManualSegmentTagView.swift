@@ -18,9 +18,9 @@ func confirmDiscardRun(_ message: String, discard: () -> Void) {
     if alert.runModal() == .alertSecondButtonReturn { discard() }
 }
 
-/// S-186: Stop from a review sheet the run waits on (Confirm Box & Folder Labels, Review Collection Names, Manual
-/// Tagging). Processing ▸ Stop Processing stands down while a sheet is up (`SheetGuard`), so the sheet carries its own
-/// Stop, on the same ⌘. (the sheet's window takes the key before the menu). It asks first, then `cancel()`, which
+/// S-186: Stop from a review the run waits on (Confirm Box & Folder Labels, Review Collection Names, Manual
+/// Tagging). The review carries its own Stop on ⌘. so it works with the review window focused.
+/// It asks first, then calls `cancel()`, which
 /// releases the waiting review and keeps the run's recovery record: Resume Run carries on from the saved readings.
 /// `cancel()` rather than `requestStop()`: the run is parked on the review, and a Stop that waited for pages would
 /// leave it parked there.
@@ -57,6 +57,7 @@ struct ReviewStopButton: View {
         }
         .controlSize(.large)
         .keyboardShortcut(".", modifiers: .command)
+        .help("Stop this run (⌘.)")
         .accessibilityIdentifier("ap.review.stop")
     }
 }
@@ -206,7 +207,7 @@ struct ManualSegmentTagView: View {
             Text(progressLine).font(.caption).foregroundStyle(.primary).lineLimit(1)
                 .accessibilityIdentifier("ap.segmentTag.progress")
             Spacer(minLength: 12)
-            Text("← → photo · ⏎ end & tag · +/− zoom · Space preview")
+            Text("← → Photo · B/F/D Classify · X Remove/Restore · Return End & Tag · +/−/0 Zoom · Space Preview")
                 .font(.caption2).foregroundStyle(.primary).lineLimit(1).layoutPriority(-1)
             if !tagging {
                 ReviewUndoButtons(history: reviewHistory, usesKeyboardShortcuts: false)
@@ -766,7 +767,8 @@ private struct ReviewWindowPresenter<Content: View>: NSViewRepresentable {
 
         func sync(isPresented: Bool, title: String, initialSize: CGSize?, screen: NSScreen?, content: () -> Content) {
             guard isPresented else { closeWindow(); return }
-            guard window == nil else { return }
+            guard window?.title != title else { return }
+            closeWindow()
 
             let hosting = NSHostingController(rootView: content())
             let window = NSWindow(contentViewController: hosting)

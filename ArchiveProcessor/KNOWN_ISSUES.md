@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-16) — Process Files review windows were hard to resize and inspect
+
+- Box and folder confirmation and collection naming open in movable, resizable windows with saved placement. Collection photos are larger and zoomable. Flagged boundaries has equal photo canvases and individual and shared zoom. Review Rotation shows the starting view as 0°. The combined Round 6 in-app check will verify the window behavior and keyboard hints. (accepted: fixed by W50.beta2-proc-r6-review-windows)
+
 ## FIXED (2026-12-16) — Tagging reloaded local models and the document count went backwards
 
 - Process Files groups requests over the full tagging stage. The selected local model reads tags and dates, Qwen3-VL 8B reads catalogue fields from page images, and Qwen3.5 4B reads publication dates from text. The bar advances as segment answers are accepted. Round 6's combined in-app check will time the real batch and verify the bar in the window. (accepted: fixed by W50.beta2-proc-r6-tagging-model-by-model)

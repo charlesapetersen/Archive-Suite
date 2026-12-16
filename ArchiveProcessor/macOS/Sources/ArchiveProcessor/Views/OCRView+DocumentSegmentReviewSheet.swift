@@ -15,6 +15,7 @@ struct DocumentSegmentReviewSheet: View {
         return processor.earlyPageReview?.history ?? processor.windowBoundaryReview?.history ?? localHistory
     }
     @State private var thumbnailSize: CGFloat = 400
+    @State private var displayedRotation: [DocumentReviewItem.ID: Int] = [:]
     @State private var focusedIndex: Int = 0
     @State private var pagePreview: URL?
     @State private var showsFilter = false
@@ -100,6 +101,11 @@ struct DocumentSegmentReviewSheet: View {
         ))
     }
 
+    /// Keep the initial orientation even as the user turns the photo or replays an edit.
+    private func captureDisplayedRotation() {
+        displayedRotation = Dictionary(uniqueKeysWithValues: processor.documentReviewItems.map { ($0.id, $0.rotationDegrees) })
+    }
+
     private var focusedItem: Binding<DocumentReviewItem> {
         reviewItem(at: focusedIndex)
     }
@@ -113,7 +119,7 @@ struct DocumentSegmentReviewSheet: View {
                         .font(.title2)
                         .fontWeight(.semibold)
                     Text(rotationOnly
-                         ? "Keys: \u{2190}\u{2192} or [ ]=Rotate  \u{2191}\u{2193}=Navigate  Return=Confirm"
+                         ? "0° keeps the starting orientation · ← → or [ ] Rotate · ↑ ↓ Move · Return Confirm"
                          : (showDocClasses
                             ? "Keys: 1=New Doc  2=Continuation  3=Box  4=Folder  X=Remove  \u{2191}\u{2193}=Navigate  Return=Confirm"
                             : "Keys: 3=Box  4=Folder  X=Remove  \u{2191}\u{2193}=Navigate  Return=Confirm"))
@@ -179,6 +185,7 @@ struct DocumentSegmentReviewSheet: View {
                                 isFocused: idx == focusedIndex,
                                 showDocumentClasses: showDocClasses,
                                 rotationOnly: rotationOnly,
+                                displayedRotation: displayedRotation[processor.documentReviewItems[idx].id] ?? 0,
                                 fixedFacingPage: processor.facingPageURLs.contains(processor.documentReviewItems[idx].fileURL),
                                 checked: processor.reviewCheckedFileIndices.contains(
                                     processor.documentReviewItems[idx].fileIndex),
@@ -196,7 +203,8 @@ struct DocumentSegmentReviewSheet: View {
                     }
                     .padding()
                 }
-                .onChange(of: rotationOnly) { _, _ in
+                .onChange(of: rotationOnly) { _, isRotation in
+                    if isRotation { captureDisplayedRotation() }
                     focusedIndex = visibleIndices.first ?? 0
                     keysFocused = true
                     scrollProxy.scrollTo(focusedIndex, anchor: .center)
@@ -231,13 +239,14 @@ struct DocumentSegmentReviewSheet: View {
             }
             .padding()
         }
-        .frame(minWidth: 1000, idealWidth: 1900, maxWidth: .infinity, minHeight: 800, idealHeight: 1300, maxHeight: .infinity)
+        .frame(minWidth: 760, idealWidth: 1400, maxWidth: .infinity, minHeight: 480, idealHeight: 980, maxHeight: .infinity)
         .focusable(true)
         .focusEffectDisabled()
         .focused($keysFocused)
         .onAppear {
             focusedIndex = visibleIndices.first ?? 0
             keysFocused = true
+            if rotationOnly { captureDisplayedRotation() }
             refreshCoverOptions()
         }
         .windowNavigation(navigation, contentFocused: keysFocused, filterFocused: filterFocused)
@@ -389,6 +398,7 @@ struct DocumentReviewRow: View {
     var showDocumentClasses: Bool = true
     /// Dedicated rotation-review pass: show only the rotation control, no classification/remove.
     var rotationOnly: Bool = false
+    var displayedRotation = 0
     var fixedFacingPage = false
     /// The user answered the flagged boundary before this page (W36.seg-opt-review).
     var checked: Bool = false
@@ -520,12 +530,15 @@ struct DocumentReviewRow: View {
     }
 
     private func rotationRadio(label: String, degrees: Int) -> some View {
-        Button {
-            item.rotationDegrees = degrees
+        let absoluteDegrees = ((displayedRotation + degrees) % 360 + 360) % 360
+        let selected = ((item.rotationDegrees % 360) + 360) % 360 == absoluteDegrees
+        return Button {
+            item.rotationDegrees = absoluteDegrees
         } label: {
             HStack(spacing: 3) {
-                Image(systemName: item.rotationDegrees == degrees ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(item.rotationDegrees == degrees ? .primary : .secondary)
+                Image(systemName: selected ? "largecircle.fill.circle" : "circle")
+                    .foregroundStyle(selected ? .primary : .secondary)
+                    .accessibilityHidden(true)
                     .font(.system(size: 10))
                 Text(label)
                     .font(.caption2)
@@ -533,6 +546,7 @@ struct DocumentReviewRow: View {
             }
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     @ViewBuilder

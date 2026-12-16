@@ -87,7 +87,8 @@ struct ContentView: View {
                 processor.documentReviewFiles = photos
                 processor.jobs = photos.map { OCRJob(sourceURL: $0) }
                 processor.documentReviewItems = photos.enumerated().map { index, url in
-                    DocumentReviewItem(fileIndex: index, fileName: url.lastPathComponent, fileURL: url)
+                    DocumentReviewItem(fileIndex: index, fileName: url.lastPathComponent, fileURL: url,
+                                       rotationDegrees: index == 0 ? 180 : 0)
                 }
                 processor.reviewRotationOnly = true
                 processor.awaitingDocumentReview = true

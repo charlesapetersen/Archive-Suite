@@ -16,6 +16,9 @@ struct ZoomableImageView: View {
     var resetToken: Int = 0
     var anchorTopOnZoom = true
     var commandScrollZoom = false
+    var panWithScrollWheel = true
+    var maximumImageSize = 3000
+    var framesImage = false
     /// Called when the user manually zooms/pans/scrolls, so the caller can mark the view "customized".
     var onUserAdjust: (() -> Void)? = nil
 
@@ -44,7 +47,7 @@ struct ZoomableImageView: View {
                 if loadedScan != source {
                     ProgressView()
                 } else if let image {
-                    ScanPreviewImage(image: image, fit: fit, zoom: z, offset: pan.offset)
+                    ScanPreviewImage(image: image, fit: fit, zoom: z, offset: pan.offset, framed: framesImage)
                         .gesture(
                             DragGesture()
                                 .onChanged { v in
@@ -100,7 +103,7 @@ struct ZoomableImageView: View {
                 onUserAdjust?()
                 return nil
             }
-            guard pan.zoom > 1 else { return event }
+            guard panWithScrollWheel, pan.zoom > 1 else { return event }
             onUserAdjust?()
             pan.setOffset(width: pan.offset.width + event.scrollingDeltaX,
                           height: pan.offset.height + event.scrollingDeltaY)
@@ -113,7 +116,7 @@ struct ZoomableImageView: View {
     // MARK: Loading (bakes the rotation correction into the bitmap)
 
     private func load(_ source: ScanSource) async {
-        let loaded = await ArchiveThumbnail.loadAsync(url: source.url, maxSize: 3000)
+        let loaded = await ArchiveThumbnail.loadAsync(url: source.url, maxSize: maximumImageSize)
         guard !Task.isCancelled else { return }
         loadedScan = source
         guard let base = loaded else { image = nil; return }
@@ -141,11 +144,15 @@ struct ScanPreviewImage: View {
     let fit: CGSize
     let zoom: CGFloat
     let offset: CGSize
+    var framed = false
 
     var body: some View {
         Image(nsImage: image)
             .resizable()
             .frame(width: max(1, fit.width * zoom), height: max(1, fit.height * zoom))
+            .overlay {
+                if framed { Rectangle().strokeBorder(Color.primary.opacity(0.35), lineWidth: 1) }
+            }
             .offset(offset)
     }
 }
@@ -197,4 +204,76 @@ private struct ViewProbe: NSViewRepresentable {
 /// it exists purely to expose a backing view's `window`/`bounds` for the scroll hit-test.
 private final class HitTransparentView: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
+/// The same zoom steps and Fit control for the manual scan pane and the review photos.
+struct ScanZoomControls: View {
+    @Binding var zoom: CGFloat
+    let idPrefix: String
+    var target = "photo"
+    var usesKeyboardShortcuts = false
+    var onFit: () -> Void = {}
+
+    private var percentage: String { Double(zoom).formatted(.percent.precision(.fractionLength(0))) }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Button("Zoom out", systemImage: "minus.magnifyingglass") { step(by: 1 / 1.3) }
+                .labelStyle(.iconOnly)
+                .keyboardShortcut(shortcut("-"))
+                .help(usesKeyboardShortcuts ? "Zoom out (⌘−)" : "Zoom out")
+                .accessibilityIdentifier(idPrefix + ".out")
+            Button {
+                zoom = 1
+                onFit()
+            } label: {
+                Text(percentage).monospacedDigit()
+            }
+            .keyboardShortcut(shortcut("0"))
+            .help("Fit \(target)" + (usesKeyboardShortcuts ? " (⌘0)" : ""))
+            .accessibilityLabel("Fit \(target), \(percentage)")
+            .accessibilityIdentifier(idPrefix + ".fit")
+            Button("Zoom in", systemImage: "plus.magnifyingglass") { step(by: 1.3) }
+                .labelStyle(.iconOnly)
+                .keyboardShortcut(shortcut("+"))
+                .help(usesKeyboardShortcuts ? "Zoom in (⌘+)" : "Zoom in")
+                .background {
+                    if usesKeyboardShortcuts {
+                        Button("") { step(by: 1.3) }
+                            .keyboardShortcut("=", modifiers: .command)
+                            .frame(width: 0, height: 0)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .accessibilityIdentifier(idPrefix + ".in")
+        }
+        .buttonStyle(.borderless)
+        .controlSize(.small)
+    }
+
+    private func shortcut(_ key: KeyEquivalent) -> KeyboardShortcut? {
+        usesKeyboardShortcuts ? KeyboardShortcut(key, modifiers: .command) : nil
+    }
+
+    private func step(by factor: CGFloat) {
+        withAnimation(.easeOut(duration: 0.15)) {
+            zoom = ZoomableImageView.clampZoom(zoom * factor)
+        }
+    }
+}
+
+struct ReviewLabelPhoto: View {
+    let url: URL
+    let rotationDegrees: Int
+    @State private var zoom: CGFloat = 1
+
+    var body: some View {
+        VStack(spacing: 4) {
+            ZoomableImageView(url: url, rotationDegrees: rotationDegrees, zoom: $zoom,
+                              anchorTopOnLoad: false, anchorTopOnZoom: false, commandScrollZoom: true,
+                              panWithScrollWheel: false, maximumImageSize: 2200, framesImage: true)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+            ScanZoomControls(zoom: $zoom, idPrefix: "reviewLabel.zoom")
+        }
+    }
 }

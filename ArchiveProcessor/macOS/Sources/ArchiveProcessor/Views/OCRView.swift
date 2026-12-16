@@ -891,7 +891,8 @@ struct OCRView: View {
         }
         // Rotation/segmentation review + Segment & Tag open as real, movable, resizable windows filling
         // the screen (not sheets — sheets are anchored/centered and can't be moved).
-        .reviewWindow(isPresented: $processor.awaitingDocumentReview, title: "Rotation and Segmentation") {
+        .reviewWindow(isPresented: $processor.awaitingDocumentReview,
+                      title: processor.reviewRotationOnly ? "Review Rotation" : "Document Segmentation Review") {
             DocumentSegmentReviewSheet(processor: processor)
         }
         .reviewWindow(isPresented: $processor.awaitingBoxFolderConfirmation, title: "Confirm Box & Folder Labels") {
