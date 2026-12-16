@@ -1,0 +1,49 @@
+import CoreGraphics
+import CoreML
+import ImageIO
+import UniformTypeIdentifiers
+import XCTest
+
+final class BoxFolderDetectorTests: XCTestCase {
+    /// The unit bundle is not app-hosted, so compile the shipped package from the source tree as the app build does.
+    private func useRepoModel() throws {
+        let package = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Sources/ArchiveProcessor/Resources/BoxFolderDetector.mlpackage")
+        BoxFolderDetector.modelURLOverride = try MLModel.compileModel(at: package)
+        BoxFolderDetector.releaseModel()
+    }
+    func testUnreadablePhotoOrMissingModelStaysACandidate() {
+        XCTAssertTrue(BoxFolderDetector.isCandidate(nil))
+    }
+
+    func testCandidateRuleIsRecallFirst() {
+        let page = BoxFolderDetector.Reading(document: 0.99, folderLabel: 0.005, boxLabel: 0.005)
+        let faint = BoxFolderDetector.Reading(document: 0.90, folderLabel: 0.08, boxLabel: 0.02)
+        let label = BoxFolderDetector.Reading(document: 0.10, folderLabel: 0.80, boxLabel: 0.10)
+        XCTAssertFalse(BoxFolderDetector.isCandidate(page))
+        XCTAssertTrue(BoxFolderDetector.isCandidate(faint), "a faint container signal still goes to the reader")
+        XCTAssertTrue(BoxFolderDetector.isCandidate(label))
+    }
+
+    func testBundledModelLoadsAndReadsAPhotoWithProbabilitiesThatSumToOne() throws {
+        try useRepoModel()
+        XCTAssertTrue(BoxFolderDetector.isAvailable, "BoxFolderDetector.mlpackage must load")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("bfd-\(UUID().uuidString).jpg")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let context = try XCTUnwrap(CGContext(data: nil, width: 300, height: 400, bitsPerComponent: 8, bytesPerRow: 0,
+                                              space: CGColorSpaceCreateDeviceRGB(),
+                                              bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue))
+        context.setFillColor(CGColor(red: 0.8, green: 0.65, blue: 0.4, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 300, height: 400))
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(CGRect(x: 40, y: 250, width: 220, height: 90))
+        let image = try XCTUnwrap(context.makeImage())
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+
+        let reading = try XCTUnwrap(BoxFolderDetector.read(photo: url, rotation: 0))
+        XCTAssertEqual(reading.document + reading.folderLabel + reading.boxLabel, 1, accuracy: 0.01)
+        XCTAssertNil(BoxFolderDetector.read(photo: url.appendingPathExtension("missing"), rotation: 0))
+    }
+}

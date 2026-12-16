@@ -16,10 +16,25 @@ extension OCRProcessor {
             guard ContainerLabelCapture.enabled, saved.fullSegmentationReview == nil, saved.boxFolderConfirmation == nil,
                   saved.manualTagging == nil, saved.manualSegmentAndTag == nil, saved.collectionReview == nil,
                   saved.automaticReview == nil, savedWindowAnswers.isEmpty, savedWindowReplies.isEmpty else { return }
-            let candidates = jobs.filter { $0.status == .succeeded && $0.result != nil }
-            guard !candidates.isEmpty else { return }
+            let pages = jobs.filter { $0.status == .succeeded && $0.result != nil }
+            guard !pages.isEmpty else { return }
+            // W50.beta2-proc-r5-fast-box-folder-detector: a ~20 ms router flags the sparse, label-like photos and
+            // Gemma 3 12B (about 14 s a photo) reads only those. A photo the router clears is a document page.
+            stageProgress = .init(.detectingLabels, completed: 0, total: pages.count)
+            defer { stageProgress = nil; BoxFolderDetector.releaseModel() }
+            var candidates: [OCRJob] = []
+            for (index, job) in pages.enumerated() {
+                guard !Task.isCancelled else { return }
+                let photo = pdfToImageMap[job.sourceURL] ?? job.sourceURL
+                let reading = BoxFolderDetector.read(photo: photo, rotation: job.result?.rotationDegrees ?? 0)
+                if BoxFolderDetector.isCandidate(reading) { candidates.append(job) }
+                stageProgress = .init(.detectingLabels, completed: index + 1, total: pages.count)
+            }
+            guard !candidates.isEmpty else {
+                mutatePostOCRProgress(sources: files) { $0.detectedContainerLabels = detectedContainerLabels }
+                return
+            }
             stageProgress = .init(.detectingLabels, completed: 0, total: candidates.count)
-            defer { stageProgress = nil }
             guard await ContainerLabelGemma.prepare(gateway: gateway), !Task.isCancelled else { return }
 
             let readPhotos = { [self] in
