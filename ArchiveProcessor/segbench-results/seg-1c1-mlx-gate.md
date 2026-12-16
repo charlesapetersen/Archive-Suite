@@ -34,7 +34,7 @@ Both archives passed SHA-256 read-back under `~/Models/archive-suite/` and
 `/Volumes/Archive Test/ModelArchive-202612/`. The merged parents and initial conversions are in
 `seg-1c1-arm-a-mlx8`. The corrected inference bundles are in `seg-1c1-arm-a-mlx8-bf16`.
 Two bounded Colab CPU preflights ended with zero active sessions and the account balance remained 396.82 CU.
-Colab could not access the writable private Drive root, so Drive archival remains pending.
+Colab could not access the writable private Drive root. The owner waived the Drive copy on 2026-12-16.
 
 Private scratch is `~/Library/Caches/ArchiveSuiteRehearsal/W52.seg-1c1-mlx-convert-and-gate_NoBackup/`.
 The development and sealed replay inputs were staged in separate directories. The original historical
@@ -121,4 +121,8 @@ Archive Test. The replay and gate evidence are in `ModelArchive-202612/seg-1c1-a
 `ModelArchive-202612/seg-1c1-arm-a-two-run-gate/`. The Models folder retains both candidate bundles and the
 FP32 merged checkpoints for backup. Private source photos, text, labels, and individual responses stay
 outside Git. Verified archive inventories allowed removal of the duplicate scratch builds and generated
-thumbnails. The lightweight scratch receipts remain available for the Drive handoff.
+thumbnails. The named scratch paths and lightweight receipts remain available for reproduction. The
+frozen training pack, development and gate inputs, sealed replay and two-run receipts, and original W46
+reference panel were copied to `~/Models/archive-suite/seg-1c1-arm-a-mlx8-bf16/pack/` and checksum-compared
+against Archive Test. The source archives remain in `ModelArchive-202612/`, with the W46 panel under
+`ArchiveSuiteRehearsal-offload/W46.seg-general-eval-ship/panel/`.
