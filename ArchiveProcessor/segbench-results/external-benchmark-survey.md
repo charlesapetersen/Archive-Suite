@@ -1037,3 +1037,80 @@ This pass used public documentation and published results. Two Sonnet
 research subagents read the web, and the NDL repository and one arXiv
 abstract were checked directly. It froze zero pages and used no Colab
 compute, no Mac heavy lock, no OCR model calls and $0 API spend.
+
+## December 16, 2026 · African strata with no source yet
+
+Wave 5A puts Africa first. This pass looked for second sources for the
+open African rows: L30, L20, L32, L19, L18, L31, N41, N44, N46, N47, the
+Swahili row and Amazigh for N40. The bar was the usual one: page images
+paired with transcriptions that people made and published independently.
+No row gained a source that clears it. The open rows need sources found
+by hand, or a new public release.
+
+### Leads held
+
+- **N44 · hold TariMa.** 120 Maghrebi Arabic page images (BULAC, BnF,
+  MMSH) with PAGE XML, transcribed by hand on Calfa Vision under the
+  RASAM rules, without vowel marks. The transcriptions are Apache-2.0
+  and the images stay under each library's terms. Three things stop a
+  draw. It is regional, not Tunisian or Libyan, and no record gives the
+  place of origin. It holds 30 documents, none with more than 17 pages,
+  and some pages carry layout only. And CHURRO-DS lists it as a source,
+  so it is known training data. Use it only to fill out a Maghreb print
+  stratum, and only after checking each document's origin and leaving it
+  out of reported scores.
+  [TariMa](https://github.com/calfa-co/tarima) ·
+  [Hugging Face, lines](https://huggingface.co/datasets/calfa-ai/tarima)
+- **N46 · hold the Bamum script archive (EAP051).** The British Library's
+  Endangered Archives copy of the Bamum palace archives at Foumban: about
+  13,500 images in 2,714 files, c. 1896–1975. Search snippets describe it
+  as images and catalogue records only. No transcription was found, and
+  the project page did not load, so its terms are unread. It needs a
+  scholarly edition aligned to pages before any draw.
+  [EAP051](https://eap.bl.uk/project/EAP051)
+- **L30 · hold the Bleek and Lloyd notebooks.** About 20,000 pages at
+  UCT. Most are not transcribed. The crowdsourced Bossa transcriptions
+  agreed with each other 80% of the time for |Xam and 95% for English, and
+  parts of the notation cannot be written in Unicode, so they are not
+  clean truth. A proof-of-concept transcription repository is AI-assisted
+  and is skipped.
+  [Bossa study](https://link.springer.com/article/10.1007/s00799-014-0112-4)
+
+### Skipped and already in use
+
+- **Skip as historical page truth:** ADOCR and *Fidel* for Amharic
+  (modern or synthetic line images, and ADOCR is widely trained on);
+  HHD-Ethiopic for N41 (word images, mostly Geʽez; already borrowed as a
+  line comparison for N14); Niger-Volta Yoruba text (no images).
+  [ADOCR](https://bdu-birhanu.github.io/amharic.html) ·
+  [Fidel](https://link.springer.com/article/10.1007/s10032-026-00593-7)
+- **Already in use:** the LREC 2026 Wolof Ajami set is N45's transcription
+  protocol, and Muharaf is N1. Neither is a new source.
+- **Not found:** Malagasy or Sorabe, Swahili (*Mambo Leo* or Ajami),
+  Lingala, Kikongo, Tshiluba, Duala, Umbundu, Kimbundu, Bemba, Chichewa,
+  Yoruba, Igbo, Twi, Ga, Ewe, Vai, N'Ko, Kikakui, Amazigh (Tifinagh or
+  Tashelhiyt in Arabic script), Mahdist Sudanese, Somali and Luganda.
+  The Basel Mission archive holds Twi and Ga items as scans, with no
+  transcriptions seen. Durham's Sudan Archive catalogues Mahdist papers,
+  also with none.
+
+### Not yet checked
+
+Proofread Page indexes on multilingual Wikisource (Sesotho shows 27
+pages and Luganda 3; Malagasy was not counted), HTR-United and
+Transkribus public models for African entries, and the full LREC 2026
+Wolof paper for its model-drafted split. These are the next places to
+look.
+
+### WildHandBench
+
+Rechecked. The August 2026 paper links no data. Its pages are mostly
+Chinese and English, with 17 historical-archive pages, and its
+references were drafted by three models before people reviewed them, so
+it would fail our truth rule even if released.
+[WildHandBench](https://arxiv.org/abs/2608.22959)
+
+This pass used public documentation. Two Sonnet research subagents read
+the web, and the TariMa repository was checked directly. It froze zero
+pages and used no Colab compute, no Mac heavy lock, no OCR model calls
+and $0 API spend.
