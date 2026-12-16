@@ -161,6 +161,8 @@ rule "no-mandatory-full-vm-suite" \
   "focused VM tests are sufficient for a small fix; full app suites need a specific reason"
 must_exist "focused-vm-is-sufficient" 'Focused VM tests are sufficient for small fixes' 1
 
+# Owner, 2026-12-15 (Round 6 audit): UI and speed fixes are ticked only after a VM run or a measured real batch.
+must_exist "tried-in-app-before-ticked" 'ticked only once (it has been )?tried in the app' 3
 must_exist "standing-archive-materials-access" 'standing approval for all access to their Archive Suite materials short of online publication' 1
 
 # The live queue is gitignored. Check its actual membership as well as the written policy.

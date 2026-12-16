@@ -38,6 +38,7 @@ and the GUI verification rules below. Hooks and launch methods vary by agent. Th
   the items). Tests, harnesses, benchmarks, docs and ops are free.
 - **Done = code + docs in the *same commit*.** Ship a `SUITE_TODO.md` item → flip its checkbox (cite the
   commit); fix/find a bug → update `KNOWN_ISSUES.md`; ship an `execution-plans/` plan → delete it.
+  A UI or speed fix is ticked only once tried in the app: a VM run or a measured real batch (owner, 2026-12-15).
   `SUITE_TODO.md` is the tracker of record — an unattended run reconciles it *before ending*, never leaning
   on a private plan file. The owner shouldn't have to catch a stale tracker. (Full rule:
   [`CLAUDE.md`](CLAUDE.md) → "Docs & backlog convention.")

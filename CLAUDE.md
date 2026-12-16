@@ -314,6 +314,12 @@ not done until the trackers match reality:
   "by design", "safe side", "not possible" or "no money for this item" reason with no owner call is `(asked: GATE)`, not
   accepted. The 2026-11-19 audits accepted 35 such bullets; `17-accepted-review.json` puts them to him;
 - delete a shipped `execution-plans/` plan.
+- **A fix to something the user sees or to how fast it runs is ticked only once it has been tried in the app
+  (owner, 2026-12-15).** That means a Tart VM run (XCUITest or a sighted pass) for UI, or a measured real batch for
+  speed. Without one, the item stays `[ ]`, or ships with a plain note in its DONE entry, near the top, saying what was not
+  checked and why, and a follow-up item for that check. A unit test, a contract or a code read alone is not enough.
+  The Round 6 audit found Round 5 fixes ticked on unit tests alone, and the owner kept re-reporting them
+  (`execution-plans/items/W50.beta2-proc-r6-findings.md`).
 
 `SUITE_TODO.md` is the **tracker of record.** An unattended/autonomous run must **reconcile it before it
 ends**; a private plan/progress file (e.g. an overnight plan) never stands in for it — sync the real
