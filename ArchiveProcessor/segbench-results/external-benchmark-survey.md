@@ -1291,3 +1291,127 @@ held, not a source.
 This pass read public documentation and the Wikisource API through two
 Sonnet subagents. It froze zero pages and used no Colab compute, no Mac
 heavy lock, no OCR model calls and $0 API spend.
+
+## December 16, 2026 · The Americas: Andes, Brazil, Caribbean, syllabics, the West and Mesoamerica
+
+This pass looked for second sources for the open Americas rows: L12
+(Andes), L23 (Brazil), L24 (Caribbean), N42 (syllabics and Cherokee),
+L26 (U.S. West, Alaska and the borderlands) and N27 (Mesoamerica, now
+that the *Popol Wuj* sides are retired). The bar was unchanged: page
+images paired with transcriptions that people made and published, under
+open terms. No row gained an intake-ready source. One open Portuguese
+set clears the bar but is not Brazilian.
+
+### Brazil and Portuguese hands (L23)
+
+- **Borrow TraPrInq for a Portuguese manuscript comparison; hold it for
+  L23.** *Portuguese Handwriting 16th–19th c.* (Zenodo, October 2024,
+  CC BY 4.0): 6,417 pages of Portuguese Inquisition trials from Lisbon,
+  Coimbra and Évora, with JPG images and PAGE XML, in nine training sets
+  and one validation set of about 8%. The record says the ground truth is
+  "transcription made by the members of TraPrInq project" (January
+  2023–July 2024) and ships the team's palaeographic criteria. The images
+  come from the Portuguese National Archives (ANTT), whose reuse terms
+  were not read separately. Brazilian universities contributed, but the
+  documents are Portuguese, so they do not fill a Brazil stratum. The
+  public Transkribus model of the same name was trained on this data, so
+  only the validation split is a fair draw, and any score on it counts as
+  exposed. **Borrow its figures:** the model's 6.84% CER and 25.41% WER.
+  [Dataset, DOI 10.5281/zenodo.13986218](https://doi.org/10.5281/zenodo.13986218) ·
+  [Model](https://zenodo.org/records/14538271)
+- **Borrow the CER of Transkribus's Brazilian 19th-century model only.**
+  5.62% CER, trained on 6,147 pages of church, civil-registry, notarial
+  and legal records. The training data is not public.
+  [Model page](https://www.transkribus.org/models/brazilian-19th-century-handwritten-documents)
+- **Skip:** PaleographIA's Jundiaí lines (1657–1889; the reference is
+  model-suggested lines that a person accepted, the data is unpublished
+  and the images are non-commercial) and BRESSAY (modern student essays).
+  PHPB, Tycho Brahe and the Hemeroteca Digital Brasileira were not opened,
+  and Tupi, Guarani and Nheengatu print was not searched.
+
+### Andes (L12) and Caribbean (L24)
+
+- **No source found.** HTR-United showed no Peruvian, Bolivian, Quechua
+  or Aymara entry, though the catalogue fetch returned only its header.
+  Early Quechua prints such as the 1584 *Doctrina* exist as scans, with no
+  open, page-aligned human transcription found. Quechua Wikisource was not
+  checked directly.
+- **Skip for L24:** Delpher's Antillean and Surinamese newspapers (the
+  text is machine OCR, not a reference), the Duke Haiti Digital Library
+  and dLOC (scan portals, and mostly French), and the Haitian Creole UD
+  treebank (modern text, no images). Haitian and Papiamento Wikisource
+  were not checked.
+
+### Syllabics and Cherokee (N42)
+
+- **Hold DAILP.** The site states its licence as CC BY-NC 4.0. Cherokee
+  speakers and community members transcribe and translate the documents,
+  so the text is human-made, but the non-commercial terms and unstated
+  image rights keep it out of intake. A search snippet gives 87 syllabary
+  documents in five genres; no page count was read. A 2026 article by
+  Cushman sets out the project's opposition to data scraping, so any use
+  would go through an agreement with the project.
+  [DAILP terms](https://dailp.northeastern.edu/about/goals/) ·
+  [Cushman 2026](https://journals.sagepub.com/doi/10.1177/07410883261440225)
+- **Skip the usnewsmap *Cherokee Phoenix* line set as truth.** Its 2,160
+  test lines on 29 pages are aligned to the 1860 Cherokee New Testament,
+  not transcribed from the pages. Its figures (LoC OCR 8.4% CER and stock
+  Tesseract 17.2% on 70 hand-checked lines) come from a pull request seen
+  only in a search snippet, so they are not cited.
+- **Gap:** Cree syllabic hymnals and Testaments on the Internet Archive
+  and ITK's *Inuktitut* magazine issues are scans with no human text. No
+  syllabics OCR paper from 2024–2026 and no public syllabics model was
+  found.
+
+### The West, Alaska and the borderlands (L26)
+
+- **Borrow the By the People data package as the L26 discovery route.**
+  The Library of Congress's December 2026 package covers 36 completed
+  campaigns and over 400,000 pages, as CSV, JSON and Parquet with image
+  links. Its documentation says a registered contributor must review each
+  finished transcription and Library subject specialists spot-check
+  campaigns. Rights are per campaign, in a `RightsAdvisory` field: "For
+  certain campaigns, some of the contents of these fields may be subject
+  to copyright protection." The campaign list was not read, so whether a
+  completed campaign covers the Southwest, Alaska or Spanish documents
+  (the *Herencia* campaign, or the 1849 Antrim journals across Mexico) is
+  unconfirmed. Filter the package by campaign and `RightsAdvisory` before
+  a draw. Its pages are public and already used for model training, so
+  assume exposure.
+  [Announcement](https://blogs.loc.gov/thesignal/2026/12/comprehensive-dataset/) ·
+  [Package](https://libraryofcongress.github.io/btp-dataset/) ·
+  [Review rules](https://raw.githubusercontent.com/LibraryOfCongress/btp-dataset/main/02_about.md)
+- **Hold** the California State Library's *Early California* works on
+  FromThePage (no licence stated; the largest, the 1910–11 Lininger
+  border letters, is 15% transcribed) and the Alaska Native Language
+  Archive's Aleut and Yupik manuscripts (licence and page pairing unread).
+  **Skip for now** the LoC Yudin Russian-American Company scans, which
+  have no transcription layer.
+
+### Mesoamerica (N27)
+
+- **Hold Princeton's Mesoamerican manuscripts.** A 2025 Princeton note
+  says Indigenous scholars are transcribing 16th–18th-century K'iche' and
+  Q'eqchi' manuscripts and the Chilam Balam of Kaua. The text is human,
+  but the collection pages returned 403, so release and terms are
+  unknown. Its "97% success rate" is not a defined CER and is not cited.
+  [Collection](https://dpul.princeton.edu/mesoamerican)
+- **Hold the Unlocking the Colonial Archive Nahuatl and Poqomchi models**
+  (snippet only: 257 Nahuatl pages at 11.40% CER, 32 Poqomchi pages at
+  17.70%). The white paper returned 403, so the data's release and terms
+  are unread; a public 257-page Nahuatl set would serve L16 or N27.
+- **Hold Mesolore** (site did not load). **Skip** Ticha's Hugging Face
+  lines (CC BY-NC-SA, line crops), the Ixil Chilam Balam scan
+  (CC BY-NC-ND) and Brinton's Gutenberg editions (translations, not page
+  transcriptions).
+
+### WildHandBench
+
+Rechecked. arXiv still shows only the August 2026 version with no data
+or code link, and its references were pre-annotated by three models, so
+it fails our truth rule even if released.
+
+This pass read public documentation through two Sonnet subagents, and
+TraPrInq and the By the People documentation were checked directly. It
+froze zero pages and used no Colab compute, no Mac heavy lock, no OCR
+model calls and $0 API spend.
