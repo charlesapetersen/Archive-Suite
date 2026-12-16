@@ -22,6 +22,33 @@ final class RotationAgreementTests: XCTestCase {
         XCTAssertEqual(v, V(correction: 90, unsure: true))
     }
 
+    func testLocalConfirmationClearsOnlyAnUprightDisagreement() async {
+        let v = await RotationAgreement.verdict(vision: 0, lcnet: 180, cloud: nil,
+                                                 confirmsUpright: { true })
+        XCTAssertEqual(v, V(correction: 0))
+    }
+
+    func testLocalAbstentionKeepsReview() async {
+        let v = await RotationAgreement.verdict(vision: 0, lcnet: 180, cloud: nil,
+                                                 confirmsUpright: { false })
+        XCTAssertEqual(v, V(correction: 0, unsure: true))
+    }
+
+    func testLocalModelRunsOnlyForAnUprightDisagreementWithoutCloud() async {
+        let unexpected: @Sendable () async -> Bool = { XCTFail("local model called"); return true }
+        for (vision, lcnet) in [(0, 0), (90, 180), (nil, 0), (0, nil)] as [(Int?, Int?)] {
+            let verdict = await RotationAgreement.verdict(vision: vision, lcnet: lcnet, cloud: nil,
+                                                           confirmsUpright: unexpected)
+            XCTAssertEqual(verdict, V(correction: vision ?? lcnet ?? 0, unsure: vision != lcnet))
+        }
+        let cloud = await RotationAgreement.verdict(vision: 0, lcnet: 180, cloud: answers(270),
+                                                     confirmsUpright: unexpected)
+        XCTAssertEqual(cloud, V(correction: 270))
+        let failedCloud = await RotationAgreement.verdict(vision: 0, lcnet: 180, cloud: answers(nil),
+                                                           confirmsUpright: unexpected)
+        XCTAssertEqual(failedCloud, V(correction: 0, unsure: true))
+    }
+
     func testVisionAbstainingWithNoCloudRouteSuggestsLCNetUnsure() async {
         let v = await RotationAgreement.verdict(vision: nil, lcnet: 180, cloud: nil)
         XCTAssertEqual(v, V(correction: 180, unsure: true))

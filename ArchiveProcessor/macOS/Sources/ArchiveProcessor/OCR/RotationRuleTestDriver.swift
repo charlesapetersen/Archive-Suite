@@ -256,6 +256,12 @@ enum RotationRuleTestDriver {
         check("4 the bundled PP-LCNet loads", RotationLCNet.isAvailable)
         let lcnet = await RotationLCNet.detectCorrection(imageURL: page)
         check("4 it answers a correction", lcnet.map { [0, 90, 180, 270].contains($0) } ?? false)
+        let indraURL = Bundle.main.url(forResource: "IndraTinyOrientation", withExtension: "mlmodelc")
+        let indra = await VisionQueue(name: "ArchiveProcessor.RotationRuleTest", width: 1).run {
+            indraURL.flatMap { RotationIndraTiny.loadModel(at: $0) }
+                .flatMap { RotationIndraTiny.probabilities(imageURL: page, model: $0) }
+        }
+        check("4 the bundled Indra Tiny model produces orientation probabilities", indra?.count == 5)
 
         // 5. The unsure page in the result, the summary and the history.
         let read = OCRResult(text: "t", classification: .documentStart, rotationDegrees: 90, errorMessage: nil, errorCode: nil)

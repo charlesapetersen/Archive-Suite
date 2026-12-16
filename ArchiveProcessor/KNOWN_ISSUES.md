@@ -142,6 +142,10 @@ leader dots even when OCR reads the same leader as a mixture of periods and elli
 
 - Confirm Box & Folder Labels shows low confidence first and keeps every row editable. The completed run’s local history records the original confidence section and final classification so the split can be tuned with real corrections. Round 6 in-app verification is queued in W50.beta2-proc-r6-combined-app-check. (accepted: fixed by W50.beta2-proc-r6-label-review-confidence)
 
+## FIXED (2026-12-16) — A conflicting local detector can send clearly upright pages to Rotation Review
+
+- When Apple Vision sees an upright page and PP-LCNet proposes a turn, Processor now checks Indra Tiny on this Mac. A confident upright result clears the uncertainty for the default uncertain-pages review. The original suggestion still goes to review when the extra check is inconclusive. (accepted: fixed by W50.beta2-proc-r5-rotation-tiebreaker)
+
 ## FIXED (2026-12-15) — Local and subscription runs showed disputed pages bare in Rotation Review
 
 - When Vision and PP-LCNet disagreed and no cloud tiebreaker existed, the page was shown at 0° and flagged. It now carries Vision's vote (else PP-LCNet's) as an unsure suggestion. (accepted: fixed by W50.beta2-proc-r5-rotation-and-review-keys)

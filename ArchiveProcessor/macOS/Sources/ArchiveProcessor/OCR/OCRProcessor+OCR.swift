@@ -2641,7 +2641,9 @@ extension OCRProcessor {
                 }
             }
             let (v, p) = await (vision, lcnet)
-            return await RotationAgreement.verdict(vision: v, lcnet: p, cloud: cloud, lcnetLoaded: RotationLCNet.isAvailable)
+            return await RotationAgreement.verdict(vision: v, lcnet: p, cloud: cloud, lcnetLoaded: RotationLCNet.isAvailable) {
+                await RotationIndraTiny.confirmsUpright(imageURL: imageURL)
+            }
         case .llmSingle, .llmMajority:
             // Backends with no multi-image comparative-rotation path skip straight to local Vision.
             guard LLMRotationDetector.hasRoute(

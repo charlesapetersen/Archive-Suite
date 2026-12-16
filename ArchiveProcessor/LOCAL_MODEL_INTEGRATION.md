@@ -22,15 +22,14 @@ and failures part of every acceptance test.
 
 Reuse [the rotation rules](macOS/Sources/ArchiveProcessor/OCR/RotationDetector.swift) and the
 [batch pre-pass](macOS/Sources/ArchiveProcessor/OCR/OCRProcessor+OCR.swift) that already prepares local
-rotations before managed model residency. Pilot Tiny `orient.onnx` as a second signal only when existing signals
-disagree, under the existing rotation-tiebreaker item (W50.beta2-proc-r5-rotation-tiebreaker). Compare full
-Indra's classifier as a separate research arm. Keep the existing choice and review when the new signal abstains
-or disagrees. In the held-out rotation test, Tiny at the upstream threshold had six confident errors, one
-unnecessary upright turn and 156 abstentions across 476 trials. Full Indra had ten confident errors, two
-unnecessary upright turns and 131 abstentions. The six-photo LBJ folder sample had zero confident errors and
-mostly abstentions. Require calibration on archive photos, low-text/blank inputs, folder tabs, spreads, vertical
-text, and manual overrides. Count unnecessary upright turns and erroneous suppressions of Rotation Review
-separately from the number of reviews saved.
+rotations before managed model residency. Processor now uses Tiny `orient.onnx`, converted to Core ML, in the ordinary page rotation stage
+(W50.beta2-proc-r5-rotation-tiebreaker). When Apple Vision says upright and PP-LCNet proposes a turn,
+an Indra upright probability above 0.95 clears the dispute. Cloud routing retains its existing rules.
+The new vote supplies no automatic turns, so weak predictions, vertical text and other disagreements
+keep the existing suggestion and review. The upstream ONNX comparison across 476 held-out turns found
+six confident errors for Tiny and ten for full Indra. Those counts describe the standalone classifiers.
+The six-photo LBJ folder sample had zero confident errors and mostly abstentions.
+Compare full Indra as a separate research arm if wider coverage is needed.
 
 Separate the quarter-turn decision from deskew. Indra's downstream geometry code estimates fine skew. The
 `orient.onnx` graph supplies orientation classes, including a vertical-text class, with no skew angle. Measure

@@ -18,18 +18,21 @@ public enum RotationAgreement {
     /// comparative call via the gateway or OpenRouter), Vision's answer standing in when that call fails, as
     /// W46.rotation-routes scored "agree, else llmSingle (Vision if it abstains)". That stand-in is marked unsure, as
     /// the free rule marks a disagreement: the scored chain never met a failed call, and a disagreement is where Vision
-    /// fails (measurement review 2026-11-11, P13-3). With no cloud route (a run on a model on this Mac or an AI
-    /// subscription) the page is marked unsure but carries the best single detector's suggestion, so Rotation Review
-    /// opens it upright rather than bare (W50.beta2-proc-r5-rotation-and-review-keys): Vision's vote when Vision read
-    /// a clear direction, else PP-LCNet's, else 0. PP-LCNet's suggestion is never applied unreviewed: it flips
-    /// right-to-left scripts, and the page stays unsure.
+    /// fails (measurement review 2026-11-11, P13-3). Without a cloud rotation route, a third detector may confirm
+    /// Vision's upright vote when PP-LCNet proposes a turn. It cannot introduce a turn or settle a turn proposed by
+    /// Vision. Otherwise, the unsure preview shows Vision's vote, PP-LCNet's if Vision abstained, or 0 if neither
+    /// voted (W50.beta2-proc-r5-rotation-and-review-keys).
     /// A build whose PP-LCNet does not load (`lcnetLoaded` false) runs Vision alone rather than leaving every page:
     /// each page is still marked unsure, since nothing checked it.
     public static func verdict(vision: Int?, lcnet: Int?, cloud: (@Sendable () async -> Int?)?,
-                               lcnetLoaded: Bool = true) async -> RotationVerdict {
+                               lcnetLoaded: Bool = true,
+                               confirmsUpright: (@Sendable () async -> Bool)? = nil) async -> RotationVerdict {
         if let vision, vision == lcnet { return RotationVerdict(correction: vision) }
         if !lcnetLoaded, cloud == nil { return RotationVerdict(correction: vision ?? 0, unsure: true) }
         if let cloud, let c = await cloud() { return RotationVerdict(correction: c) }
+        if cloud == nil, vision == 0, lcnet != nil, let confirmsUpright, await confirmsUpright() {
+            return RotationVerdict(correction: 0)
+        }
         return RotationVerdict(correction: vision ?? lcnet ?? 0, unsure: true)
     }
 }
