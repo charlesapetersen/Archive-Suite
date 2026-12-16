@@ -191,14 +191,17 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [result], timeout: 40), .completed, app.debugDescription)
         shot("round5-\(name)-result")
         if isTagging && !resume {
+            if !done.exists {
+                XCTAssertTrue(reviewSaveError.exists)
+                XCTAssertTrue(app.buttons["ap.ocr.resumeRun"].exists)
+                XCTAssertEqual(try ocrCallCount(name), 6)
+                XCTAssertTrue(filedPDFs(in: out).isEmpty)
+                print("[round5] Review-save failure retained six readings with Resume available and zero filed PDFs.")
+            }
             // Keep the filing expectation strict so removing the bug also requires removing this marker.
             XCTExpectFailure("W50.beta2-proc-r5-skip-tagging-review-save") {
                 XCTAssertTrue(done.exists, "active Skip Tagging must still allow Complete to file the batch")
             }
-            XCTAssertTrue(reviewSaveError.exists)
-            XCTAssertTrue(app.buttons["ap.ocr.resumeRun"].exists)
-            XCTAssertEqual(try ocrCallCount(name), 6)
-            XCTAssertTrue(filedPDFs(in: out).isEmpty)
             return
         }
         XCTAssertTrue(text(of: done).hasPrefix("Done. 6 succeeded, 0 failed."))
