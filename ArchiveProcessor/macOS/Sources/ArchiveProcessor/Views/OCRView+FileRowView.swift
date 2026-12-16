@@ -11,6 +11,7 @@ import ImageIO
 struct FileRowView: View {
     let url: URL
     let job: OCRJob?
+    let appliedTags: [String]
     var showTags: Bool = false
     var isFocused: Bool = false
     var isReOCRSource: Bool = false
@@ -50,7 +51,7 @@ struct FileRowView: View {
     private var fileItem: FileItem {
         let cls = job?.classification ?? presetClassification
         let shownClass = (cls != nil && shows(cls!)) ? cls : nil
-        return FileItem(url: url, job: job, shownClassification: shownClass,
+        return FileItem(url: url, job: job, shownClassification: shownClass, appliedTags: appliedTags,
                         availableActions: isExpanded ? Self.filesActions(for: job, isReOCRSource: isReOCRSource, isReadingFiles: isReadingFiles) : [])
     }
 
@@ -87,6 +88,7 @@ struct FileItem: ProcessableItem {
     let appliedTags: [String]
 
     init(url: URL, job: OCRJob?, shownClassification: DocumentClassification?,
+         appliedTags: [String],
          availableActions: [ItemAction] = []) {
         self.itemID = job?.id.uuidString ?? url.path
         self.title = url.lastPathComponent
@@ -102,7 +104,7 @@ struct FileItem: ProcessableItem {
         self.errorCode = job?.result?.errorCode
         self.providerModel = nil    // Files pane historically doesn't surface provider·model here
         self.availableActions = availableActions
-        self.appliedTags = job?.appliedTags ?? []
+        self.appliedTags = appliedTags
     }
 
     private static func state(for job: OCRJob?) -> ItemState {

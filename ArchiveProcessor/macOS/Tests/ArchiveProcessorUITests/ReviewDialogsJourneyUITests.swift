@@ -75,6 +75,33 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         try resumeFrozenAutomaticReview()
     }
 
+    func testDocumentTagsAppearOnlyOnFirstPhoto() throws {
+        // Even when the reader calls its first page a continuation, the segment still has a first photo.
+        _ = try launch("tags-on-first-photo", [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "NO"
+        ], agentClass: "document_continuation")
+        clickStart()
+        let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
+        XCTAssertTrue(complete.waitForExistence(timeout: 90))
+        XCTAssertTrue(app.staticTexts["Document Segments (1)"].exists)
+
+        let photos = try XCTUnwrap(ProcessInfo.processInfo.environment["W40D2_PHOTOS"]).split(separator: "|")
+        XCTAssertGreaterThanOrEqual(photos.count, 2)
+        let rows = app.descendants(matching: .any)
+        let first = rows["ap.files.row.\(photos[0])"].firstMatch
+        let next = rows["ap.files.row.\(photos[1])"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        XCTAssertTrue(next.exists)
+        let firstTag = first.staticTexts["War Department"]
+        XCTAssertTrue(firstTag.exists)
+        XCTAssertGreaterThanOrEqual(firstTag.frame.minY, first.staticTexts[String(photos[0])].frame.maxY)
+        XCTAssertFalse(next.staticTexts["War Department"].exists)
+        shot("w40d2-tags-on-first-photo")
+        complete.click()
+        waitForDone("tags-on-first-photo")
+    }
+
     private func automaticClassificationUndo() throws {
         let name = "automatic-classification-undo"
         let out = try launch(name, [

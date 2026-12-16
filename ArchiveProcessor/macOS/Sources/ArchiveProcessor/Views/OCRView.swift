@@ -1985,6 +1985,7 @@ struct OCRView: View {
         let fileIndices = indicesByFile
         let facing = processor.facingSpreadsByOriginal
         let jobsBySource = Dictionary(processor.jobs.map { ($0.sourceURL, $0) }, uniquingKeysWith: { _, last in last })
+        let documentTags = documentTagsBySource(jobsBySource)
         return ZStack {
             ScrollViewReader { scrollProxy in
                 LazyVStack(alignment: .leading, spacing: 2) {
@@ -1997,11 +1998,13 @@ struct OCRView: View {
                         let pageJobs = pair.compactMap { jobsBySource[$0] }
                         let rowJob = pageJobs.first(where: { $0.status == .failed }) ?? pageJobs.first ?? jobsBySource[url]
                         let job = rowJob.map { processor.automaticReviewPreview(for: $0) }
+                        let tags = pair.isEmpty ? documentTags[url] : Self.spreadDocumentTags(pair, in: documentTags)
                         let itemID = job?.id.uuidString ?? url.path
                         FileRowView(
                             url: url,
                             job: job,
-                            showTags: processor.awaitingFinalReview,
+                            appliedTags: tags ?? job?.appliedTags ?? [],
+                            showTags: tags != nil || processor.awaitingFinalReview,
                             isFocused: isInReviewMode ? index == reviewFocusedIndex : fileSelection.contains(url),
                             isReOCRSource: processor.reOCRSourceURLs.contains(url) || !pair.isEmpty,
                             isReadingFiles: processor.isProcessing && !isInReviewMode,
@@ -2094,6 +2097,30 @@ struct OCRView: View {
             processor.editReviewClassification(at: jobIndex, to: .folderLabel)
             return .handled
         }
+    }
+
+    /// Project document tags onto their first source before the file-name filter is applied.
+    /// An empty entry suppresses a continuation's tags. Sources outside document segments keep their own tags.
+    private func documentTagsBySource(_ jobs: [URL: OCRJob]) -> [URL: [String]] {
+        var tags: [URL: [String]] = [:]
+        for segment in processor.segments where !segment.isBox && !segment.isFolder {
+            guard let first = segment.pdfURLs.first else { continue }
+            let firstTags = jobs[first].map { processor.automaticReviewPreview(for: $0).appliedTags } ?? []
+            let remaining = segment.pdfURLs.dropFirst()
+            tags[first] = firstTags.isEmpty
+                ? remaining.lazy.compactMap { jobs[$0]?.appliedTags }.first { !$0.isEmpty } ?? []
+                : firstTags
+            for source in remaining { tags[source] = [] }
+        }
+        return tags
+    }
+
+    /// The Files pane represents both reading pages of a split scan with one photo row.
+    private static func spreadDocumentTags(_ pages: [URL], in tags: [URL: [String]]) -> [String]? {
+        let documentPages = pages.compactMap { tags[$0] }
+        guard !documentPages.isEmpty else { return nil }
+        var seen = Set<String>()
+        return documentPages.joined().filter { seen.insert($0).inserted }
     }
 
     private var indicesByFile: [URL: Int] {

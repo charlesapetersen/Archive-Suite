@@ -23492,3 +23492,9 @@ Codex GPT-6.2 Astra reviewed 15 new Processor source commits and the 28 from the
   Live Capture uses the activity label “Reading item fields…”. The layout regression checks that the spinner and bar appear at the appropriate times and that the Files viewport stays in place when the display changes.
   Verified the Debug app and UI-test build, 269 passing unit tests (2 skipped), and the headless Processor smoke test on two synthetic pages.
   <!-- /W50.beta2-proc-r6-determinate-bars -->
+
+- [x] **W50.beta2-proc-r6-tags-under-first-photo — Main window shows a document's tags once, under its first photo [S]** · §Closed Beta operations and the 1.1 fold-in — W50.beta (lane: processor) (uses: build,vm) · SHIPPED 2026-12-16 (this commit).
+  **Awaiting the combined in-app check.** W50.beta2-proc-r6-combined-app-check will run the focused review journey and verify tag placement during review and after tagging, including two adjacent documents and a file filter.
+  Round 6 dogfood, build 5566, finding 32 in `execution-plans/items/W50.beta2-proc-r6-findings.md`. Process Files displays a segment's tags under its first photo, using the first tagged page if the first photo has no tags. Filtering the file list preserves that placement. A split scan still has one photo row.
+  Verified the Debug build, the Processor unit suite, and the headless smoke test on two synthetic photos.
+  <!-- /W50.beta2-proc-r6-tags-under-first-photo -->

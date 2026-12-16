@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-16) — Process Files repeated document tags on every photo
+
+- The Files pane shows a document’s tags beneath its first photo. The combined Round 6 in-app check covers placement during review and after tagging. (accepted: fixed by W50.beta2-proc-r6-tags-under-first-photo)
+
 ## FIXED (2026-12-16) — Sweeping progress bars and a cost estimate in a Live Capture row
 
 - Software preparation, Migration Assistant filing without a total, and uncounted Process Files phases show a spinner. Downloads and processing phases with real counts show a progress bar. Live Capture shows “Reading item fields…” while it reads metadata. The combined Round 6 in-app check will verify these states. (accepted: fixed by W50.beta2-proc-r6-determinate-bars)
