@@ -42674,6 +42674,29 @@ true,
 },
 {
 "stratum":"N10",
+"reader":"Apple Vision",
+"setting":"Automatic language (macOS 27.2.1)",
+"pages":40,
+"with_text":40,
+"nes":0.4640374821348005,
+"word_f1":0.05710390200135895,
+"chars_read":41016,
+"truth_chars":65942,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.41279489848533485,
+0.514109211642074
+],
+"word_f1_ci95":[
+0.04888313515707182,
+0.07118309069305094
+],
+"report":"bench-corpus/ext-n10-apple-vision-20261216.md",
+"route":"local"
+},
+{
+"stratum":"N10",
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "setting":"Historical Urdu Nastaliq main text prompt, low effort",
 "pages":40,
@@ -69679,7 +69702,12 @@ true,
 "scope":"stratum",
 "parent_stratum":null
 },
-"best_local":null,
+"best_local":{
+"nes":46.4,
+"reader":"Apple Vision",
+"scope":"stratum",
+"parent_stratum":null
+},
 "score_scope":"stratum",
 "score_details":{
 "cloud":[
@@ -69690,11 +69718,18 @@ true,
 "parent_stratum":null
 }
 ],
-"local":[]
+"local":[
+{
+"nes":46.4,
+"reader":"Apple Vision",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"awaiting_local",
+"cloud_local_gap":43.65,
+"verdict":"cloud_leads",
 "note":"Forty pages of Urdu Nastaliq print, including the Hyderabad journal Funun, a Lahore local history, and legal, land-survey and farming manuals. The Center for Language Engineering supplies page-matched human transcriptions.",
 "source_links":[
 {
@@ -74946,9 +74981,9 @@ true,
 "extension_pages":2006,
 "total_pages":2901,
 "local_ready":24,
-"cloud_leads":11,
+"cloud_leads":12,
 "both_struggle":19,
-"awaiting_local":16
+"awaiting_local":15
 }
 }
 },

@@ -83,6 +83,13 @@ Choose a reader in the **Setup Wizard** or pick a preset in **Settings ▸ Gener
 
 **Readers under evaluation, December 16, 2026.** On the separate 96-page owner panel, CPU Indra OCR 1.2 scored **84.76% NES** at a median **0.239 seconds per page**. Indra Tiny scored **78.82%** at **0.165 seconds per page**. On a 12-page pilot drawn from that panel, the Mac version of **PaddleOCR-VL 1.8 (8-bit)** scored **85.77%** at a median **4.40 seconds per page**, the highest similarity among the eight tested routes on those pages. These figures describe benchmark trials. The table above lists the options to start with in Processor. [Indra and compact-reader measurement card](../ArchiveProcessor/segbench-results/indra-bhl-compact-20261216.md).
 
+**Urdu Nastaliq print.** On 40 leaves from six publications of the 1860s and
+1880s, Apple Vision returned Arabic-script letters on every page and scored
+46.40% character similarity and 5.71% exact-word F1. GPT-6.2 Sol scored
+90.05% and 74.11% on the same leaves. Try known names and terms on a sample
+before relying on Apple Vision for keyword search in similar print.
+[Measurement card](../ArchiveProcessor/segbench-results/bench-corpus/ext-n10-apple-vision-20261216.md).
+
 **Danish parish registers.** On 40 Ål register openings from 1692–1720,
 Apple Vision returned text on every scan in 8.18 seconds and averaged
 14.70% character similarity and 4.83% word F1. GPT-6.2 Sol averaged 69.91%
