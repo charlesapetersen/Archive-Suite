@@ -1003,6 +1003,9 @@ extension OCRProcessor {
     /// its own timings, so time spent outside the app never counts as processing.
     private func profiledRun(_ paid: PaidRequests, inputs: Int, output: URL? = nil, denyDataCollection: Bool,
                              operation: @MainActor () async -> Void) async {
+#if DEBUG
+        let start = ContinuousClock.now
+#endif
         let recorder = StageMetrics(inputs: inputs)
         runMetrics = recorder
         defer { if runMetrics === recorder { runMetrics = nil } }
@@ -1014,9 +1017,13 @@ extension OCRProcessor {
 #if DEBUG
         // A stopped run has no history record. Keep its measurements in the
         // isolated driver's own run folder as well as in the unified log.
+        let environment = ProcessInfo.processInfo.environment
         if ProcessFilesTestDriver.isWindowlessSmokeLaunch, let output,
-           ProcessInfo.processInfo.environment["PROCESSFILES_MANAGED_READER"] != nil {
-            try? ([StageMetrics.header] + recorder.lines).joined(separator: "\n").write(
+           environment["PROCESSFILES_MANAGED_READER"] != nil || environment["PROCESSFILES_PROFILE"] == "1" {
+            let wall = start.duration(to: .now).components
+            let seconds = Double(wall.seconds) + Double(wall.attoseconds) / 1e18
+            let total = "total | - | - | \(seconds) | - | - | \(seconds / Double(max(1, inputs))) | -"
+            try? ([StageMetrics.header] + recorder.lines + [total]).joined(separator: "\n").write(
                 to: output.appendingPathComponent("stages.txt"), atomically: true, encoding: .utf8)
         }
 #endif

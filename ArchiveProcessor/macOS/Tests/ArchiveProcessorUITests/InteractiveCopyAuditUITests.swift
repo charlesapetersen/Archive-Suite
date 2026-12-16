@@ -97,7 +97,10 @@ final class InteractiveCopyAuditUITests: XCTestCase {
         click("ap.advisor.next")
         step("ap.advisor.budget", "audit-05-limits")
         edit("ap.advisor.budget", "12")
-        click("ap.advisor.preset.8")
+        let slider = app.sliders["ap.advisor.hoursSlider"]
+        XCTAssertTrue(slider.exists)
+        slider.adjust(toNormalizedSliderPosition: 1)
+        XCTAssertTrue(renderedText(of: element("ap.advisor.hours")).contains("72"))
         edit("ap.advisor.hours", "6")
         click("ap.advisor.next")
         step("ap.advisor.summary", "audit-06-recommended")

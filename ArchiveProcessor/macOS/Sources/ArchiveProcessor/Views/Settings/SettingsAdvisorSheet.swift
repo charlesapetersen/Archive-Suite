@@ -611,16 +611,28 @@ struct SettingsAdvisorSheet: View {
 
     private var timeField: some View {
         HStack {
+            let range = 1.0...72.0
+            Slider(value: Binding(
+                get: {
+                    let hours = hoursInput.flatMap { AdvisorWizard.hours($0) } ?? draft.answers.hours
+                    return min(range.upperBound, max(range.lowerBound, hours))
+                },
+                set: { hoursInput = $0.formatted(.number.grouping(.never)) }),
+                in: range, step: 1) {
+                    Text("Time limit in hours")
+                } minimumValueLabel: {
+                    Text("1 h")
+                } maximumValueLabel: {
+                    Text("72 h")
+                }
+                .labelsHidden()
+                .frame(minWidth: 180, maxWidth: 300)
+                .accessibilityIdentifier("ap.advisor.hoursSlider")
             TextField("Hours", text: Binding(
                 get: { hoursInput ?? draft.answers.hours.formatted(.number.grouping(.never)) },
                 set: { hoursInput = $0 }))
                 .textFieldStyle(.roundedBorder).frame(width: 80).accessibilityIdentifier("ap.advisor.hours")
             Text("hours")
-            ForEach([1, 4, 8, 24, 72], id: \.self) { hours in
-                Button("\(hours) h") { hoursInput = String(hours) }
-                    .fixedSize()
-                    .accessibilityIdentifier("ap.advisor.preset.\(hours)")
-            }
         }
     }
 
@@ -650,15 +662,22 @@ struct SettingsAdvisorSheet: View {
             }
             GridRow {
                 Text("Space for local models")
-                Picker("Space for local models", selection: Binding(
-                    get: { weightBudget == 0 ? 0.0 : weightBudget <= 10 ? 10.0 : 32.0 },
-                    set: { weightBudget = $0 })) {
-                    Text("None").tag(0.0)
-                    Text("About 10 GB").tag(10.0)
-                    Text("Up to 32 GB").tag(32.0)
+                VStack(alignment: .leading, spacing: 4) {
+                    Picker("Space for local models", selection: $weightBudget) {
+                        Text("None").tag(0.0)
+                        Text("10 GB").tag(10.0)
+                        Text("20 GB").tag(20.0)
+                        Text("32 GB").tag(32.0)
+                        if ![0, 10, 20, 32].contains(weightBudget) {
+                            Text(weightBudget.formatted() + " GB").tag(weightBudget)
+                        }
+                    }
+                    .labelsHidden().pickerStyle(.segmented)
+                    .accessibilityIdentifier("ap.advisor.diskSpace")
+                    Text("This is download space. More space can fit additional models and change which reader is recommended. Each reader’s speed and accuracy come from its own tests.")
+                        .font(.callout)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .labelsHidden().pickerStyle(.segmented)
-                .accessibilityIdentifier("ap.advisor.diskSpace")
             }
             GridRow {
                 Text("What to favor")
