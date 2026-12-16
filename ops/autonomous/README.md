@@ -1489,6 +1489,13 @@ completing session deletes its own rebuildable scratch (rendered pages, written 
 copies, a private venv) and records in the DONE entry what it kept and why. Kept: inputs that are slow or costly to
 get again (downloads behind a login, paid outputs), results not yet committed or scored, and anything an open item
 names. The size of a folder is not a reason to delete an open item's inputs.
+Training and evaluation packs are never scratch (owner, 2026-12-16; workspace rule in `~/Claude/CLAUDE.md`, "CrashPlan
+backups"). The pack, split manifest, `freeze.json` and labels behind a kept model or a published figure move to
+`~/Models/<project>/<model>/pack/` with a verified copy on Archive Test when the model is archived; this cache is
+excluded from CrashPlan, and Colab's `/content` disk is gone when the runtime ends. Before deleting a folder here,
+search the repo, `~/Models` summaries and open items for its path, and keep anything named. Lost this way: the
+`w52-v2-train-full` pack (`W52.proc-note-link-vlm-localize/colab-io/`, deleted 8–10 Dec 2026 though
+`merge_convert_summary.json` named it).
 
 **One model cache.** `mlx-hf/` is the Hugging Face cache for every open model the Mac runs (30 Oct 2026). Scripts
 reach it through `ArchiveProcessor/scripts/segbench/model_store.py`: `model_store.use()` sets `HF_HOME` to it unless

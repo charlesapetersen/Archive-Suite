@@ -265,7 +265,13 @@ prerequisites (`W52.notes-multi-date`, `W52.notes-related-notes`, `W52.notes-chi
 **The bench cache** (`~/Library/Caches/ArchiveSuiteRehearsal`; owner, 2026-10-29, after it reached 92 GB and parked
 the engine). An item that completes deletes its own rebuildable scratch there (rendered pages, written PDFs, extracted
 archives, stage copies, a private venv) and records in its DONE entry what it kept and why. It never deletes another
-item's inputs, a retired worktree or an owner session folder. A bench item that needs PyTorch uses the shared
+item's inputs, a retired worktree or an owner session folder. **A training or evaluation pack is not scratch (owner,
+2026-12-16):** the exact pack, split manifest, `freeze.json` and labels behind a kept model or a published figure move
+beside the model in `~/Models/<project>/<model>/pack/` with a verified copy on Archive Test, in the same step that
+archives the model. Before deleting any folder here, search for anything that names its path (a model's conversion
+summary, a results report, an open item); a named folder is kept, not deleted. The `w52-v2-train-full` pack in
+`W52.proc-note-link-vlm-localize/colab-io/` was deleted as stage copies between 8 and 10 Dec 2026 although the model's
+`merge_convert_summary.json` named it, and its 177 validation crops could not be recovered. A bench item that needs PyTorch uses the shared
 environment, `ArchiveProcessor/scripts/segbench/torch-env.sh`, not a venv of its own. The upkeep hook reports the size
 against a budget. Sessions cannot read the owner's OneDrive backup: an item that needs a folder moved there (its
 `MOVED.md`) asks the owner to copy it back, rather than failing or downloading it again. Budgets, the shared

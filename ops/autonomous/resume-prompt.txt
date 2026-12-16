@@ -213,7 +213,10 @@ STEP 4 — SHIP the FINAL commit (item COMPLETE): in your worktree, `git pull --
   `execution-plans/items/<TAG>.md` in that commit, folding its useful lines into the DONE entry.
   Bench cache (W40.cache-budget): before this commit, delete the item's own rebuildable scratch in
   ~/Library/Caches/ArchiveSuiteRehearsal (rendered pages, written PDFs, extracted archives, a private venv) and
-  say in the DONE entry what you kept and why. Never another item's inputs. PyTorch: `segbench/torch-env.sh`.
+  say in the DONE entry what you kept and why. Never another item's inputs. Never a training or evaluation
+  pack behind a kept model or published figure: move it to ~/Models/<project>/<model>/pack/ plus a verified
+  Archive Test copy (owner, 2026-12-16), and keep any folder the repo or a ~/Models summary names by path.
+  PyTorch: `segbench/torch-env.sh`.
   Edge cases (the ack file is read from the PRIMARY checkout — use its absolute path, NOT a worktree-relative
   one): a change that ships no tracked item at all (infra) →
   `touch "__REPO__/.docsync-ok"`. If you must stop with the item only PARTIALLY
