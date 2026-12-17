@@ -868,9 +868,24 @@ class PublicPageTests(unittest.TestCase):
         self.assertIn('.we-locus-leader.hover, .we-locus-leader-dot.hover { stroke: var(--orange); stroke-opacity: 1; }', page)
         self.assertNotIn('fill: var(--orange); stroke: var(--orange)', page)
         items = self.global_public["public_corpus"]["world_era"]["items"]
-        self.assertTrue(all(row["source_links"] for row in items if row["pages"]))
+        frozen_items = [row for row in items if row["corpus"] == "frozen_895"]
+        extension_items = [row for row in items if row["corpus"] == "extension"]
+        self.assertTrue(frozen_items and extension_items)
+        # Option A (owner, 2026-12-17): transparent frozen_895 baseline + sealed extension holdout.
+        self.assertTrue(all(not row["source_sealed"] and row["source_links"] for row in frozen_items if row["pages"]))
         self.assertTrue(all(link["url"].startswith(("http://", "https://"))
-                        for row in items for link in row["source_links"]))
+                        for row in frozen_items for link in row["source_links"]))
+        for row in extension_items:
+            self.assertTrue(row["source_sealed"], row["id"])
+            self.assertEqual(row["source_links"], [], row["id"])
+            self.assertEqual(row["licences"], [], row["id"])
+            self.assertEqual(row["place_basis"], "", row["id"])
+            self.assertEqual(row["note"], "", row["id"])
+            self.assertFalse(row["has_sample"], row["id"])
+            for bucket in ("cloud", "local"):
+                nes_vals = [s["nes"] for s in row["score_details"][bucket]]
+                self.assertEqual(nes_vals, sorted(nes_vals, reverse=True), f"{row['id']} {bucket}")
+        self.assertIn("Sealed holdout stratum: source titles, shelfmarks, and archive links are withheld", page)
         sample_ids = {row["id"] for row in items if row["has_sample"]}
         self.assertGreaterEqual(len(sample_ids), 5)
         for sid in sample_ids:

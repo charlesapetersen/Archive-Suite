@@ -440,62 +440,88 @@ def export_world_era(world_era):
     def clean_detail(detail):
         return {"nes": detail["nes"], "reader": sanitize_route_name(sanitize_text(detail["reader"])),
                 **select(detail, "scope", "parent_stratum")}
+    def seal_extension_place(place):
+        replacements = (
+            (r"\s*\(Library of Congress[^)]*\)", ""),
+            (r"^The Pentagon,\s*", ""),
+        )
+        for pattern, repl in replacements:
+            place = re.sub(pattern, repl, place, flags=re.I)
+        return re.sub(r"\s{2,}", " ", place).strip()
+    def seal_extension_kind(kind):
+        exact = {
+            "The Acts of Lālibalā (handwritten)": "Handwritten manuscript",
+            "Printed poetry (The Bells of Dawn)": "Printed poetry",
+            "The History of the Land of Gondar (handwritten)": "Handwritten chronicle",
+        }
+        return exact.get(kind, kind)
+    def export_item(item):
+        is_sealed = item.get("corpus") == "extension"
+        raw_place = sanitize_text(item.get("place") or "")
+        raw_kind = sanitize_text(item["kind"])
+        cloud_scores = sorted(
+            [clean_detail(row) for row in (item.get("score_details") or {}).get("cloud", [])],
+            key=lambda row: -(row.get("nes") or 0),
+        )
+        local_scores = sorted(
+            [clean_detail(row) for row in (item.get("score_details") or {}).get("local", [])],
+            key=lambda row: -(row.get("nes") or 0),
+        )
+        return {
+            "id": item["id"],
+            "corpus": item["corpus"],
+            "source_sealed": is_sealed,
+            "status": item["status"],
+            "region": item["region"],
+            "region_label": sanitize_text(item["region_label"]),
+            "era": item["era"],
+            "era_label": sanitize_text(item["era_label"]),
+            "period_detail": sanitize_text(item["period_detail"]),
+            "script": sanitize_text(item["script"]),
+            "languages": sanitize_text(item["languages"]),
+            "kind": seal_extension_kind(raw_kind) if is_sealed else raw_kind,
+            "medium": item.get("medium") or "print",
+            "medium_label": sanitize_text(item.get("medium_label") or "Print"),
+            "pages": item["pages"],
+            "countries": list(item.get("countries") or []),
+            "place": seal_extension_place(raw_place) if is_sealed else raw_place,
+            "place_precision": sanitize_text(item.get("place_precision") or ""),
+            "place_basis": "" if is_sealed else sanitize_text(item.get("place_basis") or ""),
+            "lon": item.get("lon"),
+            "lat": item.get("lat"),
+            "x": item.get("x"),
+            "y": item.get("y"),
+            "best_cloud": clean_pick(item.get("best_cloud")),
+            "best_local": clean_pick(item.get("best_local")),
+            "best_app_local": clean_pick(item.get("best_app_local")),
+            "score_scope": item.get("score_scope") or "stratum",
+            "score_details": {
+                "cloud": cloud_scores,
+                "local": local_scores,
+            },
+            "parent_stratum": item.get("parent_stratum"),
+            "cloud_local_gap": item.get("cloud_local_gap"),
+            "verdict": item["verdict"],
+            "gt_origin": item.get("gt_origin"),
+            "gt_tier": item.get("gt_tier"),
+            "note": "" if is_sealed else sanitize_text(item.get("note") or ""),
+            "source_links": [] if is_sealed else [
+                {"label": sanitize_text(link.get("label") or "Original archive / source ↗"),
+                 "url": link.get("url")}
+                for link in item.get("source_links", [])
+                if link.get("url")
+            ],
+            "licences": [] if is_sealed else [sanitize_text(licence) for licence in item.get("licences", []) if licence],
+            "has_sample": False if is_sealed else bool(item.get("has_sample")),
+            "sample_url": None if is_sealed else item.get("sample_url"),
+            "sample_image_url": None if is_sealed else item.get("sample_image_url"),
+        }
     return {
         "regions": [{"id": r["id"], "label": sanitize_text(r["label"])} for r in world_era.get("regions", [])],
         "eras": [{"id": e["id"], "label": sanitize_text(e["label"])} for e in world_era.get("eras", [])],
         "media": [{"id": m["id"], "label": sanitize_text(m["label"])} for m in world_era.get("media", [])],
         "summary": dict(world_era.get("summary") or {}),
-        "items": [
-            {
-                "id": item["id"],
-                "corpus": item["corpus"],
-                "status": item["status"],
-                "region": item["region"],
-                "region_label": sanitize_text(item["region_label"]),
-                "era": item["era"],
-                "era_label": sanitize_text(item["era_label"]),
-                "period_detail": sanitize_text(item["period_detail"]),
-                "script": sanitize_text(item["script"]),
-                "languages": sanitize_text(item["languages"]),
-                "kind": sanitize_text(item["kind"]),
-                "medium": item.get("medium") or "print",
-                "medium_label": sanitize_text(item.get("medium_label") or "Print"),
-                "pages": item["pages"],
-                "countries": list(item.get("countries") or []),
-                "place": sanitize_text(item.get("place") or ""),
-                "place_precision": sanitize_text(item.get("place_precision") or ""),
-                "place_basis": sanitize_text(item.get("place_basis") or ""),
-                "lon": item.get("lon"),
-                "lat": item.get("lat"),
-                "x": item.get("x"),
-                "y": item.get("y"),
-                "best_cloud": clean_pick(item.get("best_cloud")),
-                "best_local": clean_pick(item.get("best_local")),
-                "best_app_local": clean_pick(item.get("best_app_local")),
-                "score_scope": item.get("score_scope") or "stratum",
-                "score_details": {
-                    "cloud": [clean_detail(row) for row in (item.get("score_details") or {}).get("cloud", [])],
-                    "local": [clean_detail(row) for row in (item.get("score_details") or {}).get("local", [])],
-                },
-                "parent_stratum": item.get("parent_stratum"),
-                "cloud_local_gap": item.get("cloud_local_gap"),
-                "verdict": item["verdict"],
-                "gt_origin": item.get("gt_origin"),
-                "gt_tier": item.get("gt_tier"),
-                "note": sanitize_text(item.get("note") or ""),
-                "source_links": [
-                    {"label": sanitize_text(link.get("label") or "Original archive / source ↗"),
-                     "url": link.get("url")}
-                    for link in item.get("source_links", [])
-                    if link.get("url")
-                ],
-                "licences": [sanitize_text(licence) for licence in item.get("licences", []) if licence],
-                "has_sample": bool(item.get("has_sample")),
-                "sample_url": item.get("sample_url"),
-                "sample_image_url": item.get("sample_image_url"),
-            }
-            for item in world_era.get("items", [])
-        ],
+        "items": [export_item(item) for item in world_era.get("items", [])],
     }
 
 
