@@ -41649,6 +41649,29 @@
    },
    {
     "stratum": "L13",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 35,
+    "with_text": 35,
+    "nes": 0.8988626977140393,
+    "word_f1": 0.9214113497401201,
+    "chars_read": 56983,
+    "truth_chars": 69023,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.829860866316024,
+     0.953588599227316
+    ],
+    "word_f1_ci95": [
+     0.9116524035234936,
+     0.9303739668637437
+    ],
+    "report": "bench-corpus/ext-l13-apple-vision-20261216.md",
+    "route": "local"
+   },
+   {
+    "stratum": "L13",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Panel prompt, low effort",
     "pages": 35,
@@ -66328,8 +66351,8 @@
       "parent_stratum": null
      },
      "best_local": {
-      "nes": 87.94,
-      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "nes": 89.89,
+      "reader": "Apple Vision",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -66351,6 +66374,12 @@
       ],
       "local": [
        {
+        "nes": 89.89,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
         "nes": 87.94,
         "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
         "scope": "stratum",
@@ -66359,7 +66388,7 @@
       ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": 9.54,
+     "cloud_local_gap": 7.59,
      "verdict": "local_ready",
      "note": "Four Buenos Aires issues contain scientific prose, chemical analyses and zoological inventory tables. The references follow validated Spanish Wikisource revisions.",
      "source_links": [

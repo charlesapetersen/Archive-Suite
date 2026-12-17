@@ -94,6 +94,15 @@ the same pages. Use a cloud reader (or a Hebrew/Yiddish HTR specialist) rather
 than Apple Vision or PaddleOCR-VL 1.6 for historical Yiddish print.
 [Measurement card](../ArchiveProcessor/segbench-results/bench-corpus/ext-e11-apple-vision-20261216.md).
 
+**Spanish periodical print with tables.** On 35 pages of the 1893 *Revista del
+Jardín Zoológico de Buenos Ayres*, Apple Vision scored 89.89% character
+similarity and 92.14% exact-word F1 in 10.40 seconds, ahead of PaddleOCR-VL 1.6
+on Mac (87.94%). Its median page scored 97.1%; four inventory-table pages fell
+to 30–47% because Vision's reading order does not follow the table's columns.
+GPT-6.2 Sol scored 97.48% and Gemini 4 Hydrogen Low 94.61%. For running prose
+Apple Vision is a fast local choice; check tables by eye or use a cloud reader.
+[Measurement card](../ArchiveProcessor/segbench-results/bench-corpus/ext-l13-apple-vision-20261216.md).
+
 **Indonesian newspapers.** On 40 full broadsheet scans from 1960–1965
 (*Bintang Timur*, *Duta Masjarakat* and *Indonesia Merdeka*), Apple Vision
 returned text on every page in 20.58 seconds and averaged 21.77% exact-word F1

@@ -338,6 +338,13 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((yiddish_vision["pages"], yiddish_vision["with_text"]), (40, 40))
         self.assertIn(("Apple Vision", round(100 * yiddish_vision["nes"], 2)),
                       {(row["reader"], row["nes"]) for row in yiddish["score_details"]["local"]})
+        revista = next(row for row in world_era["items"] if row["id"] == "L13")
+        self.assertEqual((revista["pages"], revista["region"], revista["place"]),
+                         (35, "south_america", "Buenos Aires, Argentina"))
+        revista_vision, = (row for row in scores if row["stratum"] == "L13" and row["reader"] == "Apple Vision")
+        self.assertEqual((revista_vision["pages"], revista_vision["with_text"]), (35, 35))
+        self.assertEqual(revista["best_local"]["reader"], "Apple Vision")
+        self.assertEqual(revista["best_local"]["nes"], round(100 * revista_vision["nes"], 2))
         bambarre = next(row for row in world_era["items"] if row["id"] == "L19")
         self.assertEqual((bambarre["pages"], bambarre["region"], bambarre["era"], bambarre["medium"],
                           bambarre["countries"], bambarre["place_precision"]),
