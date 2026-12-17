@@ -1426,11 +1426,14 @@ tag-parse).
 
 ## Cluster items — `(cluster: farmshare|sherlock)` (`cluster-reach.py`, W46.engine-cluster)
 
-An item that must run on one agent says so with `(agent: codex)` (or `(agents: claude, codex)`): the queue hook
-sends it to the Agent Manager as the item's `agents`, and the engine offers the item only to those agents, waiting
-while none of them has room and giving the other agents the next item meanwhile (Agent Manager CONTRACT.md, section
-2; owner, 2026-11-20). A name other than claude or codex blocks the item with the reason. It names an agent, not a
-model: the engine's `item_start` and `codex_item_start` in the registry set model overrides. See
+An item that must exclude one or more agent families says so with `(agent: !claude)` (or `(agents: !claude, !codex)`):
+the queue hook sends those names to the Agent Manager as the item's `exclude_agents`, so any other configured agent
+family can pick it up (preferred for cross-family bug verification; owner, 2026-12-16). An item that genuinely must
+run on one specific agent says so with `(agent: codex)` (or `(agents: claude, codex)`): the queue hook sends it as
+the item's `agents`, and the engine offers the item only to those agents, waiting while none of them has room and
+giving the other agents the next item meanwhile (Agent Manager CONTRACT.md, section 2; owner, 2026-11-20). A name
+other than `claude`, `codex`, or `gemini` blocks the item with the reason. It names an agent, not a model: the
+engine's `item_start` and `codex_item_start` in the registry set model overrides. See
 [`AGENTS.md`](../../AGENTS.md#independent-verification) for cross-model verification.
 
 An item that needs a cluster says so with a `(cluster: NAME)` marker. It is not a `(uses: …)` value, because

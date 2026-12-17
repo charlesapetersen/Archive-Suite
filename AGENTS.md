@@ -47,8 +47,13 @@ and the GUI verification rules below. Hooks and launch methods vary by agent. Th
 
 - **Bug suspects.** Queue verification as soon as a new suspect is recorded. For a code-reading suspect, first
   reproduce the user-visible failure on scratch data, then have a separate session on a different model verify
-  the reproduction before filing a fix. Route Claude reproductions to `(agent: codex)` and Codex reproductions
-  to `(agent: claude)` to get a different provider. Record both models with the evidence. Follow
+  the reproduction before filing a fix. **Exclude rather than pin (owner, 2026-12-16):** do not assign bug
+  verification or fix items to one specific LLM (such as `(agent: codex)`); instead exclude the LLM family (or
+  families) that should not work on it using `(agent: !<family>)` — e.g. `(agent: !claude)` for a Claude finding,
+  `(agent: !codex)` for a Codex finding, `(agent: !gemini)` for a Gemini finding, or `(agent: !claude, !codex)`
+  when multiple families must be excluded — so any other available family can pick it up. Reserve positive
+  `(agent: <name>)` pins for work that genuinely requires a specific CLI or subscription. Record both models with
+  the evidence. Follow
   [phase rule 5a](execution-plans/verification-phase/01-daemon-plan.md#phase-rules--these-bind-every-w40-item-and-every-item-it-files)
   for reproduction, real-run reports and intended-behavior questions.
 - **Measurement review (`W46.measure-review`).** A separate reviewer challenges each finding against the
