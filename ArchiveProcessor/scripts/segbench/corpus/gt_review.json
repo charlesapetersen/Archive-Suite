@@ -435,9 +435,18 @@
       "host": "es.wikisource.org",
       "sha256": "4ad77928d106c21115ced18c1884112bb3c751ac1c8586d8975bedec9fbe44c8",
       "review_evidence": "40 proofread level 3 Spanish Wikisource revisions (proofread by Ignacio Rodríguez, 2021–2022, Modernizacion=N) of Manuel Manquilef's Comentarios del Pueblo Araucano II (Santiago de Chile, 1914; Memoria Chilena 8193), matched to pinned Commons PDF leaves 31–147. Verified bit-identical across two independent downloads."
+    },
+    "L36": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Turkish Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "tr.wikisource.org",
+      "sha256": "4a0595f1d4b55309e27d697cb65e9249fa2a87259f255af42f93ca22ed605f62",
+      "review_evidence": "24 pinned level 4 revisions, each validated by a contributor other than every contributor who marked the page proofread. Rendered the published headings and prose mechanically; pages with lists, images, tables, footnotes or unreviewed markup were excluded, not amended.",
+      "publisher_work": "https://tr.wikisource.org/wiki/Dizin:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf"
     }
   },
-  "readme_sha256": "22a684586b04bda0c01ef211e29790af53370e03c5e431cadefcc6c093ef8c30",
+  "readme_sha256": "2af4e314e6ac72911e3d80bac563310f36b8aae987e86f0b5367ff84b70ef0b4",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -588,6 +597,7 @@
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
     "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
-    "l35_manquilef_mapudungun.py": "6ab998782c20d9b6db0ef3955b0a7782a5c17bfcd3a392c16473b5bbbdd063db"
+    "l35_manquilef_mapudungun.py": "6ab998782c20d9b6db0ef3955b0a7782a5c17bfcd3a392c16473b5bbbdd063db",
+    "l36_chp_yearbook.py": "4f992b7e8a1f7ea79502cc8862bbb0c1219f55777ece2779de69a0d964930ffd"
   }
 }

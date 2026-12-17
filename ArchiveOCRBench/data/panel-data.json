@@ -40355,6 +40355,14 @@
     "pages": 40
    },
    {
+    "stratum": "L36",
+    "language": "Turkish",
+    "script": "Latn",
+    "era": "20th century (1938)",
+    "kind": "Printed party yearbook",
+    "pages": 24
+   },
+   {
     "stratum": "N10",
     "language": "Urdu",
     "script": "Aran",
@@ -69362,6 +69370,243 @@
      "sample_image_url": null
     },
     {
+     "id": "L36",
+     "corpus": "extension",
+     "status": "frozen_unscored",
+     "region": "mena",
+     "region_label": "Middle East & North Africa",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1938",
+     "script": "Latin",
+     "languages": "Turkish",
+     "kind": "Printed party yearbook",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 24,
+     "countries": [
+      "TR"
+     ],
+     "place": "Ankara, Turkey",
+     "place_precision": "regional_anchor",
+     "place_basis": "The Republican People\u2019s Party issued the yearbook for the Republic\u2019s fifteenth anniversary on 29 October 1938; the Commons scan names no printer or place, so the pin anchors the party\u2019s seat in the capital. GeoNames 323786 supplies the city coordinates.",
+     "lon": 32.85427,
+     "lat": 39.91987,
+     "x": 559.27,
+     "y": 127.32,
+     "best_cloud": null,
+     "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Twenty-four pages of the Republican People\u2019s Party yearbook for the Turkish Republic\u2019s fifteenth anniversary, in 1930s Latin-script Turkish with circumflexes. The references are Turkish Wikisource pages validated by a second contributor. The map pin anchors the party\u2019s seat in Ankara.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=2"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/109999"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=14"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/110004"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=16"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/174812"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=17"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/110007"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=18"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/110008"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=19"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/110009"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=20"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/137969"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=21"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/137711"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=22"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/137970"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=23"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/137712"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=24"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/137971"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=25"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/137713"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=26"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/137972"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=29"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/137718"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=30"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/174806"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=32"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/174802"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=588"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/175799"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=589"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/116495"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=590"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/116496"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=591"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/116497"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=592"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/116498"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=593"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/116499"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=594"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/116500"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf?page=595"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://tr.wikisource.org/wiki/Special:PermanentLink/116503"
+      }
+     ],
+     "licences": [
+      "Commons facsimile marked public domain (PD-old). Turkish Wikisource contributors, pinned revision under CC BY-SA 4.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "L27",
      "corpus": "extension",
      "status": "scored",
@@ -76429,11 +76674,11 @@
     }
    ],
    "summary": {
-    "captured_strata": 76,
-    "captured_pages": 3093,
+    "captured_strata": 77,
+    "captured_pages": 3117,
     "frozen_pages": 895,
-    "extension_pages": 2203,
-    "total_pages": 3098,
+    "extension_pages": 2227,
+    "total_pages": 3122,
     "local_ready": 25,
     "cloud_leads": 12,
     "both_struggle": 19,

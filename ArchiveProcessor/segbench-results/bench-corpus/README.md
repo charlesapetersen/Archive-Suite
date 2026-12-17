@@ -1865,3 +1865,42 @@ python3 "$corpus/l35_manquilef_mapudungun.py" \
 ```
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-americas-oceania-l35-mapudungun-freeze.md) · [CHURRO-DS audit](l35-mapudungun-churro-audit.json).
+
+### L36 — Turkish party yearbook printed for the Republic's fifteenth anniversary (1938)
+
+Twenty-four pages of the *On Beşinci Yıl Kitabı* that the Republican People's Party
+(Cümhuriyet Halk Partisi) issued for the fifteenth anniversary of the Turkish Republic
+in October 1938. The pages are early Republican Latin-script Turkish in the spelling of the
+1930s (*Cümhuriyet*), with circumflexes and much Ottoman vocabulary: the party's history,
+programme and People's Houses, the courts, and the Turkish Language Society's
+fieldwork and dictionaries. The World/Eras entry anchors the party's seat in Ankara;
+the scan names no printer.
+[Commons facsimile](https://commons.wikimedia.org/wiki/File:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf) ·
+[Turkish Wikisource index](https://tr.wikisource.org/wiki/Dizin:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf) ·
+[GeoNames](https://www.geonames.org/323786/ankara.html).
+
+Each reference is the pinned Turkish Wikisource revision of its page.
+Only pages whose current revision is validated (level 4) by a contributor
+other than every contributor who marked it proofread (level 3) are
+eligible. The builder renders the published markup mechanically: centred
+headings, line and paragraph breaks, and, for a word broken across pages,
+the part printed on the page. It drops the soft hyphens that mark line-end
+hyphenation, running heads and folios. Pages with numbered lists, images,
+tables, footnotes, other markup outside that set or fewer than 200
+characters are excluded, never amended. Leaves 3–4, which reprint
+Atatürk's 1933 Tenth Anniversary Speech, are excluded as a heavily mirrored
+text. Of the 45 leaves at level 4, 24 qualify, and the draw takes all of
+them, short of the standard forty. Each page's embedded 300 ppi bilevel
+scan is decoded losslessly to PNG.
+
+The facsimile is marked public domain on Commons; images are not
+published. Turkish Wikisource text is CC BY-SA 4.0.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/l36_chp_yearbook.py fetch /tmp/l36-api.json
+python3 ArchiveProcessor/scripts/segbench/corpus/l36_chp_yearbook.py freeze \
+  /path/to/chp1938.pdf /tmp/l36-api.json /tmp/w52-l36-stage
+```
+
+The fetch saves each listed page's revision history up to the draw cutoff; the manifest
+records the revision used. [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-asia-mena-l36-freeze.md).

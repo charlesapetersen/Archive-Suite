@@ -588,6 +588,13 @@
       "place": "Santiago, Chile",
       "precision": "provenance",
       "basis": "The 1914 title page states that Comentarios del Pueblo Araucano II (Revista de Folklore Chileno, tomo IV / Anales de la Universidad de Chile, tomo CXXXIV) was printed by Imprenta, Litografia i Encuadernacion Barcelona in Santiago de Chile. The pin uses standard Santiago coordinates (UNGEGN / GeoNames 3871336)."
+    },
+    "L36": {
+      "lon": 32.85427,
+      "lat": 39.91987,
+      "place": "Ankara, Turkey",
+      "precision": "regional_anchor",
+      "basis": "The Republican People’s Party issued the yearbook for the Republic’s fifteenth anniversary on 29 October 1938; the Commons scan names no printer or place, so the pin anchors the party’s seat in the capital. GeoNames 323786 supplies the city coordinates."
     }
   }
 }
