@@ -201,7 +201,7 @@ anywhere on the Mac between release's `ps` snapshot and its session lookup is pl
 leader, or costs a rescan, never a refused release.
 
 The resolver hides claimed tags and conflicting `(lane: …)` items. A lane names the files an item may edit:
-`reader`, `notes`, `processor` (each app's tree), `core` (reads ArchiveCore without editing it), `segbench`
+`reader`, `notes`, `processor` (each app's tree; or narrower `processor-capture`, `processor-ocr`, `processor-views` sub-lanes, which run beside each other while still conflicting with bare `processor`; owner, 2026-12-16), `core` (reads ArchiveCore without editing it), `segbench`
 (the segmentation bench), `ops` (ops/autonomous), `gui` (ops/gui and the VM runner), `docs` (verification and
 plan documents), `colab` (an item whose work runs on Colab and edits no app or bench source: it writes only its own
 item notes, results and output folders, so it runs beside any lane; owner, 2026-12-08, so that a long Colab run

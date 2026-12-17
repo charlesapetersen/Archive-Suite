@@ -149,7 +149,7 @@ plan's `## WORK QUEUE` (`ops/autonomous/next-queue-item.sh` walks only that).
 | Lane | Territory |
 |------|-----------|
 | **reader** | `ArchiveReader/` — views, navigation, tag editing (via `TagWriter`), content index |
-| **processor-macOS** | `ArchiveProcessor/macOS/` — OCR pipeline, tagging, review flows, capture server |
+| **processor** (`processor-capture`, `processor-ocr`, `processor-views`) | `ArchiveProcessor/macOS/` — OCR pipeline, tagging, review flows, capture server. Prefer a sub-lane (`processor-capture`, `processor-ocr`, `processor-views`) when edits stay inside one subsystem so unrelated Processor items run in parallel; bare `processor` conflicts with all three sub-lanes (owner, 2026-12-16). |
 | **processor-iOS** | `ArchiveProcessor/ArchiveCaptureiOS/` — iPhone capture companion. Parked 2026-07-18, revived by W40.i1 (2026-10-21): the health gate builds it (`ios-build`) |
 | **processor-android** | `ArchiveProcessor/ArchiveCapture/` — Android capture companion |
 | **notes** | `ArchiveNotes/` — note/extract store, editor, index, cross-app linking, Zotero |
