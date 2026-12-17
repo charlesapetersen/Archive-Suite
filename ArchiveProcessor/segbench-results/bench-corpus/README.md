@@ -1802,3 +1802,14 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n7_kokkaron.py \
 ```
 
 [Draw audit](gt-audit.md#n7-replacement-draw).
+
+### L26 — Dakota printed book (Santee Agency, Nebraska, 1893)
+
+Twenty-one printed Dakota prose pages (leaves 7–19 and 23–30) from *Abraham Lincoln toni kin, qa Aesop tawoyake kin* (*Life of Abraham Lincoln and Aesop’s Fables*, translated by Rev. James Garvie, Jennie W. Cox, and Eunice Kitto, printed by Indigenous students at the Santee Normal Training School, Santee Agency, Nebraska, 1893). References come from pinned multilingual Wikisource `Page:` revisions (`quality=3`, Proofread, April 2026); page scans are rendered at 300 DPI from the pinned Wikimedia Commons / Internet Archive PDF (`d62568aa…`). Historical Riggs-orthography diacritics (`ś`, `ġ`, `ḣ`, `c̣`) are retained as printed; running heads, folios and decorative rules are omitted. Pinned CHURRO-DS (`cbeaba69`, 107 shards): 0 image-byte matches in 2.09M comparisons, 0 exact 64-char passage hits across 14,512 anchors, 0 metadata hits, and 26 coincidental European-language alias mentions.
+
+```bash
+python3 "$corpus/l26_dakota_santee.py" \
+  "$pdf" "$revisions_json" "$stage"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-expand-slices/20261216-W52.bench-expand-strata-americas-oceania-l26-dakota-freeze.md) · [CHURRO-DS audit](l26-dakota-churro-audit.json).

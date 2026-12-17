@@ -410,9 +410,17 @@
       "host": "ja.wikisource.org",
       "sha256": "2ae8b5cc2f5a539746cb845ac91f55d0a8ebc3d7b8f64543e67f6a0f12fb3bdd",
       "review_evidence": "23 leaves of the 1905 Kokkaron: 10 validated and 13 proofread. Pinned revisions, used as published without the page-status wrapper."
+    },
+    "L26": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Multilingual Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "wikisource.org",
+      "sha256": "58047ccc5a29b36d0d7b6bdd933bb4331b3d74a188ec1c2c4cdfc3d8927b96e4",
+      "review_evidence": "21 proofread level 3 multilingual Wikisource revisions (April 2026) of the 1893 Santee Agency Dakota book, matched to pinned Commons PDF leaves 7–19 and 23–30. Verified bit-identical across two independent downloads."
     }
   },
-  "readme_sha256": "637111700c342a2146e85ba16e504014e98ed9ebc85e81168c3211b6157dc456",
+  "readme_sha256": "9d162673c6bf9eae1ccfd248c5d6ec7e406ca094af1a3ea843c838efd36fd258",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -432,7 +440,7 @@
     "e18_paris_dispatches.py": "46734d256fddf8c8d35ae9878bd7ecb3434d91ce3cbb4e904edbf6a36227f5ca",
     "e1_trade_print.py": "95d386b1ed194c6a1af525d04a35f09c30f98fbe41876a39107c014297e29f7b",
     "enh_ocr_cluster.py": "200197cfc0efcfe5a9b5c27822b8adb1cee39b8e49353ff4f62df77205283a74",
-    "ext_colab_batch.py": "3cf4cece15c85244e7d03247abb1179bb967f6765e30ff8b8a8b9632d022dd26",
+    "ext_colab_batch.py": "cbdba822cd8f2e2c0548b5a1d7c562a7016467a0fb9282ecc9a0befedcd51110",
     "ext_paddle_cached.py": "9a3f8dd8ffd730aac81e3091877c44d94ebd7f270c986a3bd9a561830267073e",
     "ext_vision_sweep.py": "f3d93ddf51b31bde3aa4d2fb331790a4c9ed50ea8a6574a8456af8b44286ffc0",
     "extension_manifest.py": "860ed55818c17567b7b322fb17969ac0a534a1fcdeb0a05ab74168224e66243d",
@@ -448,6 +456,7 @@
     "l17_imvo_newspaper.py": "c9ff926c39ce87769a9ff354bf245203e3a388ce982005e6bb88e4489ac98ab4",
     "l19_livingstone_diary.py": "5bb9c17c976084e22b879889fbede47770134d636375e91d162b7d2f2ef7155f",
     "l21_hassall_letterbook.py": "7d8ea82ed9d2f5ae5650f09b881a359f0d0e3c7549afaa82b6cfa92b905f745a",
+    "l26_dakota_santee.py": "101a244252ee7e6bc99161c05925afb532636194f34c4b1606831a91c78fa8a6",
     "l27_nordiska_essayer.py": "5118e4bbc5799329e0664522d64b4b63a7ad262d9e288452efb7f4a14946d3f2",
     "l33_agi_trinidad.py": "ca3ef1cae16313f65b8fd56943b3968e55446fb9d188f76e212c35458587fa0d",
     "l34_gunther_wordlist.py": "89d12cd1f253ea75fada28205844c543803c2f62485b933f34b4f0a37fb9a480",

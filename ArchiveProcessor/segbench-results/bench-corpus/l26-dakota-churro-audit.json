@@ -1,0 +1,42 @@
+{
+ "stratum": "L26",
+ "date": "2026-12-16",
+ "source": "Abraham Lincoln toni kin, qa Aesop tawoyake kin (Santee Agency, Nebraska, 1893; Wikimedia Commons / Multilingual Wikisource)",
+ "draw_sha256": "58047ccc5a29b36d0d7b6bdd933bb4331b3d74a188ec1c2c4cdfc3d8927b96e4",
+ "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+ "shards": 107,
+ "records_by_split": {
+  "dev": 1170,
+  "test": 1170,
+  "train": 97151
+ },
+ "sources": 155,
+ "anchor_characters": 64,
+ "anchors": 14512,
+ "exact_anchor_hits": 0,
+ "byte_comparisons": 2089311,
+ "exact_byte_matches": 0,
+ "identifier_and_metadata_hits": 0,
+ "text_alias_hits": {
+  "total": 26,
+  "by_collection_and_alias": {
+   "laliberte:dakota": 13,
+   "finlam:dakota": 3,
+   "reichsanzeiger:garvie": 2,
+   "newseye-swe:dakota": 1,
+   "stories:dakota": 1,
+   "dta:dakota": 1,
+   "dta:garvie": 1,
+   "impact:santee": 1,
+   "newseye-fin:santee": 1,
+   "hisclima:dakota": 1,
+   "norhand:dakota": 1
+  },
+  "disposition": "Coincidental: mentions of Dakota (U.S. state/territory) or substrings 'garvie'/'santee' in European-language collections (French, German, Swedish, Norwegian, Dutch, Finnish, English). Zero Dakota-language or Santee Agency records."
+ },
+ "transkribus_public_dataset_snapshot": {
+  "date": "2026-12-14",
+  "hits": [],
+  "disposition": "No Dakota, Lakota, Sioux, or Santee Agency dataset in the Transkribus public snapshot."
+ }
+}

@@ -40290,6 +40290,14 @@
     "pages": 40
    },
    {
+    "stratum": "L26",
+    "language": "Dakota",
+    "script": "Latn",
+    "era": "19th century (1893)",
+    "kind": "Printed book",
+    "pages": 21
+   },
+   {
     "stratum": "L27",
     "language": "Swedish",
     "script": "Latn",
@@ -68105,6 +68113,219 @@
      "sample_image_url": null
     },
     {
+     "id": "L26",
+     "corpus": "extension",
+     "status": "frozen_unscored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1893",
+     "script": "Latin",
+     "languages": "Dakota",
+     "kind": "Printed book",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 21,
+     "countries": [
+      "US"
+     ],
+     "place": "Santee Agency, Nebraska, United States",
+     "place_precision": "provenance",
+     "place_basis": "The 1893 title page and colophon state the book was printed by Indigenous students at the Santee Normal Training School, Santee Agency, Nebraska. The pin marks Santee, Nebraska (USGS GNIS 833006).",
+     "lon": -97.8492,
+     "lat": 42.8414,
+     "x": 247.02,
+     "y": 118.59,
+     "best_cloud": null,
+     "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Twenty-one pages of Abraham Lincoln toni kin, qa Aesop tawoyake kin, printed in Dakota (Riggs orthography) by students at the Santee Normal Training School, Santee Agency, Nebraska, in 1893. The references are proofread multilingual Wikisource page revisions.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=7"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1334696"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=8"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1335025"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=9"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1335026"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=10"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1335027"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=11"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1335028"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=12"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1335029"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=13"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1335030"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=14"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1335031"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=15"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1335032"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=16"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1334932"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=17"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1335033"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=18"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1334946"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=19"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1335016"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=23"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1335181"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=24"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1335024"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=25"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1335180"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=26"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1335179"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=27"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1335178"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=28"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1335187"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=29"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1335188"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Abraham_Lincoln_toni_kin,_qa_Aesop_tawoyake_kin_=_Life_of_Abraham_Lincoln_and_Aesop%27s_fables_(IA_abrahamlincolnt00garv).pdf?page=30"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1335177"
+      }
+     ],
+     "licences": [
+      "Public Domain (1893 U.S. imprint, Internet Archive / Wikimedia Commons). Multilingual Wikisource contributors, pinned revision under CC BY-SA 4.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "L33",
      "corpus": "extension",
      "status": "frozen_unscored",
@@ -75195,11 +75416,11 @@
     }
    ],
    "summary": {
-    "captured_strata": 73,
-    "captured_pages": 2992,
+    "captured_strata": 74,
+    "captured_pages": 3013,
     "frozen_pages": 895,
-    "extension_pages": 2102,
-    "total_pages": 2997,
+    "extension_pages": 2123,
+    "total_pages": 3018,
     "local_ready": 24,
     "cloud_leads": 12,
     "both_struggle": 19,
