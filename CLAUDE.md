@@ -230,8 +230,7 @@ stated as a rule; its full wording, history and the cases behind it are in [`REF
   `colab_cli_run.py`) for open-weight and GPU work, Sherlock `PREP_ONLY` (`no-sherlock.sh`), every cluster job after a
   size-and-necessity review in `execution-plans/items/<TAG>.md` and a `$0` dry-run; (3) **the Stanford gateway**
   (existing relay models only, `$50/mo` PTA, no AI Studio Gemini key); (4) **OpenRouter**, behind a full price estimate,
-  deferred paid runs logged in [`execution-plans/paid-runs-deferred.md`](execution-plans/paid-runs-deferred.md) in the
-  same commit. The `$7/item` ceiling binds (3) and (4). Supersedes the 2026-10-21 "Plan routes wait for the gateway"
+  deferred paid runs filed directly as gated queue items in `SUITE_TODO.md` (the legacy [`execution-plans/paid-runs-deferred.md`](execution-plans/paid-runs-deferred.md) ledger was retired 2026-12-17). The `$7/item` ceiling binds (3) and (4). Supersedes the 2026-10-21 "Plan routes wait for the gateway"
   rule. Full wording: [`REFERENCE.md`](REFERENCE.md) §"Rules compacted from CLAUDE.md (W40.token-fix, 2026-12-10)";
   cluster rules: its 2026-12-03 section.
 - **Lean 2-step bug verification & streamlined cross-family reviews (owner, 2026-12-02; updated 2026-12-05):** one
@@ -353,7 +352,7 @@ Three tiers, so nothing sprawls or goes stale:
   History: [`REFERENCE.md`](REFERENCE.md) §"Completed tracker record".
 - **Long-term ideas → each app's `POTENTIAL_FEATURES.md`** — the durable wishlist tier. **Not an unreviewed backlog (owner,
   2026-11-19):** the walkthrough digest's "Backlog entries" shows each new entry once (Agent Manager `backlogs.json`,
-  which also registers `verification/SUSPECTS.md`, `FUTURE_FEATURES.md` and `execution-plans/paid-runs-deferred.md`);
+  which also registers `verification/SUSPECTS.md`, `FUTURE_FEATURES.md` and the retired `execution-plans/paid-runs-deferred.md` stub);
   a new file of this kind is registered there in the same change. An entry that would change what users get today
   is an item or an owner question, not a wish. **Bug suspects (owner, 2026-11-21, call 30): automatically queue
   verification for all new suspects, without asking the owner to review them individually. Phase rule 5a still

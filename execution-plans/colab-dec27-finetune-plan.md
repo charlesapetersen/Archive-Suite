@@ -1,5 +1,59 @@
 # Google Colab Dec 27 Hard-Cutoff Fine-Tuning & Open-Weight GPU Plan
 
+> **Updated 2026-12-17 (20x plan & tracker re-sync):** The original `2026-12-27` / `489.40 CU` cutoff below was superseded on **2026-12-16** by the Colab 20x plan (**`~2,505 CU` live as of 2026-12-17 08:23 UTC; `2,000 CU` expiring `2027-01-15`**). Pre-upgrade `~529 CU` is consumed first. Remaining finite plan caps total **`287.41 CU`** (`137.41 CU` P1 + `150.00 CU` P2); all active/remaining items are now explicitly tracked in `SUITE_TODO.md` and `.maintenance/AUTONOMOUS_PLAN.md` under a **`350 CU` reserve floor** (standing `W52.bench-lang-script-expand` breadth sweeps must not spend below `350 CU` while P1/P2 remain open).
+
+<!-- plan-manifest
+plan: execution-plans/colab-dec27-finetune-plan.md
+deadline: 2027-01-15
+closeout: W52.colab-dec27-archive-close
+items:
+  - M0: DONE (677bc0362, 70ec0b908)
+  - P0: DONE (1539386a9, 5.84 CU)
+  - 1A-diag: DONE (2ea3206c2)
+  - 1A-data: DONE (absorbed in W52.note-link-colab-1a1-and-1b)
+  - 1A-0: DONE (note-link-v3-1a0-gate2.md, 0.42 CU; B13 rescored PASS 5ec61b626)
+  - 1A-1: W52.note-link-colab-1a1-and-1b (IN_FLIGHT)
+  - 1A-2: W52.note-link-vlm-v3-ablate-polish (OPEN, conditional)
+  - 1A-3: W52.note-link-vlm-v3-confirm (OPEN, mandatory)
+  - 1A-4: W52.note-link-vlm-v3-ablate-polish (OPEN, conditional)
+  - 1A-eval: W52.note-link-vlm-v3-mac-eval (OPEN)
+  - 1B-gate: DONE (TRIGGER)
+  - 1B-0: W52.note-link-colab-1a1-and-1b (QUEUED on Colab L4)
+  - 1B-1: W52.note-link-colab-1a1-and-1b (BLOCKED on 1B-0)
+  - 1B-2: W52.note-link-def-reader-1b2-1b3 (OPEN)
+  - 1B-3: W52.note-link-def-reader-1b2-1b3 (OPEN)
+  - 1C-1-ArmA: DONE (W52.seg-1c1-mlx-convert-and-gate, 8b3a65f5c; gate failed, kept shipped-c1)
+  - 1C-1-ArmB: SUPERSEDED (periodicals 1.2-1.3%, P0-2 >28 CU)
+  - 1C-2: W46.seg-adapt-second-material-colab-pilot (OPEN, needs: owner)
+  - 1C-3: W46.seg-scale-96win-probe (OPEN, diagnostic)
+  - 1D: W52.colab-dec27-archive-close (OPEN, closeout gate)
+  - 2A-1: W52.bench-expand-cloud-hydrogen (STANDING)
+  - 2A-2: W52.bench-lang-script-expand (STANDING)
+  - 2B-1: W46.eval-new-models (STANDING, partial Dec 16, rearmed ~Dec 30)
+  - 2B-2: SUPERSEDED (covered by Dec 30 / Jan 13 W46.eval-new-models cadence)
+  - 2C-1: W52.colab-jan15-p2-surplus (OPEN)
+  - 2C-2: W52.colab-jan15-p2-surplus (OPEN, offline teacher distillation)
+  - 2C-3: SUPERSEDED (absorbed into W52.bench-lang-script-expand)
+  - 1-BUF: SUPERSEDED (20x plan headroom)
+  - UNASSIGNED: SUPERSEDED (20x plan headroom)
+  - RES: SUPERSEDED (replaced by 350 CU reserve floor)
+-->
+
+| Stage | Status (2026-12-17) | Tracker Tag / Evidence | Est. Cap Remaining |
+|---|---|---|---:|
+| M0 / P0 / 1A-diag / 1A-data / 1A-0 / 1B-gate | DONE | `677bc0362`, `1539386a9`, `2ea3206c2`, `5ec61b626` | 0.00 CU |
+| 1A-1, 1B-0, 1B-1 | IN_FLIGHT / QUEUED | `W52.note-link-colab-1a1-and-1b` | ~25.91 CU |
+| 1A-2 & 1A-4 *(conditional)* | QUEUED | `W52.note-link-vlm-v3-ablate-polish` | ≤33.00 CU |
+| 1A-3 *(mandatory seed 137)* | QUEUED | `W52.note-link-vlm-v3-confirm` | ≤19.50 CU |
+| 1A-eval *(diag-8, Gate 6 sealed)* | QUEUED | `W52.note-link-vlm-v3-mac-eval` | 0.00 CU |
+| 1B-2 & 1B-3 *(dual-prompt + seed)* | QUEUED | `W52.note-link-def-reader-1b2-1b3` | ≤29.00 CU |
+| 1C-1 Arm A / Arm B | DONE *(failed)* / SUPERSEDED | `W52.seg-1c1-mlx-convert-and-gate` (`8b3a65f5c`) | 0.00 CU |
+| 1C-2 *(non-Lincoln continuation)* | QUEUED *(needs: owner)* | `W46.seg-adapt-second-material-colab-pilot` | ≤12.00 CU |
+| 1C-3 *(96-win scale probe)* | QUEUED | `W46.seg-scale-96win-probe` | ≤8.00 CU |
+| 2C-1 & 2C-2 *(backfill + teacher cache)* | QUEUED | `W52.colab-jan15-p2-surplus` | ≤50.00 CU |
+| 1D *(archive & closeout gate)* | QUEUED *(blocked on all above)* | `W52.colab-dec27-archive-close` | 0.00 CU |
+| 2A-1 / 2A-2 / 2B-1 | STANDING | `W52.bench-expand-cloud-hydrogen`, `W52.bench-lang-script-expand`, `W46.eval-new-models` | Standing *(keep ≥350 CU floor)* |
+
 **Status:** Finalized Stage-3 execution plan (owner-directed 2026-12-13; Stage 1 drafted by Gemini 4 Neon XHigh, Stage 2 adversarially reviewed across 31 findings by Codex GPT-6.3 Astra XHigh, Stage 3 hardened & finalized by Gemini 4 Neon XHigh)  
 **Hard Deadline:** **2026-12-27** (last normal GPU dispatch **Dec 25 22:00 PT**; **Dec 26** reserved strictly for recovery, two-location checksum verification, isolated offline restoration proofs, and **zero active Colab assignments**)
 

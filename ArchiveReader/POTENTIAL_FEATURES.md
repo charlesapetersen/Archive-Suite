@@ -49,8 +49,7 @@ The P2 triage pass shipped (see `CLAUDE.md` §Implementation map):
   model and a larger independently labelled split with verified OCR
   provenance. [Follow-up measurements](scripts/prose-model/README.md#measurement-card--owner-reviewed-follow-up-2026-11-29)
 - **Cloud-drive support** (Google Drive / File Provider): conflict-copy handling, materialization
-  policy, cloud-side tag-durability verification. (v1 assumes local disk.) (queued: W49.reader-cloud-drives behind
-  nice-to-have, and W49.cloud-drive-first-launch-warning, owner 2026-11-20)
+  policy, cloud-side tag-durability verification. (v1 assumes local disk.) (**shipped:** `W49.cloud-drive-first-launch-warning`, 2026-11-21; `W49.reader-cloud-drives`, 2026-12-03.)
 - **Creation-date mirror** — declined (owner, 2026-11-20, call 27): for native Finder chronological browsing
   (1678–2262 only; a bonus, never the sort key); it would overwrite the file's real creation date.
 - Zotero / Tropy integration. — declined (owner, 2026-11-20, call 28): Zotero shipped (Export to Zotero, Add to Zotero); Tropy dropped. _(IIIF manifest / EAD / Dublin Core export removed 2026-07-15 — owner: out of scope.)_

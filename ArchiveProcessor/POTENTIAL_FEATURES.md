@@ -7,14 +7,14 @@
 ### Quality & Accuracy
 
 ### Workflow
-- **Queue system** — add files to a processing queue and process in the background (queued: W49.proc-run-queue behind nice-to-have, owner 2026-11-20)
+- **Queue system** — **shipped (`W49.proc-run-queue`, 2026-12-03; verified/multi-window `W49.proc-run-queue-verify`, `W49.proc-run-queue-windows`, 2026-12-04)** — add files to a processing queue and process in the background
 
 ## Medium Priority
 
 - **Correspondence export (CMIF or a four-field CSV)** — the entity feature's sender, recipient, place and date fields exported for correspSearch (CMIF carries inferred marks) or as CSV; parked 2026-11-06 (Phase 4 of the processing review, owner: neither until a user asks). The sidecar fields are the same either way.
 
 ### Tagging Enhancements
-- **Tag suggestions from nearby documents** — queued: W49.proc-nearby-subjects behind nice-to-have (owner, 2026-11-20, call 28) — use surrounding document context to improve tag accuracy
+- **Tag suggestions from nearby documents** — **closed (`W49.proc-nearby-subjects`, 2026-12-03: measured, do not build)** — use surrounding document context to improve tag accuracy
 - **Tag editing UI** — closed (owner, 2026-11-20, call 28): covered by W40.tag-window-processor. — edit applied tags directly in the file pane without reprocessing
 - **Bulk tag operations** — closed (owner, 2026-11-20, call 28): built in the Reader; W40.tag-rename-suite. — apply/remove tags across multiple files at once
   _(Hierarchical/nested tags removed 2026-07-15 — owner: out of scope; the flat Finder-tag vocabulary in
@@ -22,7 +22,7 @@
 
 ### Document Processing
 - **Handwriting recognition mode** — shipped (owner, 2026-11-20, call 28): Handwritten pages go to the handwriting reader. — specialized prompts and processing for handwritten documents
-- **Table extraction** — queued: W49.proc-table-csv behind nice-to-have (owner, 2026-11-20, call 28) — detect and extract tabular data from documents into structured formats
+- **Table extraction** — **shipped (`W49.proc-table-csv`, 2026-12-03; verified `W49.proc-table-csv-verify`, 2026-12-04; Live Capture `W49.proc-table-csv-live-capture`, 2026-12-06)** — detect and extract tabular data from documents into structured formats
 - **Language detection** — shipped in W49.proc-vision-language-auto (owner, 2026-11-20, call 28). Clear the Apple Vision language field to detect the language on each page.
 - **Newspaper/periodical layout analysis** — shipped (owner, 2026-11-20, call 28): region-by-region newspaper reading. — handle multi-column layouts, headlines, captions
 
@@ -42,7 +42,7 @@
 - **Offline local model support** — integrate with Ollama or llama.cpp for fully offline, on-device processing. _(The subscription-authed **Local Agent CLI** backend — Claude Code / Gemini / Codex, no API key — shipped in W13.cli-1…4; this line now covers only the distinct **offline/on-device** case.)_ ⚠️ **Apple Vision is a separate, already-queued item, not this one** — `SUITE_TODO.md` **W13.vision-1/-2** (owner, 2026-08-07). Vision is a pure OCR engine, so it transcribes but cannot classify/segment/tag; an offline **VLM** would do both. Don't close either line by shipping the other.
 - **Plugin system** — declined (owner, 2026-11-20, call 28) — allow custom classification and tagging plugins
 - **REST API server mode** — declined (owner, 2026-11-20, call 28) — run Archive Processor as a headless service for automation
-- **Apple Shortcuts integration** — queued: W49.shortcuts-actions behind nice-to-have (owner, 2026-11-20, call 28) — expose processing actions via Shortcuts app
+- **Apple Shortcuts integration** — **shipped (`W49.shortcuts-actions`, 2026-12-03)** — expose processing actions via Shortcuts app
 
 ### Data & Analytics
 - **Accuracy metrics** — declined (owner, 2026-11-20, call 28) — compare OCR results against ground truth files for benchmarking

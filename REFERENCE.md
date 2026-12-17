@@ -96,10 +96,10 @@ depends on the apps' current settings, structure or outputs.
   W46.capture-ladder-sherlock as a 360-GPU-hour grid; both were cut down, then deferred with W46.seg-tabme and
   W46.ocr-new-open-gold. W46.ocr-new-open-sherlock stays useful now: many users of the kit will have a cluster like
   Sherlock, so a cluster-only reader is a real route for them.
-- ⏸ **Paid hosted benchmarking is on hold (owner, 2026-10-17).** Open-weight models on FarmShare first; paid hosted
+- ~~⏸ **Paid hosted benchmarking is on hold (owner, 2026-10-17).** Open-weight models on FarmShare first; paid hosted
   bench runs wait for `W43.sweep` at the end of the queue, behind a full price estimate. A session that wants a paid
   run and defers it adds a line to [`execution-plans/paid-runs-deferred.md`](execution-plans/paid-runs-deferred.md)
-  in the same commit, so none is lost.
+  in the same commit, so none is lost.~~ *(retired 2026-12-17: `W43.sweep` closed and `paid-runs-deferred.md` retired; file future paid runs directly as gated items in `SUITE_TODO.md`.)*
 - ~~⛔ **Money paths are unchanged.** Stranding a live paid batch costs real money regardless of whether any
   output matters (the W16 `bat3`/`bat5`/`bat2-fu2` work is framed around money, not data).~~ *(superseded
   2026-08-13, above.)*

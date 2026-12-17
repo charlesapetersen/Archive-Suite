@@ -25,21 +25,20 @@ evidence these are one suite.
   `W49.notes-store-format` was the session's, not his). The survey (`execution-plans/storage-simplify.md` §6) found it simpler under the proposed homes: the build it needs is W49.reader-root-movable; a shared default location stays here as a wish.
 - **Zotero write-back** — Notes currently only *reads* Zotero metadata (D8, read-only client). A future iteration
   could create/update Zotero items from Notes. _(00-overview §15.5, §17 out-of-scope.)_
-- **"Copy Scannable Cite" on Zotero chips** — **queued (`W52.notes-copy-scannable-cite`, owner 2026-12-05 for 1.1):** add a context-menu / chip action on Zotero references (`zotero-item` chips and the Zotero inspector) to copy a Zotero RTF/ODF Scannable Cite marker (`{ | Author, Year | | |zu:<userID>:<itemKey>}`) so users never have to keep raw Scannable Cite strings in note prose while still drafting with Scannable Cite.
+- **"Copy Scannable Cite" on Zotero chips** — **shipped (`W52.notes-copy-scannable-cite`, 2026-12-05):** add a context-menu / chip action on Zotero references (`zotero-item` chips and the Zotero inspector) to copy a Zotero RTF/ODF Scannable Cite marker (`{ | Author, Year | | |zu:<userID>:<itemKey>}`) so users never have to keep raw Scannable Cite strings in note prose while still drafting with Scannable Cite.
 - **Extract re-snapshot / refresh from source** — declined (owner, 2026-11-20, call 27): extracts stay snapshots. Was: extracts are snapshot+link (D7), so source edits deliberately
   don't touch them; an opt-in affordance could re-pull the latest source-note text into an existing extract on
   demand. _(`00-overview` §17 out-of-scope.)_
 - **Multi-root Reader corpus support** — Notes' durable-link resolution already handles several granted Reader
   roots (`ReaderRootStore`, keyed by root marker GUID; corrected by W49.storage-simplify-audit, 2026-11-20); the
-  Reader app itself still shows one root, and walking several there is deferred. _(00-overview §2 deferred list, §17.)_ (queued: part of
-  W49.storage-simplify-audit, owner 2026-11-20)
+  Reader app itself still shows one root, and walking several there is deferred. _(00-overview §2 deferred list, §17.)_ (surveyed: `W49.storage-simplify-audit` shipped 2026-11-20; Reader-side multi-root remains deferred.)
 - **Notes + Reader unified window / shared view** — declined (owner, 2026-11-20, call 27): they stay separate apps,
   linked by source blocks. Was: an open architectural question of whether Notes and Reader
   should ever share one window (or a unified view) rather than remaining separate apps. _(00-overview §15.3.)_
 
 ## Lower priority / long-term
 
-- **Per-block stable GUIDs + reverse back-index** — queued: W49.notes-block-ids behind nice-to-have (owner, 2026-11-20, call 28) — give blocks durable per-block identity and build the inverse
+- **Per-block stable GUIDs + reverse back-index** — **shipped (`W49.notes-block-ids`, 2026-12-03)** — give blocks durable per-block identity and build the inverse
   "N extracts derive from this note" index for a source note. _(`00-overview` §17 out-of-scope.)_
 - **Page-within-merged-PDF scroll navigation** — **shipped (W49.notes-preview-scroll, 2026-11-28):** the source-block quick preview loads the full read-only PDF in continuous scroll mode at the linked page, with live page indicator, prev/next page buttons, and one-click return to the linked page.
 - **Unify the page-2 (OCR) PDF header *builder* across apps** — closed (owner, 2026-11-20, call 28): only the Processor builds that header. — W0 unified the reader/parser side of the 2-page
