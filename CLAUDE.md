@@ -2,12 +2,14 @@
 
 @AGENTS.md
 
-**ZERO-TOLERANCE — benchmark ground truth (owner, 2026-12-14).** NEVER use an agent or LLM to author,
-transcribe, check or correct benchmark ground truth. If no independently published, human-verified
-ground truth exists, DO NOT freeze the source. Pin the external edition and extract it deterministically.
-No local reference folders, scan-based amendments or model-generated substitutes. Require at least
-20 distinct pages per extension stratum (40 standard).
-See [Pre-Freeze Gate, rule 5](execution-plans/items/W52.bench-lang-script-expand.md#pre-freeze-memorization--hygiene-gate).
+**ZERO-TOLERANCE — public OCR benchmark expansion ground truth ONLY (owner, 2026-12-14; scope clarified 2026-12-16).**
+This rule applies **only** to [`W52.bench-lang-script-expand.md`](execution-plans/items/W52.bench-lang-script-expand.md#pre-freeze-memorization--hygiene-gate)
+and its split public OCR language/script/period benchmark expansion strata — **do NOT apply it to other projects
+or to internal model-training/evaluation shelves** (such as footnote/endnote or segmenter models).
+Within `W52.bench-lang-script-expand`: NEVER use an agent or LLM to author, transcribe, check or correct benchmark
+ground truth; if no independently published, human-verified ground truth exists, DO NOT freeze the source; pin the
+external edition and extract it deterministically; no local reference folders, scan-based amendments or model-generated
+substitutes; require at least 20 distinct pages per extension stratum (40 standard).
 
 Three native macOS apps in one monorepo: **Archive Processor** (capture · OCR · tag),
 **Archive Reader** (find · read · triage), and **Archive Notebook** (provenance‑first note‑taking from

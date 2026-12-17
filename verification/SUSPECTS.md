@@ -3537,9 +3537,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/scripts/segbench/page_kinds.py` (pin check, ~L386), run by `ArchiveProcessor/scripts/test-ocr-page-kind.sh`; the classifier in `OCR/PageKindClassifier.swift`.
 - **Would confirm it:** run `scripts/test-ocr-page-kind.sh` on origin/main at 2ee13ff00 (without the agy change) and on the parent of 03965ec55; confirmed if main fails the same newspaper pins and the parent passes them.
 - **Would clear it:** main passes the pins on a quiet machine (this run shared the Mac with the engine's heavy jobs), or the pins were meant to move with the kind-recognizer change and only need updating.
-- **Status:** `open`
+- **Status:** `open` · covered by `W49.proc-s297-verify`.
 - **History:**
   - 2026-12-16 W50.beta2-proc-gemini-agy-route — raised.
+  - 2026-12-16 walkthrough — auto-queued `W49.proc-s297-verify` (`agent: !claude`).
 
 ### S-298 · A Skip Tagging or Skip Dating request can leak into a later run
 
