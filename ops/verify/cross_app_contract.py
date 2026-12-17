@@ -227,6 +227,10 @@ def expect(folder: Path, out: Path):
             "classification": cls,
             "header": header,
             "pages": pages,
+            # SPEC/catalogue.md "Preservation copies": a kept original is named by the companion's manifest hash;
+            # legacy output keeps them in a Preservation/ folder beside the PDFs.
+            "preserved": ("preservationManifestSHA256" in pairs[pdf][0]) if catalogue
+                         else (folder / "Preservation").is_dir(),
         }
     doc = {"source": str(folder), "count": len(files), "errors": errors, "files": files, "catalogue": catalogue}
     out.write_text(json.dumps(doc, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")

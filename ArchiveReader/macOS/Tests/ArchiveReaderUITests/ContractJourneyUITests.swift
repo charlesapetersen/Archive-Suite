@@ -29,6 +29,7 @@ final class ContractJourneyUITests: FixtureUITestCase {
         let itemType: String?
         let subjects: [String]
         let sourceName: String?
+        let preserved: Bool
     }
 
     override func setUp() async throws {
@@ -151,6 +152,16 @@ final class ContractJourneyUITests: FixtureUITestCase {
         let doc = app.windows.matching(NSPredicate(format: "title == %@", name)).firstMatch
         XCTAssertTrue(doc.waitForExistence(timeout: 15), "⌘O should show \(name) in its viewer")
         let status = doc.descendants(matching: .any)["ar.doc.preservation.status"]
+        guard want.preserved else {
+            // A run that kept no originals records none, and the viewer adds no status-bar chrome for one
+            // (`DocumentPreservationStatus`; progressive disclosure, owner 2026-12-04).
+            XCTAssertFalse(status.waitForExistence(timeout: 10), "no preservation copy was kept, so the viewer names none")
+            XCTAssertFalse(doc.descendants(matching: .any)["ar.doc.preservation.open"].exists, "View original is not offered")
+            log("[d11] \(name) in its viewer: no preservation copy kept, none shown")
+            captureScreenshot("w40-d11-viewer")
+            doc.buttons[XCUIIdentifierCloseWindow].click()
+            return
+        }
         XCTAssertTrue(status.waitForExistence(timeout: 10), "the viewer status bar names the preservation copy")
         var shown = ""
         _ = waitFor(timeout: 20) {
@@ -265,7 +276,8 @@ final class ContractJourneyUITests: FixtureUITestCase {
                 dateCell: f["dateCell"] as? String, readCell: f["readCell"] as? String ?? "—",
                 qualityCell: f["qualityCell"] as? String ?? "None", classification: f["classification"] as? String,
                 itemType: facets["itemType"] as? String, subjects: facets["subjects"] as? [String] ?? [],
-                sourceName: (f["header"] as? [String: Any])?["originalFilename"] as? String)
+                sourceName: (f["header"] as? [String: Any])?["originalFilename"] as? String,
+                preserved: f["preserved"] as? Bool ?? true)
         }
         return out
     }

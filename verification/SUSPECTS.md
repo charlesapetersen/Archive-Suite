@@ -3958,3 +3958,15 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Status:** `open` · covered by `W49.proc-s318-verify`.
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+
+### S-336 · The off-screen Reader shows no Capture marker for the Round 6 batch although its index holds every one
+
+- **Raised:** 2026-12-16 · W50.beta2-proc-r6-reader-open-check · Claude Opus 5.5 at `f1756494d`.
+- **Suspected behaviour:** `ContractJourneyUITests` on the 48 Round 6 PDFs (catalogue companions, page 2 `Classification:` lines) in the Tart VM: View ▸ Columns ▸ Capture marker stayed disabled for the whole 120 s wait, and the list header's own column menu (which asks `NavigationModel.isColumnAvailable` live) showed it disabled too, so `NavigationModel.classifications` stayed empty. Yet the guest's fixture index (`AR-GUI-Fixture/content-index-v2.sqlite3`, written by the app at launch) held 48 rows with 48 classifications under the listed absolute paths, ArchiveCore's `PDFHeaderParser.extract` reads the right marker from every file in under 0.1 s, and a unit test driving the same model through the fixture launch path (`ARUITestRootPath`, unscoped index, Processor-shaped PDF and companion) gets the marker (`ReaderCatalogueLiveTests.testCatalogueRootShowsTheCaptureMarkerFromPageTwo`). Date, quality, read state and subjects matched on every row read. The 2026-12-07 pass of the same test (113/113, catalogue output) predates `7a01bc0d3` and the other Reader fixes since.
+- **Where:** `Views/NavigationModel+FilterSortAndTree.swift` `refreshFormatStatuses` (generation guard, `workspaceIndexValues`); `Search/ContentIndexer.swift` `classifications(for:)`/`openForQuery`; the fixture index redirect in `ContentIndexer.init()`.
+- **Would confirm it:** run the journey with a DEBUG log of `refreshFormatStatuses` (paths count, classifications count, generation kept or superseded) and the index failure state; confirmed if the model asks for the listed paths and gets nothing, or never publishes.
+- **Would clear it:** the Capture marker column shows the batch's markers in the VM journey, with a test that fails before the fix.
+- **Status:** `open` · covered by `W50.beta2-reader-s336-verify`.
+- **Evidence kept:** the batch output named in `~/.local/state/archive-autonomous/verification-artifacts/W50.beta2-proc-r6-combined-app-check-20261216/batch2_NoBackup/cold-result-dir` (its `Unknown` folder); rerun with `REHEARSAL_DIR=<that dir>/contract_NoBackup CONTRACT_FOLDER='R6 batch' ops/verify/cross-app-contract.sh <Unknown folder> reader`.
+- **History:**
+  - 2026-12-16 W50.beta2-proc-r6-reader-open-check — raised.
