@@ -462,9 +462,17 @@
       "host": "ko.wikisource.org",
       "sha256": "d6f1096ba51936ace9385e0a658941b1228fed3b4bd0a914337f0d6a68f88eb1",
       "review_evidence": "40 validated leaves. Rendered the published body without restored folios or running heads."
+    },
+    "L24": {
+      "gt_origin": "external-human-verified",
+      "publisher": "French Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "fr.wikisource.org",
+      "sha256": "c6a822c91fc63ada37fc71bee69aab38d23da18ee881d30b68b21cd1707517b1",
+      "review_evidence": "40 proofread level 3 (Corrigée) French Wikisource revisions of Alfred Parépou's Atipa (1885), proofread in July 2023 by one contributor (account Darmo117, renamed Danÿa in 2024), matched to pinned Commons DjVu leaves 14–232 by a draw rule fixed before any reader ran. Verified bit-identical across two independent downloads of the DjVu and of all 40 revisions."
     }
   },
-  "readme_sha256": "cd4babc47c616a4cfea666ac22924789f69fecb5ee479c63ab69e3de414c717b",
+  "readme_sha256": "9980db16c6617a09ad4f078168d5c9ad45104ab05e8ce1b9e7e0c8150b78b317",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -618,6 +626,7 @@
     "test_src_tapus.py": "6e89a875b7a1cb1301ee387f4663fd4a3e0ae37228e2ecc178ad5e27a9680243",
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
-    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb"
+    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
+    "l24_parepou_atipa.py": "281f5dbec9057c82c08b27ef29728d7e51cd57136ed48a3ac3cc3afaaa872957"
   }
 }

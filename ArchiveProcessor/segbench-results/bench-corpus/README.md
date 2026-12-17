@@ -1866,6 +1866,17 @@ python3 "$corpus/l35_manquilef_mapudungun.py" \
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-americas-oceania-l35-mapudungun-freeze.md) · [CHURRO-DS audit](l35-mapudungun-churro-audit.json).
 
+### L24 — French Guianese Creole printed novel (*Atipa*, 1885)
+
+Forty Creole prose pages (leaves 14, 17, 22, 28, 34, 38, 44, 50, 54, 57, 65, 68, 74, 77, 82, 86, 89, 97, 100, 108, 111, 118, 124, 133, 137, 141, 147, 151, 159, 165, 170, 177, 187, 198, 202, 205, 217, 220, 228, 232) from Alfred Parépou’s (Pierre Félix Athénodor Météran’s) *Atipa (roman guyanais)* (1885), the first novel written in French Guianese Creole. The scan is the Google Books copy of the University of Texas at Austin Benson Latin American Collection volume, a 238-page Wikimedia Commons DjVu (`68975a96…`), rendered at 300 DPI with `ddjvu`. References come from pinned French Wikisource `Page:` revisions (`quality=3`, *Corrigée*, July 2023, one contributor whose account Darmo117 was renamed Danÿa in 2024). The draw rule was fixed before any reader ran: leaves from chapter I onward at quality 3 or 4 with no template, footnote or link markup and at least 800 characters (136 leaves), taking 40 evenly spaced positions. Running folios and the “Digitized by Google” mark are omitted; line-end hyphenation is joined and the 1885 orthography is retained as published. Pinned CHURRO-DS (`cbeaba69`, 107 shards): 0 image-byte matches in 3.98M comparisons, 0 exact 64-char passage hits across 37,342 anchors, and 0 Atipa or Guianese Creole records (all keyword hits are coincidental substrings or mentions of Guiana and Cayenne in other languages).
+
+```bash
+python3 "$corpus/l24_parepou_atipa.py" \
+  "$djvu" "$revisions_json" "$stage"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-americas-oceania-l24-atipa-freeze.md) · [CHURRO-DS audit](l24-atipa-churro-audit.json).
+
 ### L36 — Turkish party yearbook printed for the Republic's fifteenth anniversary (1938)
 
 Twenty-four pages of the *On Beşinci Yıl Kitabı* that the Republican People's Party

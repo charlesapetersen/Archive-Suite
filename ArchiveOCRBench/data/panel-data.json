@@ -40361,6 +40361,14 @@
     "pages": 40
    },
    {
+    "stratum": "L24",
+    "language": "French Guianese Creole",
+    "script": "Latn",
+    "era": "19th century (1885)",
+    "kind": "Printed novel",
+    "pages": 40
+   },
+   {
     "stratum": "L26",
     "language": "Dakota",
     "script": "Latn",
@@ -69702,6 +69710,371 @@
      "sample_image_url": null
     },
     {
+     "id": "L24",
+     "corpus": "extension",
+     "status": "frozen_unscored",
+     "region": "caribbean",
+     "region_label": "Caribbean",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1885",
+     "script": "Latin",
+     "languages": "French Guianese Creole",
+     "kind": "Printed novel",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "GF"
+     ],
+     "place": "Cayenne, French Guiana",
+     "place_precision": "regional_anchor",
+     "place_basis": "Forty pages of Alfred Par\u00e9pou\u2019s Atipa (1885), the first novel written in French Guianese Creole, set among Cayenne\u2019s Creole-speaking community; its author was a Cayenne native. The scanned copy carries no imprint page, and the edition was published in Paris. The pin anchors the language community at standard Cayenne coordinates.",
+     "lon": -52.3333,
+     "lat": 4.9333,
+     "x": 343.36,
+     "y": 233.08,
+     "best_cloud": null,
+     "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Forty French Guianese Creole prose pages from Alfred Par\u00e9pou\u2019s Atipa (roman guyanais), the first novel written in French Guianese Creole (1885). The references are proofread French Wikisource page revisions with the 1885 orthography retained.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=14"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403632"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=17"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403636"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=22"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403640"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=28"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403644"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=34"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403651"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=38"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403656"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=44"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403661"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=50"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403667"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=54"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403671"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=57"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403676"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=65"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403686"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=68"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403690"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=74"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403696"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=77"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403701"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=82"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403705"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=86"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403709"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=89"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403712"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=97"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403721"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=100"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403725"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=108"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403732"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=111"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403735"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=118"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403742"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=124"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403746"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=133"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403754"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=137"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403759"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=141"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13401860"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=147"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403767"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=151"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403771"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=159"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403781"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=165"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403785"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=170"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403791"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=177"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403798"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=187"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403812"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=198"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403824"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=202"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403828"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=205"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403831"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=217"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403844"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=220"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403847"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=228"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403856"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Par%C3%A9pou_-_Atipa,_1885.djvu?page=232"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13403860"
+      }
+     ],
+     "licences": [
+      "Public Domain (1885 imprint; Google Books scan of the University of Texas at Austin Benson Latin American Collection copy, Wikimedia Commons). French Wikisource contributors, pinned revision under CC BY-SA 4.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "L26",
      "corpus": "extension",
      "status": "scored",
@@ -78610,11 +78983,11 @@
     }
    ],
    "summary": {
-    "captured_strata": 79,
-    "captured_pages": 3179,
+    "captured_strata": 80,
+    "captured_pages": 3219,
     "frozen_pages": 895,
-    "extension_pages": 2289,
-    "total_pages": 3184,
+    "extension_pages": 2329,
+    "total_pages": 3224,
     "local_ready": 26,
     "cloud_leads": 13,
     "both_struggle": 20,

@@ -589,6 +589,13 @@
       "precision": "provenance",
       "basis": "Forty handwritten Dutch Gold Coast archival pages from Nationaal Archief inventories 1.05.14, 1.05.01.02 (Kust van Guinea), and 2.10.01 (inv. 3964–4027), centered on Fort St. George d’Elmina and its outforts (Accra, Axim, Butre, Shama, Sekondi, Kumasi) in present-day Ghana, 1702–1865."
     },
+    "L24": {
+      "lon": -52.3333,
+      "lat": 4.9333,
+      "place": "Cayenne, French Guiana",
+      "precision": "regional_anchor",
+      "basis": "Forty pages of Alfred Parépou’s Atipa (1885), the first novel written in French Guianese Creole, set among Cayenne’s Creole-speaking community; its author was a Cayenne native. The scanned copy carries no imprint page, and the edition was published in Paris. The pin anchors the language community at standard Cayenne coordinates."
+    },
     "L35": {
       "lon": -70.6693,
       "lat": -33.4489,
