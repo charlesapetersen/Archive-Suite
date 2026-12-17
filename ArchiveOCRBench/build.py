@@ -2715,14 +2715,40 @@ def build_world_era(built: dict) -> dict:
             local_details.extend(exact_scores[sid]["local"])
         best_cloud = max(cloud_details, key=lambda x: x["nes"], default=None)
         best_local = max(local_details, key=lambda x: x["nes"], default=None)
+        # Archive Processor offers built-in Apple Vision plus its managed local OCR picks
+        # (Qwen3.5 9B, Qwen3-VL 8B, LightOnOCR-3 4B, OvisOCR3). Other open-weight readers
+        # (e.g. PaddleOCR-VL 1.6, CHURRO-3B, Xiaomi-OCR-0, Indic-OCR-0.9B, MinerU2.5-Pro,
+        # Infinity-Parser2-Pro, Qwen3.6-27B) are benchmarked open-weight models not in the app.
+        def _is_app_local(reader_name: str) -> bool:
+            r = reader_name.lower()
+            return (
+                "apple vision" in r
+                or "qwen3.5-9b" in r or "qwen3.5 9b" in r
+                or "qwen3-vl-8b" in r or "qwen3-vl 8b" in r
+                or "lightonocr-3-4b" in r or "lightonocr-3 4b" in r or "lightonocr3-4b" in r
+                or "ovisocr3" in r
+            )
+
+        best_app_local = max((x for x in local_details if _is_app_local(x["reader"])), key=lambda x: x["nes"], default=None)
         gap = round(best_cloud["nes"] - best_local["nes"], 2) if (best_cloud and best_local) else None
+
+        def _meets_ready(pick: dict | None, cloud: dict | None) -> bool:
+            if not pick:
+                return False
+            if pick["nes"] >= 85:
+                return True
+            if cloud is not None and pick["nes"] >= 75 and (cloud["nes"] - pick["nes"]) <= 5:
+                return True
+            return False
 
         if best_cloud and best_local:
             status = "scored"
             if max(best_cloud["nes"], best_local["nes"]) < 75:
                 verdict = "both_struggle"
-            elif best_local["nes"] >= 85 or (best_cloud["nes"] - best_local["nes"]) <= 5:
+            elif _meets_ready(best_app_local, best_cloud):
                 verdict = "local_ready"
+            elif _meets_ready(best_local, best_cloud):
+                verdict = "open_ready"
             else:
                 verdict = "cloud_leads"
         elif best_cloud:
@@ -2730,7 +2756,14 @@ def build_world_era(built: dict) -> dict:
             verdict = "both_struggle" if best_cloud["nes"] < 75 else "awaiting_local"
         elif best_local:
             status = "scored"
-            verdict = "both_struggle" if best_local["nes"] < 75 else "local_ready"
+            if best_local["nes"] < 75:
+                verdict = "both_struggle"
+            elif _meets_ready(best_app_local, None):
+                verdict = "local_ready"
+            elif _meets_ready(best_local, None):
+                verdict = "open_ready"
+            else:
+                verdict = "awaiting_cloud"
         else:
             status, verdict = "frozen_unscored", "frozen_unscored"
 
@@ -2765,6 +2798,7 @@ def build_world_era(built: dict) -> dict:
             "y": my,
             "best_cloud": best_cloud,
             "best_local": best_local,
+            "best_app_local": best_app_local,
             "score_scope": "page_level" if sid in exact_scores else inherited_scope,
             "score_details": {"cloud": cloud_details, "local": local_details},
             "parent_stratum": parent,
@@ -2790,9 +2824,11 @@ def build_world_era(built: dict) -> dict:
             "extension_pages": extension_pages,
             "total_pages": frozen_pages + extension_pages,
             "local_ready": sum(1 for i in items if i["verdict"] == "local_ready"),
+            "open_ready": sum(1 for i in items if i["verdict"] == "open_ready"),
             "cloud_leads": sum(1 for i in items if i["verdict"] == "cloud_leads"),
             "both_struggle": sum(1 for i in items if i["verdict"] == "both_struggle"),
             "awaiting_local": sum(1 for i in items if i["verdict"] == "awaiting_local"),
+            "awaiting_cloud": sum(1 for i in items if i["verdict"] == "awaiting_cloud"),
         },
     }
 

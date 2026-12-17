@@ -471,6 +471,7 @@ def export_world_era(world_era):
                 "y": item.get("y"),
                 "best_cloud": clean_pick(item.get("best_cloud")),
                 "best_local": clean_pick(item.get("best_local")),
+                "best_app_local": clean_pick(item.get("best_app_local")),
                 "score_scope": item.get("score_scope") or "stratum",
                 "score_details": {
                     "cloud": [clean_detail(row) for row in (item.get("score_details") or {}).get("cloud", [])],

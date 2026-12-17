@@ -60061,6 +60061,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 87.77,
+      "reader": "lightonocr3-4b",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -60574,6 +60580,12 @@
       "scope": "parent_stratum",
       "parent_stratum": "L2"
      },
+     "best_app_local": {
+      "nes": 77.39,
+      "reader": "lightonocr3-4b",
+      "scope": "parent_stratum",
+      "parent_stratum": "L2"
+     },
      "score_scope": "page_level",
      "score_details": {
       "cloud": [
@@ -60925,6 +60937,11 @@
       "reader": "lightonocr3-4b",
       "scope": "page_level"
      },
+     "best_app_local": {
+      "nes": 95.25,
+      "reader": "lightonocr3-4b",
+      "scope": "page_level"
+     },
      "score_scope": "page_level",
      "score_details": {
       "cloud": [
@@ -61194,6 +61211,11 @@
      "best_local": {
       "nes": 96.18,
       "reader": "qwen3.6-27b",
+      "scope": "page_level"
+     },
+     "best_app_local": {
+      "nes": 93.65,
+      "reader": "qwen3-vl-8b",
       "scope": "page_level"
      },
      "score_scope": "page_level",
@@ -61628,6 +61650,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 54.98,
+      "reader": "lightonocr3-4b",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -61853,6 +61881,11 @@
      "best_local": {
       "nes": 73.2,
       "reader": "fs-churro",
+      "scope": "page_level"
+     },
+     "best_app_local": {
+      "nes": 70.54,
+      "reader": "lightonocr3-4b",
       "scope": "page_level"
      },
      "score_scope": "page_level",
@@ -62129,6 +62162,12 @@
      "best_local": {
       "nes": 62.78,
       "reader": "churro-3b",
+      "scope": "parent_stratum",
+      "parent_stratum": "L5"
+     },
+     "best_app_local": {
+      "nes": 58.9,
+      "reader": "lightonocr3-4b",
       "scope": "parent_stratum",
       "parent_stratum": "L5"
      },
@@ -62511,6 +62550,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 52.46,
+      "reader": "lightonocr3-4b",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -62742,6 +62787,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 40.25,
+      "reader": "lightonocr3-4b",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -62961,6 +63012,12 @@
      "best_local": {
       "nes": 92.61,
       "reader": "churro-3b",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 87.76,
+      "reader": "lightonocr3-4b",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -63499,6 +63556,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 92.48,
+      "reader": "lightonocr3-4b",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -63780,6 +63843,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 50.59,
+      "reader": "lightonocr3-4b",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -63996,6 +64065,12 @@
      "best_local": {
       "nes": 27.06,
       "reader": "xiaomi-ocr-0",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 14.41,
+      "reader": "qwen3-vl-8b",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -64217,6 +64292,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 44.28,
+      "reader": "lightonocr3-4b",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -64432,6 +64513,12 @@
      "best_local": {
       "nes": 57.88,
       "reader": "churro-3b",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 24.24,
+      "reader": "lightonocr3-4b",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -64653,6 +64740,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 78.35,
+      "reader": "qwen3-vl-8b",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -64818,7 +64911,7 @@
      },
      "parent_stratum": null,
      "cloud_local_gap": -3.04,
-     "verdict": "local_ready",
+     "verdict": "open_ready",
      "note": "",
      "source_links": [
       {
@@ -64868,6 +64961,12 @@
      "best_local": {
       "nes": 91.97,
       "reader": "churro-3b",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 65.43,
+      "reader": "lightonocr3-4b",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -65036,7 +65135,7 @@
      },
      "parent_stratum": null,
      "cloud_local_gap": -22.32,
-     "verdict": "local_ready",
+     "verdict": "open_ready",
      "note": "",
      "source_links": [
       {
@@ -65083,6 +65182,7 @@
       "parent_stratum": null
      },
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -65325,6 +65425,7 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -65352,7 +65453,7 @@
      },
      "parent_stratum": null,
      "cloud_local_gap": 8.12,
-     "verdict": "local_ready",
+     "verdict": "open_ready",
      "note": "American trade notices, public circulars and other single-sheet prints from the Library of Congress. American Memory provides the corresponding XML transcriptions.",
      "source_links": [
       {
@@ -65712,6 +65813,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 87.1,
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -65839,6 +65946,12 @@
      "best_local": {
       "nes": 98.66,
       "reader": "CHURRO-3B (Colab T4)",
+      "scope": "parent_stratum",
+      "parent_stratum": "E4"
+     },
+     "best_app_local": {
+      "nes": 98.1,
+      "reader": "Apple Vision",
       "scope": "parent_stratum",
       "parent_stratum": "E4"
      },
@@ -65997,6 +66110,12 @@
      "best_local": {
       "nes": 98.66,
       "reader": "CHURRO-3B (Colab T4)",
+      "scope": "parent_stratum",
+      "parent_stratum": "E4"
+     },
+     "best_app_local": {
+      "nes": 98.1,
+      "reader": "Apple Vision",
       "scope": "parent_stratum",
       "parent_stratum": "E4"
      },
@@ -66166,6 +66285,12 @@
      "best_local": {
       "nes": 98.8,
       "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 94.89,
+      "reader": "Apple Vision",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -66365,6 +66490,12 @@
       "parent_stratum": null
      },
      "best_local": {
+      "nes": 95.6,
+      "reader": "OvisOCR3 (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
       "nes": 95.6,
       "reader": "OvisOCR3 (Colab L4)",
       "scope": "stratum",
@@ -66610,6 +66741,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 97.42,
+      "reader": "OvisOCR3 (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -66843,6 +66980,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 15.64,
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -66888,7 +67031,7 @@
      },
      "parent_stratum": null,
      "cloud_local_gap": 1.54,
-     "verdict": "local_ready",
+     "verdict": "open_ready",
      "note": "Stories by Axiotis and poetry by Karyotakis. The transcriptions preserve polytonic accents and verse lines.",
      "source_links": [
       {
@@ -67075,6 +67218,12 @@
       "parent_stratum": null
      },
      "best_local": {
+      "nes": 14.04,
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
       "nes": 14.04,
       "reader": "Apple Vision",
       "scope": "stratum",
@@ -67302,6 +67451,12 @@
       "parent_stratum": null
      },
      "best_local": {
+      "nes": 60.01,
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
       "nes": 60.01,
       "reader": "LightOnOCR-3-4B (Colab L4)",
       "scope": "stratum",
@@ -67570,6 +67725,7 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -67597,7 +67753,7 @@
      },
      "parent_stratum": null,
      "cloud_local_gap": -2.76,
-     "verdict": "local_ready",
+     "verdict": "open_ready",
      "note": "Four Nanjing issues contain vertical prose and eight tables. The reference follows the published body without added running titles or archive numbers.",
      "source_links": [
       {
@@ -67789,6 +67945,7 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -68024,6 +68181,7 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -68051,7 +68209,7 @@
      },
      "parent_stratum": null,
      "cloud_local_gap": -1.33,
-     "verdict": "local_ready",
+     "verdict": "open_ready",
      "note": "Forty pages of the Pentagon Papers. Sol scored 81.70% sequence similarity on nine pages with tables and 99.56% on the other 31. Word overlap stayed near 98% in both groups.",
      "source_links": [
       {
@@ -68419,6 +68577,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 15.97,
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -68665,6 +68829,12 @@
      "best_local": {
       "nes": 99.46,
       "reader": "Xiaomi-OCR-0 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 97.07,
+      "reader": "Apple Vision",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -69081,6 +69251,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 0.56,
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -69132,7 +69308,7 @@
      },
      "parent_stratum": null,
      "cloud_local_gap": -1.47,
-     "verdict": "local_ready",
+     "verdict": "open_ready",
      "note": "Forty pages of Yosano Hiroshi\u2019s Japanese newspaper dispatches written in Paris in 1912 and collected in the 1914 Tokyo edition of Pari yori. The pin marks the city of composition.",
      "source_links": [
       {
@@ -69183,6 +69359,12 @@
       "parent_stratum": null
      },
      "best_local": {
+      "nes": 98.61,
+      "reader": "LightOnOCR-3 4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
       "nes": 98.61,
       "reader": "LightOnOCR-3 4B (Colab L4)",
       "scope": "stratum",
@@ -69448,6 +69630,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 89.89,
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -69688,6 +69876,12 @@
      "best_local": {
       "nes": 97.93,
       "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 97.19,
+      "reader": "Apple Vision",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -70052,6 +70246,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 18.63,
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -70153,6 +70353,7 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -70385,6 +70586,12 @@
       "parent_stratum": null
      },
      "best_local": {
+      "nes": 6.87,
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
       "nes": 6.87,
       "reader": "Apple Vision",
       "scope": "stratum",
@@ -70754,6 +70961,7 @@
       "parent_stratum": null
      },
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -70815,6 +71023,7 @@
       "parent_stratum": null
      },
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -70952,6 +71161,12 @@
       "parent_stratum": null
      },
      "best_local": {
+      "nes": 96.67,
+      "reader": "OvisOCR3 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
       "nes": 96.67,
       "reader": "OvisOCR3 (Colab T4)",
       "scope": "stratum",
@@ -71352,6 +71567,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 90.94,
+      "reader": "OvisOCR3 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -71595,6 +71816,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 31.43,
+      "reader": "OvisOCR3 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -71803,6 +72030,12 @@
       "parent_stratum": null
      },
      "best_local": {
+      "nes": 32.81,
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
       "nes": 32.81,
       "reader": "Apple Vision",
       "scope": "stratum",
@@ -72067,6 +72300,7 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -72456,6 +72690,7 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -72477,7 +72712,7 @@
      },
      "parent_stratum": null,
      "cloud_local_gap": 1.25,
-     "verdict": "local_ready",
+     "verdict": "open_ready",
      "note": "Twenty-four pages of the Republican People\u2019s Party yearbook for the Turkish Republic\u2019s fifteenth anniversary, in 1930s Latin-script Turkish with circumflexes. The references are Turkish Wikisource pages validated by a second contributor. The map pin anchors the party\u2019s seat in Ankara.",
      "source_links": [
       {
@@ -72712,6 +72947,7 @@
       "parent_stratum": null
      },
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -73084,6 +73320,7 @@
      "y": 232.62,
      "best_cloud": null,
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [],
@@ -73459,6 +73696,7 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -73486,7 +73724,7 @@
      },
      "parent_stratum": null,
      "cloud_local_gap": -0.14,
-     "verdict": "local_ready",
+     "verdict": "open_ready",
      "note": "Twenty-three pages of End\u014d Ry\u016bkichi\u2019s Kokkaron, a 1905 Tokyo treatise on the state. The references are proofread or validated Japanese Wikisource page revisions.",
      "source_links": [
       {
@@ -73621,6 +73859,12 @@
       "parent_stratum": null
      },
      "best_local": {
+      "nes": 68.26,
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
       "nes": 68.26,
       "reader": "LightOnOCR-3-4B (Colab L4)",
       "scope": "stratum",
@@ -73883,6 +74127,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 2.18,
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -74123,6 +74373,12 @@
       "parent_stratum": null
      },
      "best_local": {
+      "nes": 46.4,
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
       "nes": 46.4,
       "reader": "Apple Vision",
       "scope": "stratum",
@@ -74531,6 +74787,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 25.7,
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -74582,7 +74844,7 @@
      },
      "parent_stratum": null,
      "cloud_local_gap": 6.95,
-     "verdict": "local_ready",
+     "verdict": "open_ready",
      "note": "Two Calcutta editions with validated Bengali Wikisource references.",
      "source_links": [
       {
@@ -74791,6 +75053,7 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -75186,6 +75449,7 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -75276,6 +75540,12 @@
       "parent_stratum": null
      },
      "best_local": {
+      "nes": 26.51,
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
       "nes": 26.51,
       "reader": "Apple Vision",
       "scope": "stratum",
@@ -75377,6 +75647,12 @@
       "parent_stratum": null
      },
      "best_local": {
+      "nes": 7.45,
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
       "nes": 7.45,
       "reader": "Apple Vision",
       "scope": "stratum",
@@ -75606,6 +75882,7 @@
       "parent_stratum": null
      },
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -75812,6 +76089,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 68.21,
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -75881,7 +76164,7 @@
      },
      "parent_stratum": null,
      "cloud_local_gap": 8.6,
-     "verdict": "local_ready",
+     "verdict": "open_ready",
      "note": "Twenty pages each from Mahadevbhai Desai\u2019s accounts of the Ahmedabad mill strike and Bardoli Satyagraha. Validated Gujarati Wikisource body text omits running heads and folios.",
      "source_links": [
       {
@@ -76097,6 +76380,7 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -76458,6 +76742,7 @@
      "y": 197.14,
      "best_cloud": null,
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [],
@@ -76833,6 +77118,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 2.2,
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -77090,6 +77381,7 @@
       "parent_stratum": null
      },
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -77332,6 +77624,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": {
+      "nes": 49.26,
+      "reader": "OvisOCR3 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -77470,6 +77768,7 @@
       "parent_stratum": null
      },
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -77691,6 +77990,7 @@
       "parent_stratum": null
      },
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -77912,6 +78212,7 @@
       "parent_stratum": null
      },
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -78133,6 +78434,7 @@
       "parent_stratum": null
      },
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -78354,6 +78656,7 @@
       "parent_stratum": null
      },
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -78575,6 +78878,7 @@
       "parent_stratum": null
      },
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -78796,6 +79100,7 @@
       "parent_stratum": null
      },
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -79026,6 +79331,7 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -79416,6 +79722,7 @@
       "parent_stratum": null
      },
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -79482,6 +79789,7 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -79509,7 +79817,7 @@
      },
      "parent_stratum": null,
      "cloud_local_gap": 5.2,
-     "verdict": "local_ready",
+     "verdict": "open_ready",
      "note": "Forty pages of historical Tagalog prose on geography, voyages, and early encounters in the Philippines from Sofronio G. Calder\u00f3n\u2019s Pagkatuklas sa ating lupain, printed in Manila. The proofread references keep historical spelling and diacritics.",
      "source_links": [
       {
@@ -79877,6 +80185,7 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -80272,6 +80581,7 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -80517,6 +80827,7 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -80681,6 +80992,7 @@
       "parent_stratum": null
      },
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -80914,6 +81226,7 @@
       "parent_stratum": null
      },
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -80984,6 +81297,7 @@
       "scope": "stratum",
       "parent_stratum": null
      },
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -81168,6 +81482,7 @@
       "parent_stratum": null
      },
      "best_local": null,
+     "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -81233,6 +81548,12 @@
       "parent_stratum": null
      },
      "best_local": {
+      "nes": 29.5,
+      "reader": "Apple Vision",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
       "nes": 29.5,
       "reader": "Apple Vision",
       "scope": "stratum",
@@ -81343,10 +81664,12 @@
     "frozen_pages": 895,
     "extension_pages": 2437,
     "total_pages": 3332,
-    "local_ready": 30,
+    "local_ready": 18,
+    "open_ready": 12,
     "cloud_leads": 18,
     "both_struggle": 21,
-    "awaiting_local": 13
+    "awaiting_local": 13,
+    "awaiting_cloud": 0
    }
   }
  },

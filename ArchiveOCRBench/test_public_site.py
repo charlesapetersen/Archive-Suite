@@ -1003,3 +1003,22 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual(json.loads("".join(PublicHTML(page).json_chunks)), payload)
         with self.assertRaisesRegex(ValueError, "private marker"):
             public_export.render_public_page(template, {"name": "Stanton"})
+
+    def test_local_ready_badge_distinguishes_in_app_from_open_weight(self):
+        bench_root = Path(__file__).resolve().parent
+        panel = json.loads((bench_root / "data/panel-data.json").read_text())
+        we = panel["public"]["world_era"]
+        by_id = {it["id"]: it for it in we["items"]}
+        # Strata whose only >=85/within-5 local score comes from unshipped open-weight models must be open_ready.
+        for sid in ("N5", "N6", "E2", "E8", "E12", "E15", "E18", "L36", "N7", "N11", "N22", "N39"):
+            self.assertEqual(by_id[sid]["verdict"], "open_ready", f"{sid} should be open_ready, not local_ready")
+        # Strata where a Processor-offered local reader meets the bar remain local_ready.
+        for sid in ("L1", "E4a", "E6", "E7", "E17", "L10", "L14", "L24", "L26"):
+            self.assertEqual(by_id[sid]["verdict"], "local_ready", f"{sid} should be local_ready")
+            self.assertIsNotNone(by_id[sid]["best_app_local"])
+        # Filter and legend labels must match in both site and public global templates.
+        for rel in ("site/template.html", "public/global-template.html"):
+            text = (bench_root / rel).read_text()
+            self.assertIn("Local ready (in app)", text)
+            self.assertIn("Open-weight ready (not in app)", text)
+            self.assertNotIn("Local / open ready", text)

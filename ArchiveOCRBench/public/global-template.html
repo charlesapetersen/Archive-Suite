@@ -201,6 +201,7 @@ th[aria-sort=descending] button::after { content: " ↓"; }
 .we-badge[aria-pressed="true"] { outline: 2px solid var(--orange); outline-offset: 1px; }
 .we-tag { display: inline-block; padding: 2px 7px; font: 700 .7rem/1.2 var(--sans); text-transform: uppercase; letter-spacing: .04em; border: 1px solid var(--dark-tan); white-space: nowrap; }
 .we-tag.local_ready { background: rgba(34,159,226,.16); border-color: var(--blue); }
+.we-tag.open_ready, .we-badge.open_ready { background: rgba(44,138,122,.14); border-color: #2c8a7a; border-style: dashed; }
 .we-tag.cloud_leads { background: rgba(206,79,37,.13); border-color: var(--orange); }
 .we-tag.awaiting_local { background: rgba(154,85,18,.14); border-color: #9a5512; }
 .we-tag.both_struggle { background: rgba(180,35,24,.18); border-color: #b42318; }
@@ -474,7 +475,8 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
         <select id="world-era-status-filter">
           <option value="all">All strata</option>
           <option value="scored">Scored strata only</option>
-          <option value="local_ready">Local / open ready</option>
+          <option value="local_ready">Local ready (in app)</option>
+          <option value="open_ready">Open-weight ready (not in app)</option>
           <option value="cloud_leads">Cloud leads</option>
           <option value="band_strong">Strong (≥92%)</option>
           <option value="band_good">Good (85–92%)</option>
@@ -508,6 +510,7 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
       <details class="methods-item" open><summary>What the prices cover</summary><p>Costs are in US dollars per 1,000 pages unless stated otherwise. An API is a service that receives images and returns text. Its prices use recorded charges or published rates applied to measured use. “Same model at OpenRouter rates” is what the service would have charged for the open-weight model, which you can also download and run yourself.</p><p id="gpu-method"></p><p>Rental estimates cover machine time. Actual bills can vary with the vendor, hardware and setup time. A free Mac reading still requires a Mac. Discount points show recorded bulk rates where available. On the price charts, moving from $1 to $2 covers the same distance as moving from $5 to $10.</p></details>
       <details class="methods-item" open><summary>How the transcripts were checked</summary><p>Claude Sonnet 5.5 and Gemini 3.8 Flash drafted transcripts of the reading-room photographs. A person resolved differences and reviewed a sample of words the tools agreed on without seeing which reader supplied each version. Undetected errors may still favor the drafting tools.</p><p id="bias-note"></p></details>
       <details class="methods-item" open><summary>Pages shared with CHURRO-DS</summary><p id="overlap-note"></p><p>Transcription conventions, scripts and document types vary between collections. Compare readers on the same pages using the same scoring rules.</p></details>
+      <details class="methods-item" open><summary>What “Local ready (in app)” vs. “Open-weight ready (not in app)” means</summary><p>A stratum is marked <strong>Local ready (in app)</strong> when a local reader Archive Processor offers (Apple Vision, Qwen3.5 9B, Qwen3-VL 8B, LightOnOCR-3 4B, or OvisOCR3) reaches at least 85% NES, or at least 75% NES within 5 points of the best cloud score. It is marked <strong>Open-weight ready (not in app)</strong> when an open-weight reader not shipped in Archive Processor (such as PaddleOCR-VL 1.6, CHURRO-3B, Xiaomi-OCR-0, Indic-OCR-0.9B, MinerU2.5-Pro, or Infinity-Parser2-Pro) meets that same bar while no in-app local reader does. Strata with local or open scores but no cloud score use the same 85% threshold (scores between 75% and 85% without a cloud comparator are labeled <em>Awaiting cloud</em>).</p></details>
       <details class="methods-item" open><summary>Coverage and privacy</summary><p>The page publishes aggregate results and a small number of public benchmark sample pages. Bundled scans and text appear only when the source licence permits them; otherwise the viewer links directly to the archive. Private library material is never included.</p></details>
     </div>
     <div class="endmark"><span>ArchiveOCRBench</span><a href="#top">Back to top ↑</a></div>
@@ -818,9 +821,11 @@ const weMetrics = [
   {id: "coverage", label: "Corpus Coverage"},
 ];
 const weVerdictLabel = {
-  local_ready: "Local ready",
+  local_ready: "Local ready (in app)",
+  open_ready: "Open-weight ready (not in app)",
   cloud_leads: "Cloud leads",
   awaiting_local: "Awaiting local",
+  awaiting_cloud: "Awaiting cloud",
   both_struggle: "Poor or worse",
   frozen_unscored: "Awaiting scores",
 };
@@ -1814,7 +1819,7 @@ function renderWorldEra() {
     if (weEra !== "all" && item.era !== weEra) return false;
     if (weMedium !== "all" && item.medium !== weMedium) return false;
     if (weStatus === "scored" && item.status !== "scored") return false;
-    if (["local_ready", "cloud_leads", "both_struggle"].includes(weStatus) && item.verdict !== weStatus) return false;
+    if (["local_ready", "open_ready", "cloud_leads", "both_struggle"].includes(weStatus) && item.verdict !== weStatus) return false;
     if (weStatus.startsWith("band_") && weBandClass(item) !== weStatus.replace("_", "-")) return false;
     return true;
   });
