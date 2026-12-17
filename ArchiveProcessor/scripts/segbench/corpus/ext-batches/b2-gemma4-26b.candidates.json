@@ -1,0 +1,21 @@
+[
+  {
+    "key": "gemma4-26b-a4b",
+    "model": "google/gemma-4-26b-a4b-it",
+    "ref": "4d7ae4984b7db7de8f8457170b3f1a419ee76d52",
+    "expected_sha": "4d7ae4984b7db7de8f8457170b3f1a419ee76d52",
+    "licence": "Apache-2.0",
+    "adapter": "vllm",
+    "mode": "chat",
+    "prompt": "Transcribe all the text on this historical document page in natural reading order. Keep the original script, spelling, punctuation and line breaks. Do not translate, modernize, summarize, or add Markdown or commentary. Output only the transcribed text.",
+    "reduce": "plain",
+    "card": "https://huggingface.co/google/gemma-4-26b-a4b-it (26B MoE A4B BF16 VLM, thinking disabled, plain OCR prompt)",
+    "pip": [],
+    "weight_limit_bytes": 60000000000,
+    "vllm": {
+      "max_num_seqs": 16,
+      "gpu_memory_utilization": 0.9
+    },
+    "pilot_min_ok": 1
+  }
+]

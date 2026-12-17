@@ -1,0 +1,22 @@
+[
+  {
+    "key": "qwen38-27b",
+    "model": "Qwen/Qwen3.8-27B-FP8",
+    "ref": "c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+    "expected_sha": "c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+    "licence": "Apache-2.0",
+    "adapter": "vllm",
+    "mode": "chat",
+    "prompt": "Transcribe all the text on this historical document page in natural reading order. Keep the original script, spelling, punctuation and line breaks. Do not translate, modernize, summarize, or add Markdown or commentary. Output only the transcribed text.",
+    "reduce": "plain",
+    "card": "https://huggingface.co/Qwen/Qwen3.8-27B-FP8 (27B FP8 VLM, thinking disabled, plain OCR prompt)",
+    "pip": [],
+    "weight_limit_bytes": 40000000000,
+    "vllm": {
+      "gdn_prefill_backend": "triton",
+      "max_num_seqs": 16,
+      "gpu_memory_utilization": 0.9
+    },
+    "pilot_min_ok": 1
+  }
+]
