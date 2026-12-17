@@ -1,0 +1,21 @@
+[
+  {
+    "key": "churro-3b",
+    "model": "stanford-oval/churro-3B",
+    "ref": "ca2150ea465d5a3d67818c50e234b9422619c75d",
+    "expected_sha": "ca2150ea465d5a3d67818c50e234b9422619c75d",
+    "licence": "Qwen research (scoring only)",
+    "adapter": "vllm",
+    "mode": "chat",
+    "prompt_role": "system",
+    "prompt": "Transcribe the entirety of this historical document to XML format.",
+    "reduce": "churro",
+    "card": "https://huggingface.co/stanford-oval/churro-3B (its XML preset: this system message and the image alone, as the FarmShare collector's churro mode sent it)",
+    "pip": [],
+    "weight_limit_bytes": 10000000000,
+    "vllm": {
+      "max_num_seqs": 8
+    },
+    "pilot_min_ok": 1
+  }
+]

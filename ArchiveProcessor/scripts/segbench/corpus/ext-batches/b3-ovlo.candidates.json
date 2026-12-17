@@ -1,0 +1,38 @@
+[
+  {
+    "key": "ovisocr3",
+    "model": "ATH-MaaS/OvisOCR3",
+    "ref": "5b252386ba615bd464a5a26597560eaba87dae5c",
+    "expected_sha": "5b252386ba615bd464a5a26597560eaba87dae5c",
+    "licence": "Apache-2.0",
+    "adapter": "vllm",
+    "mode": "chat",
+    "prompt_file": "prompts/plain_ocr.txt",
+    "vllm": {
+      "gdn_prefill_backend": "triton",
+      "max_num_seqs": 3
+    },
+    "reduce": "plain",
+    "weight_limit_bytes": 2000000000,
+    "card": "https://huggingface.co/ATH-MaaS/OvisOCR3",
+    "pilot_min_ok": 1
+  },
+  {
+    "key": "lightonocr3-4b",
+    "model": "lightonai/LightOnOCR-3-4B",
+    "ref": "b71010f095dc3735de7ee6b9969bff8f8f50b39a",
+    "expected_sha": "b71010f095dc3735de7ee6b9969bff8f8f50b39a",
+    "licence": "Apache-2.0",
+    "adapter": "vllm",
+    "mode": "chat",
+    "prompt": "",
+    "reduce": "plain",
+    "card": "https://huggingface.co/lightonai/LightOnOCR-3-4B",
+    "weight_limit_bytes": 10000000000,
+    "vllm": {
+      "max_num_seqs": 8,
+      "gdn_prefill_backend": "triton"
+    },
+    "pilot_min_ok": 1
+  }
+]
