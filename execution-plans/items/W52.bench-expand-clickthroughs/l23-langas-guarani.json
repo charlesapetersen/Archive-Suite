@@ -6,8 +6,9 @@
   "url": "https://www.langas.cnrs.fr/",
   "blocker": "Angular SPA front end requires interactive browser to reach document pages and check folio-aligned scans",
   "what_to_download": "Open in browser, verify >=20 folio-aligned Guaraní manuscript pages (1752-1832) with human transcriptions, and save to ~/Library/Caches/ArchiveSuiteRehearsal/clickthroughs/l23-langas-guarani/",
-  "status": "pending",
+  "status": "dropped",
   "added_by": "W52.bench-expand-revisit-tier2-leads",
   "added_date": "2026-12-17",
-  "notes": "CC BY-NC-SA 2.0 FR licence concern cleared by 2026-12-17 copyrighted/non-commercial evaluation rule (publish_image: false, no training/redistribution)."
+  "notes": "CC BY-NC-SA 2.0 FR licence concern cleared by 2026-12-17 copyrighted/non-commercial evaluation rule (publish_image: false, no training/redistribution).",
+  "dropped_reason": "2026-12-17 (W52.bench-expand-strata-americas-oceania): no browser needed — the SPA is a shell over a public JSON API (script/langasAPI.php). Census of all 118 documents (Guaraní 81, Quechua 31, Tupí 6): 0 have a published facsimile and the text has no page or folio breaks, so it fails Check 5 (page alignment). See execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-americas-oceania-l23-cedohs-langas-audit.md."
 }
