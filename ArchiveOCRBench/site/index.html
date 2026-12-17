@@ -42025,6 +42025,62 @@ true,
 "report":"bench-corpus/ext-b12-paddle-20261217.md"
 },
 {
+"stratum":"N50",
+"reader":"OvisOCR3 (Colab T4)",
+"setting":"vLLM greedy, 8192 tok, float16",
+"pages":23,
+"with_text":23,
+"nes":0.021138543849287112,
+"word_f1":0.0,
+"chars_read":62551,
+"truth_chars":17141,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.014824544836736729,
+0.028371075164459407
+],
+"word_f1_ci95":[
+0.0,
+0.0
+],
+"median_nes":0.019033674963396807,
+"cap_pages":8,
+"error_pages":0,
+"non_cap_nes":0.028827112452644042,
+"non_cap_word_f1":0.0,
+"wall_seconds":644.59,
+"report":"bench-corpus/ext-b15-ov-t4-20261217.md"
+},
+{
+"stratum":"N51",
+"reader":"OvisOCR3 (Colab T4)",
+"setting":"vLLM greedy, 8192 tok, float16",
+"pages":22,
+"with_text":22,
+"nes":0.015255384310445042,
+"word_f1":0.0,
+"chars_read":157281,
+"truth_chars":16405,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.00790556263361002,
+0.024682856515309114
+],
+"word_f1_ci95":[
+0.0,
+0.0
+],
+"median_nes":0.0069352869352868884,
+"cap_pages":11,
+"error_pages":0,
+"non_cap_nes":0.011015856614284199,
+"non_cap_word_f1":0.0,
+"wall_seconds":574.37,
+"report":"bench-corpus/ext-b15-ov-t4-20261217.md"
+},
+{
 "stratum":"E11",
 "reader":"CHURRO-3B (Colab L4)",
 "setting":"Whole page, CHURRO prompt, greedy (8,192 tok cap)",
@@ -82055,7 +82111,12 @@ true,
 "scope":"stratum",
 "parent_stratum":null
 },
-"best_app_local":null,
+"best_app_local":{
+"nes":2.11,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "score_scope":"stratum",
 "score_details":{
 "cloud":[
@@ -82070,6 +82131,12 @@ true,
 {
 "nes":3.08,
 "reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
+"nes":2.11,
+"reader":"OvisOCR3 (Colab T4)",
 "scope":"stratum",
 "parent_stratum":null
 }
@@ -82221,8 +82288,18 @@ true,
 "scope":"stratum",
 "parent_stratum":null
 },
-"best_local":null,
-"best_app_local":null,
+"best_local":{
+"nes":1.53,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+"best_app_local":{
+"nes":1.53,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "score_scope":"stratum",
 "score_details":{
 "cloud":[
@@ -82233,10 +82310,17 @@ true,
 "parent_stratum":null
 }
 ],
-"local":[]
+"local":[
+{
+"nes":1.53,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
+"cloud_local_gap":56.88,
 "verdict":"both_struggle",
 "note":"Twenty-two handwritten Judaeo-Arabic documentary pages (letters, legal deeds, queries and a merchant list) from the Cairo Geniza deposit in Fustat, preserved at Cambridge University Library. The references are published scholarly transcriptions mirrored in the Princeton Geniza Project with explicit IIIF canvas alignment.",
 "source_links":[
