@@ -59,13 +59,15 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         let a = try runA()
         let b = try runB()
 
-        // Photo 3 was turned 90° by hand in A and left in B (rotation off): its page 1 is the other way round.
+        // Photo 3 was turned 90° by hand in A and left in B. The photo and its PDF canvas turn together.
         let a3 = try XCTUnwrap(a[3], "run A wrote photo 3"), b3 = try XCTUnwrap(b[3], "run B wrote photo 3")
-        // Every page 1 is the same Letter page, so it is the photo inside it that turns: its drawn shape.
         print("[w40d2] photo 3 page 1 image: A \(a3.imageShape), B \(b3.imageShape)")
         let shapeA = a3.imageShape.split(separator: " ").first, shapeB = b3.imageShape.split(separator: " ").first
         XCTAssertNotEqual(shapeA, "unknown")
+        XCTAssertNotEqual(shapeB, "unknown")
         XCTAssertNotEqual(shapeA, shapeB, "the 90° chosen in Review rotation is baked into photo 3's PDF")
+        XCTAssertEqual(a3.size.width, b3.size.height, accuracy: 1, "page 1 follows the turned photo width")
+        XCTAssertEqual(a3.size.height, b3.size.width, accuracy: 1, "page 1 follows the turned photo height")
     }
 
     func testSegmentationKeysAfterDraggingThumbnailSlider() throws {
@@ -1440,6 +1442,20 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         rotation.buttons["Confirm"].click()
 
         let flags = reviewWindow("Check Flagged Boundaries", timeout: 90)
+        let allFit = flags.buttons["flaggedReview.zoom.all.fit"]
+        flags.buttons["flaggedReview.zoom.all.in"].click()
+        XCTAssertTrue(allFit.label.contains("130%"))
+        let photoZooms = flags.buttons.matching(NSPredicate(format: "identifier MATCHES %@", #"flaggedReview\.zoom\.\d+\.fit"#))
+            .allElementsBoundByIndex.filter(\.isHittable)
+        XCTAssertGreaterThanOrEqual(photoZooms.count, 2)
+        let photoFit = try XCTUnwrap(photoZooms.first)
+        let photoZoomIn = flags.buttons[String(photoFit.identifier.dropLast(".fit".count)) + ".in"]
+        photoZoomIn.click()
+        XCTAssertTrue(photoFit.label.contains("169%"))
+        XCTAssertTrue(photoZooms[1].label.contains("130%"))
+        shot("round6-flagged-boundary-zoom")
+        allFit.click()
+        XCTAssertTrue(photoFit.label.contains("100%"))
         flags.buttons["flaggedReview.split"].click()
         flags.buttons["flaggedReview.done"].click()
         let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
@@ -2637,16 +2653,14 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         waitGone(review, "Return confirms the segmentation review")
 
         // Box/folder confirmation: both labels arrive as Box; the second is turned to Folder.
-        let sheet = app.sheets.firstMatch
-        guard sheet.waitForExistence(timeout: 60) else {
-            dump(app, "the box/folder confirmation did not open after the review")
-            return [:]
-        }
-        let folders = sheet.radioButtons.matching(NSPredicate(format: "label == 'Folder' OR title == 'Folder'"))
-        guard folders.count == 2 else { dump(sheet, "expected two rows with a Folder radio, found \(folders.count)"); return [:] }
+        let labels = app.windows["Confirm Box & Folder Labels"]
+        XCTAssertTrue(labels.waitForExistence(timeout: 60))
+        XCTAssertTrue(labels.staticTexts["Low confidence"].exists)
+        let folders = labels.radioButtons.matching(NSPredicate(format: "label == 'Folder' OR title == 'Folder'"))
+        guard folders.count == 2 else { dump(labels, "expected two rows with a Folder radio, found \(folders.count)"); return [:] }
         folders.element(boundBy: 1).click()
         shot("w40d2-a-boxfolder-chosen")
-        sheet.buttons["Confirm"].click()
+        labels.buttons["Confirm"].click()
 
         // Automatic tagging, then the final review in the main window: Complete.
         let complete = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Complete'")).firstMatch
@@ -3147,8 +3161,7 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         return result
     }
 
-    /// The shape of the non-white area of a page rendered small: a photo fitted into a Letter page fills its height
-    /// when it is portrait and its width, with white bands above and below, when it is landscape.
+    /// The shape of the non-white area of an image page rendered small.
     private func drawnShape(of page: PDFPage) -> String {
         let image = page.thumbnail(of: NSSize(width: 153, height: 198), for: .mediaBox)
         guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) else { return "unknown" }

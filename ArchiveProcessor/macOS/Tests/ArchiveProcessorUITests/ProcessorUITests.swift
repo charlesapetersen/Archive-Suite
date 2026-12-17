@@ -1260,6 +1260,84 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: inputDirectory.appendingPathComponent("photo.png")), png)
     }
 
+    func testWizardStopsCollectionMeasurementAndRestoresNavigation() throws {
+        // A longer PDF lets the test stop real Vision work through the normal Choose Folder panel.
+        let pdf = inputDirectory.appendingPathComponent("measurement-sample.pdf")
+        var bounds = CGRect(x: 0, y: 0, width: 720, height: 1000)
+        let context = try XCTUnwrap(CGContext(pdf as CFURL, mediaBox: &bounds, nil))
+        for index in 1...96 {
+            context.beginPDFPage(nil)
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+            for row in 0..<28 {
+                let line = "Page \(index) · Record \(row) of the processing rehearsal"
+                (line as NSString).draw(at: CGPoint(x: 72, y: 920 - row * 28), withAttributes: [
+                    .font: NSFont.monospacedSystemFont(ofSize: 15, weight: .regular)
+                ])
+            }
+            NSGraphicsContext.restoreGraphicsState()
+            context.endPDFPage()
+        }
+        context.closePDF()
+
+        relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader"])
+        app.advanceAdvisor(to: "measure")
+        let sample = element("ap.advisor.sampleSize")
+        sample.click()
+        sample.typeKey("a", modifierFlags: .command)
+        sample.typeText("96")
+        element("ap.advisor.measure").click()
+        app.selectPathInOpenPanel(inputDirectory, button: "Measure")
+        let stop = element("ap.advisor.stopMeasurement")
+        let next = element("ap.advisor.next")
+        XCTAssertTrue(stop.waitForExistence(timeout: 10))
+        XCTAssertFalse(next.isEnabled)
+        stop.click()
+        XCTAssertTrue(waitUntil(3) { next.isEnabled && sample.isEnabled && !stop.exists },
+                      "Stop should give page editing and navigation back while the request drains")
+        XCTAssertFalse(mentioned("Sample: 96 pages"), "Stopping discards the partial mix")
+        attachScreenshot("processor-wizard-after-stop")
+        next.click()
+        XCTAssertTrue(element("ap.advisor.hours").waitForExistence(timeout: 5))
+    }
+
+    func testWizardComparesAndSelectsReadingPlansForMixedPages() {
+        relaunch(extra: ["-APUITestGeneralInterview", "-APUITestFreshReader", "-APUITestManagedOCR"])
+        app.advanceAdvisor(to: "measure")
+        element("ap.advisor.kind.handwritten").click()
+        element("ap.advisor.kind.typewritten").click()
+        app.advanceAdvisor(to: "hours")
+        let sheet = app.sheets.firstMatch
+        let scroll = sheet.scrollViews.firstMatch
+        let hours = element("ap.advisor.hours")
+        hours.click()
+        hours.typeKey("a", modifierFlags: .command)
+        hours.typeText("24")
+        let disk = sheet.radioButtons["32 GB"]
+        revealWizardControl(disk, in: scroll)
+        disk.click()
+        app.advanceAdvisor(to: "summary")
+        let plans = sheet.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "ap.advisor.readingPlan."))
+        XCTAssertTrue(plans.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(plans.count, 2, "Mixed pages should show more than one plan within the limits")
+        XCTAssertLessThanOrEqual(plans.count, 5)
+        XCTAssertTrue(element("ap.advisor.readingPlanRoutingNote").exists,
+                      "Per-kind plans say their accuracy assumes correct page-kind routing")
+        let mixed = plans.matching(NSPredicate(format: "label CONTAINS %@", "Uncertain, unclassified or PDF pages")).firstMatch
+        revealWizardControl(mixed, in: scroll)
+        XCTAssertTrue(mixed.isHittable)
+        mixed.click()
+        let recommendation = element("ap.advisor.liveRecommendation")
+        let selected = renderedText(of: recommendation)
+        for kind in ["Typewritten", "Handwritten", "Uncertain, unclassified or PDF pages"] {
+            XCTAssertTrue(selected.contains(kind), selected)
+        }
+        attachScreenshot("processor-wizard-reading-plans")
+        element("ap.advisor.next").click()
+        XCTAssertTrue(waitUntil { self.renderedText(of: recommendation).contains("Uncertain, unclassified or PDF pages") },
+                      "The next step should retain the selected reading plan")
+    }
+
     private func showWizardDownloads() -> XCUIElement {
         app.showSetupRecommendations()
         let local = element("ap.quickStart.choice.higherAccuracyMac")
@@ -1317,6 +1395,7 @@ final class ProcessorUITests: XCTestCase {
         hours.typeText("24")
         app.advanceAdvisor(to: "summary")
         let local = element("ap.quickStart.choice.higherAccuracyMac")
+        revealWizardControl(local, in: app.sheets.firstMatch.scrollViews.firstMatch)
         local.click()
         element("ap.advisor.next").click()
         let slider = element("ap.models.budget")
@@ -1414,6 +1493,13 @@ final class ProcessorUITests: XCTestCase {
         edit(element("ap.advisor.hours"), "24")
         edit(element("ap.advisor.weeklyPlanLimit"), "12")
         XCTAssertTrue(waitUntil { summary().contains("Weekly limit 12%") })
+        let subscriptionEstimate = element("ap.advisor.subscriptionEstimate")
+        let entryTier = renderedText(of: subscriptionEstimate)
+        let highTier = element("ap.advisor.subscriptionTier.high")
+        revealWizardControl(highTier, in: scroll)
+        highTier.click()
+        XCTAssertTrue(waitUntil { self.renderedText(of: subscriptionEstimate) != entryTier })
+        XCTAssertTrue(renderedText(of: subscriptionEstimate).contains("at 12%"))
         XCTAssertTrue(waitUntil { summary().contains("Estimated processing time & cost") })
         checkStep(element("ap.advisor.hours"), screenshot: "2-limits")
         let beforeStorage = summary()
@@ -1423,14 +1509,20 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertEqual(summary(), beforeStorage)
         XCTAssertFalse(mentioned("Compare your current connections"))
         let subscription = element("ap.quickStart.choice.subscription")
+        revealWizardControl(subscription, in: scroll)
         subscription.click()
-        XCTAssertTrue(waitUntil { summary().contains("Claude Sonnet") && summary().contains("Weekly use unknown") })
+        XCTAssertTrue(waitUntil { summary().contains("AI subscription (rough estimate)") && summary().contains("% weekly") },
+                      summary())
         next.click()
         element("ap.quickStart.subscription").click()
         app.menuItems["Antigravity CLI"].click()
-        XCTAssertTrue(waitUntil { summary().contains("Antigravity CLI") && summary().contains("Weekly use unknown") })
+        // agy names its own models, so its weekly figure may be unmeasured; either form names the share.
+        XCTAssertTrue(waitUntil { summary().contains("Antigravity CLI")
+            && (summary().contains("% weekly") || summary().contains("Weekly use unknown")) }, summary())
         back.click()
-        element("ap.quickStart.choice.higherAccuracyMac").click()
+        let higherAccuracy = element("ap.quickStart.choice.higherAccuracyMac")
+        revealWizardControl(higherAccuracy, in: scroll)
+        higherAccuracy.click()
         next.click()
         let slider = element("ap.models.budget")
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
@@ -1493,7 +1585,8 @@ final class ProcessorUITests: XCTestCase {
         let cash = element("ap.advisor.budget")
         let weekly = element("ap.advisor.weeklyPlanLimit")
         edit(cash, "0")
-        XCTAssertTrue(waitUntil { summary().contains("Claude Sonnet") && summary().contains("$0") }, summary())
+        XCTAssertTrue(waitUntil { summary().contains("AI subscription (rough estimate)") && summary().contains("$0") },
+                      summary())
         edit(weekly, "0")
         XCTAssertTrue(waitUntil { summary().contains("this Mac") && summary().contains("$0") }, summary())
         let freeLocal = summary()
@@ -1502,12 +1595,15 @@ final class ProcessorUITests: XCTestCase {
         edit(cash, "0")
         XCTAssertTrue(waitUntil { summary() == freeLocal })
         edit(weekly, "")
-        XCTAssertTrue(waitUntil { summary().contains("Claude Sonnet") })
+        XCTAssertTrue(waitUntil { summary().contains("AI subscription (rough estimate)") }, summary())
         edit(weekly, "0")
         let sheet = app.sheets.firstMatch
         sheet.radioButtons["None"].click()
         sheet.radioButtons["Less time"].click()
-        element("ap.advisor.staysOnMac").click()
+        // The privacy switch heads the Limits page, scrolled out of view by the fields above.
+        let staysOnMac = element("ap.advisor.staysOnMac")
+        revealWizardControl(staysOnMac, in: sheet.scrollViews.firstMatch)
+        staysOnMac.click()
         app.advanceAdvisor(to: "summary")
         XCTAssertTrue(element("ap.quickStart.choice.fastFree").label.contains("Recommended"))
         XCTAssertFalse(element("ap.quickStart.choice.subscription").isEnabled)

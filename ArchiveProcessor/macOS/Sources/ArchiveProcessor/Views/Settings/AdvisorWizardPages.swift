@@ -160,6 +160,15 @@ struct AdvisorReadingPlans: View {
                 Text("No measured reading plan fits your limits. Go back to change them, or choose a reader below.")
                     .font(.callout)
             }
+            // Per-kind figures add each reader's score for its kind; a misjudged page's loss is not counted.
+            if ordered.contains(where: { $0.kindSummary != nil }) {
+                Text("These estimates assume each page goes to the reader chosen for its kind. "
+                     + "Some pages are misjudged, so the actual accuracy can be a little lower.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ap.advisor.readingPlanRoutingNote")
+            }
             ForEach(ordered, id: \.planID) { option in
                 let chosen = option.planID == selected
                 let title = label(for: option, fastest: ordered.first?.planID, best: best, lowest: lowest)
