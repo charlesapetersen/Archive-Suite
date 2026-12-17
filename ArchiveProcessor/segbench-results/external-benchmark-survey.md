@@ -2351,3 +2351,133 @@ paired page images and human-verified reference annotations. Keep on watch.
 This pass searched public documentation directly with no subagents. It froze
 zero pages and used no Colab compute, no Mac heavy lock, no OCR model calls
 and $0 API spend.
+
+---
+
+## December 16, 2026 · Western European Press & Print (E2, E4, E5) and Decomposable OCR Metrics (COTe, CEV)
+
+This pass surveyed the remaining Western European open replacement slots from
+the December 14 audit — **English 18th–20th c. newspapers & letterpress (`E2`)**,
+**French, Dutch, Spanish & Italian 18th–20th c. print, newspapers & archival
+handwriting (`E4`)**, and **German 19th–20th c. newspapers, Antiqua print &
+typescripts (`E5`)** — plus two 2026 decomposable page-level evaluation
+frameworks (**COTe** and **CEV**) and the standing **WildHandBench** watch.
+Every candidate was screened against the Pre-Freeze Gate (Check 1 non-canonical
+exposure, Check 2 upstream training overlap and model exclusions, Check 3
+duplicate works, and Check 5 independently published, human-verified full-page
+ground truth with a ≥20-page floor).
+
+### 2026 decomposable layout and OCR evaluation metrics
+
+- **Borrow the `COTe` layout framework (`arXiv:2603.12718`) and the `Character
+  Error Vector` (`CEV`, `arXiv:2604.06160`, implementation `JonnoB/SpACER`) for
+  page-level newspaper and multi-column evaluation.** Developed by Jonathan
+  Bourne et al. in March–April 2026, `COTe` decomposes document layout analysis
+  failures into distinct structural dimensions, while `CEV` / `SpACER`
+  decomposes page-level OCR error rather than collapsing reading-order,
+  omission, and substitution errors into one aggregate CER/NES number. Both fit
+  `ArchiveOCRBench`'s multi-column newspaper (`L9`, `E2`) and layout-vs-text
+  diagnostics without importing external scans.
+  [COTe paper (`arXiv:2603.12718`)](https://arxiv.org/abs/2603.12718) ·
+  [CEV paper (`arXiv:2604.06160`)](https://arxiv.org/abs/2604.06160) ·
+  [SpACER on GitHub](https://github.com/JonnoB/SpACER)
+
+### English 18th–20th c. newspapers and letterpress (E2 replacement)
+
+- **Hold `Jonnob/the-spiritualist-enriched` and
+  `NationalLibraryOfScotland/Spiritualist_Newspaper` (*The Spiritualist*, 1869)
+  pending explicit Check 5 human-verification and license confirmation.** The
+  enriched release pairs 19th-century British newspaper scans from the National
+  Library of Scotland Data Foundry with Semantic Structural Units (SSUs),
+  character-level bounding boxes, and transcriptions associated with the
+  Transkribus "Ghostwriter" workflow (`Model ID: 421381`). Before admitting any
+  `E2` slice, confirm that the ground-truth pages are independently
+  human-verified rather than model-generated (Check 5), verify the explicit
+  dataset license tag on Hugging Face and ≥20 distinct verified pages, and
+  exclude Transkribus "Ghostwriter" from independent scoring (Check 2).
+  [the-spiritualist-enriched](https://huggingface.co/datasets/Jonnob/the-spiritualist-enriched) ·
+  [NLS Spiritualist_Newspaper](https://huggingface.co/datasets/NationalLibraryOfScotland/Spiritualist_Newspaper)
+- **Skip `JonnoB/reading_the_unreadable` / `NCSE v2.0` (`davanstrien/ncse-v2`,
+  CC BY 4.0), `Living with Machines` METS/ALTO text extracts, and `Overproof` /
+  raw `Trove` OCR exports for `E2` ground-truth intake.** `NCSE v2.0` builds
+  its text layer with `Pixtral 12B` (VLM-generated text fails Check 5's
+  zero-tolerance ban on LLM-authored ground truth); `Living with Machines`
+  distributes raw METS/ALTO OCR text rather than independently human-verified
+  page ground truth; and `Overproof` (`10.5281/zenodo.3611200`) / Trove
+  user-corrected subsets are text-only post-OCR correction corpora rather than
+  paired full-page image–reference benchmarks. **An independently human-verified
+  18th–20th c. English newspaper full-page draw with paired public scans remains
+  open for `E2`.**
+  [reading_the_unreadable](https://github.com/JonnoB/reading_the_unreadable) ·
+  [NCSE v2.0 mirror](https://huggingface.co/datasets/davanstrien/ncse-v2)
+
+### French, Dutch, Spanish and Italian 18th–20th c. print, newspapers and handwriting (E4 replacement)
+
+- **Borrow `NewsEye / READ OCR training dataset from French Newspapers (18th,
+  19th, early 20th C.)` (`10.5281/zenodo.4293602`, CC BY 4.0, 127 train + 8
+  validation BnF pages in PAGE-XML) as an intake-ready French newspaper lead,
+  with mandatory Check 2 model exclusions.** The deposit pairs Bibliothèque
+  nationale de France newspaper page scans with manually corrected PAGE-XML
+  transcriptions across the 18th–early 20th centuries (Check 1 and Check 5
+  clean). Because NewsEye is listed in CHURRO-DS, exclude CHURRO-3B and
+  NewsEye-trained Transkribus/PyLaia models from independent scoring on any
+  `E4` draw taken from this deposit, and deduplicate against the frozen 895.
+  [NewsEye French Newspapers, DOI 10.5281/zenodo.4293602](https://doi.org/10.5281/zenodo.4293602)
+- **Borrow `REPUBLIC PageXML ground truth handwritten resolutions States
+  General` (`10.5281/zenodo.7695131`, CC BY 4.0, Huygens Institute / National
+  Archives of the Netherlands) as a companion Dutch archival-handwriting lead
+  alongside `GLOBALISE`.** Note its 17th-century date range (earlier than `E4`'s
+  primary 18th–20th c. window), so label the era explicitly if drawn as a Dutch
+  paleography contrast rather than a modern-era `E4` slice.
+  [REPUBLIC PageXML, DOI 10.5281/zenodo.7695131](https://doi.org/10.5281/zenodo.7695131)
+- **Hold `MarcoPerson/bnl-historical-newspaper-ocr` (CC BY 4.0 annotations;
+  Bibliothèque nationale du Luxembourg 19th c. French, German and
+  Luxembourgish newspapers) as a line/paragraph-crop reference rather than
+  full-page `E4`/`E5` intake.** The `Lines` subset derives from the manually
+  corrected BnL Ground Truth Pack (~99.95% reliability, mixed Antiqua/Fraktur),
+  whereas the `Paragraphs` subset (BnL ML Starter Pack) was initialized with
+  Gemini + Tesseract + PERO ROVER before manual correction (keep separate under
+  Check 5), and the Hugging Face release packages cropped lines/paragraphs
+  rather than full newspaper pages.
+  [BnL Historical Newspaper OCR](https://huggingface.co/datasets/MarcoPerson/bnl-historical-newspaper-ocr)
+- **Skip `PleIAs/Spanish-PD-Newspapers` and `PleIAs/Italian-PD` for `E4`
+  intake.** Both are public-domain OCR text corpora without paired,
+  independently human-verified page-level ground truth. **Open-license,
+  human-verified 19th–20th c. Spanish and Italian full-page newspaper or print
+  ground truth remains an open gap for `E4`.**
+  [PleIAs Spanish-PD-Newspapers](https://huggingface.co/datasets/PleIAs/Spanish-PD-Newspapers)
+
+### German 19th–20th c. newspapers, Antiqua print and typescripts (E5 replacement)
+
+- **Borrow `NewsEye / READ OCR training dataset from Austrian Newspapers (19th
+  C.)` (`10.5281/zenodo.3387369`, CC BY 4.0; OCR-D Level 2 revised edition at
+  `UB-Mannheim/AustrianNewspapers`, primarily 1864–1911) alongside
+  `Reichsanzeiger-GT` and Berlin Europeana Newspapers (`10.5281/zenodo.2583866`,
+  CC0) as an intake-ready `E5` mixed Fraktur–Antiqua newspaper lead.** As with
+  NewsEye French, flag CHURRO-DS overlap and exclude CHURRO-3B and
+  NewsEye-trained specialist models from independent scoring (Check 2).
+  [NewsEye Austrian Newspapers, DOI 10.5281/zenodo.3387369](https://doi.org/10.5281/zenodo.3387369) ·
+  [UB-Mannheim/AustrianNewspapers](https://github.com/UB-Mannheim/AustrianNewspapers)
+- **Hold `OCR-D/gt_structure_text` (CC BY-SA 4.0, DTA-derived historical prints
+  adhering to OCR-D Level 2 long-`ſ` and hyphenation rules) and skip
+  `GT4HistOCR` (`10.5281/zenodo.1344132`, CC BY 4.0) for full-page `E5`
+  intake.** `GT4HistOCR` distributes line-image crops (15th–19th c., primarily
+  Fraktur and Early Modern Latin) rather than full pages and is ubiquitous in
+  open OCR training pools; `OCR-D/gt_structure_text` centers on 1500–1835
+  prints (overlapping `L8`'s early Fraktur era) rather than 19th–20th c.
+  Antiqua or typescripts. **A 20th-century German Antiqua book/periodical or
+  typescript full-page human-verified draw remains an open gap for `E5`.**
+  [OCR-D/gt_structure_text](https://github.com/OCR-D/gt_structure_text) ·
+  [GT4HistOCR, DOI 10.5281/zenodo.1344132](https://doi.org/10.5281/zenodo.1344132)
+
+### WildHandBench
+
+Rechecked on 2026-12-16 (`arXiv:2608.22959`, Hugging Face Papers `2608.22959`,
+GitHub): paper metadata and PDE metric references are tracked, but there is
+still no public dataset release with paired page images and human-verified
+reference annotations. Keep on watch.
+[Paper](https://arxiv.org/abs/2608.22959)
+
+This pass searched public documentation directly with no subagents. It froze
+zero pages and used no Colab compute, no Mac heavy lock, no OCR model calls
+and $0 API spend.
