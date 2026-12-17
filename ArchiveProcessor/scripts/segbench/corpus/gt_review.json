@@ -497,9 +497,18 @@
       "sha256": "970bb27ed0c7847e5b93f2f359481ea082275c4c9128e97fbe3e41c36ceb6699",
       "review_evidence": "22 single-document, two-canvas (1r/1v) Cambridge University Library Cairo Geniza leaves whose published, peer-reviewed scholarly transcriptions (S. D. Goitein, Moshe Gil, Mordechai Akiva Friedman, Eliyahu Ashtor and Amir Ashur) are mirrored in princetongenizalab/pgp-text at pinned commit 89c72c65 (CC BY-NC 4.0) with explicit IIIF data-canvas alignment. Each kept canvas consists solely of <ol><li> diplomatic lines with zero editorial brackets, slashes, parentheses, ellipses or question marks, zero cross-canvas side leakage, and >= 350 characters. Mechanical extraction only; zero scan-based edits.",
       "publisher_work": "https://doi.org/10.5281/zenodo.15839055"
+    },
+    "N24": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Burmese Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "my.wikisource.org",
+      "sha256": "caa5f1ca289c720b57a67258f78e9889090afe17b69620fd1b469d4ce69f16c3",
+      "review_evidence": "40 pinned proofread (level 3) revisions, all by the one contributor who photographed the edition and transcribed it (2022–2025); no page has a second-contributor validation. Rendered the published verse paragraphs and the editor's footnotes (in reference order) mechanically; pages with images, poems, block quotes, nowiki or other unreviewed markup, or under 200 Burmese characters, were excluded, not amended.",
+      "publisher_work": "https://my.wikisource.org/wiki/%E1%80%A1%E1%80%8A%E1%80%BD%E1%80%BE%E1%80%94%E1%80%BA%E1%80%B8:%E1%80%94%E1%80%94%E1%80%B9%E1%80%92%E1%80%AE%E1%80%9E%E1%80%B1%E1%80%94%E1%80%95%E1%80%BB%E1%80%AD%E1%80%AF%E1%80%B7.pdf"
     }
   },
-  "readme_sha256": "1a7a16f469d2f3c8a039010543da513639b304fe20b4912937923c0ab53101ec",
+  "readme_sha256": "bfd1daef28519f2ef8cffe1501c4bcb5b684407583858eb52a21c9f3230108d5",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -657,6 +666,7 @@
     "test_src_tapus.py": "6e89a875b7a1cb1301ee387f4663fd4a3e0ae37228e2ecc178ad5e27a9680243",
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
-    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb"
+    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
+    "n24_nandisena_pyo.py": "8ac5115de4bfdedefd49d3a7995df805ee0b6516d7ab9c4c012c5ac66c83eda6"
   }
 }

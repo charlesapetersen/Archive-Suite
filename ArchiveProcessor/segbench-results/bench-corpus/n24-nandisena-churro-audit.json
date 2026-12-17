@@ -1,0 +1,83 @@
+{
+ "stratum": "N24",
+ "draw_sha256": "caa5f1ca289c720b57a67258f78e9889090afe17b69620fd1b469d4ce69f16c3",
+ "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+ "shards": 107,
+ "split_rows": {
+  "dev": 1170,
+  "test": 1170,
+  "train": 97151
+ },
+ "languages": 48,
+ "language_list": [
+  "Arabic",
+  "Bangla",
+  "Bulgarian",
+  "Catalan",
+  "Chinese",
+  "Corsican",
+  "Croatian",
+  "Czech",
+  "Danish",
+  "Dutch",
+  "English",
+  "Estonian",
+  "Finnish",
+  "French",
+  "German",
+  "Greek",
+  "Hebrew",
+  "Hindi",
+  "Hungarian",
+  "Indonesian",
+  "Italian",
+  "Japanese",
+  "Javanese",
+  "Khmer",
+  "Latin",
+  "Latvian",
+  "Malay",
+  "Malayalam",
+  "Newari",
+  "Norwegian",
+  "Occitan",
+  "Pali",
+  "Persian",
+  "Polish",
+  "Portuguese",
+  "Romanian",
+  "Russian",
+  "Sanskrit",
+  "Serbian",
+  "Slavic",
+  "Slovak",
+  "Slovenian",
+  "Sorbian",
+  "Spanish",
+  "Swedish",
+  "Turkish",
+  "Vietnamese",
+  "Yiddish"
+ ],
+ "burmese_language_records": 0,
+ "myanmar_script_records": [
+  [
+   "train-00058-of-00101.parquet",
+   "saintgall",
+   "saintgall/csg562-040",
+   "Latin",
+   1
+  ]
+ ],
+ "identifier_hits": [
+  [
+   "train-00023-of-00101.parquet",
+   "germany",
+   "germany/Koelnische_Zeitung_1924_0108"
+  ]
+ ],
+ "anchors": 2683,
+ "passage_hits": [],
+ "method": "metadata and text columns read over HTTP at the pinned release; image columns not read",
+ "image_check": "not run: the Archive Test image-hash inventory was offline on 2026-12-17; the release holds no Burmese-language record, so an image match would require a mislabelled record"
+}

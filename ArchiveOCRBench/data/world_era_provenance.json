@@ -540,6 +540,13 @@
       "precision": "provenance",
       "basis": "The source edition's imprint names Bangkok (Phra Nakhon) and the Sophon Phiphat Thanakon Printing House in 2466 BE (1923). The pin marks the publication city of the scanned edition. The diplomatic events recorded in it date to 1850–1851."
     },
+    "N24": {
+      "lon": 96.15611,
+      "lat": 16.80528,
+      "place": "Yangon, Myanmar",
+      "precision": "regional_anchor",
+      "basis": "Maung Thuta (Captain Ba Thaung) edited and issued this edition of Letwe Thondara’s 1769 Nandisena pyo around 1961; the photographed copy shows no imprint place, so the pin anchors Yangon, then the capital and centre of Burmese publishing. GeoNames 1298824 supplies the city coordinates."
+    },
     "E6": {
       "lon": 31.2,
       "lat": 30.0,

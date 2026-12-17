@@ -1926,6 +1926,50 @@ python3 ArchiveProcessor/scripts/segbench/corpus/l36_chp_yearbook.py freeze \
 The fetch saves each listed page's revision history up to the draw cutoff; the manifest
 records the revision used. [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-asia-mena-l36-freeze.md).
 
+### N24 — Burmese military verse narrative with editorial footnotes (c. 1961 edition of a 1769 text)
+
+Forty pages of the *Nandisena pyo* (နန္ဒီသေနပျို့), a verse narrative on statecraft and
+military organisation that the Konbaung court official Letwe Thondara (U Myat San) wrote in
+1769 (Burmese Era 1131), in the edition prepared by Maung Thuta (Captain Ba Thaung) around
+1961. Each page carries numbered verse paragraphs in Myanmar script, set in justified prose
+lines with the pyo's internal `၊` and `။` marks, and a two-column block of the editor's
+footnotes giving variant readings from another manuscript, marked `(မန်း)`. Burmese is new
+to the benchmark. The World/Eras entry anchors Yangon; the photographed copy shows no imprint.
+[Commons facsimile](https://commons.wikimedia.org/wiki/File:%E1%80%94%E1%80%94%E1%80%B9%E1%80%92%E1%80%AE%E1%80%9E%E1%80%B1%E1%80%94%E1%80%95%E1%80%BB%E1%80%AD%E1%80%AF%E1%80%B7.pdf) ·
+[Burmese Wikisource index](https://my.wikisource.org/wiki/%E1%80%A1%E1%80%8A%E1%80%BD%E1%80%BE%E1%80%94%E1%80%BA%E1%80%B8:%E1%80%94%E1%80%94%E1%80%B9%E1%80%92%E1%80%AE%E1%80%9E%E1%80%B1%E1%80%94%E1%80%95%E1%80%BB%E1%80%AD%E1%80%AF%E1%80%B7.pdf) ·
+[GeoNames](https://www.geonames.org/1298824/yangon.html).
+
+Each reference is the pinned Burmese Wikisource revision of its page. Every eligible page is
+proofread (level 3); none is validated (level 4). One contributor photographed the book,
+uploaded it and transcribed and proofread every page between 2022 and 2025, so these
+references have had one careful human pass and no second reader. The builder renders the
+published markup mechanically: the verse paragraphs with their printed numbers, then the
+footnotes in reference order, one per line. It drops running heads, folios, rules and the
+footnote reference numbers. Pages with images, poems, block quotes, other markup outside
+that set or fewer than 200 Burmese characters are excluded, never amended: the title page and
+preface, an indented passage (leaf 8), a footnote with nested markup (leaf 31) and the last
+page, which carries its own footnote list. The cover photograph has no text. Of the 50
+proofread pages, 45 qualify, and the draw takes 40 spread evenly through the book.
+
+The images are the contributor's phone photographs, about 470–550 pixels wide (roughly
+45 ppi). They are legible but small, which makes this a hard, low-resolution capture. Each
+photograph is copied byte for byte from its JPEG stream, and the one page stored
+uncompressed (leaf 17) is written losslessly as PNG. The photographs are marked public domain
+on Commons (PD-Myanmar); images are not published. Burmese Wikisource text is CC BY-SA 4.0.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n24_nandisena_pyo.py fetch /tmp/n24-api.json
+python3 ArchiveProcessor/scripts/segbench/corpus/n24_nandisena_pyo.py freeze \
+  /path/to/nandisena.pdf /tmp/n24-api.json /tmp/w52-n24-stage
+```
+
+Pinned CHURRO-DS (`cbeaba69`, 107 shards, 99,491 records, text and metadata columns): 48
+languages and no Burmese record, 0 hits among 2,683 normalized 64-character passages, and no
+Myanmar-script transcription beyond a single stray character in one Latin manuscript record.
+The image-byte comparison was not run because the offline image inventory was unavailable;
+with no Burmese record in the release, a match would need a mislabelled record.
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-asia-mena-n24-burmese-freeze.md) · [CHURRO-DS audit](n24-nandisena-churro-audit.json).
+
 ### N49 — Arabic linguistic lecture printed in Tunis (1931)
 
 Twenty-two body pages (printed pages 3–24, leaves 7–28) of *Ḥayāt al-lugha
