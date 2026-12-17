@@ -23,6 +23,9 @@ final class BoxFolderDetectorTests: XCTestCase {
         XCTAssertFalse(BoxFolderDetector.isCandidate(page))
         XCTAssertTrue(BoxFolderDetector.isCandidate(faint), "a faint container signal still goes to the reader")
         XCTAssertTrue(BoxFolderDetector.isCandidate(label))
+        // W46.p23-box-folder-coreml-parity: the validation folder label the app's own read path scores lowest.
+        let lowestFolder = BoxFolderDetector.Reading(document: 0.9678, folderLabel: 0.0300, boxLabel: 0.0022)
+        XCTAssertTrue(BoxFolderDetector.isCandidate(lowestFolder), "the app path's faintest validation label is kept")
     }
 
     func testBundledModelLoadsAndReadsAPhotoWithProbabilitiesThatSumToOne() throws {

@@ -15,8 +15,11 @@ enum BoxFolderDetector {
     nonisolated(unsafe) static var modelURLOverride: URL?
 
     /// Flag a photo when its non-document probability is at least this. Chosen on the validation split as the
-    /// highest value that keeps container recall at or above 99.5% (`metrics.json`, `candidate_threshold`).
-    static let candidateThreshold: Float = 0.04
+    /// highest value that keeps container recall at or above 99.5%, read through this file's own path (ImageIO
+    /// decode, Core Graphics squash, the bundled package). PyTorch picked 0.04 (`metrics.json`), but this path
+    /// reads one validation folder label at 0.032 and missed it there (W46.p23-box-folder-coreml-parity,
+    /// `scripts/segbench/box_folder_detector/coreml_parity.py`).
+    static let candidateThreshold: Float = 0.03
     private static let side = 224
 
     struct Reading: Equatable, Sendable {
