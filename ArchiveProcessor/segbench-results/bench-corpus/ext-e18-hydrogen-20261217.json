@@ -1,0 +1,88 @@
+{
+  "report": "bench-corpus/ext-e18-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 40,
+  "selected_manifest_sha256": "5356ddf9e8df833ef92dabafbff21c65c6c068d60a5dbc0e12ae77704291b5b5",
+  "rows": [
+    {
+      "stratum": "E18",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Japanese vertical print prompt (matched to GPT-6.2 Sol), low effort",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.8931493868193433,
+      "nes_answered": 0.8931493868193433,
+      "word_f1": 0.9319945255026474,
+      "cer": 0.1152764991891598,
+      "nes_ci95": [
+        0.8804995347728587,
+        0.9043688006676347
+      ],
+      "word_f1_ci95": [
+        0.9256225185061968,
+        0.9379947312056355
+      ],
+      "median_nes": 0.9101148225469728,
+      "chars_read": 16130,
+      "truth_chars": 15777,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 40,
+      "status_counts": {
+        "ok": 40
+      },
+      "report": "bench-corpus/ext-e18-hydrogen-20261217.md"
+    }
+  ],
+  "by_leaf": {
+    "left": {
+      "pages": 20,
+      "with_text": 20,
+      "nes": 0.8876304569936042,
+      "word_f1": 0.932135520246393,
+      "cer": 0.12352608718775254,
+      "chars_read": 7593,
+      "truth_chars": 7365
+    },
+    "right": {
+      "pages": 20,
+      "with_text": 20,
+      "nes": 0.8986683166450826,
+      "word_f1": 0.9318535307589016,
+      "cer": 0.10702691119056706,
+      "chars_read": 8537,
+      "truth_chars": 8412
+    }
+  },
+  "scoring": {
+    "prompt_sha256": "8df77dd4b3960b499cfdd315782c97414dbfc93d719c52c147bbde0d84dd8e0e",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 40,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 14.158,
+    "sum_successful_request_s": 601.626,
+    "output_tokens": 43637,
+    "quota_checks": 16,
+    "quota_start": {
+      "weekly": 0.8855475783348083,
+      "5h": 0.8831554055213928
+    },
+    "quota_end": {
+      "weekly": 0.8850884437561035,
+      "5h": 0.8813187479972839
+    }
+  }
+}
