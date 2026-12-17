@@ -1,0 +1,133 @@
+{
+  "report": "bench-corpus/ext-e18-apple-vision-20261216.md",
+  "runtime": "Apple Vision VNRecognizeTextRequest, system default revision, macOS 27.2.1 (26B131)",
+  "settings": {
+    "recognition": "accurate",
+    "language": [
+      "automatic",
+      "ja-JP"
+    ],
+    "language_correction": true,
+    "input": "whole frozen scan",
+    "text_order": "Vision observation order"
+  },
+  "input_and_runner_sha256": {
+    "auto": "4699b6c6600b7d2328478dd46b714e46bb6a9aeef3f84a2651f2c60b3e953388",
+    "ja-JP": "a169dc939e63c9baa95dc8013e38bd07b96e9bf186546e50297d2acf5450e763"
+  },
+  "timing": {
+    "auto": {
+      "pages": 40,
+      "wall_seconds": 5.744
+    },
+    "ja-JP": {
+      "pages": 40,
+      "wall_seconds": 6.484
+    }
+  },
+  "bootstrap": {
+    "unit": "page",
+    "iterations": 10000,
+    "seed": 52
+  },
+  "real_spend_usd": 0,
+  "colab_units": 0,
+  "paired_comparisons": {
+    "sol": {
+      "auto": {
+        "prior": "ext-breadth-gpt-6.2-sol-20261214.json",
+        "nes": {
+          "vision_minus_prior": -0.8911788140993927,
+          "paired_ci95": [
+            -0.9085060848220339,
+            -0.8715861475337713
+          ],
+          "vision_higher": 0,
+          "prior_higher": 40,
+          "ties": 0
+        },
+        "word_f1": {
+          "vision_minus_prior": -0.9113517000187443,
+          "paired_ci95": [
+            -0.9243739967730067,
+            -0.8949853660623781
+          ],
+          "vision_higher": 0,
+          "prior_higher": 40,
+          "ties": 0
+        }
+      },
+      "ja-JP": {
+        "prior": "ext-breadth-gpt-6.2-sol-20261214.json",
+        "nes": {
+          "vision_minus_prior": -0.8914471071214193,
+          "paired_ci95": [
+            -0.9087050196007918,
+            -0.8720634863882653
+          ],
+          "vision_higher": 0,
+          "prior_higher": 40,
+          "ties": 0
+        },
+        "word_f1": {
+          "vision_minus_prior": -0.9112195089423535,
+          "paired_ci95": [
+            -0.9241467778436094,
+            -0.894940500879664
+          ],
+          "vision_higher": 0,
+          "prior_higher": 40,
+          "ties": 0
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "stratum": "E18",
+      "reader": "Apple Vision",
+      "setting": "Automatic language (macOS 27.2.1)",
+      "pages": 40,
+      "with_text": 22,
+      "nes": 0.005625602601429911,
+      "word_f1": 0.015613381085025347,
+      "chars_read": 228,
+      "truth_chars": 15777,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.002728574751117935,
+        0.009399200373656717
+      ],
+      "word_f1_ci95": [
+        0.00684692538276523,
+        0.027517733541128842
+      ],
+      "report": "bench-corpus/ext-e18-apple-vision-20261216.md",
+      "route": "local"
+    },
+    {
+      "stratum": "E18",
+      "reader": "Apple Vision",
+      "setting": "Japanese (ja-JP) (macOS 27.2.1)",
+      "pages": 40,
+      "with_text": 20,
+      "nes": 0.005357309579403338,
+      "word_f1": 0.01574557216141611,
+      "chars_read": 190,
+      "truth_chars": 15777,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.0026182764625717614,
+        0.00882552790197319
+      ],
+      "word_f1_ci95": [
+        0.007048337318022795,
+        0.027406272888036893
+      ],
+      "report": "bench-corpus/ext-e18-apple-vision-20261216.md",
+      "route": "local"
+    }
+  ]
+}

@@ -350,6 +350,11 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((gujarati_vision["pages"], gujarati_vision["with_text"]), (40, 40))
         self.assertIn(("Apple Vision", round(100 * gujarati_vision["nes"], 2)),
                       {(row["reader"], row["nes"]) for row in gujarati_era["score_details"]["local"]})
+        japanese_era = next(row for row in world_era["items"] if row["id"] == "E18")
+        japanese_vision = [row for row in scores if row["stratum"] == "E18" and row["reader"] == "Apple Vision"]
+        self.assertEqual(sorted((row["pages"], row["with_text"]) for row in japanese_vision), [(40, 20), (40, 22)])
+        self.assertTrue({("Apple Vision", round(100 * row["nes"], 2)) for row in japanese_vision}
+                        <= {(row["reader"], row["nes"]) for row in japanese_era["score_details"]["local"]})
         javanese_era = next(row for row in world_era["items"] if row["id"] == "N25")
         javanese_vision, = (row for row in scores if row["stratum"] == "N25" and row["reader"] == "Apple Vision")
         self.assertEqual((javanese_vision["pages"], javanese_vision["with_text"]), (40, 39))
