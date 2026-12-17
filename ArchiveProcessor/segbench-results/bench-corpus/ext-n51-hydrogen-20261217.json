@@ -1,0 +1,205 @@
+{
+  "report": "bench-corpus/ext-n51-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 22,
+  "selected_manifest_sha256": "64e5f2143cc890651caef3a544298eac9438302f77c872b8a5bbbff602092b85",
+  "rows": [
+    {
+      "stratum": "N51",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Cairo Geniza Judaeo-Arabic (Hebrew-script) documentary manuscript prompt (matching manifest convention), low effort",
+      "pages": 22,
+      "with_text": 22,
+      "nes": 0.5840704329623385,
+      "nes_answered": 0.5840704329623385,
+      "word_f1": 0.38344330441720975,
+      "cer": 0.4245513111631731,
+      "nes_ci95": [
+        0.5023229379609373,
+        0.659285427242464
+      ],
+      "word_f1_ci95": [
+        0.3099071315400515,
+        0.46080974089971466
+      ],
+      "median_nes": 0.6004499315969776,
+      "chars_read": 15590,
+      "truth_chars": 16405,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 22,
+      "status_counts": {
+        "ok": 22
+      },
+      "report": "bench-corpus/ext-n51-hydrogen-20261217.md"
+    }
+  ],
+  "by_document_type": {
+    "Legal document": {
+      "pages": 2,
+      "with_text": 2,
+      "nes": 0.6975543651327196,
+      "word_f1": 0.4224537037037037,
+      "cer": 0.30244563486728043,
+      "hebrew_only_nes": 0.7019948624684211,
+      "nospace_nes": 0.6540570175438597,
+      "chars_read": 1016,
+      "truth_chars": 1064
+    },
+    "Legal query or responsum": {
+      "pages": 2,
+      "with_text": 2,
+      "nes": 0.8247650003051944,
+      "word_f1": 0.7255270767244042,
+      "cer": 0.17684398644571322,
+      "hebrew_only_nes": 0.8392039450510743,
+      "nospace_nes": 0.800651862994809,
+      "chars_read": 838,
+      "truth_chars": 826
+    },
+    "Letter": {
+      "pages": 17,
+      "with_text": 17,
+      "nes": 0.5318468988695356,
+      "word_f1": 0.329294376047444,
+      "cer": 0.4791213597927843,
+      "hebrew_only_nes": 0.5498188339462754,
+      "nospace_nes": 0.48553963434534286,
+      "chars_read": 12358,
+      "truth_chars": 13062
+    },
+    "List or table": {
+      "pages": 1,
+      "with_text": 1,
+      "nes": 0.7635135135135135,
+      "word_f1": 0.5417867435158501,
+      "cer": 0.23648648648648649,
+      "hebrew_only_nes": 0.79067055393586,
+      "nospace_nes": 0.7417127071823204,
+      "chars_read": 1378,
+      "truth_chars": 1453
+    }
+  },
+  "by_date_bucket": {
+    "11th century": {
+      "pages": 8,
+      "with_text": 8,
+      "nes": 0.5424103850035948,
+      "word_f1": 0.3307425566313612,
+      "cer": 0.46477049559315553,
+      "hebrew_only_nes": 0.5687267653732979,
+      "nospace_nes": 0.4933287043369962,
+      "chars_read": 5764,
+      "truth_chars": 6079
+    },
+    "11th–13th century": {
+      "pages": 3,
+      "with_text": 3,
+      "nes": 0.687823983780928,
+      "word_f1": 0.5385345290593818,
+      "cer": 0.3186355077421865,
+      "hebrew_only_nes": 0.7096092172271404,
+      "nospace_nes": 0.6528351462397025,
+      "chars_read": 1811,
+      "truth_chars": 1783
+    },
+    "12th century (dated)": {
+      "pages": 7,
+      "with_text": 7,
+      "nes": 0.5825844786092881,
+      "word_f1": 0.3788217819915371,
+      "cer": 0.4335373573075558,
+      "hebrew_only_nes": 0.5918166560818842,
+      "nospace_nes": 0.539834103998176,
+      "chars_read": 5351,
+      "truth_chars": 5369
+    },
+    "12th century (undated)": {
+      "pages": 2,
+      "with_text": 2,
+      "nes": 0.44894860105703477,
+      "word_f1": 0.30618748940498386,
+      "cer": 0.5510513989429652,
+      "hebrew_only_nes": 0.4574794894916492,
+      "nospace_nes": 0.4229031372168912,
+      "chars_read": 1840,
+      "truth_chars": 2308
+    },
+    "13th–15th century": {
+      "pages": 2,
+      "with_text": 2,
+      "nes": 0.7354029707104088,
+      "word_f1": 0.45504060209942565,
+      "cer": 0.26459702928959117,
+      "hebrew_only_nes": 0.7418354999186203,
+      "nospace_nes": 0.6877620881471973,
+      "chars_read": 824,
+      "truth_chars": 866
+    }
+  },
+  "by_folio": {
+    "1r": {
+      "pages": 20,
+      "with_text": 20,
+      "nes": 0.6221130676570046,
+      "word_f1": 0.4129950651994879,
+      "cer": 0.3873708508810581,
+      "hebrew_only_nes": 0.640442366568633,
+      "nospace_nes": 0.5784134754204218,
+      "chars_read": 14725,
+      "truth_chars": 15086
+    },
+    "1v": {
+      "pages": 2,
+      "with_text": 2,
+      "nes": 0.20364408601567763,
+      "word_f1": 0.08792569659442724,
+      "cer": 0.7963559139843224,
+      "hebrew_only_nes": 0.20557050734443627,
+      "nospace_nes": 0.1685173718610251,
+      "chars_read": 865,
+      "truth_chars": 1319
+    }
+  },
+  "diagnostics": {
+    "diacritic_stripped_nes": 0.5847812173279772,
+    "diacritic_stripped_word_f1": 0.3834433044172097,
+    "hebrew_only_nes": 0.6009085611846151,
+    "hebrew_only_word_f1": 0.3835427426744939,
+    "whitespace_stripped_nes": 0.5411501932786584,
+    "arabic_script_chars_total": 0,
+    "illegible_markers_total": 78,
+    "exact_line_count_pages": 10
+  },
+  "scoring": {
+    "prompt_sha256": "110e53dce8839aed54a6a49a9149377f2508a48d76a4f238f5220d16149d2a19",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 22,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 20.627,
+    "sum_successful_request_s": 510.128,
+    "output_tokens": 32014,
+    "quota_checks": 11,
+    "quota_start": {
+      "weekly": 0.877138614654541,
+      "5h": 0.9775780439376831
+    },
+    "quota_end": {
+      "weekly": 0.8732169270515442,
+      "5h": 0.9661498665809631
+    }
+  }
+}

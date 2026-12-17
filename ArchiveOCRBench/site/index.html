@@ -45909,6 +45909,35 @@ true,
 "report":"bench-corpus/ext-n50-hydrogen-20261217.md"
 },
 {
+"stratum":"N51",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Cairo Geniza Judaeo-Arabic (Hebrew-script) documentary manuscript prompt (matching manifest convention), low effort",
+"pages":22,
+"with_text":22,
+"nes":0.5840704329623385,
+"nes_answered":0.5840704329623385,
+"word_f1":0.38344330441720975,
+"cer":0.4245513111631731,
+"nes_ci95":[
+0.5023229379609373,
+0.659285427242464
+],
+"word_f1_ci95":[
+0.3099071315400515,
+0.46080974089971466
+],
+"median_nes":0.6004499315969776,
+"chars_read":15590,
+"truth_chars":16405,
+"terms_found":0,
+"terms":0,
+"target_script_pages":22,
+"status_counts":{
+"ok":22
+},
+"report":"bench-corpus/ext-n51-hydrogen-20261217.md"
+},
+{
 "stratum":"N7",
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "setting":"Printed Meiji vertical Japanese book prompt (ky\u016bjitai), low effort",
@@ -81092,7 +81121,7 @@ true,
 {
 "id":"N51",
 "corpus":"extension",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"mena",
 "region_label":"Middle East & North Africa",
 "era":"pre1500",
@@ -81114,16 +81143,28 @@ true,
 "lat":30.06263,
 "x":558.18,
 "y":156.98,
-"best_cloud":null,
+"best_cloud":{
+"nes":58.41,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "best_local":null,
 "score_scope":"stratum",
 "score_details":{
-"cloud":[],
+"cloud":[
+{
+"nes":58.41,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+}
+],
 "local":[]
 },
 "parent_stratum":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"both_struggle",
 "note":"Twenty-two handwritten Judaeo-Arabic documentary pages (letters, legal deeds, queries and a merchant list) from the Cairo Geniza deposit in Fustat, preserved at Cambridge University Library. The references are published scholarly transcriptions mirrored in the Princeton Geniza Project with explicit IIIF canvas alignment.",
 "source_links":[
 {
@@ -81773,7 +81814,7 @@ true,
 "total_pages":3292,
 "local_ready":30,
 "cloud_leads":18,
-"both_struggle":20,
+"both_struggle":21,
 "awaiting_local":13
 }
 }
