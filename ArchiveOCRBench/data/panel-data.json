@@ -43696,6 +43696,35 @@
     "terms": 0
    },
    {
+    "stratum": "N44",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Printed 1962 Benghazi Arabic poetry book prompt (right-then-left hemistich, footnotes, harakat/tatweel), low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.8560644177779972,
+    "nes_answered": 0.8560644177779972,
+    "word_f1": 0.6994267833399633,
+    "cer": 0.17414382158841277,
+    "nes_ci95": [
+     0.8290853550348397,
+     0.8814699957765972
+    ],
+    "word_f1_ci95": [
+     0.6457795224601751,
+     0.7501219736815482
+    ],
+    "median_nes": 0.8810475336541688,
+    "chars_read": 25259,
+    "truth_chars": 23291,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    },
+    "report": "bench-corpus/ext-n44-hydrogen-20261217.md"
+   },
+   {
     "stratum": "N45",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Wolof Ajami manuscript prompt, low effort",
@@ -64961,12 +64990,6 @@
      "score_details": {
       "cloud": [
        {
-        "nes": 61.03,
-        "reader": "Qari-OCR-v0.3-VL-2B (Colab T4)",
-        "scope": "stratum",
-        "parent_stratum": null
-       },
-       {
         "nes": 95.79,
         "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
         "scope": "stratum",
@@ -64983,6 +65006,12 @@
        {
         "nes": 93.76,
         "reader": "CHURRO-3B (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 61.03,
+        "reader": "Qari-OCR-v0.3-VL-2B (Colab T4)",
         "scope": "stratum",
         "parent_stratum": null
        },
@@ -72595,18 +72624,6 @@
      "score_details": {
       "cloud": [
        {
-        "nes": 81.14,
-        "reader": "emem-indic-ocr-v1 (Colab T4)",
-        "scope": "stratum",
-        "parent_stratum": null
-       },
-       {
-        "nes": 89.28,
-        "reader": "Indic-OCR-0.9B (Colab T4)",
-        "scope": "stratum",
-        "parent_stratum": null
-       },
-       {
         "nes": 97.75,
         "reader": "GPT-6.2 Sol (Codex subscription)",
         "scope": "stratum",
@@ -72623,6 +72640,18 @@
        {
         "nes": 85.17,
         "reader": "CHURRO-3B (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 81.14,
+        "reader": "emem-indic-ocr-v1 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 89.28,
+        "reader": "Indic-OCR-0.9B (Colab T4)",
         "scope": "stratum",
         "parent_stratum": null
        },
@@ -73849,26 +73878,14 @@
       "parent_stratum": null
      },
      "best_local": {
-      "nes": 28.28,
-      "reader": "Xiaomi-OCR-0 (Colab T4)",
+      "nes": 89.99,
+      "reader": "Indic-OCR-0.9B (Colab T4)",
       "scope": "stratum",
       "parent_stratum": null
      },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
-       {
-        "nes": 89.84,
-        "reader": "emem-indic-ocr-v1 (Colab T4)",
-        "scope": "stratum",
-        "parent_stratum": null
-       },
-       {
-        "nes": 89.99,
-        "reader": "Indic-OCR-0.9B (Colab T4)",
-        "scope": "stratum",
-        "parent_stratum": null
-       },
        {
         "nes": 98.06,
         "reader": "GPT-6.2 Sol (Codex subscription)",
@@ -73902,6 +73919,18 @@
         "parent_stratum": null
        },
        {
+        "nes": 89.84,
+        "reader": "emem-indic-ocr-v1 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 89.99,
+        "reader": "Indic-OCR-0.9B (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
         "nes": 26.43,
         "reader": "Apple Vision",
         "scope": "stratum",
@@ -73916,8 +73945,8 @@
       ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": 70.31,
-     "verdict": "cloud_leads",
+     "cloud_local_gap": 8.6,
+     "verdict": "local_ready",
      "note": "Twenty pages each from Mahadevbhai Desai\u2019s accounts of the Ahmedabad mill strike and Bardoli Satyagraha. Validated Gujarati Wikisource body text omits running heads and folios.",
      "source_links": [
       {
@@ -77358,27 +77387,39 @@
      "x": 529.88,
      "y": 150.78,
      "best_cloud": {
+      "nes": 85.61,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_local": {
       "nes": 35.9,
       "reader": "Qari-OCR-v0.3-VL-2B (Colab T4)",
       "scope": "stratum",
       "parent_stratum": null
      },
-     "best_local": null,
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
+       {
+        "nes": 85.61,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
+      "local": [
        {
         "nes": 35.9,
         "reader": "Qari-OCR-v0.3-VL-2B (Colab T4)",
         "scope": "stratum",
         "parent_stratum": null
        }
-      ],
-      "local": []
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "both_struggle",
+     "cloud_local_gap": 49.71,
+     "verdict": "cloud_leads",
      "note": "Forty pages of the 1962 Benghazi edition of A\u1e25mad Raf\u012bq al-Mahdaw\u012b\u2019s poems from his years in Turkey, 1925\u20131946, with their printed footnotes. The references are Arabic Wikisource pages validated by a second contributor.",
      "source_links": [
       {
@@ -78128,9 +78169,9 @@
     "frozen_pages": 895,
     "extension_pages": 2267,
     "total_pages": 3162,
-    "local_ready": 25,
+    "local_ready": 26,
     "cloud_leads": 13,
-    "both_struggle": 20,
+    "both_struggle": 19,
     "awaiting_local": 18
    }
   }
