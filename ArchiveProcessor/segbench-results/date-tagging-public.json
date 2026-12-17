@@ -377,6 +377,60 @@
     ]
    },
    "parse_failures": 0
+  },
+  "gemini4-hydrogen-low": {
+   "documents": 300,
+   "year": {
+    "exact": [
+     291,
+     300
+    ],
+    "within1": [
+     293,
+     300
+    ],
+    "in text": [
+     252,
+     257
+    ],
+    "not in text": [
+     39,
+     43
+    ]
+   },
+   "month": {
+    "exact": [
+     213,
+     240
+    ],
+    "none": [
+     15,
+     240
+    ],
+    "given_where_source_has_none": [
+     39,
+     60
+    ]
+   },
+   "day": {
+    "exact": [
+     140,
+     150
+    ],
+    "full_date": [
+     136,
+     150
+    ],
+    "none": [
+     3,
+     150
+    ],
+    "given_where_source_has_none": [
+     83,
+     150
+    ]
+   },
+   "parse_failures": 0
   }
  }
 }

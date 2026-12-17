@@ -1,0 +1,442 @@
+{
+ "item": "W46.date-hydrogen-public",
+ "date": "2026-12-17",
+ "model": "gemini-4-hydrogen-low",
+ "label": "gemini4-hydrogen-low",
+ "route": "agy (Antigravity Gemini subscription, $0 API)",
+ "real_money_spent_usd": 0.0,
+ "minimal_or_off_arm": {
+  "status": "not_available_on_subscription",
+  "reason": "agy exposes only gemini-4-hydrogen-{low,medium,high,xhigh} and --effort accepts only low|medium|high|xhigh|max; minimal and off thinking levels are rejected by agy and cannot be run on the $0 subscription route."
+ },
+ "dataset": {
+  "source": "Library of Congress By the People (2026395156_csv.zip), public_dates.py seed 41",
+  "documents": 300,
+  "projects": 9,
+  "precision": {
+   "day": 150,
+   "month": 90,
+   "year": 60
+  },
+  "year_in_text": 257,
+  "year_not_in_text": 43,
+  "supplied": 21,
+  "doc_ids_sha256": "076e8676945b38da7af4314d38d7d96e1023d683e31da576820141acdeaa08ac",
+  "prompt_ids_sha256": "dba1f57488f1d82e0b519c58c7430dddc3a218fe3eb01205bc406b4065a567d5"
+ },
+ "scores": {
+  "documents": 300,
+  "year": {
+   "exact": [
+    291,
+    300
+   ],
+   "within1": [
+    293,
+    300
+   ],
+   "in text": [
+    252,
+    257
+   ],
+   "not in text": [
+    39,
+    43
+   ]
+  },
+  "month": {
+   "exact": [
+    213,
+    240
+   ],
+   "none": [
+    15,
+    240
+   ],
+   "given_where_source_has_none": [
+    39,
+    60
+   ]
+  },
+  "day": {
+   "exact": [
+    140,
+    150
+   ],
+   "full_date": [
+    136,
+    150
+   ],
+   "none": [
+    3,
+    150
+   ],
+   "given_where_source_has_none": [
+    83,
+    150
+   ]
+  },
+  "parse_failures": 0
+ },
+ "date_uncertain": {
+  "supplied_total": 21,
+  "supplied_marked_du": 10,
+  "nonsupplied_total": 279,
+  "nonsupplied_marked_du": 16,
+  "total_marked_du": 26
+ },
+ "attempts": {
+  "attempt_1": 300,
+  "retried": 0,
+  "max_attempt": 1
+ },
+ "latency_wall_s": {
+  "count": 300,
+  "sum": 2195.873,
+  "mean": 7.32,
+  "median": 7.418,
+  "p95": 8.815,
+  "min": 4.611,
+  "max": 13.042
+ },
+ "latency_agy_duration_s": {
+  "count": 300,
+  "sum": 1379.434,
+  "mean": 4.598,
+  "median": 4.798,
+  "p95": 5.893,
+  "min": 2.159,
+  "max": 10.512
+ },
+ "tokens_agy": {
+  "note": "agy input_tokens includes the CLI's ~13.9k-token system preamble; output_tokens includes thinking_tokens.",
+  "input_tokens": {
+   "count": 300,
+   "sum": 4278813,
+   "mean": 14262.71,
+   "median": 14530.0,
+   "p95": 14954.6,
+   "min": 2169,
+   "max": 15651
+  },
+  "output_tokens": {
+   "count": 300,
+   "sum": 134337,
+   "mean": 447.79,
+   "median": 431.0,
+   "p95": 619.0,
+   "min": 278,
+   "max": 741
+  },
+  "thinking_tokens": {
+   "count": 300,
+   "sum": 94888,
+   "mean": 316.293,
+   "median": 301.5,
+   "p95": 487.05,
+   "min": 142,
+   "max": 628
+  },
+  "visible_output_tokens": {
+   "count": 300,
+   "sum": 39449,
+   "mean": 131.497,
+   "median": 132.0,
+   "p95": 143.05,
+   "min": 108,
+   "max": 161
+  },
+  "total_tokens": {
+   "count": 300,
+   "sum": 4413150,
+   "mean": 14710.5,
+   "median": 14974.0,
+   "p95": 15456.4,
+   "min": 2545,
+   "max": 16075
+  },
+  "thinking_share_of_output": 0.7063
+ },
+ "api_cost_estimate": {
+  "rates_per_m_usd": {
+   "input": 1.5,
+   "output_incl_thinking": 7.5
+  },
+  "estimated_raw_prompt_input_tokens": 350055,
+  "estimated_low_300_docs_usd": 1.5326,
+  "estimated_zero_thinking_300_docs_usd": 0.821,
+  "estimated_thinking_cost_share": 0.4643
+ },
+ "comparators_from_date_tagging_public": {
+  "fs-date-2b-nothink": {
+   "documents": 300,
+   "year": {
+    "exact": [
+     285,
+     300
+    ],
+    "within1": [
+     292,
+     300
+    ],
+    "in text": [
+     246,
+     257
+    ],
+    "not in text": [
+     39,
+     43
+    ]
+   },
+   "month": {
+    "exact": [
+     224,
+     240
+    ],
+    "none": [
+     3,
+     240
+    ],
+    "given_where_source_has_none": [
+     41,
+     60
+    ]
+   },
+   "day": {
+    "exact": [
+     139,
+     150
+    ],
+    "full_date": [
+     136,
+     150
+    ],
+    "none": [
+     2,
+     150
+    ],
+    "given_where_source_has_none": [
+     96,
+     150
+    ]
+   },
+   "parse_failures": 0
+  },
+  "mlx-date-2b-8bit-nothink": {
+   "documents": 300,
+   "year": {
+    "exact": [
+     284,
+     300
+    ],
+    "within1": [
+     292,
+     300
+    ],
+    "in text": [
+     245,
+     257
+    ],
+    "not in text": [
+     39,
+     43
+    ]
+   },
+   "month": {
+    "exact": [
+     224,
+     240
+    ],
+    "none": [
+     3,
+     240
+    ],
+    "given_where_source_has_none": [
+     41,
+     60
+    ]
+   },
+   "day": {
+    "exact": [
+     140,
+     150
+    ],
+    "full_date": [
+     137,
+     150
+    ],
+    "none": [
+     2,
+     150
+    ],
+    "given_where_source_has_none": [
+     96,
+     150
+    ]
+   },
+   "parse_failures": 0
+  },
+  "fs-date-4b-nothink": {
+   "documents": 300,
+   "year": {
+    "exact": [
+     291,
+     300
+    ],
+    "within1": [
+     293,
+     300
+    ],
+    "in text": [
+     252,
+     257
+    ],
+    "not in text": [
+     39,
+     43
+    ]
+   },
+   "month": {
+    "exact": [
+     224,
+     240
+    ],
+    "none": [
+     3,
+     240
+    ],
+    "given_where_source_has_none": [
+     41,
+     60
+    ]
+   },
+   "day": {
+    "exact": [
+     138,
+     150
+    ],
+    "full_date": [
+     135,
+     150
+    ],
+    "none": [
+     2,
+     150
+    ],
+    "given_where_source_has_none": [
+     90,
+     150
+    ]
+   },
+   "parse_failures": 0
+  },
+  "fs-base-2b-nothink": {
+   "documents": 300,
+   "year": {
+    "exact": [
+     281,
+     300
+    ],
+    "within1": [
+     291,
+     300
+    ],
+    "in text": [
+     245,
+     257
+    ],
+    "not in text": [
+     36,
+     43
+    ]
+   },
+   "month": {
+    "exact": [
+     200,
+     240
+    ],
+    "none": [
+     10,
+     240
+    ],
+    "given_where_source_has_none": [
+     51,
+     60
+    ]
+   },
+   "day": {
+    "exact": [
+     80,
+     150
+    ],
+    "full_date": [
+     74,
+     150
+    ],
+    "none": [
+     4,
+     150
+    ],
+    "given_where_source_has_none": [
+     135,
+     150
+    ]
+   },
+   "parse_failures": 0
+  },
+  "fs-base-4b-nothink": {
+   "documents": 300,
+   "year": {
+    "exact": [
+     285,
+     300
+    ],
+    "within1": [
+     289,
+     300
+    ],
+    "in text": [
+     248,
+     257
+    ],
+    "not in text": [
+     37,
+     43
+    ]
+   },
+   "month": {
+    "exact": [
+     31,
+     240
+    ],
+    "none": [
+     206,
+     240
+    ],
+    "given_where_source_has_none": [
+     12,
+     60
+    ]
+   },
+   "day": {
+    "exact": [
+     107,
+     150
+    ],
+    "full_date": [
+     13,
+     150
+    ],
+    "none": [
+     34,
+     150
+    ],
+    "given_where_source_has_none": [
+     61,
+     150
+    ]
+   },
+   "parse_failures": 0
+  }
+ }
+}
