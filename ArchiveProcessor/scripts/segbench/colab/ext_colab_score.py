@@ -39,6 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--candidate", required=True, help="Candidate key under ext/, e.g. churro-3b")
     ap.add_argument("--reader", required=True, help="Display reader name, e.g. 'CHURRO-3B (Colab L4)'")
     ap.add_argument("--setting", required=True, help="Short setting label")
+    ap.add_argument("--gpu", default="L4", help="Colab GPU the job ran on, e.g. L4 or T4 (runtime label)")
     ap.add_argument("--report", required=True, help="Relative report path under segbench-results/, e.g. bench-corpus/ext-....md")
     ap.add_argument("--out", type=Path, required=True, help="Output aggregate JSON path")
     ap.add_argument("--artifact-dir", type=Path, default=None, help="Override fetched artifact directory")
@@ -151,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
         "model": status["settings"]["model"],
         "revision": status["settings"]["revision"],
         "versions": status["settings"]["versions"],
-        "runtime": f"Google Colab L4, vLLM {status['settings']['versions'].get('vllm')}, torch {status['settings']['versions'].get('torch')}, transformers {status['settings']['versions'].get('transformers')}",
+        "runtime": f"Google Colab {args.gpu}, vLLM {status['settings']['versions'].get('vllm')}, torch {status['settings']['versions'].get('torch')}, transformers {status['settings']['versions'].get('transformers')}",
         "settings": {
             "adapter": status["settings"]["adapter"],
             "greedy": status["settings"]["greedy"],

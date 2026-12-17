@@ -25784,16 +25784,16 @@
   ]
  },
  "page_kinds": {
-  "measured": "W42.int-s3-tag-precedence, 2026-11-15, M3 Pro 18 GB, macOS 27.2",
+  "measured": "W49.proc-s297-verify (post W49.corpus-legacy-retire + W52.newspaper-clipping-column-gate), 2026-12-16, M3 Pro 18 GB, macOS 27.2",
   "newspaper": {
    "by_set": {
     "outside": {
      "n": 81,
-     "right": 79
+     "right": 66
     },
     "sample": {
      "n": 66,
-     "right": 66
+     "right": 58
     }
    },
    "n": 147,
@@ -25807,49 +25807,71 @@
    "per_kind": {
     "clippings": {
      "calls": {
-      "printed": 11
+      "newspapers": 5,
+      "printed": 6
      },
      "n": 11,
-     "right": 11
+     "right": 6
     },
     "newspapers": {
      "calls": {
-      "newspapers": 30,
-      "printed": 2
+      "newspapers": 31,
+      "printed": 1
      },
      "n": 32,
-     "right": 30
+     "right": 31
     },
     "other": {
      "calls": {
-      "printed": 101,
+      "newspapers": 17,
+      "printed": 84,
       "typewritten": 3
      },
      "n": 104,
-     "right": 104
+     "right": 87
     }
    },
    "photographed": 1,
-   "read_seconds_max": 14.71,
-   "read_seconds_median": 1.23,
+   "read_seconds_max": 17.86,
+   "read_seconds_median": 1.41,
    "wrong": [
     "nb14",
-    "xn01"
+    "s10",
+    "s11",
+    "s17",
+    "s21",
+    "s24",
+    "s41",
+    "s42",
+    "s65",
+    "xm03",
+    "xm04",
+    "xm05",
+    "xm09",
+    "xm10",
+    "xm13",
+    "xm15",
+    "xm16",
+    "xm19",
+    "xm37",
+    "xm38",
+    "xm50",
+    "xn09",
+    "xn12"
    ]
   },
   "owner": {
    "below_floor": 0,
-   "engine_newspaper": 1,
+   "engine_newspaper": 10,
    "n": 144,
-   "newspaper_calls": 0,
+   "newspaper_calls": 5,
    "per_kind": {
     "forms": {
      "calls": {
-      "clippings": 1,
-      "forms": 13
+      "forms": 14
      },
      "n": 14,
-     "right": 13,
+     "right": 14,
      "right_untagged": 14,
      "routed": 14,
      "routed_above_floor": 14,
@@ -25879,23 +25901,22 @@
     },
     "printed": {
      "calls": {
-      "clippings": 10,
-      "printed": 21
+      "newspapers": 5,
+      "printed": 26
      },
      "n": 31,
-     "right": 21,
-     "right_untagged": 31,
+     "right": 26,
+     "right_untagged": 26,
      "routed": 31,
      "routed_above_floor": 31,
      "routed_untagged": 31
     },
     "typewritten": {
      "calls": {
-      "clippings": 2,
-      "typewritten": 61
+      "typewritten": 63
      },
      "n": 63,
-     "right": 61,
+     "right": 63,
      "right_untagged": 63,
      "routed": 63,
      "routed_above_floor": 63,
@@ -25903,16 +25924,12 @@
     }
    },
    "photographed": 117,
-   "read_seconds_median": 1.55,
+   "read_seconds_median": 1.82,
    "sources": {
-    "classifier": 131,
-    "finder_tag": 13
+    "classifier": 139,
+    "layout": 5
    },
-   "tag_changed": {
-    "forms -> clippings": 1,
-    "printed -> clippings": 10,
-    "typewritten -> clippings": 2
-   },
+   "tag_changed": {},
    "tag_precedence": {
     "above_floor": [
      "p024",
@@ -40842,6 +40859,202 @@
     "non_cap_word_f1": 0.6516870624901502,
     "wall_seconds": 901.81,
     "report": "bench-corpus/ext-b1b-churro-3b-20261216.md"
+   },
+   {
+    "stratum": "E3",
+    "reader": "CHURRO-3B (Colab T4)",
+    "setting": "Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9383027010718594,
+    "word_f1": 0.9714144985268363,
+    "chars_read": 45746,
+    "truth_chars": 58609,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.8978636724072852,
+     0.9694335307879912
+    ],
+    "word_f1_ci95": [
+     0.9641657640775044,
+     0.977726148935734
+    ],
+    "median_nes": 0.9804205946337926,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.9383027010718594,
+    "non_cap_word_f1": 0.9714144985268363,
+    "wall_seconds": 672.28,
+    "report": "bench-corpus/ext-b3-churro-3b-20261216.md"
+   },
+   {
+    "stratum": "E4",
+    "reader": "CHURRO-3B (Colab T4)",
+    "setting": "Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+    "pages": 35,
+    "with_text": 35,
+    "nes": 0.9866073490877367,
+    "word_f1": 0.9563731361900429,
+    "chars_read": 47933,
+    "truth_chars": 57283,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.9834883366339633,
+     0.9893138025750562
+    ],
+    "word_f1_ci95": [
+     0.9502478463657206,
+     0.9621037138975554
+    ],
+    "median_nes": 0.9886547811993517,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.9866073490877367,
+    "non_cap_word_f1": 0.9563731361900429,
+    "wall_seconds": 414.86,
+    "report": "bench-corpus/ext-b3-churro-3b-20261216.md"
+   },
+   {
+    "stratum": "E6",
+    "reader": "CHURRO-3B (Colab T4)",
+    "setting": "Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+    "pages": 30,
+    "with_text": 30,
+    "nes": 0.9376122161098128,
+    "word_f1": 0.7908237316318208,
+    "chars_read": 34712,
+    "truth_chars": 42983,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.9288871918721328,
+     0.9447193365090379
+    ],
+    "word_f1_ci95": [
+     0.7708203289718446,
+     0.8089537364176991
+    ],
+    "median_nes": 0.941566265060241,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.9376122161098128,
+    "non_cap_word_f1": 0.7908237316318208,
+    "wall_seconds": 355.51,
+    "report": "bench-corpus/ext-b3-churro-3b-20261216.md"
+   },
+   {
+    "stratum": "E8",
+    "reader": "CHURRO-3B (Colab T4)",
+    "setting": "Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+    "pages": 35,
+    "with_text": 35,
+    "nes": 0.958761831996211,
+    "word_f1": 0.845595153878677,
+    "chars_read": 28622,
+    "truth_chars": 33961,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.9519508593628822,
+     0.9644774210357288
+    ],
+    "word_f1_ci95": [
+     0.8276734037801236,
+     0.8626926266153176
+    ],
+    "median_nes": 0.9625260235947259,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.958761831996211,
+    "non_cap_word_f1": 0.845595153878677,
+    "wall_seconds": 482.34,
+    "report": "bench-corpus/ext-b3-churro-3b-20261216.md"
+   },
+   {
+    "stratum": "L13",
+    "reader": "CHURRO-3B (Colab T4)",
+    "setting": "Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+    "pages": 35,
+    "with_text": 33,
+    "nes": 0.9119001371101817,
+    "word_f1": 0.8937941460945977,
+    "chars_read": 54701,
+    "truth_chars": 69023,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.827130947746132,
+     0.9732313469027111
+    ],
+    "word_f1_ci95": [
+     0.811363684133186,
+     0.9508663794549096
+    ],
+    "median_nes": 0.9724371373307543,
+    "cap_pages": 2,
+    "error_pages": 0,
+    "non_cap_nes": 0.9671668120865563,
+    "non_cap_word_f1": 0.9479634882821492,
+    "wall_seconds": 529.7,
+    "report": "bench-corpus/ext-b3-churro-3b-20261216.md"
+   },
+   {
+    "stratum": "N11",
+    "reader": "CHURRO-3B (Colab T4)",
+    "setting": "Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.8517455224091973,
+    "word_f1": 0.7322020782439795,
+    "chars_read": 26081,
+    "truth_chars": 31238,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.7841237224105401,
+     0.9043016264433545
+    ],
+    "word_f1_ci95": [
+     0.6450937974163291,
+     0.8017140188701821
+    ],
+    "median_nes": 0.9188445667125172,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.8517455224091973,
+    "non_cap_word_f1": 0.7322020782439795,
+    "wall_seconds": 639.16,
+    "report": "bench-corpus/ext-b3-churro-3b-20261216.md"
+   },
+   {
+    "stratum": "N7",
+    "reader": "CHURRO-3B (Colab T4)",
+    "setting": "Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+    "pages": 23,
+    "with_text": 23,
+    "nes": 0.9183870531564502,
+    "word_f1": 0.9625917132272604,
+    "chars_read": 5683,
+    "truth_chars": 5659,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.9070573361448162,
+     0.9291486990883052
+    ],
+    "word_f1_ci95": [
+     0.9502547314014934,
+     0.9740954731852621
+    ],
+    "median_nes": 0.9318181818181819,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.9183870531564502,
+    "non_cap_word_f1": 0.9625917132272604,
+    "wall_seconds": 204.45,
+    "report": "bench-corpus/ext-b3-churro-3b-20261216.md"
    },
    {
     "stratum": "L16",
@@ -63039,8 +63252,8 @@
       "parent_stratum": null
      },
      "best_local": {
-      "nes": 89.94,
-      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "nes": 93.83,
+      "reader": "CHURRO-3B (Colab T4)",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -63062,6 +63275,12 @@
       ],
       "local": [
        {
+        "nes": 93.83,
+        "reader": "CHURRO-3B (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
         "nes": 89.94,
         "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
         "scope": "stratum",
@@ -63076,7 +63295,7 @@
       ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": 5.72,
+     "cloud_local_gap": 1.83,
      "verdict": "local_ready",
      "note": "Includes negative-image copies, annotated pages, and government tables and indexes. Reviewed Library of Congress transcriptions are publicly available.",
      "source_links": [
@@ -63157,8 +63376,8 @@
       "parent_stratum": "E4"
      },
      "best_local": {
-      "nes": 98.65,
-      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "nes": 98.66,
+      "reader": "CHURRO-3B (Colab T4)",
       "scope": "parent_stratum",
       "parent_stratum": "E4"
      },
@@ -63180,6 +63399,12 @@
       ],
       "local": [
        {
+        "nes": 98.66,
+        "reader": "CHURRO-3B (Colab T4)",
+        "scope": "parent_stratum",
+        "parent_stratum": "E4"
+       },
+       {
         "nes": 98.1,
         "reader": "Apple Vision",
         "scope": "parent_stratum",
@@ -63194,7 +63419,7 @@
       ]
      },
      "parent_stratum": "E4",
-     "cloud_local_gap": 0.16,
+     "cloud_local_gap": 0.15,
      "verdict": "local_ready",
      "note": "Eight pages each from Siey\u00e8s and Alhaiza, printed in Paris. The scores shown cover the full French and Italian draw.",
      "source_links": [
@@ -63303,8 +63528,8 @@
       "parent_stratum": "E4"
      },
      "best_local": {
-      "nes": 98.65,
-      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "nes": 98.66,
+      "reader": "CHURRO-3B (Colab T4)",
       "scope": "parent_stratum",
       "parent_stratum": "E4"
      },
@@ -63326,6 +63551,12 @@
       ],
       "local": [
        {
+        "nes": 98.66,
+        "reader": "CHURRO-3B (Colab T4)",
+        "scope": "parent_stratum",
+        "parent_stratum": "E4"
+       },
+       {
         "nes": 98.1,
         "reader": "Apple Vision",
         "scope": "parent_stratum",
@@ -63340,7 +63571,7 @@
       ]
      },
      "parent_stratum": "E4",
-     "cloud_local_gap": 0.16,
+     "cloud_local_gap": 0.15,
      "verdict": "local_ready",
      "note": "Nineteen pages from Vigoni\u2019s travel journal, printed in Milan. The scores shown cover the full French and Italian draw.",
      "source_links": [
@@ -63683,6 +63914,12 @@
        }
       ],
       "local": [
+       {
+        "nes": 93.76,
+        "reader": "CHURRO-3B (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
        {
         "nes": 91.38,
         "reader": "LightOnOCR-3 4B (Colab L4)",
@@ -64116,8 +64353,8 @@
       "parent_stratum": null
      },
      "best_local": {
-      "nes": 88.08,
-      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "nes": 95.88,
+      "reader": "CHURRO-3B (Colab T4)",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -64139,6 +64376,12 @@
       ],
       "local": [
        {
+        "nes": 95.88,
+        "reader": "CHURRO-3B (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
         "nes": 88.08,
         "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
         "scope": "stratum",
@@ -64153,7 +64396,7 @@
       ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": 9.34,
+     "cloud_local_gap": 1.54,
      "verdict": "local_ready",
      "note": "Stories by Axiotis and poetry by Karyotakis. The transcriptions preserve polytonic accents and verse lines.",
      "source_links": [
@@ -66661,8 +66904,8 @@
       "parent_stratum": null
      },
      "best_local": {
-      "nes": 89.89,
-      "reader": "Apple Vision",
+      "nes": 91.19,
+      "reader": "CHURRO-3B (Colab T4)",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -66684,6 +66927,12 @@
       ],
       "local": [
        {
+        "nes": 91.19,
+        "reader": "CHURRO-3B (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
         "nes": 89.89,
         "reader": "Apple Vision",
         "scope": "stratum",
@@ -66698,7 +66947,7 @@
       ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": 7.59,
+     "cloud_local_gap": 6.29,
      "verdict": "local_ready",
      "note": "Four Buenos Aires issues contain scientific prose, chemical analyses and zoological inventory tables. The references follow validated Spanish Wikisource revisions.",
      "source_links": [
@@ -69484,7 +69733,7 @@
     {
      "id": "N7",
      "corpus": "extension",
-     "status": "frozen_unscored",
+     "status": "scored",
      "region": "east_asia",
      "region_label": "East Asia",
      "era": "1900_present",
@@ -69507,15 +69756,27 @@
      "x": 823.01,
      "y": 139.96,
      "best_cloud": null,
-     "best_local": null,
+     "best_local": {
+      "nes": 91.84,
+      "reader": "CHURRO-3B (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [],
-      "local": []
+      "local": [
+       {
+        "nes": 91.84,
+        "reader": "CHURRO-3B (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
      "cloud_local_gap": null,
-     "verdict": "frozen_unscored",
+     "verdict": "local_ready",
      "note": "Twenty-three pages of End\u014d Ry\u016bkichi\u2019s Kokkaron, a 1905 Tokyo treatise on the state. The references are proofread or validated Japanese Wikisource page revisions.",
      "source_links": [
       {
@@ -70541,6 +70802,12 @@
        }
       ],
       "local": [
+       {
+        "nes": 85.17,
+        "reader": "CHURRO-3B (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
        {
         "nes": 25.7,
         "reader": "Apple Vision",
@@ -75794,7 +76061,7 @@
     "frozen_pages": 895,
     "extension_pages": 2163,
     "total_pages": 3058,
-    "local_ready": 24,
+    "local_ready": 25,
     "cloud_leads": 12,
     "both_struggle": 19,
     "awaiting_local": 15
