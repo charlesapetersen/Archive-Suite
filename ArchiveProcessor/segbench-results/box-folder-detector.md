@@ -32,6 +32,7 @@ succeeded page of a run. A 3 MB Core ML router now looks at each photo first, an
 * **Type accuracy** where the router's top class was used: 88.1% (validation) and 98.0% (test). It is not used to
   type labels; Gemma does that.
 * **Speed.** See the latency line in the work's DONE entry (measured in the unit bundle, 50 reads of one photo).
+* **Four-orientation check (`W49.proc-s302-verify`, 2026-12-16).** Re-scored the 478-photo held-out test split (197 containers) with the shipped `BoxFolderDetector.mlpackage` at 0°, 90°, 180°, and 270° clockwise (threshold 0.04): container recall held at **99.49% (196/197, 1 missed; folder 99.33%, box 100.00%)** at all four orientations (documents flagged: 52/281 = 18.5% at 0°/180°, 62/281 = 22.1% at 90°, 59/281 = 21.0% at 270°), because `train.py` trains with random 0/90/180/270° rotation augmentation.
 
 ## Not changed
 

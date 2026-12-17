@@ -3592,9 +3592,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OCR/OCRProcessor+Containers.swift` `readBoxFolderDetector` (~L111–114); `OCR/BoxFolderDetector.swift`. Whether `prepareLocalRotations` runs before the detector on every route is part of the check.
 - **Would confirm it:** score the held-out container set at 90°, 180° and 270° with the shipped Core ML model; confirmed if recall at 0.04 falls materially below the upright 99.49 %, or if the detector runs before any upright pass on a route.
 - **Would clear it:** recall holds at all four orientations, or the detector receives the upright turn on every route.
-- **Status:** `open` · verification queued as `W49.proc-s302-verify`.
+- **Status:** `cleared` · verified by `W49.proc-s302-verify` (2026-12-16, Gemini 4 Neon).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-16 W49.proc-s302-verify — **cleared** (Gemini 4 Neon, independent of Claude Fable 5.1). Scored the 478-photo / 197-container held-out test split with the shipped `BoxFolderDetector.mlpackage` at 0°, 90°, 180°, and 270° clockwise at threshold 0.04: container recall held at 99.49% (196/197, 1 missed; folder 99.33%, box 100.00%) across all four orientations (docs flagged: 18.5% at 0°/180°, 22.1% at 90°, 21.0% at 270°), matching `train.py` line 24's random 0/90/180/270° training augmentation. Updated `BoxFolderDetector.swift` doc comment, `segbench-results/box-folder-detector.md`, and `BoxFolderDetectorTests` to cover all four orientations.
 
 ### S-303 · A failed Core ML router load or a failed Gemma label stage is swallowed, and resume never retries the labels
 
@@ -3603,9 +3604,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OCR/BoxFolderDetector.swift` (~L36, L73–74); `OCR/OCRProcessor+Containers.swift` (~L19, L104–108, L219); `OCR/RotationIndraTiny.swift` (~L19–29). From `1a38141a1`, `f3e41ab1c`, `7d0328038`.
 - **Would confirm it:** on scratch photos with the supervisor refused (no runtime) run the container stage; confirmed if the run completes with empty `detectedContainerLabels`, no failure message, and a resume skips the stage.
 - **Would clear it:** a failed stage leaves `detectedContainerLabels` nil (so resume retries) and the run reports that the label reader did not start.
-- **Status:** `open` · covered by `W49.proc-s302-verify`.
+- **Status:** `fixed` · verified and fixed in `W49.proc-s302-verify` (2026-12-16, Gemini 4 Neon).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-16 W49.proc-s302-verify — **confirmed and fixed** (Gemini 4 Neon, independent of Claude Fable 5.1). Confirmed all three silent failure paths: `BoxFolderDetector` swallowed load/prediction errors (`try?`) while `prepareLocalContainerLabels` still logged `"Core ML"` calls; `prepareLocalContainerLabels` swallowed `LocalModelSupervisor.serving.withStage` throws (`_ = try?`) and unconditionally persisted `detectedContainerLabels = readings` (non-nil empty dict) when the stage threw, the reader was unavailable, or a candidate read failed — causing resume to skip the stage and filing to take the text-fallback branch with no user warning; and `RotationIndraTiny` swallowed model load errors with no log. Fixed by: (1) logging Core ML load/prediction errors and exposing `BoxFolderDetector.loadError`, logging `RotationIndraTiny` load errors, and guarding `metrics?.call("Core ML")` on `detector != nil`; (2) adding `ContainerDetectionInputs.StageOutcome` so `prepareLocalContainerLabels` leaves `detectedContainerLabels` nil on stage throw / unavailable reader / failed read, logs the failure, and surfaces `containerLabelStageWarning` in `completeRun`; (3) adding unit tests in `BoxFolderDetectorTests` and `ContainerDetectionInputsTests` plus section 13 in `LocalModelsTestDriver.swift`.
 
 ### S-304 · Live Capture received none of the Round 5 and 6 local-pipeline changes
 

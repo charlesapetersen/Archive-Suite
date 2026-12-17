@@ -42,8 +42,25 @@ final class BoxFolderDetectorTests: XCTestCase {
         CGImageDestinationAddImage(destination, image, nil)
         XCTAssertTrue(CGImageDestinationFinalize(destination))
 
-        let reading = try XCTUnwrap(BoxFolderDetector.read(photo: url, rotation: 0))
-        XCTAssertEqual(reading.document + reading.folderLabel + reading.boxLabel, 1, accuracy: 0.01)
+        for degrees in [0, 90, 180, 270] {
+            let reading = try XCTUnwrap(BoxFolderDetector.read(photo: url, rotation: degrees),
+                                        "must read at \(degrees) degrees")
+            XCTAssertEqual(reading.document + reading.folderLabel + reading.boxLabel, 1, accuracy: 0.01)
+        }
         XCTAssertNil(BoxFolderDetector.read(photo: url.appendingPathExtension("missing"), rotation: 0))
+    }
+
+    func testMissingModelRecordsLoadErrorAndKeepsFallbackCandidate() {
+        let saved = BoxFolderDetector.modelURLOverride
+        defer {
+            BoxFolderDetector.modelURLOverride = saved
+            BoxFolderDetector.releaseModel()
+        }
+        BoxFolderDetector.modelURLOverride = FileManager.default.temporaryDirectory
+            .appendingPathComponent("missing-bfd-\(UUID().uuidString).mlmodelc")
+        BoxFolderDetector.releaseModel()
+        XCTAssertFalse(BoxFolderDetector.isAvailable)
+        XCTAssertNotNil(BoxFolderDetector.loadError)
+        XCTAssertTrue(BoxFolderDetector.isCandidate(nil))
     }
 }

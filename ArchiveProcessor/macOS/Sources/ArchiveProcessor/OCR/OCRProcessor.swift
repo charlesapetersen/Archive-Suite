@@ -101,6 +101,8 @@ class OCRProcessor: ObservableObject {
     /// False when the interrupted run has no tagging pass (only dating, or neither), so its card leaves out Skip Tagging.
     @Published var pendingRunTags = true
     var detectedContainerLabels: [String: ContainerLabelGemma.Detection]?
+    /// Set when `prepareLocalContainerLabels` could not start or complete label reading (S-303).
+    var containerLabelStageWarning: String?
     var upfrontCollectionExtractions: [String: String] = [:]
     var upfrontCollectionClusters: [String: [String: String]] = [:]
     @Published var statusMessage = ""

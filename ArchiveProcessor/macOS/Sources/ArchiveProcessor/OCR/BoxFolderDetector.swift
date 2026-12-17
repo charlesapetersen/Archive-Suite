@@ -28,12 +28,26 @@ enum BoxFolderDetector {
 
     private final class Loaded: @unchecked Sendable {
         let model: MLModel?
+        let loadError: String?
         init() {
             let url = BoxFolderDetector.modelURLOverride
                 ?? Bundle.main.url(forResource: "BoxFolderDetector", withExtension: "mlmodelc")
+            guard let url else {
+                model = nil
+                loadError = "BoxFolderDetector.mlmodelc was not found in the app bundle."
+                ProcessorLog.localModels.warning("BoxFolderDetector load failed: \(self.loadError ?? "", privacy: .public)")
+                return
+            }
             let config = MLModelConfiguration()
             config.computeUnits = .cpuAndNeuralEngine
-            model = url.flatMap { try? MLModel(contentsOf: $0, configuration: config) }
+            do {
+                model = try MLModel(contentsOf: url, configuration: config)
+                loadError = nil
+            } catch {
+                model = nil
+                loadError = error.localizedDescription
+                ProcessorLog.localModels.warning("BoxFolderDetector load failed at \(url.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            }
         }
     }
     private static let lock = NSLock()
@@ -51,21 +65,28 @@ enum BoxFolderDetector {
     static func releaseModel() { lock.withLock { cached = nil } }
 
     static var isAvailable: Bool { loaded.model != nil }
+    static var loadError: String? { loaded.loadError }
 
-    /// The photo as the model was trained on it: upright, whole page squashed to 224 x 224.
+    /// Whole page squashed to 224 x 224. Trained with 0/90/180/270° rotation augmentation, so recall holds at all
+    /// four orientations (`W49.proc-s302-verify`: 99.49% held-out container recall at 0°, 90°, 180°, and 270°).
     static func read(photo: URL, rotation: Int) -> Reading? {
         autoreleasepool {
             guard let model = loaded.model,
                   let oriented = ImageEncoding.orientedCGImage(url: photo, maxDimension: 256),
                   let upright = ImageEncoding.rotate(oriented, byDegreesClockwise: rotation),
                   let squashed = squash(upright),
-                  let constraint = model.modelDescription.inputDescriptionsByName["image"]?.imageConstraint,
-                  let value = try? MLFeatureValue(cgImage: squashed, constraint: constraint, options: nil),
-                  let provider = try? MLDictionaryFeatureProvider(dictionary: ["image": value]),
-                  let out = try? model.prediction(from: provider),
-                  let probs = out.featureValue(for: "classLabel_probs")?.dictionaryValue as? [String: Double] else { return nil }
-            return Reading(document: Float(probs["document"] ?? 0), folderLabel: Float(probs["folder_label"] ?? 0),
-                           boxLabel: Float(probs["box_label"] ?? 0))
+                  let constraint = model.modelDescription.inputDescriptionsByName["image"]?.imageConstraint else { return nil }
+            do {
+                let value = try MLFeatureValue(cgImage: squashed, constraint: constraint, options: nil)
+                let provider = try MLDictionaryFeatureProvider(dictionary: ["image": value])
+                let out = try model.prediction(from: provider)
+                guard let probs = out.featureValue(for: "classLabel_probs")?.dictionaryValue as? [String: Double] else { return nil }
+                return Reading(document: Float(probs["document"] ?? 0), folderLabel: Float(probs["folder_label"] ?? 0),
+                               boxLabel: Float(probs["box_label"] ?? 0))
+            } catch {
+                ProcessorLog.localModels.warning("BoxFolderDetector prediction failed for \(photo.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                return nil
+            }
         }
     }
 

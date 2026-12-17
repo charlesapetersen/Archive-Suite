@@ -22,6 +22,7 @@ extension OCRProcessor {
               savedWindowReplies.isEmpty else { return }
 
         let metrics = StageMetrics.current
+        containerLabelStageWarning = nil
         let cache = Self.pendingStateDirectoryFromEnvironment.appendingPathComponent("process-files-label-cache-v1")
         let inputs = files.map { (source: $0, photo: pdfToImageMap[$0] ?? $0) }
         let fixed = facingPageURLs
@@ -38,7 +39,9 @@ extension OCRProcessor {
             guard !Task.isCancelled else { return }
             let detector = await Self.readBoxFolderDetector(input.photo)
             guard !Task.isCancelled else { return }
-            metrics?.call("Core ML")
+            if detector != nil {
+                metrics?.call("Core ML")
+            }
             if BoxFolderDetector.isCandidate(detector) {
                 candidates.append((input.source, input.photo, detector))
             }
@@ -46,6 +49,9 @@ extension OCRProcessor {
         }
         BoxFolderDetector.releaseModel()
 
+        var stageThrew = false
+        var readerUnavailableCount = 0
+        var failedReadCount = 0
         if !candidates.isEmpty {
             stageProgress = .init(.readingLabels, completed: 0, total: candidates.count)
             // Choose one backend for the whole pass, even if a request fails or discovery's cache expires.
@@ -92,8 +98,15 @@ extension OCRProcessor {
                                         Self.cacheLabel(reading, at: url)
                                     }
                                 }
+                            } else if !Task.isCancelled {
+                                failedReadCount += 1
                             }
+                        } else {
+                            readerUnavailableCount += 1
                         }
+                    } else {
+                        // Same bytes already failed earlier in this pass.
+                        failedReadCount += 1
                     }
                     stageProgress = .init(.readingLabels, completed: index + 1, total: candidates.count)
                 }
@@ -101,11 +114,29 @@ extension OCRProcessor {
             if server != nil {
                 await identify()
             } else {
-                _ = try? await LocalModelSupervisor.serving.withStage(ManagedGemma.model, identify)
+                do {
+                    try await LocalModelSupervisor.serving.withStage(ManagedGemma.model, identify)
+                } catch {
+                    if !Task.isCancelled {
+                        stageThrew = true
+                        ProcessorLog.localModels.warning("Container label stage failed to start: \(error.localizedDescription, privacy: .public)")
+                    }
+                }
             }
         }
         guard !Task.isCancelled else { return }
-        mutatePostOCRProgress(sources: files) { $0.detectedContainerLabels = readings }
+        let outcome = ContainerDetectionInputs.StageOutcome.evaluate(
+            candidateCount: candidates.count,
+            stageThrew: stageThrew,
+            readerUnavailableCount: readerUnavailableCount,
+            failedReadCount: failedReadCount
+        )
+        if outcome.shouldPersistReadings {
+            mutatePostOCRProgress(sources: files) { $0.detectedContainerLabels = readings }
+        } else if let warning = outcome.warningMessage {
+            containerLabelStageWarning = warning
+            ProcessorLog.localModels.warning("prepareLocalContainerLabels incomplete: \(warning, privacy: .public)")
+        }
     }
 
     private nonisolated static func readBoxFolderDetector(_ photo: URL) async -> BoxFolderDetector.Reading? {

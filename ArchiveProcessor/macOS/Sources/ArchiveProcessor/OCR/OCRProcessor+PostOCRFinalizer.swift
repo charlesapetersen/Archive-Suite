@@ -511,6 +511,7 @@ extension OCRProcessor {
     func completeRun(_ c: RunCompletion) async {
         defer {
             detectedContainerLabels = nil
+            containerLabelStageWarning = nil
             upfrontCollectionExtractions = [:]
             upfrontCollectionClusters = [:]
             stageProgress = nil
@@ -552,6 +553,7 @@ extension OCRProcessor {
         statusMessage += catalogueFilingWarning
         if let note = containerLabelSpendNote { statusMessage += " " + note }   // W47.ct-label-cost
         if let containerProblem { statusMessage += " ⚠️ " + containerProblem }
+        else if let stageWarning = containerLabelStageWarning { statusMessage += " ⚠️ " + stageWarning }
         if c.incrementalSkipped > 0 {
             statusMessage += " \(c.incrementalSkipped) already-processed skipped."
         }

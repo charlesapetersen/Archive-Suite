@@ -11,8 +11,13 @@ enum RotationIndraTiny {
     private static let queue = VisionQueue(name: "ArchiveProcessor.RotationIndraTiny", width: 1)
 
     // Initialization and all predictions happen on the same serial queue as image preparation.
-    nonisolated(unsafe) private static let classifier = Bundle.main
-        .url(forResource: "IndraTinyOrientation", withExtension: "mlmodelc").flatMap { loadModel(at: $0) }
+    nonisolated(unsafe) private static let classifier: MLModel? = {
+        guard let url = Bundle.main.url(forResource: "IndraTinyOrientation", withExtension: "mlmodelc") else {
+            ProcessorLog.localModels.warning("RotationIndraTiny load failed: IndraTinyOrientation.mlmodelc not found in app bundle.")
+            return nil
+        }
+        return loadModel(at: url)
+    }()
 
     static func confirmsUpright(imageURL: URL) async -> Bool {
         await queue.run {
@@ -26,7 +31,12 @@ enum RotationIndraTiny {
     static func loadModel(at url: URL) -> MLModel? {
         let config = MLModelConfiguration()
         config.computeUnits = .cpuOnly
-        return try? MLModel(contentsOf: url, configuration: config)
+        do {
+            return try MLModel(contentsOf: url, configuration: config)
+        } catch {
+            ProcessorLog.localModels.warning("RotationIndraTiny load failed at \(url.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
     }
 
     static func probabilities(imageURL: URL, model: MLModel) -> [Float]? {

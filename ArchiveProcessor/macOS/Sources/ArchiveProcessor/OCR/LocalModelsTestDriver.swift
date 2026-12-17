@@ -480,6 +480,7 @@ enum LocalModelsTestDriver {
         await ContainerLabelGemma.forget()
         await labelCostChecks(wire: wire, image: image, remote: remote, answer: answer)
         await liveBatchedLabelChecks(wire: wire, image: image, local: onMac, remote: remote, answer: answer)
+        await containerLabelFailureChecks(wire: wire, image: image, local: onMac, answer: answer)
         await labelRotationChecks(in: image.deletingLastPathComponent())
         await liveMarkerNumberChecks(wire: wire, remote: remote, in: image.deletingLastPathComponent(), reply: reply)
     }
@@ -1316,6 +1317,76 @@ enum LocalModelsTestDriver {
         check("12 when Gemma fails on F1, existing Vision/parser fallback proposals stay intact",
               session.containerFields["F1"]?[.folder]?.value == "Folder 4",
               "\(String(describing: session.containerFields["F1"]))")
+    }
+
+    /// 13. W49.proc-s302-verify (S-303): a failed Core ML router load or a failed Gemma label stage must not
+    /// record an empty `detectedContainerLabels` (which made resume skip the stage), must not log a Core ML call
+    /// when the model failed to load, and must allow a subsequent resume pass to retry once Gemma is reachable.
+    private static func containerLabelFailureChecks(wire: Wire, image: URL, local: GatewayConfig,
+                                                    answer: String) async {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("s303-test-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+
+        let savedModelOverride = BoxFolderDetector.modelURLOverride
+        let savedList = ContainerLabelGemma.listModels
+        let savedSupervisor = LocalModelSupervisor.testOverride
+        defer {
+            BoxFolderDetector.modelURLOverride = savedModelOverride
+            BoxFolderDetector.releaseModel()
+            ContainerLabelGemma.listModels = savedList
+            LocalModelSupervisor.testOverride = savedSupervisor
+        }
+
+        // Point Core ML at a missing model and refuse external Gemma + managed runtime.
+        BoxFolderDetector.modelURLOverride = tmp.appendingPathComponent("MissingBoxFolderDetector.mlmodelc")
+        BoxFolderDetector.releaseModel()
+        ContainerLabelGemma.listModels = { _ in throw URLError(.cannotConnectToHost) }
+        await ContainerLabelGemma.forget()
+        LocalModelSupervisor.testOverride = LocalModelSupervisor.forTest(root: tmp.appendingPathComponent("empty-models"))
+
+        let cfg = SessionProcessingConfig(
+            provider: .gemini, model: LLMProvider.gemini.models[0], thinkingLevel: .low, apiKey: "",
+            taggingMode: .none, rotationMode: .off, mergeDocuments: false, outputDirectory: tmp,
+            customOCRPrompt: "", imageScale: 1.0, standardImageMB: 2.0, ocrWorkerCount: 1,
+            tagVocabulary: [], gateway: local, outputImageFile: false,
+            pdfImageMB: 2.0, exportedImageMB: 2.0, textColumns: 1,
+            localAgent: nil, visionTextLLM: nil, keepPreservationCopies: false)
+
+        let processor = OCRProcessor()
+        processor.jobs = [OCRJob(sourceURL: image)]
+        let metrics = StageMetrics(inputs: 1)
+        metrics.transition(to: "detectingLabels")
+        await StageMetrics.$current.withValue(metrics) {
+            await processor.prepareLocalContainerLabels(files: [image], runConfig: cfg,
+                                                        enableCollectionSegmentation: true)
+        }
+        metrics.finish()
+
+        let metricsText = metrics.lines.joined(separator: "\n")
+        check("13 missing Core ML router does not record Core ML calls in StageMetrics",
+              !metricsText.contains("Core ML"), "metrics=\(metricsText)")
+        check("13 failed Gemma label stage leaves detectedContainerLabels nil so resume retries",
+              processor.savedPostOCRProgress.detectedContainerLabels == nil,
+              "saved=\(String(describing: processor.savedPostOCRProgress.detectedContainerLabels))")
+        check("13 failed Gemma label stage records a user-visible warning",
+              processor.containerLabelStageWarning != nil,
+              "warning=\(String(describing: processor.containerLabelStageWarning))")
+
+        // Now make an external Gemma server reachable and retry (simulating resume).
+        let gemmaOK = try! JSONSerialization.data(withJSONObject: [
+            "choices": [["finish_reason": "stop", "message": ["content": answer]]]
+        ])
+        let gemmaOKString = String(data: gemmaOK, encoding: .utf8)!
+        ContainerLabelGemma.listModels = { _ in [ContainerLabelGemma.ids[.mlxVLM]!] }
+        await ContainerLabelGemma.forget()
+        wire.reset([ContainerLabelGemma.ids[.mlxVLM]!: gemmaOKString])
+        await processor.prepareLocalContainerLabels(files: [image], runConfig: cfg,
+                                                    enableCollectionSegmentation: true)
+        let resumed = processor.savedPostOCRProgress.detectedContainerLabels
+        check("13 resume retries and populates detectedContainerLabels once Gemma is reachable",
+              resumed?[image.standardizedFileURL.path]?.classification == .boxLabel,
+              "resumed=\(String(describing: resumed))")
     }
 
     private static func jsonBody(_ request: URLRequest) -> [String: Any]? {
