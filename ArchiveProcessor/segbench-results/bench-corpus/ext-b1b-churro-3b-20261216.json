@@ -1,0 +1,209 @@
+{
+  "report": "bench-corpus/ext-b1b-churro-3b-20261216.md",
+  "pack_name": "b1b-ch-20261216",
+  "candidate": "churro-3b",
+  "model": "stanford-oval/churro-3B",
+  "revision": "ca2150ea465d5a3d67818c50e234b9422619c75d",
+  "versions": {
+    "torch": "2.13.0",
+    "transformers": "5.17.0",
+    "vllm": "0.31.0",
+    "docling-core": null
+  },
+  "runtime": "Google Colab L4, vLLM 0.31.0, torch 2.13.0, transformers 5.17.0",
+  "settings": {
+    "adapter": "vllm",
+    "greedy": true,
+    "max_new_tokens": 8192,
+    "max_model_len": 16384,
+    "reduce": "churro",
+    "prompt_sha256": "13592f5580805cf12d2aa14c963b872e3a4e6a5834e5d2afd7b86effd42a8b4d"
+  },
+  "input_manifest_sha256": "392d71f6e507c0546a83e82edd3cc5980c3e62d6150453f6f2334de0588ff693",
+  "timing": {
+    "pages": 237,
+    "load_seconds": 229.6,
+    "wall_seconds": 3710.3,
+    "counts": {
+      "ok": 190,
+      "cap": 47,
+      "error": 0
+    }
+  },
+  "bootstrap": {
+    "unit": "page",
+    "iterations": 10000,
+    "seed": 52
+  },
+  "real_spend_usd": 0,
+  "rows": [
+    {
+      "stratum": "E11",
+      "reader": "CHURRO-3B (Colab L4)",
+      "setting": "Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+      "pages": 40,
+      "with_text": 37,
+      "nes": 0.5390159314136511,
+      "word_f1": 0.1236593001539991,
+      "chars_read": 40837,
+      "truth_chars": 50133,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.4860438870527116,
+        0.5819923712737392
+      ],
+      "word_f1_ci95": [
+        0.1100603813656031,
+        0.1359237150296245
+      ],
+      "median_nes": 0.5868506493506493,
+      "cap_pages": 3,
+      "error_pages": 0,
+      "non_cap_nes": 0.5827199258525958,
+      "non_cap_word_f1": 0.13368572989621524,
+      "wall_seconds": 557.25,
+      "report": "bench-corpus/ext-b1b-churro-3b-20261216.md"
+    },
+    {
+      "stratum": "L15",
+      "reader": "CHURRO-3B (Colab L4)",
+      "setting": "Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+      "pages": 40,
+      "with_text": 15,
+      "nes": 0.22776017713680635,
+      "word_f1": 0.1429025282256183,
+      "chars_read": 25407,
+      "truth_chars": 100053,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.13553566084611324,
+        0.32230027343637624
+      ],
+      "word_f1_ci95": [
+        0.08434528870413524,
+        0.20307926742163387
+      ],
+      "median_nes": 0.0,
+      "cap_pages": 25,
+      "error_pages": 0,
+      "non_cap_nes": 0.6073604723648169,
+      "non_cap_word_f1": 0.38107340860164884,
+      "wall_seconds": 988.13,
+      "report": "bench-corpus/ext-b1b-churro-3b-20261216.md"
+    },
+    {
+      "stratum": "L34",
+      "reader": "CHURRO-3B (Colab L4)",
+      "setting": "Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+      "pages": 40,
+      "with_text": 39,
+      "nes": 0.3030892835478193,
+      "word_f1": 0.5207598815883413,
+      "chars_read": 29232,
+      "truth_chars": 33656,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.27932799771072253,
+        0.3239940761098893
+      ],
+      "word_f1_ci95": [
+        0.4786085552569398,
+        0.5552006563029
+      ],
+      "median_nes": 0.3050556983718937,
+      "cap_pages": 1,
+      "error_pages": 0,
+      "non_cap_nes": 0.310860803638789,
+      "non_cap_word_f1": 0.5341126990649655,
+      "wall_seconds": 474.79,
+      "report": "bench-corpus/ext-b1b-churro-3b-20261216.md"
+    },
+    {
+      "stratum": "N22",
+      "reader": "CHURRO-3B (Colab L4)",
+      "setting": "Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+      "pages": 40,
+      "with_text": 39,
+      "nes": 0.26207533863013166,
+      "word_f1": 0.0007632872106556317,
+      "chars_read": 45337,
+      "truth_chars": 43754,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.24618131687053765,
+        0.2723826010014068
+      ],
+      "word_f1_ci95": [
+        0.0,
+        0.0019213112634165266
+      ],
+      "median_nes": 0.2716049382716049,
+      "cap_pages": 1,
+      "error_pages": 0,
+      "non_cap_nes": 0.2687952191078274,
+      "non_cap_word_f1": 0.0007828586775955197,
+      "wall_seconds": 440.66,
+      "report": "bench-corpus/ext-b1b-churro-3b-20261216.md"
+    },
+    {
+      "stratum": "N48",
+      "reader": "CHURRO-3B (Colab L4)",
+      "setting": "Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+      "pages": 40,
+      "with_text": 36,
+      "nes": 0.20968630207444305,
+      "word_f1": 0.00940485301024963,
+      "chars_read": 23692,
+      "truth_chars": 52483,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.1800882816942403,
+        0.23877304316070372
+      ],
+      "word_f1_ci95": [
+        0.0053172539132870945,
+        0.01377084894857078
+      ],
+      "median_nes": 0.21865443425076447,
+      "cap_pages": 4,
+      "error_pages": 0,
+      "non_cap_nes": 0.2329847800827145,
+      "non_cap_word_f1": 0.010449836678055146,
+      "wall_seconds": 589.36,
+      "report": "bench-corpus/ext-b1b-churro-3b-20261216.md"
+    },
+    {
+      "stratum": "N8",
+      "reader": "CHURRO-3B (Colab L4)",
+      "setting": "Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+      "pages": 37,
+      "with_text": 24,
+      "nes": 0.5005100633628441,
+      "word_f1": 0.4227159324260434,
+      "chars_read": 18717,
+      "truth_chars": 47493,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.3673510932792172,
+        0.633199517158372
+      ],
+      "word_f1_ci95": [
+        0.31064975005681955,
+        0.5321548281561923
+      ],
+      "median_nes": 0.6157989228007181,
+      "cap_pages": 13,
+      "error_pages": 0,
+      "non_cap_nes": 0.7716196810177179,
+      "non_cap_word_f1": 0.6516870624901502,
+      "wall_seconds": 901.81,
+      "report": "bench-corpus/ext-b1b-churro-3b-20261216.md"
+    }
+  ]
+}

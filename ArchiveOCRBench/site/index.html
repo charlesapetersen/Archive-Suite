@@ -41563,6 +41563,174 @@ true,
 ],
 "extension_scores":[
 {
+"stratum":"E11",
+"reader":"CHURRO-3B (Colab L4)",
+"setting":"Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+"pages":40,
+"with_text":37,
+"nes":0.5390159314136511,
+"word_f1":0.1236593001539991,
+"chars_read":40837,
+"truth_chars":50133,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.4860438870527116,
+0.5819923712737392
+],
+"word_f1_ci95":[
+0.1100603813656031,
+0.1359237150296245
+],
+"median_nes":0.5868506493506493,
+"cap_pages":3,
+"error_pages":0,
+"non_cap_nes":0.5827199258525958,
+"non_cap_word_f1":0.13368572989621524,
+"wall_seconds":557.25,
+"report":"bench-corpus/ext-b1b-churro-3b-20261216.md"
+},
+{
+"stratum":"L15",
+"reader":"CHURRO-3B (Colab L4)",
+"setting":"Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+"pages":40,
+"with_text":15,
+"nes":0.22776017713680635,
+"word_f1":0.1429025282256183,
+"chars_read":25407,
+"truth_chars":100053,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.13553566084611324,
+0.32230027343637624
+],
+"word_f1_ci95":[
+0.08434528870413524,
+0.20307926742163387
+],
+"median_nes":0.0,
+"cap_pages":25,
+"error_pages":0,
+"non_cap_nes":0.6073604723648169,
+"non_cap_word_f1":0.38107340860164884,
+"wall_seconds":988.13,
+"report":"bench-corpus/ext-b1b-churro-3b-20261216.md"
+},
+{
+"stratum":"L34",
+"reader":"CHURRO-3B (Colab L4)",
+"setting":"Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+"pages":40,
+"with_text":39,
+"nes":0.3030892835478193,
+"word_f1":0.5207598815883413,
+"chars_read":29232,
+"truth_chars":33656,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.27932799771072253,
+0.3239940761098893
+],
+"word_f1_ci95":[
+0.4786085552569398,
+0.5552006563029
+],
+"median_nes":0.3050556983718937,
+"cap_pages":1,
+"error_pages":0,
+"non_cap_nes":0.310860803638789,
+"non_cap_word_f1":0.5341126990649655,
+"wall_seconds":474.79,
+"report":"bench-corpus/ext-b1b-churro-3b-20261216.md"
+},
+{
+"stratum":"N22",
+"reader":"CHURRO-3B (Colab L4)",
+"setting":"Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+"pages":40,
+"with_text":39,
+"nes":0.26207533863013166,
+"word_f1":0.0007632872106556317,
+"chars_read":45337,
+"truth_chars":43754,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.24618131687053765,
+0.2723826010014068
+],
+"word_f1_ci95":[
+0.0,
+0.0019213112634165266
+],
+"median_nes":0.2716049382716049,
+"cap_pages":1,
+"error_pages":0,
+"non_cap_nes":0.2687952191078274,
+"non_cap_word_f1":0.0007828586775955197,
+"wall_seconds":440.66,
+"report":"bench-corpus/ext-b1b-churro-3b-20261216.md"
+},
+{
+"stratum":"N48",
+"reader":"CHURRO-3B (Colab L4)",
+"setting":"Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+"pages":40,
+"with_text":36,
+"nes":0.20968630207444305,
+"word_f1":0.00940485301024963,
+"chars_read":23692,
+"truth_chars":52483,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.1800882816942403,
+0.23877304316070372
+],
+"word_f1_ci95":[
+0.0053172539132870945,
+0.01377084894857078
+],
+"median_nes":0.21865443425076447,
+"cap_pages":4,
+"error_pages":0,
+"non_cap_nes":0.2329847800827145,
+"non_cap_word_f1":0.010449836678055146,
+"wall_seconds":589.36,
+"report":"bench-corpus/ext-b1b-churro-3b-20261216.md"
+},
+{
+"stratum":"N8",
+"reader":"CHURRO-3B (Colab L4)",
+"setting":"Whole page, CHURRO prompt, greedy (8,192 tok cap)",
+"pages":37,
+"with_text":24,
+"nes":0.5005100633628441,
+"word_f1":0.4227159324260434,
+"chars_read":18717,
+"truth_chars":47493,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.3673510932792172,
+0.633199517158372
+],
+"word_f1_ci95":[
+0.31064975005681955,
+0.5321548281561923
+],
+"median_nes":0.6157989228007181,
+"cap_pages":13,
+"error_pages":0,
+"non_cap_nes":0.7716196810177179,
+"non_cap_word_f1":0.6516870624901502,
+"wall_seconds":901.81,
+"report":"bench-corpus/ext-b1b-churro-3b-20261216.md"
+},
+{
 "stratum":"L16",
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "setting":"Nahuatl census and land records prompt, low effort",
@@ -65195,8 +65363,8 @@ true,
 "parent_stratum":null
 },
 "best_local":{
-"nes":2.12,
-"reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+"nes":53.9,
+"reader":"CHURRO-3B (Colab L4)",
 "scope":"stratum",
 "parent_stratum":null
 },
@@ -65218,6 +65386,12 @@ true,
 ],
 "local":[
 {
+"nes":53.9,
+"reader":"CHURRO-3B (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
 "nes":1.12,
 "reader":"Apple Vision",
 "scope":"stratum",
@@ -65232,7 +65406,7 @@ true,
 ]
 },
 "parent_stratum":null,
-"cloud_local_gap":88.83,
+"cloud_local_gap":37.05,
 "verdict":"cloud_leads",
 "note":"Forty pages of the Amsterdam Ashkenazi community\u2019s regulations. The YidTakNL reference retains running titles, folio numbers, enlarged section markers and catchwords.",
 "source_links":[
@@ -67862,8 +68036,8 @@ true,
 "parent_stratum":null
 },
 "best_local":{
-"nes":14.7,
-"reader":"Apple Vision",
+"nes":22.78,
+"reader":"CHURRO-3B (Colab L4)",
 "scope":"stratum",
 "parent_stratum":null
 },
@@ -67885,6 +68059,12 @@ true,
 ],
 "local":[
 {
+"nes":22.78,
+"reader":"CHURRO-3B (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
 "nes":14.7,
 "reader":"Apple Vision",
 "scope":"stratum",
@@ -67899,7 +68079,7 @@ true,
 ]
 },
 "parent_stratum":null,
-"cloud_local_gap":55.21,
+"cloud_local_gap":47.13,
 "verdict":"both_struggle",
 "note":"Forty full openings from the \u00c5l parish register in western Jutland, with volunteer transcriptions from the Danish National Archives.",
 "source_links":[
@@ -68760,6 +68940,12 @@ true,
 "cloud":[],
 "local":[
 {
+"nes":30.31,
+"reader":"CHURRO-3B (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
 "nes":32.81,
 "reader":"Apple Vision",
 "scope":"stratum",
@@ -69508,6 +69694,12 @@ true,
 }
 ],
 "local":[
+{
+"nes":50.05,
+"reader":"CHURRO-3B (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 {
 "nes":35.91,
 "reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
@@ -71576,8 +71768,8 @@ true,
 "parent_stratum":null
 },
 "best_local":{
-"nes":23.33,
-"reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+"nes":26.21,
+"reader":"CHURRO-3B (Colab L4)",
 "scope":"stratum",
 "parent_stratum":null
 },
@@ -71599,6 +71791,12 @@ true,
 ],
 "local":[
 {
+"nes":26.21,
+"reader":"CHURRO-3B (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
 "nes":23.33,
 "reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
 "scope":"stratum",
@@ -71607,7 +71805,7 @@ true,
 ]
 },
 "parent_stratum":null,
-"cloud_local_gap":75.26,
+"cloud_local_gap":72.38,
 "verdict":"cloud_leads",
 "note":"Twenty pages each from Mahadevbhai Desai\u2019s accounts of the Ahmedabad mill strike and Bardoli Satyagraha. Validated Gujarati Wikisource body text omits running heads and folios.",
 "source_links":[
@@ -75183,6 +75381,12 @@ true,
 }
 ],
 "local":[
+{
+"nes":20.97,
+"reader":"CHURRO-3B (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 {
 "nes":29.5,
 "reader":"Apple Vision",
