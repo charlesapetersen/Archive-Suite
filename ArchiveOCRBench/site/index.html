@@ -45468,6 +45468,35 @@ true,
 "report":"bench-corpus/ext-n49-hydrogen-20261217.md"
 },
 {
+"stratum":"N50",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Sahidic Coptic diplomatic two-column parchment codex (left-then-right column, scriptio continua, supralinear strokes/diaereses/raised points), low effort",
+"pages":23,
+"with_text":23,
+"nes":0.7805916077531778,
+"nes_answered":0.7805916077531778,
+"word_f1":0.16442879568947302,
+"cer":0.22845078408408495,
+"nes_ci95":[
+0.7619165316820955,
+0.7975922902303555
+],
+"word_f1_ci95":[
+0.13434255589479072,
+0.19614751948401724
+],
+"median_nes":0.7978436657681941,
+"chars_read":17597,
+"truth_chars":17141,
+"terms_found":0,
+"terms":0,
+"target_script_pages":23,
+"status_counts":{
+"ok":23
+},
+"report":"bench-corpus/ext-n50-hydrogen-20261217.md"
+},
+{
 "stratum":"N7",
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "setting":"Printed Meiji vertical Japanese book prompt (ky\u016bjitai), low effort",
@@ -80267,7 +80296,7 @@ true,
 {
 "id":"N50",
 "corpus":"extension",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"mena",
 "region_label":"Middle East & North Africa",
 "era":"pre1500",
@@ -80289,16 +80318,28 @@ true,
 "lat":26.55695,
 "x":560.09,
 "y":167.58,
-"best_cloud":null,
+"best_cloud":{
+"nes":78.06,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "best_local":null,
 "score_scope":"stratum",
 "score_details":{
-"cloud":[],
+"cloud":[
+{
+"nes":78.06,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+}
+],
 "local":[]
 },
 "parent_stratum":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"awaiting_local",
 "note":"Twenty-three two-column pages from the Vatican leaves of CLM 359, a White Monastery codex of canonical and conciliar texts dated by its colophon. The references are the SCAM dataset\u2019s diplomatic transcriptions by an expert Coptologist; SCAM is a public HTR training set.",
 "source_links":[
 {
@@ -80867,7 +80908,7 @@ true,
 "local_ready":29,
 "cloud_leads":15,
 "both_struggle":20,
-"awaiting_local":15
+"awaiting_local":16
 }
 }
 },

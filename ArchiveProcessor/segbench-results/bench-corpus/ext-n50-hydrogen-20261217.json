@@ -1,0 +1,137 @@
+{
+  "report": "bench-corpus/ext-n50-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 23,
+  "selected_manifest_sha256": "d19ebd565aff49b7c96ab983c76fe40473e664b6b476c4d53bf886488b7e1f49",
+  "rows": [
+    {
+      "stratum": "N50",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Sahidic Coptic diplomatic two-column parchment codex (left-then-right column, scriptio continua, supralinear strokes/diaereses/raised points), low effort",
+      "pages": 23,
+      "with_text": 23,
+      "nes": 0.7805916077531778,
+      "nes_answered": 0.7805916077531778,
+      "word_f1": 0.16442879568947302,
+      "cer": 0.22845078408408495,
+      "nes_ci95": [
+        0.7619165316820955,
+        0.7975922902303555
+      ],
+      "word_f1_ci95": [
+        0.13434255589479072,
+        0.19614751948401724
+      ],
+      "median_nes": 0.7978436657681941,
+      "chars_read": 17597,
+      "truth_chars": 17141,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 23,
+      "status_counts": {
+        "ok": 23
+      },
+      "report": "bench-corpus/ext-n50-hydrogen-20261217.md"
+    }
+  ],
+  "by_fascicle": {
+    "cass. XXIX fasc. 159": {
+      "pages": 17,
+      "with_text": 17,
+      "nes": 0.7663489529190479,
+      "word_f1": 0.167693785644838,
+      "cer": 0.24569894323568156,
+      "nodiac_nes": 0.826745185975439,
+      "nospace_nes": 0.7568561997460346,
+      "chars_read": 12525,
+      "truth_chars": 12046
+    },
+    "cass. XXV fasc. 120": {
+      "pages": 6,
+      "with_text": 6,
+      "nes": 0.8209457964498795,
+      "word_f1": 0.1551779908159389,
+      "cer": 0.17958099982122794,
+      "nodiac_nes": 0.916157718498121,
+      "nospace_nes": 0.818883329264206,
+      "chars_read": 5072,
+      "truth_chars": 5095
+    }
+  },
+  "by_annotation_split": {
+    "eval": {
+      "pages": 4,
+      "with_text": 4,
+      "nes": 0.7598522028274148,
+      "word_f1": 0.14530808981736745,
+      "cer": 0.25679761703943854,
+      "nodiac_nes": 0.8126926817869309,
+      "nospace_nes": 0.7458838268680451,
+      "chars_read": 3084,
+      "truth_chars": 2939
+    },
+    "test": {
+      "pages": 4,
+      "with_text": 4,
+      "nes": 0.7645408983979268,
+      "word_f1": 0.06837530076570271,
+      "cer": 0.24061159920670086,
+      "nodiac_nes": 0.8561345802164246,
+      "nospace_nes": 0.7756139387098009,
+      "chars_read": 3239,
+      "truth_chars": 3171
+    },
+    "train": {
+      "pages": 15,
+      "with_text": 15,
+      "nes": 0.7904023048947816,
+      "word_f1": 0.19514191590170657,
+      "cer": 0.21764874459662642,
+      "nodiac_nes": 0.8584203616371844,
+      "nospace_nes": 0.7795909539304293,
+      "chars_read": 11274,
+      "truth_chars": 11031
+    }
+  },
+  "diagnostics": {
+    "diacritic_stripped_nes": 0.8500701944596168,
+    "diacritic_stripped_word_f1": 0.487832167776989,
+    "whitespace_stripped_nes": 0.7730371900551227,
+    "diacritic_and_whitespace_stripped_nes": 0.849104580199429,
+    "greek_lookalike_chars_total": 0,
+    "spaces_out_total": 14,
+    "spaces_truth_total": 221,
+    "illegible_markers_total": 81
+  },
+  "scoring": {
+    "prompt_sha256": "bc7ffc89a9889542a9b2ca70c8acae7304fa87f298694662ad3f194b7919c30d",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 23,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 20.985,
+    "sum_successful_request_s": 519.851,
+    "output_tokens": 62624,
+    "quota_checks": 11,
+    "quota_start": {
+      "weekly": 0.8888092637062073,
+      "5h": 0.877305805683136
+    },
+    "quota_end": {
+      "weekly": 0.8842280507087708,
+      "5h": 0.8778773546218872
+    }
+  }
+}
