@@ -2219,3 +2219,135 @@ with paired page images and human-verified reference annotations. Keep on watch.
 This pass searched public documentation directly with no subagents. It froze
 zero pages and used no Colab compute, no Mac heavy lock, no OCR model calls
 and $0 API spend.
+
+---
+
+## December 16, 2026 · Classical & Republican Chinese (E10, E12), Non-Scriptural Syriac (N13, N28) and Gothic Feasibility (N36)
+
+This pass surveyed the remaining open replacement slots from the December 14
+audit — **Classical Chinese vertical print (`E10`)**, **Republican and mid-20th-century
+Chinese (`E12`)**, **non-scriptural Classical Syriac (`N13` Serto and `N28`
+Estrangelo)**, and **non-Gospel Gothic (`N36`)** — alongside the standing
+**WildHandBench** watch. Each candidate was screened against the Pre-Freeze Gate
+(Check 1 non-canonical source exposure, Check 2 upstream training overlap and
+model exclusions, Check 3 duplicate works, and Check 5 independently published,
+human-verified full-page ground truth with a 20-page floor).
+
+### Classical Chinese vertical print (E10 replacement)
+
+- **Borrow `jzzh2004/TongGuOCR` (Apache-2.0; upstream GLM-OCR MIT; GGUF mirror
+  `nakamura196/tonggu-ocr-gguf`) as a compact Classical Chinese vertical-print
+  specialist model.** Built on GLM-OCR, it expands the vocabulary to 84,000+
+  tokens for rare historical glyphs and adds spatial/transition tokens for
+  vertical columns and interlinear notes, paired with an Apache-2.0 HDC
+  text-line detection checkpoint (`layout/finetune_infer.pth`). Exclude
+  `TongGuOCR` on any `E10` draw that overlaps its training corpora (Check 2).
+  [TongGuOCR on Hugging Face](https://huggingface.co/jzzh2004/TongGuOCR) ·
+  [GGUF mirror](https://huggingface.co/nakamura196/tonggu-ocr-gguf)
+- **Hold `ByteDance/AncientDoc` (CC0-1.0, ~2,973 pages across ~100 books in 14
+  categories, primarily Harvard Library scans) pending Check 5 and Check 1/2
+  verification.** The CC0-1.0 license, full-page scans, and non-canonical
+  categories (local gazetteers, astronomy, mathematics, medicine) make it a
+  promising `E10` lead, but the project describes a hybrid annotation pipeline
+  using `Qwen2.5-VL-72B` pre-annotation followed by manual proofreading. Before
+  admitting any `E10` slice, verify whether the page-OCR ground truth is
+  independently human-transcribed rather than LLM-pre-annotated (Check 5),
+  exclude canonical classics (Check 1), and check Harvard Library volume IDs
+  against `CHI-KNOW-PO` (Check 2).
+  [AncientDoc on Hugging Face](https://huggingface.co/datasets/ByteDance/AncientDoc) ·
+  [AncientDoc on GitHub](https://github.com/bytedance/AncientDoc)
+- **Skip `MTHv2` / `MTH1200` (`HCIILAB/MTHv2_Datasets_Release`) and
+  `SCUT-DLVCLab/Ancient_Bench` for `E10` intake.** `MTHv2` (~2,200–2,400 images
+  of the *Tripitaka Koreana* and *Multiple Tripitaka in Han*) is non-commercial
+  research-only and Buddhist scripture (fails Check 1 and license hygiene);
+  `Ancient_Bench` (2,700 images) covers pre-Qin oracle bone and bronze artifact
+  inscriptions rather than vertical woodblock print. **Deep-tail note:**
+  `FlagRain/TangutOCR-Bench` (8,675 manually verified line/column pairs of
+  Tangut and Tangut-Chinese vertical woodblock/concertina prints) is a useful
+  line-level specialist reference for a future Wave 5+ Tangut (`Tang`) stratum,
+  not full-page `E10` intake.
+  [MTHv2 release](https://github.com/HCIILAB/MTHv2_Datasets_Release) ·
+  [Ancient_Bench](https://github.com/SCUT-DLVCLab/Ancient_Bench) ·
+  [TangutOCR-Bench](https://huggingface.co/datasets/FlagRain/TangutOCR-Bench)
+
+### Republican and mid-20th-century Chinese (E12 replacement)
+
+- **Borrow Heidelberg ECPO's *Jing bao* (`晶報`) ground truth (`hcts-hra/ecpo-data`,
+  CC BY 4.0; HeiDATA metadata `10.11588/DATA/Z3J0DV`; text-block crops/masks
+  `10.11588/data/PVYWKB`) as the primary intake-ready lead for `E12`.** The
+  deposit provides blind double-keyed human text ground truth and semantic
+  layout annotations (articles, advertisements, paratext) across April 1920,
+  April 1930, and April 1939 issues of a Republican-era Shanghai entertainment
+  newspaper (non-canonical Check 1 clean, blind double-keyed Check 5 clean).
+  Before freezing a 40-page `E12` draw, verify full-page scan availability and
+  open image terms via Heidelberg's HeidICON/IIIF service so the draw pairs
+  complete newspaper pages with the double-keyed text rather than cropped blocks
+  alone.
+  [ecpo-data on GitHub](https://github.com/hcts-hra/ecpo-data) ·
+  [ECPO Metadata, DOI 10.11588/DATA/Z3J0DV](https://doi.org/10.11588/data/z3j0dv) ·
+  [ECPO fulltext paper, DOI 10.5281/zenodo.12807820](https://zenodo.org/records/12807820)
+- **Borrow `ZihCiLin/trocr-traditional-chinese-baseline` and
+  `ZihCiLin/trocr-traditional-chinese-historical-finetune` as compact TrOCR
+  specialist leads for Traditional/Republican Chinese lines; hold
+  `ZihCiLin/traditional-chinese-historical-ocr-lo-chia-luen` (CC BY-NC 4.0, 921
+  manually annotated NCCU Lo Chia-Luen manuscript samples) as non-commercial.**
+  The Lo Chia-Luen manuscripts are genuine Republican-era archival material with
+  bounding boxes and reading order, but `CC BY-NC 4.0` blocks unrestricted
+  intake without explicit NC clearance; **skip**
+  `ZihCiLin/traditional-chinese-ocr-synthetic` (4.1M synthetic rendered lines,
+  excluded by the real-documents rule).
+  [Lo Chia-Luen dataset](https://huggingface.co/datasets/ZihCiLin/traditional-chinese-historical-ocr-lo-chia-luen) ·
+  [TrOCR historical finetune](https://huggingface.co/ZihCiLin/trocr-traditional-chinese-historical-finetune)
+
+### Non-scriptural Classical Syriac (N13 Serto and N28 Estrangelo replacements)
+
+- **Borrow Beth Mardutho's `Qoruyo` (printed Syriac) and `Sophro Mhiro`
+  (manuscript Syriac) Kraken/Transkribus models (CC BY 4.0, Zenodo DOIs
+  `10.5281/zenodo.17406717`–`10.5281/zenodo.17406773`, guide at
+  `JimmyIssa/Qoruyo-and-Sophro-Mhiro-Syriac-OCR-Guides`) as compact specialist
+  routes covering Serto, Estrangelo, and East Syriac.**
+  [Beth Mardutho OCR/ATR guides](https://github.com/JimmyIssa/Qoruyo-and-Sophro-Mhiro-Syriac-OCR-Guides) ·
+  [Qoruyo/Sophro Mhiro Zenodo deposit](https://doi.org/10.5281/zenodo.17406717)
+- **Hold `nomikos-project/syriac-manuscript-htr` (CC BY 4.0, LMU Munich NOMOS
+  project — East Syriac *Alqosh MS 65*, Chaldean collection, PAGE-XML line
+  polygons, baselines, and transcriptions).** Although non-scriptural
+  (canon-law / normative-regime focus, Check 1 clean) and human-annotated under
+  CC BY 4.0, the Hugging Face deposit **withholds raw page images** due to
+  rights-holder restrictions (shipping only coordinate metadata for 2550×3300
+  scans), and its hand is East Syriac rather than Serto (`N13`) or Estrangelo
+  (`N28`).
+  [NOMOS Syriac HTR dataset](https://huggingface.co/datasets/nomikos-project/syriac-manuscript-htr)
+- **Open gap confirmed for `N13` and `N28`:** Both previously audited Vienna HTR
+  Winter School CC BY 4.0 deposits (*ÖNB Cod. Syr. 1*, `10.5281/zenodo.14714089`,
+  and *SMMJ 00036*, `10.5281/zenodo.18157525`) are New Testament/Gospel
+  manuscripts retired under Check 1. No open-license, non-scriptural Serto or
+  Estrangelo full-page dataset with paired public images and ≥20 human-verified
+  pages was found in this sweep; both `N13` and `N28` remain open gaps.
+
+### Non-Gospel Gothic (N36 replacement feasibility)
+
+- **Flag `N36` as structurally unfillable at the ≥20-page Check 5 floor under
+  the non-scripture rule.** Outside Wulfila's Bible translation (*Codex
+  Argenteus*, retired under Check 1), the entire surviving Gothic manuscript
+  corpus worldwide comprises only **8 palimpsest leaves of the *Skeireins***
+  (Codex Ambrosianus E in Milan and 3 leaves in Vat. lat. 5750 in Rome — 16
+  sides total, and itself a commentary on the Gospel of John), **~1 leaf of the
+  Gothic Calendar** (Codex Ambrosianus A), **1 surviving papyrus deed** (Naples,
+  551 AD, carrying only brief Gothic subscriptions; the Arezzo deed is lost),
+  and isolated glosses/inscriptions. Even combining every surviving non-biblical
+  Gothic leaf worldwide falls below the 20-page minimum, and the *Skeireins*
+  palimpsests are heavily mirrored and under restricted repository terms. Keep
+  `N36` recorded as a corpus-size boundary rather than an actionable 40-page
+  replacement slot.
+
+### WildHandBench
+
+Rechecked on 2026-12-16 (`PaddlePaddle/PaddleOCR`, Hugging Face Papers
+`2608.22959`): code and PDE evaluation metrics are tracked with
+`PaddlePaddle/PaddleOCR`, but there is still no public dataset release with
+paired page images and human-verified reference annotations. Keep on watch.
+[Paper](https://arxiv.org/abs/2608.22959)
+
+This pass searched public documentation directly with no subagents. It froze
+zero pages and used no Colab compute, no Mac heavy lock, no OCR model calls
+and $0 API spend.
