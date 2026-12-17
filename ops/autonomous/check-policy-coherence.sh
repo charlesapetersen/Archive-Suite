@@ -138,7 +138,7 @@ rule "no-declined-work-offered" \
 printf '\n\033[1m── gates that MUST survive (the inverse risk: too permissive) ──\033[0m\n'
 must_exist() {
   local id="$1" pat="$2" n
-  n="$(grep -rlE "$pat" "${TARGETS[@]}" 2>/dev/null | wc -l | tr -d ' ')"
+  n="$(grep -rlE -- "$pat" "${TARGETS[@]}" 2>/dev/null | wc -l | tr -d ' ')"
   if [ "${n:-0}" -ge "${3:-1}" ]; then printf '  %s %s (%s file(s))\n' "$(green '✓')" "$id" "$n"
   else printf '  %s %s — expected >=%s file(s), found %s\n' "$(red '✗')" "$id" "${3:-1}" "$n"; fails=$((fails+1)); fi
 }
@@ -161,8 +161,17 @@ rule "no-mandatory-full-vm-suite" \
   "focused VM tests are sufficient for a small fix; full app suites need a specific reason"
 must_exist "focused-vm-is-sufficient" 'Focused VM tests are sufficient for small fixes' 1
 
-# Owner, 2026-12-15 (Round 6 audit): UI and speed fixes are ticked only after a VM run or a measured real batch.
+# Owner, 2026-12-15 (Round 6 audit) & 2026-12-16 (mechanical completion gates):
+# UI and speed fixes are ticked only after a VM run or measured real batch, enforced by plan-edit.py,
+# and every dogfood build waits behind a dedicated combined in-app check gate.
 must_exist "tried-in-app-before-ticked" 'ticked only once (it has been )?tried in the app' 3
+must_exist "mechanical-plan-complete-gates" '--verified.*--partial.*--followup' 2
+if grep -qF 'Combined in-app check gate (mandatory before every build' ArchiveProcessor/TESTING.md; then
+  printf '  %s dogfood-combined-in-app-check\n' "$(green '✓')"
+else
+  printf '  %s dogfood-combined-in-app-check — restore the mandatory combined in-app check gate in ArchiveProcessor/TESTING.md\n' "$(red '✗')"
+  fails=$((fails+1))
+fi
 must_exist "standing-archive-materials-access" 'standing approval for all access to their Archive Suite materials short of online publication' 1
 
 # The live queue is gitignored. Check its actual membership as well as the written policy.

@@ -321,9 +321,8 @@ not done until the trackers match reality:
   accepted. The 2026-11-19 audits accepted 35 such bullets; `17-accepted-review.json` puts them to him;
 - delete a shipped `execution-plans/` plan.
 - **A fix to something the user sees or to how fast it runs is ticked only once it has been tried in the app
-  (owner, 2026-12-15).** That means a Tart VM run (XCUITest or a sighted pass) for UI, or a measured real batch for
-  speed. Without one, the item stays `[ ]`, or ships with a plain note in its DONE entry, near the top, saying what was not
-  checked and why, and a follow-up item for that check. A unit test, a contract or a code read alone is not enough.
+  (owner, 2026-12-15; mechanically enforced 2026-12-16).** That means a Tart VM run (XCUITest or a sighted pass) for UI, or a measured real batch for
+  speed. `ops/autonomous/plan-edit.sh ... complete` refuses `(uses: vm|machine)` and dogfood items without `--verified "<proof>"` (rejecting unit-tests/code-read-only dodges) or `--partial "<what was not checked>" --followup <OPEN_TAG>` (requiring the follow-up item to exist open in both trackers), requires `--reconciled "<sub-part accounting>"` on multi-part items, and refuses any `*-dogfood-build-*` while a combined in-app check is open.
   The Round 6 audit found Round 5 fixes ticked on unit tests alone, and the owner kept re-reporting them
   (`execution-plans/items/W50.beta2-proc-r6-findings.md`).
 

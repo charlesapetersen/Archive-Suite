@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# The short, locked plan mutation seam. Usage: plan-edit.sh PLAN complete TAG SHA RESULT
+# The short, locked plan mutation seam. Usage:
+#   plan-edit.sh PLAN complete TAG SHA RESULT [--verified PROOF] [--receipt-file PATH]
+#                                             [--partial REASON --followup TAG[,TAG]] [--reconciled SUMMARY]
+#   (vm/machine/dogfood items require --verified or --partial+--followup; multi-part items require --reconciled)
 # or plan-edit.sh PLAN block TAG PREREQUISITE QUESTION; complete marks an empty queue COMPLETE.
 # or plan-edit.sh PLAN log TEXT / report TEXT / append '## SECTION' TEXT.
 # or plan-edit.sh PLAN add TAG AFTER-TAG TEXT: file a new `- [ ] TEXT` queue line after AFTER-TAG's item.

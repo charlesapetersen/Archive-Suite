@@ -234,8 +234,9 @@ STEP 5 — RECORD + CLEAN UP. ⚠️ **Do the plan tick IMMEDIATELY after STEP 4
   which costs the next daemon fire a reconcile (hit on W15.tu1 and W15.tu4). **Do NOT "fix" this by ticking the
   plan BEFORE the push** — the plan's `[ ]` is what makes `next-queue-item.sh` OFFER the item, so a tick that
   lands without its push would silently drop the item from the queue entirely. Push first, tick immediately after.
-  If you COMPLETED the item, tick it in .maintenance/AUTONOMOUS_PLAN.md ([x] + sha
-  + one-line result); if you only ADVANCED it, leave it "[ ]" and write EXACTLY which sub-steps remain + your
+  If you COMPLETED the item, tick it in .maintenance/AUTONOMOUS_PLAN.md (`plan-edit.sh PLAN complete TAG SHA RESULT`;
+  for `(uses: vm|machine)` or dogfood items pass `--verified "<VM/real-batch proof>"` or `--partial "<unchecked>" --followup <OPEN_TAG>`,
+  and for multi-part items pass `--reconciled "<sub-part accounting>"` — `plan-edit.py` enforces these mechanically); if you only ADVANCED it, leave it "[ ]" and write EXACTLY which sub-steps remain + your
   last checkpoint sha to `execution-plans/items/<TAG>.md` (committed with the checkpoint; the claimant alone
   writes it) and a line in the Session Log. NEVER into its SUITE_TODO body (shared by every worker: a
   rebase-conflict hotspot).

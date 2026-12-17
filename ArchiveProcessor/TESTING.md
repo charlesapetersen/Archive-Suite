@@ -585,6 +585,15 @@ the new PNGs after looking at them. Not covered: the CameraX preview and QR deco
 A dogfood round is the owner using a signed local Release build by hand. The build session stages it as
 `~/Downloads/ArchiveLab-<version>-proc-dogfood/ArchiveProcessor.app` with a `README.txt` (build, git SHA,
 executable SHA-256) and records it as `W50.beta2-proc-dogfood-build-rN` (`W50.beta2-proc-dogfood-build-r5` and earlier).
+
+0. **Combined in-app check gate (mandatory before every build, owner 2026-12-16).** Every `*-dogfood-build-rN` item
+   must be `(blocked-on: ...)` a dedicated separate-session `*-combined-app-check` verifier item (and any follow-up
+   fixes that check files). That verifier session exercises the changed flows in the off-screen Tart VM (XCUITest plus
+   screenshot inspection), runs a measured real batch on scratch copies of archival photos, and verifies opening the
+   batch output in Archive Reader. `ops/autonomous/plan-edit.py` enforces this mechanically: adding an unblocked
+   `*-dogfood-build-*` item is refused, and completing one is refused while any `*-combined-app-check*` item is still
+   open or without `--verified`.
+
 Then, just before the owner opens it:
 
 1. **Start fresh.** `ArchiveProcessor/scripts/dogfood-fresh-start.sh` prints the plan; `--apply` does it. It moves the

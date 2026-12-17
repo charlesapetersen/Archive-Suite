@@ -4,6 +4,7 @@ import fcntl
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 import time
@@ -15,6 +16,249 @@ MARKERS = re.compile(r"\((?:blocked-on|uses|cluster|lane|needs|effort|agents?)\s
 PROCESSOR_PACK = "W40.g3"
 REGULAR_QUEUE = "### Regular queue — other work\n"
 OPEN_CHECKBOX = re.compile(r"\s*[-*]\s+\[ \]")
+ANY_CHECKBOX = re.compile(r"^\s*[-*]\s+\[[ xX]\]", re.M)
+WEAK_VERIFICATION = re.compile(
+    r"^(?:unit\s+tests?(?:\s+only)?|code\s+read(?:\s+only)?|build(?:\s+only)?|compiles?(?:\s+only)?|"
+    r"none|n/?a|skipped|not\s+checked|unverified|no\s+vm(?:\s+run)?)$|"
+    r"\b(?:unit\s+tests?\s+only|code\s+read\s+only|build\s+only|no\s+vm\s+run|not\s+run\s+in\s+(?:the\s+)?app)\b",
+    re.I,
+)
+IN_APP_VERIFY_HINT = re.compile(r"\b(?:tart\s+vm|xcuitest|in-app\s+check|real[\s-]+batch|dogfood)\b", re.I)
+VERIFY_TAG_HINT = re.compile(r"(?:dogfood-build|combined-app-check|vm-check|vm-verify|vm-verification)", re.I)
+MULTI_FINDING_HINT = re.compile(r"\bfindings?\s+\d+\s*(?:,|&|and|–|-)|\bS-\d+/S?-?\d+", re.I)
+
+
+def _parse_complete_args(values):
+    """Parse `complete TAG SHA RESULT [--verified ...] [--receipt-file ...] [--partial ... --followup ...] [--reconciled ...]`."""
+    pos = []
+    opts = {"verified": None, "receipt_file": None, "partial": None, "followup": None, "reconciled": None}
+    flag_map = {
+        "--verified": "verified",
+        "--receipt-file": "receipt_file",
+        "--partial": "partial",
+        "--followup": "followup",
+        "--reconciled": "reconciled",
+    }
+    i = 0
+    while i < len(values):
+        tok = values[i]
+        if tok in flag_map:
+            if i + 1 >= len(values):
+                raise ValueError(f"missing value for {tok}")
+            key = flag_map[tok]
+            if opts[key] is not None:
+                raise ValueError(f"duplicate option {tok}")
+            opts[key] = values[i + 1]
+            i += 2
+        elif tok.startswith("--"):
+            raise ValueError(f"unknown option {tok}")
+        else:
+            pos.append(tok)
+            i += 1
+    if len(pos) != 3:
+        raise ValueError("complete requires TAG SHA RESULT [options]")
+    return pos[0], pos[1], pos[2], opts
+
+
+def _resolve_repo_root(plan):
+    env_repo = os.environ.get("AUTONOMOUS_REPO")
+    if env_repo:
+        return Path(env_repo).expanduser().resolve()
+    if plan.parent.name == ".maintenance":
+        return plan.parent.parent
+    return plan.parent
+
+
+def _git_has_commit(repo, sha):
+    try:
+        res = subprocess.run(
+            ["/usr/bin/git", "-C", str(repo), "cat-file", "-e", f"{sha}^{{commit}}"],
+            capture_output=True, text=True, timeout=5,
+        )
+        return res.returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def _git_show(repo, rev_path):
+    try:
+        res = subprocess.run(
+            ["/usr/bin/git", "-C", str(repo), "show", rev_path],
+            capture_output=True, text=True, timeout=5,
+        )
+        return res.stdout if res.returncode == 0 else None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _todo_entry(todo_text, tag):
+    if not todo_text:
+        return ""
+    for t, lo, hi in entries(todo_text):
+        if t == tag:
+            return todo_text[lo:hi]
+    return ""
+
+
+def _uses_tokens(text):
+    tokens = set()
+    for grp in re.findall(r"\(uses:([^)]*)\)", text or "", re.I):
+        for tok in grp.split(","):
+            t = tok.strip().lower()
+            if t:
+                tokens.add(t)
+    return tokens
+
+
+def _needs_verification_receipt(tag, line, todo_entry):
+    combined = (line or "") + "\n" + (todo_entry or "")
+    uses = _uses_tokens(combined)
+    if uses & {"vm", "machine"}:
+        return True
+    if VERIFY_TAG_HINT.search(tag):
+        return True
+    if IN_APP_VERIFY_HINT.search(combined):
+        return True
+    return False
+
+
+def _is_multipart_item(line, todo_entry, notes_before):
+    if notes_before and len(ANY_CHECKBOX.findall(notes_before)) >= 2:
+        return True
+    combined = (line or "") + "\n" + (todo_entry or "")
+    if re.search(r"\(1\)", combined) and re.search(r"\(2\)", combined):
+        return True
+    if todo_entry and len(re.findall(r"^[ \t]+[-*]\s+\[[ xX]\]", todo_entry, re.M)) >= 2:
+        return True
+    if MULTI_FINDING_HINT.search(combined):
+        return True
+    return False
+
+
+def _validate_complete_gates(plan, body, tag, sha, line, opts):
+    """Enforce mechanical completion gates (owner, 2026-12-16):
+    1. In-app verification receipt (--verified) or explicit partial/unverified followup (--partial + --followup)
+       for (uses: vm|machine), dogfood-build, and explicit UI/VM/real-batch items.
+    2. Item-level checklist reconciliation (--reconciled) for multi-part items and refusal on unchecked
+       items in execution-plans/items/<TAG>.md unless closed as --partial + --followup.
+    3. Dedicated combined-in-app-check gate before closing any dogfood-build item.
+    """
+    verified = opts["verified"]
+    receipt_file = opts["receipt_file"]
+    partial = opts["partial"]
+    followup = opts["followup"]
+    reconciled = opts["reconciled"]
+
+    for name, val in (("--verified", verified), ("--partial", partial), ("--followup", followup),
+                      ("--reconciled", reconciled), ("--receipt-file", receipt_file)):
+        if val is not None and ("\n" in val or "\r" in val):
+            raise ValueError(f"{name} must be one line")
+
+    if (partial is None) != (followup is None):
+        raise ValueError("--partial and --followup must be passed together")
+
+    repo = _resolve_repo_root(plan)
+    has_commit = _git_has_commit(repo, sha)
+    todo_env = os.environ.get("AUTONOMOUS_SUITE_TODO")
+    todo_path = Path(todo_env) if todo_env else (repo / "SUITE_TODO.md")
+
+    todo_at_sha = _git_show(repo, f"{sha}:SUITE_TODO.md") if has_commit else None
+    if todo_at_sha is None and todo_path.is_file():
+        todo_at_sha = todo_path.read_text(encoding="utf-8", errors="replace")
+
+    todo_before = _git_show(repo, f"{sha}~1:SUITE_TODO.md") if has_commit else None
+    if todo_before is None:
+        todo_before = todo_at_sha or ""
+    todo_entry = _todo_entry(todo_before, tag) or _todo_entry(todo_at_sha, tag)
+
+    rel_notes = f"execution-plans/items/{tag}.md"
+    notes_at_sha = _git_show(repo, f"{sha}:{rel_notes}") if has_commit else None
+    if not has_commit and (repo / rel_notes).is_file():
+        notes_at_sha = (repo / rel_notes).read_text(encoding="utf-8", errors="replace")
+    notes_before = _git_show(repo, f"{sha}~1:{rel_notes}") if has_commit else None
+    if notes_before is None:
+        notes_before = notes_at_sha
+
+    # Validate --verified if provided.
+    if verified is not None:
+        v = verified.strip()
+        if len(v) < 12 or WEAK_VERIFICATION.search(v):
+            raise ValueError(
+                "--verified requires a concrete in-app/VM or real-batch proof (not unit tests or code read alone); "
+                "if unchecked, pass --partial REASON --followup OPEN_TAG instead"
+            )
+    if receipt_file is not None:
+        rf = Path(receipt_file).expanduser()
+        if not rf.is_file() or rf.stat().st_size == 0:
+            raise ValueError(f"--receipt-file must point to an existing non-empty file: {receipt_file}")
+
+    # Validate --partial + --followup if provided.
+    followup_tags = []
+    if partial is not None:
+        if len(partial.strip()) < 8:
+            raise ValueError("--partial must explain what was left unverified or unfinished")
+        followup_tags = [t.strip() for t in followup.split(",") if t.strip()]
+        if not followup_tags:
+            raise ValueError("--followup must name at least one open follow-up tag")
+        open_plan_tags = {t for t, _, _ in pending_entries(body)}
+        open_todo_tags = {t for t, _, _ in pending_entries(todo_at_sha)} if todo_at_sha is not None else None
+        for ft in followup_tags:
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", ft):
+                raise ValueError(f"invalid --followup tag: {ft}")
+            if ft == tag:
+                raise ValueError("--followup cannot name the item being closed")
+            if ft not in open_plan_tags:
+                raise ValueError(
+                    f"--followup tag {ft} must already exist as an open [ ] item in AUTONOMOUS_PLAN.md before closing {tag}"
+                )
+            if open_todo_tags is not None and ft not in open_todo_tags:
+                raise ValueError(
+                    f"--followup tag {ft} must already exist as an open [ ] item in SUITE_TODO.md before closing {tag}"
+                )
+
+    # Gate 1: Dogfood build requires no open combined-app-check in the queue.
+    if "dogfood-build" in tag.lower():
+        open_checks = [t for t, _, _ in pending_entries(body) if t != tag and "combined-app-check" in t.lower()]
+        if open_checks:
+            raise ValueError(
+                f"cannot complete dogfood build {tag} while combined in-app check is still open: {', '.join(open_checks)}"
+            )
+
+    # Gate 2: Unchecked checklist items still present in execution-plans/items/<TAG>.md at SHA.
+    if notes_at_sha and re.search(r"^\s*[-*]\s+\[ \]", notes_at_sha, re.M) and partial is None:
+        raise ValueError(
+            f"{rel_notes} still has unchecked [ ] checklist items; finish and fold/delete it, "
+            f"or close with --partial REASON --followup OPEN_TAG"
+        )
+
+    # Gate 3: Verification receipt required for vm/machine/dogfood/in-app items.
+    if _needs_verification_receipt(tag, line, todo_entry) and verified is None and partial is None:
+        raise ValueError(
+            f"{tag} requires an in-app verification receipt before closing: pass --verified '<VM/app/real-batch proof>' "
+            f"(or --partial '<what was not checked>' --followup <OPEN_TAG>)"
+        )
+
+    # Gate 4: Item-level checklist reconciliation required for multi-part items.
+    if _is_multipart_item(line, todo_entry, notes_before):
+        if reconciled is None or len(reconciled.strip()) < 12:
+            raise ValueError(
+                f"{tag} is a multi-part item and requires --reconciled '<itemized accounting of every sub-part>' "
+                f"before closing"
+            )
+    elif reconciled is not None and len(reconciled.strip()) < 8:
+        raise ValueError("--reconciled summary is too short")
+
+    parts = []
+    if verified is not None:
+        v_text = verified.strip()
+        if receipt_file is not None:
+            v_text += f"; receipt: {Path(receipt_file).name}"
+        parts.append(f"[verified: {v_text}]")
+    if reconciled is not None:
+        parts.append(f"[reconciled: {reconciled.strip()}]")
+    if partial is not None:
+        parts.append(f"[PARTIAL/UNVERIFIED: {partial.strip()}; followup: {', '.join(followup_tags)}]")
+    return (" " + " ".join(parts)) if parts else ""
 
 
 def section(text, heading):
@@ -236,7 +480,11 @@ def edit(plan, action, values):
             if text == plan.read_text():
                 return
         elif action in ("complete", "block"):
-            tag, sha, result = values
+            if action == "complete":
+                tag, sha, result, complete_opts = _parse_complete_args(values)
+            else:
+                tag, sha, result = values
+                complete_opts = None
             if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", tag):
                 raise ValueError("invalid tag")
             if action == "complete" and not re.fullmatch(r"[a-f0-9]{7,40}", sha):
@@ -264,7 +512,8 @@ def edit(plan, action, values):
                 if gates & waits:
                     raise ValueError("standing item: it waits on a RECURRING gate; rearm the gate instead of completing it")
             if action == "complete":
-                line = re.sub(r"^(\s*[-*]\s+)\[ \]", r"\1[x]", line) + " — " + sha + ": " + result
+                gate_suffix = _validate_complete_gates(plan, body, tag, sha, line, complete_opts)
+                line = re.sub(r"^(\s*[-*]\s+)\[ \]", r"\1[x]", line) + " — " + sha + ": " + result + gate_suffix
             else:
                 line += " (blocked-on: " + sha + ")"
             body = body[:lo] + line + "\n" + body[hi:]
@@ -440,6 +689,10 @@ def edit(plan, action, values):
                 raise ValueError("item text must begin with its tag")
             if any(t == tag for t, _, _ in entries(text)):
                 raise ValueError("tag already has a checkbox line in the plan")
+            if "dogfood-build" in tag.lower() and not re.search(r"\(blocked-on:[^)]+\)", item, re.I):
+                raise ValueError(
+                    "dogfood-build items must carry (blocked-on: <combined-in-app-check-tag>) until the combined in-app check passes"
+                )
             start, end = section(text, "## WORK QUEUE")
             body = text[start:end]
             anchors = [hi for t, _, hi in entries(body) if t == after]

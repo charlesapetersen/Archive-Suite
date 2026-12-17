@@ -31,9 +31,9 @@ Owner-authorized 2026-11-27; **updated 2026-12-02 (Option 3: interactive Gemini 
 7. **Same-commit doc sync:** Move shipped entries from `SUITE_TODO.md` to the END of `SUITE_TODO_DONE.md`
    (append-only, `· §<section>`, closing `<!-- /<TAG> -->`), update `verification/SUSPECTS.md` and `KNOWN_ISSUES.md`
    in the same commit.
-8. **Mark complete in the live plan:** After `publish-main` succeeds, run:
-   `bash "/Users/cp1/Claude/Archive Suite/ops/autonomous/plan-edit.sh" "/Users/cp1/Claude/Archive Suite/.maintenance/AUTONOMOUS_PLAN.md" complete <TAG> <SHA> "<summary>"`
-   (always pass the plan file path as `$1` — omitting it creates a stray `complete.lock` or `tick.lock` in the primary checkout).
+8. **Mark complete in the live plan (mechanically gated, 2026-12-16):** After `publish-main` succeeds, run:
+   `bash "/Users/cp1/Claude/Archive Suite/ops/autonomous/plan-edit.sh" "/Users/cp1/Claude/Archive Suite/.maintenance/AUTONOMOUS_PLAN.md" complete <TAG> <SHA> "<summary>" [--verified "<VM/real-batch proof>" | --partial "<unchecked>" --followup <OPEN_TAG>] [--reconciled "<sub-part accounting>"]`
+   (always pass the plan file path as `$1`; `plan-edit.py` refuses `(uses: vm|machine)` and dogfood items without `--verified` or `--partial`+`--followup`, refuses multi-part items without `--reconciled`, and refuses `*-dogfood-build-*` while a combined in-app check is open).
 9. **Owner gates & holds:** Never guess on an open owner gate (`*-owner-ok`) or `(needs: owner)` hold. Ask before
    building speculative compatibility layers or queueing multi-item R&D campaigns.
 10. **Never leave Archive Suite parked or dirty on closeout (added 2026-12-04):**
@@ -93,7 +93,7 @@ Owner-authorized 2026-11-27; **updated 2026-12-02 (Option 3: interactive Gemini 
     review those records and unpark the project in Agent Manager.
   - If you simply close the chat, Agent Manager resumes when the `paused-for-gemini` lease expires.
     The default lease is 30 minutes.
-- **24/7 Fallback & 3rd Agent (`agy -p`):** Whenever the interactive orchestrator is idle or stopped (or if its lease expires), Agent Manager runs Claude, Codex, and opt-in unattended Gemini (`agy -p` under `--sandbox --mode auto` with `gemini_weekly_stop_below_percent: 90` and `gemini_start_below_percent: 88`) 24/7 automatically.
+- **Default execution engine (updated 2026-12-16):** Leave routine queue execution to **Agent Manager**, which runs Claude, Codex, and up to **3 concurrent Gemini (`agy`) workers** (up to 100% weekly, unsandboxed) plus **up to 5 concurrent Colab GPU lanes** (`T4`/`L4`/`G4`/`A100`/`H100`, one per GPU type) 24/7 with full 3-hour worktrees, automatic resume, and mechanical completion gates. Reserve interactive Antigravity/Gemini sessions for queue coordination, splitting oversized items, walkthroughs, cross-family audits, and sighted UI/UX review with the owner rather than pausing Agent Manager for routine build-and-tick sprints.
 
 ## 2. Strict Priority Order (owner, 2026-12-02, Option 4B)
 
