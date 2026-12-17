@@ -589,6 +589,7 @@
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
+    "churro_audit_stream.py": "fb68d19f65250fbf97e21c31dd9ceec58f881ad4f8fe28836bf0b5978de704da",
     "churro_overlap.py": "7c4837abb3f966a4c2ecc199c6ee7fcb07076252dbeb039b6aea319e754e78de",
     "clean_print.py": "fe6e314cde3310973abec38f2035e09ced3e78a2a97797dbf9264d9fb191c08a",
     "clean_print_b3.py": "415f0604fc2094bfe3a4e25dffafd4f802b84d58dffc07ee28972210e5f6badb",
@@ -707,6 +708,7 @@
     "src_tapus.py": "16d05ca51b9234fa5687fbeef7a6edae3b776c223838bd9b15fddaa51d670b2d",
     "src_voc.py": "b7a66346bc52aa88ead6a82f608fbd9b56eb3b9d61687fca0473ef8af884e7e6",
     "test_cells_l4.py": "a41a245263189f9e121fb054d6da98e0154166858d8e87a436b4977ea07ba2e8",
+    "test_churro_audit_stream.py": "509eb6a436cef9f9e134c333f595409d24873bd124ff48386e39fe3fd9410156",
     "test_churro_overlap.py": "b88d8ef0976606965cb5f4190140cccbcfbc95d41b37fc36df91799356f543cd",
     "test_common.py": "34c2e9422085c6ab8de56ce9d197e2893619965a3936b88347a375826d12b79f",
     "test_extension_manifest.py": "fb811501e38e7a3f0f4b43b6a8a676b8e4ad92f37dbcf18291b59cf836e194e8",
