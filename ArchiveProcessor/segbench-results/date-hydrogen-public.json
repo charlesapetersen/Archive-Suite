@@ -6,8 +6,39 @@
  "route": "agy (Antigravity Gemini subscription, $0 API)",
  "real_money_spent_usd": 0.0,
  "minimal_or_off_arm": {
-  "status": "not_available_on_subscription",
-  "reason": "agy exposes only gemini-4-hydrogen-{low,medium,high,xhigh} and --effort accepts only low|medium|high|xhigh|max; minimal and off thinking levels are rejected by agy and cannot be run on the $0 subscription route."
+  "status": "not_available_on_zero_dollar_routes",
+  "reason": "agy exposes only gemini-4-hydrogen-{low,medium,high,xhigh} and --effort accepts only low|medium|high|xhigh|max; minimal and off thinking levels are rejected by agy and cannot be run on the $0 subscription route.",
+  "colab_ai_minimal_probe": {
+   "item": "W46.date-hydrogen-colab-minimal-probe",
+   "date": "2026-12-17",
+   "runtime": "Colab CPU (google-colab-cli, Python 3.13.18)",
+   "real_money_spent_usd": 0.0,
+   "colab_ai_exports": [
+    "generate_text",
+    "list_models",
+    "ModelProxyServiceError"
+   ],
+   "colab_ai_default_model": "google/gemini-3.8-flash",
+   "colab_ai_generate_text_signature": "(prompt: str, model_name: str = 'google/gemini-3.8-flash', stream: bool = False)",
+   "exposes_thinking_param": false,
+   "headless_list_models_error": "google.colab.userdata.TimeoutException: Requesting secret MODEL_PROXY_API_KEY timed out. Secrets can only be fetched when running from the Colab UI.",
+   "prior_ui_proxy_probe": {
+    "item": "W46.model-sweep-owner-gemini",
+    "date": "2026-12-03",
+    "models": [
+     "google/gemini-3.1-pro-preview",
+     "google/gemini-3.5-flash-lite",
+     "google/gemini-3.6-flash",
+     "google/gemini-3.8-flash"
+    ],
+    "dropped_params": {
+     "rotation": [
+      "reasoning_effort"
+     ]
+    }
+   },
+   "conclusion": "Colab CPU google.colab.ai does not serve Gemini 4 Hydrogen with minimal/off thinking (no thinking parameter in generate_text, MODEL_PROXY_API_KEY requires browser UI, and the UI proxy refused reasoning_effort in W46.model-sweep-owner-gemini). Keep Low as measured ($0; no paid AI Studio run)."
+  }
  },
  "dataset": {
   "source": "Library of Congress By the People (2026395156_csv.zip), public_dates.py seed 41",

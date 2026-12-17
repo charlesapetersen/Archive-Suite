@@ -314,12 +314,43 @@ def cmd_report(_args):
         "route": "agy (Antigravity Gemini subscription, $0 API)",
         "real_money_spent_usd": 0.0,
         "minimal_or_off_arm": {
-            "status": "not_available_on_subscription",
+            "status": "not_available_on_zero_dollar_routes",
             "reason": (
                 "agy exposes only gemini-4-hydrogen-{low,medium,high,xhigh} and --effort accepts only "
                 "low|medium|high|xhigh|max; minimal and off thinking levels are rejected by agy and "
                 "cannot be run on the $0 subscription route."
             ),
+            "colab_ai_minimal_probe": {
+                "item": "W46.date-hydrogen-colab-minimal-probe",
+                "date": "2026-12-17",
+                "runtime": "Colab CPU (google-colab-cli, Python 3.13.18)",
+                "real_money_spent_usd": 0.0,
+                "colab_ai_exports": ["generate_text", "list_models", "ModelProxyServiceError"],
+                "colab_ai_default_model": "google/gemini-3.8-flash",
+                "colab_ai_generate_text_signature": "(prompt: str, model_name: str = 'google/gemini-3.8-flash', stream: bool = False)",
+                "exposes_thinking_param": False,
+                "headless_list_models_error": (
+                    "google.colab.userdata.TimeoutException: Requesting secret MODEL_PROXY_API_KEY timed out. "
+                    "Secrets can only be fetched when running from the Colab UI."
+                ),
+                "prior_ui_proxy_probe": {
+                    "item": "W46.model-sweep-owner-gemini",
+                    "date": "2026-12-03",
+                    "models": [
+                        "google/gemini-3.1-pro-preview",
+                        "google/gemini-3.5-flash-lite",
+                        "google/gemini-3.6-flash",
+                        "google/gemini-3.8-flash",
+                    ],
+                    "dropped_params": {"rotation": ["reasoning_effort"]},
+                },
+                "conclusion": (
+                    "Colab CPU google.colab.ai does not serve Gemini 4 Hydrogen with minimal/off thinking "
+                    "(no thinking parameter in generate_text, MODEL_PROXY_API_KEY requires browser UI, and the "
+                    "UI proxy refused reasoning_effort in W46.model-sweep-owner-gemini). Keep Low as measured "
+                    "($0; no paid AI Studio run)."
+                ),
+            },
         },
         "dataset": {
             "source": "Library of Congress By the People (2026395156_csv.zip), public_dates.py seed 41",
@@ -421,9 +452,12 @@ def cmd_report(_args):
 
 `date-model.md` (`W41.date-model`) noted that no Gemini public baseline had been run on the 300 frozen dated public documents from Library of Congress *By the People* (seed 41). Because **Gemini 4 Hydrogen (Low)** is the app's default cloud reader/metadata model, this run measures it on all 300 frozen public documents using the exact app prompt (`date_tagging.build_prompt`, `ocr_poor=False`) and parser (`date_tagging.app_parse` + `public_dates.reply_day`).
 
-## Availability of `minimal`/`off` thinking on the subscription route
+## Availability of `minimal`/`off` thinking on `$0` routes
 
-The Antigravity CLI (`agy`) exposes four thinking tiers for Gemini 4 Hydrogen (`low`, `medium`, `high`, `xhigh`) and `--effort` accepts only `low|medium|high|xhigh|max`. Both `--effort minimal` and `--model gemini-4-hydrogen-minimal` are rejected by `agy`, and the separate `gemini` CLI does not serve Gemini 4 Hydrogen. Because this item is scoped to the `$0` Gemini subscription route, the `minimal`/`off` arm was **not** run here. The token breakdown below measures how much thinking `Low` actually spends on these 300 text-only dating prompts and estimates what a paid AI Studio `minimal`/`off` follow-up would cost.
+- **Antigravity subscription (`agy`, 2026-12-17):** The Antigravity CLI (`agy`) exposes four thinking tiers for Gemini 4 Hydrogen (`low`, `medium`, `high`, `xhigh`) and `--effort` accepts only `low|medium|high|xhigh|max`. Both `--effort minimal` and `--model gemini-4-hydrogen-minimal` are rejected by `agy`, and the separate `gemini` CLI does not serve Gemini 4 Hydrogen.
+- **Colab CPU `google.colab.ai` (`W46.date-hydrogen-colab-minimal-probe`, 2026-12-17):** Live probe on a fresh Colab CPU runtime via `google-colab-cli` (`colab new` + `colab exec`, Python 3.13.18, torn down cleanly, $0 real money / < 0.01 CU). `google.colab.ai` exports only `generate_text`, `list_models`, and `ModelProxyServiceError`. Its `generate_text(prompt: str, model_name: str = 'google/gemini-3.8-flash', stream: bool = False)` does **not** expose any thinking/reasoning parameter (`reasoning_effort`, `thinking_config`, `thinking_budget`, etc.) and forwards only `model`, `messages`, and `stream` to `_OpenAI(base_url=f'{{_get_model_proxy_host()}}/models/openapi', api_key=model_proxy_token)`. Calling `ai.list_models()` (or `ai.generate_text()`) from headless `colab exec` fails with `google.colab.userdata.TimeoutException: Requesting secret MODEL_PROXY_API_KEY timed out. Secrets can only be fetched when running from the Colab UI.` because `MODEL_PROXY_API_KEY` is not populated outside the Colab browser UI. Even in the Colab browser UI (recorded in `W46.model-sweep-owner-gemini` / `probe.json`, 2026-12-03), Colab's OpenAI-compatible model proxy **refused `reasoning_effort`** (`dropped_params: {{"rotation": ["reasoning_effort"]}}`) and offered only `google/gemini-3.1-pro-preview`, `google/gemini-3.5-flash-lite`, `google/gemini-3.6-flash`, and `google/gemini-3.8-flash` (with `google.colab.ai` still defaulting to `google/gemini-3.8-flash` on 2026-12-17).
+
+Because neither `$0` route serves Gemini 4 Hydrogen with `minimal`/`off` thinking, the `minimal`/`off` arm was **not** run; **Low (`agy`) stands as measured** ($0 real money; no paid AI Studio run). The token breakdown below measures how much thinking `Low` actually spends on these 300 text-only dating prompts and estimates what a paid AI Studio `minimal`/`off` follow-up would cost.
 
 ## Results
 
