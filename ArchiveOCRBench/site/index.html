@@ -43326,6 +43326,90 @@ true,
 "report":"bench-corpus/ext-b7b-paddle-20261217.md"
 },
 {
+"stratum":"L24",
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"setting":"vLLM greedy, 8192 tok, float16",
+"pages":40,
+"with_text":40,
+"nes":0.9364843644931365,
+"word_f1":0.8970165775712877,
+"chars_read":43631,
+"truth_chars":42793,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.886160180708887,
+0.9636478728903202
+],
+"word_f1_ci95":[
+0.845723235879005,
+0.9259852766067009
+],
+"median_nes":0.9640350877192982,
+"cap_pages":1,
+"error_pages":0,
+"non_cap_nes":0.9600047299362074,
+"non_cap_word_f1":0.9199361161210003,
+"wall_seconds":136.55,
+"report":"bench-corpus/ext-b8-paddle-20261217.md"
+},
+{
+"stratum":"N42",
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"setting":"vLLM greedy, 8192 tok, float16",
+"pages":40,
+"with_text":40,
+"nes":0.12910010523515067,
+"word_f1":0.0286834101853433,
+"chars_read":50982,
+"truth_chars":17893,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.11056270590095676,
+0.14712979980894386
+],
+"word_f1_ci95":[
+0.019850649583081685,
+0.03843892168714573
+],
+"median_nes":0.1444201312910285,
+"cap_pages":4,
+"error_pages":0,
+"non_cap_nes":0.14256827520562868,
+"non_cap_word_f1":0.026884937488711593,
+"wall_seconds":163.68,
+"report":"bench-corpus/ext-b8-paddle-20261217.md"
+},
+{
+"stratum":"N49",
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"setting":"vLLM greedy, 8192 tok, float16",
+"pages":22,
+"with_text":22,
+"nes":0.8244545510148537,
+"word_f1":0.7414389051822621,
+"chars_read":26992,
+"truth_chars":33742,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.740697614374142,
+0.8935314654584615
+],
+"word_f1_ci95":[
+0.7189473095463403,
+0.7630965981114263
+],
+"median_nes":0.9204481792717087,
+"cap_pages":0,
+"error_pages":0,
+"non_cap_nes":0.8244545510148537,
+"non_cap_word_f1":0.7414389051822621,
+"wall_seconds":47.81,
+"report":"bench-corpus/ext-b8-paddle-20261217.md"
+},
+{
 "stratum":"L16",
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "setting":"Nahuatl census and land records prompt, low effort",
@@ -71136,7 +71220,12 @@ true,
 "scope":"stratum",
 "parent_stratum":null
 },
-"best_local":null,
+"best_local":{
+"nes":93.65,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "score_scope":"stratum",
 "score_details":{
 "cloud":[
@@ -71147,11 +71236,18 @@ true,
 "parent_stratum":null
 }
 ],
-"local":[]
+"local":[
+{
+"nes":93.65,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"awaiting_local",
+"cloud_local_gap":4.75,
+"verdict":"local_ready",
 "note":"Forty French Guianese Creole prose pages from Alfred Par\u00e9pou\u2019s Atipa (roman guyanais), the first novel written in French Guianese Creole (1885). The references are proofread French Wikisource page revisions with the 1885 orthography retained.",
 "source_links":[
 {
@@ -79847,7 +79943,12 @@ true,
 "scope":"stratum",
 "parent_stratum":null
 },
-"best_local":null,
+"best_local":{
+"nes":82.45,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "score_scope":"stratum",
 "score_details":{
 "cloud":[
@@ -79858,11 +79959,18 @@ true,
 "parent_stratum":null
 }
 ],
-"local":[]
+"local":[
+{
+"nes":82.45,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"awaiting_local",
+"cloud_local_gap":16.98,
+"verdict":"cloud_leads",
 "note":"Twenty-two body pages of Shaykh A\u1e25mad Bayram\u2019s 1931 Tunis lecture on the Arabic language, printed by al-Ma\u1e6dba\u02bfa al-T\u016bnisiyya. The references are Arabic Wikisource pages validated by a second contributor in December 2026.",
 "source_links":[
 {
@@ -80145,7 +80253,12 @@ true,
 "scope":"stratum",
 "parent_stratum":null
 },
-"best_local":null,
+"best_local":{
+"nes":12.91,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "score_scope":"stratum",
 "score_details":{
 "cloud":[
@@ -80156,10 +80269,17 @@ true,
 "parent_stratum":null
 }
 ],
-"local":[]
+"local":[
+{
+"nes":12.91,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
+"cloud_local_gap":28.27,
 "verdict":"both_struggle",
 "note":"Forty handwritten Cherokee syllabary manuscript pages from the Jack and Anna Kilpatrick Collection at Yale\u2019s Beinecke Library (letters, Keetoowah Society and Cherokee Republican constitutional records, and Willie Jumper\u2019s 1964 story notebooks), with scholarly transcriptions from DAILP\u2019s Cherokees Writing the Keetoowah Way.",
 "source_links":[
@@ -80486,10 +80606,10 @@ true,
 "frozen_pages":895,
 "extension_pages":2329,
 "total_pages":3224,
-"local_ready":28,
-"cloud_leads":14,
+"local_ready":29,
+"cloud_leads":15,
 "both_struggle":20,
-"awaiting_local":17
+"awaiting_local":15
 }
 }
 },
