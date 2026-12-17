@@ -341,8 +341,10 @@ class PublicPageTests(unittest.TestCase):
                          (40, "se_asia_other", "Jakarta, Indonesia (national collection)"))
         indonesian_vision, = (row for row in scores if row["stratum"] == "E16" and row["reader"] == "Apple Vision")
         self.assertEqual((indonesian_vision["pages"], indonesian_vision["with_text"]), (40, 40))
-        self.assertEqual(indonesian["best_local"]["reader"], "Apple Vision")
-        self.assertEqual(indonesian["best_local"]["nes"], round(100 * indonesian_vision["nes"], 2))
+        # OvisOCR3 (32.00%) now outscores Apple Vision (15.97%) on E16, so check the rule, not a name.
+        indonesian_local = {(row["reader"], row["nes"]) for row in indonesian["score_details"]["local"]}
+        self.assertIn(("Apple Vision", round(100 * indonesian_vision["nes"], 2)), indonesian_local)
+        self.assertEqual(indonesian["best_local"]["nes"], max(nes for _, nes in indonesian_local))
         yiddish = next(row for row in world_era["items"] if row["id"] == "E11")
         self.assertEqual((yiddish["pages"], yiddish["region"], yiddish["place"]),
                          (40, "west_europe_americas", "Amsterdam, Netherlands"))
@@ -1018,10 +1020,10 @@ class PublicPageTests(unittest.TestCase):
         we = panel["public"]["world_era"]
         by_id = {it["id"]: it for it in we["items"]}
         # Strata whose only >=85/within-5 local score comes from unshipped open-weight models must be open_ready.
-        for sid in ("N5", "N6", "E2", "E8", "E12", "E15", "E18", "L36", "N7", "N11", "N22", "N39"):
+        for sid in ("N5", "N6", "E2", "E8", "E12", "E15", "L36", "N7", "N11", "N22", "N39"):
             self.assertEqual(by_id[sid]["verdict"], "open_ready", f"{sid} should be open_ready, not local_ready")
         # Strata where a Processor-offered local reader meets the bar remain local_ready.
-        for sid in ("L1", "E4a", "E6", "E7", "E17", "L10", "L14", "L24", "L26"):
+        for sid in ("L1", "E4a", "E6", "E7", "E17", "E18", "L10", "L14", "L24", "L26"):
             self.assertEqual(by_id[sid]["verdict"], "local_ready", f"{sid} should be local_ready")
             self.assertIsNotNone(by_id[sid]["best_app_local"])
         # Filter and legend labels must match in both site and public global templates.

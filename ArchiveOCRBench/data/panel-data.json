@@ -41203,6 +41203,174 @@
     "report": "bench-corpus/ext-b16-paddle-n52-20261217.md"
    },
    {
+    "stratum": "E16",
+    "reader": "OvisOCR3 (Colab L4)",
+    "setting": "vLLM greedy, 8192 tok, bfloat16",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.319978055824856,
+    "word_f1": 0.4560535671366959,
+    "chars_read": 711613,
+    "truth_chars": 636417,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.2931938235881421,
+     0.3461344764105963
+    ],
+    "word_f1_ci95": [
+     0.3815637752292963,
+     0.5269348400371581
+    ],
+    "median_nes": 0.3170962694556535,
+    "cap_pages": 23,
+    "error_pages": 0,
+    "non_cap_nes": 0.3501476055660918,
+    "non_cap_word_f1": 0.6005549447134289,
+    "wall_seconds": 805.55,
+    "report": "bench-corpus/ext-b1a-ov-20261217.md"
+   },
+   {
+    "stratum": "E17",
+    "reader": "OvisOCR3 (Colab L4)",
+    "setting": "vLLM greedy, 8192 tok, bfloat16",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.976912128487873,
+    "word_f1": 0.9626889497674653,
+    "chars_read": 45747,
+    "truth_chars": 44954,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.9723615026224405,
+     0.9802825703524632
+    ],
+    "word_f1_ci95": [
+     0.9550180134375836,
+     0.9696634523113019
+    ],
+    "median_nes": 0.9798994974874372,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.976912128487873,
+    "non_cap_word_f1": 0.9626889497674653,
+    "wall_seconds": 315.27,
+    "report": "bench-corpus/ext-b1a-ov-20261217.md"
+   },
+   {
+    "stratum": "E18",
+    "reader": "OvisOCR3 (Colab L4)",
+    "setting": "vLLM greedy, 8192 tok, bfloat16",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.8661149262437705,
+    "word_f1": 0.9065379355087261,
+    "chars_read": 15604,
+    "truth_chars": 15777,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.80960015700374,
+     0.9071946485502048
+    ],
+    "word_f1_ci95": [
+     0.8598670047048449,
+     0.9392329289595578
+    ],
+    "median_nes": 0.9037267080745341,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.8661149262437705,
+    "non_cap_word_f1": 0.9065379355087261,
+    "wall_seconds": 143.74,
+    "report": "bench-corpus/ext-b1a-ov-20261217.md"
+   },
+   {
+    "stratum": "N14",
+    "reader": "OvisOCR3 (Colab L4)",
+    "setting": "vLLM greedy, 8192 tok, bfloat16",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.046470679213745994,
+    "word_f1": 0.0,
+    "chars_read": 130974,
+    "truth_chars": 20932,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.032023354514889496,
+     0.061835457248922275
+    ],
+    "word_f1_ci95": [
+     0.0,
+     0.0
+    ],
+    "median_nes": 0.01889511609287431,
+    "cap_pages": 27,
+    "error_pages": 0,
+    "non_cap_nes": 0.11469319928768072,
+    "non_cap_word_f1": 0.0,
+    "wall_seconds": 571.65,
+    "report": "bench-corpus/ext-b1a-ov-20261217.md"
+   },
+   {
+    "stratum": "N15",
+    "reader": "OvisOCR3 (Colab L4)",
+    "setting": "vLLM greedy, 8192 tok, bfloat16",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.028194522521245064,
+    "word_f1": 0.0,
+    "chars_read": 242641,
+    "truth_chars": 25779,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.019448092637426515,
+     0.040388784499215125
+    ],
+    "word_f1_ci95": [
+     0.0,
+     0.0
+    ],
+    "median_nes": 0.022600528324038693,
+    "cap_pages": 38,
+    "error_pages": 0,
+    "non_cap_nes": 0.16943418951116695,
+    "non_cap_word_f1": 0.0,
+    "wall_seconds": 723.02,
+    "report": "bench-corpus/ext-b1a-ov-20261217.md"
+   },
+   {
+    "stratum": "N25",
+    "reader": "OvisOCR3 (Colab L4)",
+    "setting": "vLLM greedy, 8192 tok, bfloat16",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.0063577141366909975,
+    "word_f1": 0.0,
+    "chars_read": 232355,
+    "truth_chars": 25344,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.003223393092995039,
+     0.010492460612370292
+    ],
+    "word_f1_ci95": [
+     0.0,
+     0.0
+    ],
+    "median_nes": 0.0019767186470458498,
+    "cap_pages": 35,
+    "error_pages": 0,
+    "non_cap_nes": 0.0320245571201875,
+    "non_cap_word_f1": 0.0,
+    "wall_seconds": 722.08,
+    "report": "bench-corpus/ext-b1a-ov-20261217.md"
+   },
+   {
     "stratum": "E11",
     "reader": "CHURRO-3B (Colab L4)",
     "setting": "Whole page, CHURRO prompt, greedy (8,192 tok cap)",
@@ -68889,14 +69057,14 @@
       "parent_stratum": null
      },
      "best_local": {
-      "nes": 15.97,
-      "reader": "Apple Vision",
+      "nes": 32.0,
+      "reader": "OvisOCR3 (Colab L4)",
       "scope": "stratum",
       "parent_stratum": null
      },
      "best_app_local": {
-      "nes": 15.97,
-      "reader": "Apple Vision",
+      "nes": 32.0,
+      "reader": "OvisOCR3 (Colab L4)",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -68918,6 +69086,12 @@
       ],
       "local": [
        {
+        "nes": 32.0,
+        "reader": "OvisOCR3 (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
         "nes": 15.97,
         "reader": "Apple Vision",
         "scope": "stratum",
@@ -68932,7 +69106,7 @@
       ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": 19.63,
+     "cloud_local_gap": 3.6,
      "verdict": "both_struggle",
      "note": "Forty full scans from three newspapers. The manual references cover articles and omit ads and captions. Word overlap is the main measure because reference article order can differ from the printed layout.",
      "source_links": [
@@ -69152,8 +69326,8 @@
       "parent_stratum": null
      },
      "best_app_local": {
-      "nes": 97.07,
-      "reader": "Apple Vision",
+      "nes": 97.69,
+      "reader": "OvisOCR3 (Colab L4)",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -69174,6 +69348,12 @@
        }
       ],
       "local": [
+       {
+        "nes": 97.69,
+        "reader": "OvisOCR3 (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
        {
         "nes": 97.33,
         "reader": "PaddleOCR-VL-1.6 (Colab T4)",
@@ -69573,8 +69753,8 @@
       "parent_stratum": null
      },
      "best_app_local": {
-      "nes": 0.56,
-      "reader": "Apple Vision",
+      "nes": 86.61,
+      "reader": "OvisOCR3 (Colab L4)",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -69595,6 +69775,12 @@
        }
       ],
       "local": [
+       {
+        "nes": 86.61,
+        "reader": "OvisOCR3 (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
        {
         "nes": 87.95,
         "reader": "PaddleOCR-VL-1.6 (Colab T4)",
@@ -69629,7 +69815,7 @@
      },
      "parent_stratum": null,
      "cloud_local_gap": -1.47,
-     "verdict": "open_ready",
+     "verdict": "local_ready",
      "note": "Forty pages of Yosano Hiroshi\u2019s Japanese newspaper dispatches written in Paris in 1912 and collected in the 1914 Tokyo edition of Pari yori. The pin marks the city of composition.",
      "source_links": [
       {
@@ -76025,12 +76211,17 @@
       "parent_stratum": null
      },
      "best_local": {
-      "nes": 2.78,
-      "reader": "Xiaomi-OCR-0 (Colab T4)",
+      "nes": 4.65,
+      "reader": "OvisOCR3 (Colab L4)",
       "scope": "stratum",
       "parent_stratum": null
      },
-     "best_app_local": null,
+     "best_app_local": {
+      "nes": 4.65,
+      "reader": "OvisOCR3 (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -76048,6 +76239,12 @@
        }
       ],
       "local": [
+       {
+        "nes": 4.65,
+        "reader": "OvisOCR3 (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
        {
         "nes": 1.13,
         "reader": "PaddleOCR-VL-1.6 (Colab T4)",
@@ -76069,7 +76266,7 @@
       ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": 69.5,
+     "cloud_local_gap": 67.63,
      "verdict": "both_struggle",
      "note": "Forty folio sides of British Library Or 718, a two-column parchment manuscript copied in Gondar. References follow the Beta ma\u1e63\u0101\u1e25\u01ddft scholarly edition.",
      "source_links": [
@@ -76151,6 +76348,12 @@
        }
       ],
       "local": [
+       {
+        "nes": 2.82,
+        "reader": "OvisOCR3 (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
        {
         "nes": 4.71,
         "reader": "PaddleOCR-VL-1.6 (Colab T4)",
@@ -77754,6 +77957,12 @@
        }
       ],
       "local": [
+       {
+        "nes": 0.64,
+        "reader": "OvisOCR3 (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
        {
         "nes": 0.44,
         "reader": "PaddleOCR-VL-1.6 (Colab T4)",
@@ -82493,8 +82702,8 @@
     "frozen_pages": 895,
     "extension_pages": 2537,
     "total_pages": 3432,
-    "local_ready": 18,
-    "open_ready": 12,
+    "local_ready": 19,
+    "open_ready": 11,
     "cloud_leads": 18,
     "both_struggle": 23,
     "awaiting_local": 14,
