@@ -44615,6 +44615,35 @@ true,
 "terms":0
 },
 {
+"stratum":"N42",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Handwritten Cherokee syllabary manuscript prompt (1903-1964 Yale Kilpatrick / DAILP, top-to-bottom with inline English), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.4118435074504987,
+"nes_answered":0.4118435074504987,
+"word_f1":0.10381693374195225,
+"cer":0.7478127482516612,
+"nes_ci95":[
+0.38508435482361375,
+0.4379041517058715
+],
+"word_f1_ci95":[
+0.07683415292181263,
+0.1324453591084652
+],
+"median_nes":0.4187585452556741,
+"chars_read":17132,
+"truth_chars":14490,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-n42-hydrogen-20261217.md"
+},
+{
 "stratum":"N44",
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "setting":"Printed 1962 Benghazi Arabic poetry book prompt (right-then-left hemistich, footnotes, harakat/tatweel), low effort",
@@ -78737,7 +78766,7 @@ true,
 {
 "id":"N42",
 "corpus":"extension",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"west_europe_americas",
 "region_label":"Western Europe & Americas",
 "era":"1900_present",
@@ -78759,16 +78788,28 @@ true,
 "lat":35.9154,
 "x":247.1,
 "y":139.33,
-"best_cloud":null,
+"best_cloud":{
+"nes":41.18,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "best_local":null,
 "score_scope":"stratum",
 "score_details":{
-"cloud":[],
+"cloud":[
+{
+"nes":41.18,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+}
+],
 "local":[]
 },
 "parent_stratum":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"both_struggle",
 "note":"Forty handwritten Cherokee syllabary manuscript pages from the Jack and Anna Kilpatrick Collection at Yale\u2019s Beinecke Library (letters, Keetoowah Society and Cherokee Republican constitutional records, and Willie Jumper\u2019s 1964 story notebooks), with scholarly transcriptions from DAILP\u2019s Cherokees Writing the Keetoowah Way.",
 "source_links":[
 {
@@ -79090,7 +79131,7 @@ true,
 "total_pages":3162,
 "local_ready":26,
 "cloud_leads":13,
-"both_struggle":19,
+"both_struggle":20,
 "awaiting_local":18
 }
 }
