@@ -494,7 +494,7 @@ th[aria-sort=descending] button::after { content: " ↓"; }
 .we-slider-head strong { font-size: .88rem; }
 .we-slider-head span { font: 700 .86rem/1.2 var(--sans); color: var(--orange); }
 .we-slider { width: 100%; accent-color: var(--orange); cursor: pointer; margin: .15rem 0; }
-.we-slider-ticks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.we-slider-ticks { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .we-tick { border: 0; background: none; padding: 2px 4px; font: 600 .74rem/1.25 var(--sans); color: var(--dim); cursor: pointer; text-align: center; }
 .we-tick:first-child { text-align: left; }
 .we-tick:last-child { text-align: right; }
@@ -1717,30 +1717,21 @@ function syncPolityLayers(svg) {
     "1000_1500": "Basemap: Natural Earth 50m physical coastlines (Public Domain; materials span 1000–1500 CE).",
     "1500_1750": "Basemap: Natural Earth 50m physical coastlines (Public Domain; materials span 1500–1750).",
     "1750_1900": weShowBorders
-      ? "Basemap: Natural Earth 50m coastlines with subtle 1886 state boundaries (CShapes 2.0, ETH Zurich; materials span 1750–1900)."
+      ? "Basemap: Natural Earth 50m coastlines (subtle 1886 state boundaries from CShapes 2.0 appear on zoom; materials span 1750–1900)."
       : "Basemap: Natural Earth 50m physical coastlines only (polity boundaries hidden; materials span 1750–1900).",
     "1900_present": weShowBorders
-      ? "Basemap: Natural Earth 50m coastlines with subtle 1960 state boundaries (CShapes 2.0, ETH Zurich; materials span 1900–present)."
+      ? "Basemap: Natural Earth 50m coastlines (subtle 1960 state boundaries from CShapes 2.0 appear on zoom; materials span 1900–present)."
       : "Basemap: Natural Earth 50m physical coastlines only (polity boundaries hidden; materials span 1900–present).",
   };
   if (get("we-basemap-caption")) get("we-basemap-caption").textContent = eraBorderCaption[weEra] || eraBorderCaption.all;
+  const zoomAlpha = weClamp((weZoom.zoom - 1.35) / 1.15, 0, 1);
   for (const layer of svg.querySelectorAll("g.we-hist-layer")) {
-    if (!weShowBorders || layer.dataset.era !== weEra) {
+    if (!weShowBorders || layer.dataset.era !== weEra || zoomAlpha <= 0.001) {
       layer.style.display = "none";
       continue;
     }
-    if (weEra === "all") {
-      const alpha = weClamp((weZoom.zoom - 1.35) / 1.15, 0, 1);
-      if (alpha <= 0.001) {
-        layer.style.display = "none";
-      } else {
-        layer.style.display = "";
-        layer.style.opacity = alpha.toFixed(3);
-      }
-    } else {
-      layer.style.display = "";
-      layer.style.opacity = "1";
-    }
+    layer.style.display = "";
+    layer.style.opacity = zoomAlpha.toFixed(3);
   }
 }
 
