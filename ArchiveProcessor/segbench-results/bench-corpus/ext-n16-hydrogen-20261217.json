@@ -1,0 +1,99 @@
+{
+  "report": "bench-corpus/ext-n16-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 40,
+  "selected_manifest_sha256": "dd972caa1764d68d9fcce3c7b45668655a94380e83e63312a4aec38d1c4bbc8e",
+  "rows": [
+    {
+      "stratum": "N16",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.9754347134746268,
+      "nes_answered": 0.9754347134746268,
+      "word_f1": 0.9660249293873162,
+      "cer": 0.024708200204546345,
+      "nes_ci95": [
+        0.9727113428192764,
+        0.9781467693646925
+      ],
+      "word_f1_ci95": [
+        0.9594762758182773,
+        0.9723591989148025
+      ],
+      "median_nes": 0.975367626467861,
+      "chars_read": 19185,
+      "truth_chars": 19173,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 40,
+      "status_counts": {
+        "ok": 40
+      },
+      "report": "bench-corpus/ext-n16-hydrogen-20261217.md"
+    }
+  ],
+  "paired_vs_sol": {
+    "comparator": "GPT-6.2 Sol (Codex subscription)",
+    "matched_prompt": "ocr_panel.PROMPT",
+    "prompt_sha256": "2ab7ab039a6e42db6734ad7c7e5a168a60856d3bfb27e02f6c2bef08137aee8d",
+    "n": 40,
+    "sol_nes": 0.900863935894319,
+    "sol_word_f1": 0.8168830964487933,
+    "delta_nes": 0.07457077758030764,
+    "delta_nes_ci95": [
+      0.060784228650408154,
+      0.09005914608489271
+    ],
+    "delta_nes_p": 9.999000099990002e-05,
+    "nes_wins": 40,
+    "nes_losses": 0,
+    "nes_ties": 0,
+    "delta_word_f1": 0.14914183293852304,
+    "delta_word_f1_ci95": [
+      0.12674211780324934,
+      0.17208947748223824
+    ],
+    "delta_word_f1_p": 9.999000099990002e-05,
+    "word_f1_wins": 40,
+    "word_f1_losses": 0,
+    "word_f1_ties": 0
+  },
+  "diagnostics": {
+    "folio_stripped_nes": 0.9818606243335583,
+    "folio_stripped_word_f1": 0.9731932571539282,
+    "folio_line_pages": 40,
+    "latin_leak_pages": 0,
+    "illegible_markers_total": 0,
+    "pages_ge_95_nes": 40,
+    "pages_ge_90_nes": 40,
+    "min_nes": 0.9515151515151515,
+    "max_nes": 0.9904306220095693
+  },
+  "scoring": {
+    "prompt_name": "ocr_panel.PROMPT",
+    "prompt_sha256": "2ab7ab039a6e42db6734ad7c7e5a168a60856d3bfb27e02f6c2bef08137aee8d",
+    "parser": "ocr_truth.parse_draft",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false,
+    "new_subscription_requests": 0,
+    "receipt_source": "W52.bench-lang-script-expand-20261214-wave5-hydrogen/responses/N16"
+  },
+  "collection": {
+    "ocr_requests": 40,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 10.732,
+    "sum_successful_request_s": 434.158,
+    "output_tokens": 42316
+  }
+}

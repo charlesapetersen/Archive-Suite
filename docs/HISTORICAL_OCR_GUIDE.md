@@ -184,6 +184,17 @@ far outperforms West African Ajami strata, vocalized Swahili Ajami still
 needs specialist review before relying on exact words.
 [Hydrogen N52 card](../ArchiveProcessor/segbench-results/bench-corpus/ext-n52-hydrogen-20261217.md).
 
+**Armenian print.** On 40 pages of Shushanik Kurghinian’s 1907 poetry
+collection (*The Bells of Dawn*, fascicle I, `N16`), Apple Vision does
+not recognize Armenian script (7.45% character similarity, 0.00% exact-word
+F1). Under the exact same generic panel prompt, GPT-6.2 Sol scored 90.09%
+strict NES (81.69% word F1) and Gemini 4 Hydrogen Low scored **97.54%
+strict NES** (**96.60% word F1**, **2.47% CER**), beating Sol on all
+40/40 pages (+7.46 pp NES, +14.91 pp word F1). Use a cloud reader rather
+than Apple Vision for historical Armenian print.
+[Hydrogen N16 card](../ArchiveProcessor/segbench-results/bench-corpus/ext-n16-hydrogen-20261217.md) ·
+[Rebuilt print batch 3](../ArchiveProcessor/segbench-results/bench-corpus/ext-clean-print-b3.md).
+
 ---
 
 ## A 4-step verification workflow for historians
