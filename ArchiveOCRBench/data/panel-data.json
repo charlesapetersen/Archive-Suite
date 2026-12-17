@@ -40306,6 +40306,14 @@
     "pages": 40
    },
    {
+    "stratum": "L31",
+    "language": "Dutch",
+    "script": "Latn",
+    "era": "18th\u201319th century (1702\u20131865)",
+    "kind": "Handwritten colonial archival manuscript",
+    "pages": 40
+   },
+   {
     "stratum": "L33",
     "language": "Spanish",
     "script": "Latin",
@@ -69109,6 +69117,371 @@
      "sample_image_url": null
     },
     {
+     "id": "L31",
+     "corpus": "extension",
+     "status": "frozen_unscored",
+     "region": "west_africa",
+     "region_label": "West Africa",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1702\u20131865",
+     "script": "Latin",
+     "languages": "Dutch",
+     "kind": "Handwritten colonial archival manuscripts",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "GH"
+     ],
+     "place": "Elmina, Ghana",
+     "place_precision": "provenance",
+     "place_basis": "Forty handwritten Dutch Gold Coast archival pages from Nationaal Archief inventories 1.05.14, 1.05.01.02 (Kust van Guinea), and 2.10.01 (inv. 3964\u20134027), centered on Fort St. George d\u2019Elmina and its outforts (Accra, Axim, Butre, Shama, Sekondi, Kumasi) in present-day Ghana, 1702\u20131865.",
+     "lon": -1.3509,
+     "lat": 5.0847,
+     "x": 476.47,
+     "y": 232.62,
+     "best_cloud": null,
+     "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Forty manuscript pages from the Dutch Gold Coast (Elmina, Accra, Axim, Shama, Butre, Sekondi, Kumasi, and Cape Coast, present-day Ghana) across Nationaal Archief inventories 1.05.14, 1.05.01.02, and 2.10.01. Nationaal Archief\u2019s human-transcribed PAGE XML supplies the diplomatic references; Dutch HTR models trained on those Zenodo releases are excluded from scoring.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.14/invnr/277"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.14_277_0218.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.14/invnr/369"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.14_369_0025.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.14/invnr/379"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.14_379_0177.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.14/invnr/424"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.14_424_0042.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.14/invnr/551"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.14_551_0157.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.14/invnr/558"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.14_558_0799.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.14/invnr/793"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.14_793_0305.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.14/invnr/900"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.14_900_0134.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.14/invnr/990"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.14_990_0009.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.14/invnr/1033"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.14_1033_0131.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/98"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_98_0486.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/102"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_102_0415.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/105"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_105_0142.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/113"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_113_0140.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/290"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_290_0120.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/294"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_294_0018.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/497"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_497_0281.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/498"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_498_0282.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/500"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_500_1124.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/920"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_920_0057.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/923"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_923_0108.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/925"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_925_0506.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/927"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_927_0186.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/931"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_931_0008.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/936"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_936_0129.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/937"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_937_0506.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/939"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_939_0505.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/964"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_964_0056.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/966"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_966_0673.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/993"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_993_0158.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/1000"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_1000_0082.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02/invnr/1327"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.01.02_1327_0049.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/2.10.01/invnr/3964"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19549948#NL-HaNA_2.10.01_3964_0081.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/2.10.01/invnr/3966"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19549948#NL-HaNA_2.10.01_3966_0049.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/2.10.01/invnr/3979"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19549948#NL-HaNA_2.10.01_3979_0021.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/2.10.01/invnr/3991"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19549948#NL-HaNA_2.10.01_3991_0109.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/2.10.01/invnr/4002"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19549948#NL-HaNA_2.10.01_4002_0103.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/2.10.01/invnr/4006"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19549948#NL-HaNA_2.10.01_4006_0224.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/2.10.01/invnr/4019"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19549948#NL-HaNA_2.10.01_4019_0239.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/2.10.01/invnr/4027"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19549948#NL-HaNA_2.10.01_4027_0118.xml"
+      }
+     ],
+     "licences": [
+      "Nationaal Archief (The Hague) HTR Ground Truth (Zenodo 19450810 & 19549948), CC BY 4.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "N7",
      "corpus": "extension",
      "status": "frozen_unscored",
@@ -75416,11 +75789,11 @@
     }
    ],
    "summary": {
-    "captured_strata": 74,
-    "captured_pages": 3013,
+    "captured_strata": 75,
+    "captured_pages": 3053,
     "frozen_pages": 895,
-    "extension_pages": 2123,
-    "total_pages": 3018,
+    "extension_pages": 2163,
+    "total_pages": 3058,
     "local_ready": 24,
     "cloud_leads": 12,
     "both_struggle": 19,

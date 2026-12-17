@@ -1731,6 +1731,47 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n44_mahdawi_diwan.py freeze \
 The fetch saves each page's current revision history; the manifest
 records the revision used. [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261216-W52.bench-expand-strata-africa-n44-freeze.md).
 
+### L31 — Handwritten Dutch Gold Coast manuscripts from Elmina (1702–1865)
+
+Forty full manuscript pages from the Dutch Gold Coast (*Kust van Guinea*,
+present-day Ghana), spanning 1702 to 1865: fort journals, incoming letters,
+ordinances, estate records, and trade registers from Fort St. George
+d’Elmina, Fort Crêvecoeur (Accra), Axim, Butre, Shama, Sekondi, Kumasi,
+and Cape Coast. The draw combines 10 pages from Nationaal Archief
+`1.05.14` (*Nederlandse Bezittingen ter Kuste van Guinea*), 22 pages from
+`1.05.01.02` (*Tweede West-Indische Compagnie*, Kust van Guinea series),
+and 8 pages from `2.10.01` (*Ministerie van Koloniën*, Kust van Guinea
+inventories `3964`–`4027`). Every inventory number is verified against the
+official Nationaal Archief EAD XML catalogues. The World/Eras pin marks
+Elmina, Ghana (`5.0847° N, 1.3509° W`).
+[Archive 1.05.14](https://www.nationaalarchief.nl/onderzoeken/archief/1.05.14) ·
+[Archive 1.05.01.02](https://www.nationaalarchief.nl/onderzoeken/archief/1.05.01.02) ·
+[Archive 2.10.01](https://www.nationaalarchief.nl/onderzoeken/archief/2.10.01) ·
+[Zenodo 19450810](https://zenodo.org/records/19450810) ·
+[Zenodo 19549948](https://zenodo.org/records/19549948).
+
+The Nationaal Archief (The Hague) published the paired JPEG scans and
+human-transcribed PAGE XML ground truth under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Because these
+two 2026 Zenodo deposits were released as Dutch HTR training sets, any
+Nationaal Archief, Loghi, or Transkribus Dutch specialist model trained on
+them is excluded from scoring on L31. General frontier and Mac-local
+models are unaffected, and the pinned CHURRO-DS audit found zero overlap.
+The builder extracts `<TextLine>/<TextEquiv>/<Unicode>` in PAGE XML
+document order, skips blank lines, applies Unicode NFC and whitespace
+normalization, and copies each JPEG byte for byte. Pages under 200
+characters or originating in Amsterdam rather than on the Gold Coast were
+excluded, never amended.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/l31_gold_coast_manuscripts.py fetch /tmp/l31-raw
+python3 ArchiveProcessor/scripts/segbench/corpus/l31_gold_coast_manuscripts.py freeze /tmp/l31-raw /tmp/w52-l31-stage
+```
+
+The fetch downloads only the 40 pinned XML and JPEG pairs via HTTP Range
+requests with ZIP CRC-32 verification. [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261216-W52.bench-expand-strata-africa-l31-freeze.md) ·
+[CHURRO audit record](l31-gold-coast-churro-audit.json).
+
 ### E18 — Paris Japanese dispatches (1912)
 
 Forty pages of Japanese newspaper dispatches written by Yosano Hiroshi

@@ -574,6 +574,13 @@
       "place": "Warsaw, Poland (1891 and 1908 print)",
       "precision": "provenance",
       "basis": "Two Warsaw editions: Kostrzewski 1891 and Junosza 1908; 40 Polish Wikisource pages"
+    },
+    "L31": {
+      "lon": -1.3509,
+      "lat": 5.0847,
+      "place": "Elmina, Ghana",
+      "precision": "provenance",
+      "basis": "Forty handwritten Dutch Gold Coast archival pages from Nationaal Archief inventories 1.05.14, 1.05.01.02 (Kust van Guinea), and 2.10.01 (inv. 3964–4027), centered on Fort St. George d’Elmina and its outforts (Accra, Axim, Butre, Shama, Sekondi, Kumasi) in present-day Ghana, 1702–1865."
     }
   }
 }
