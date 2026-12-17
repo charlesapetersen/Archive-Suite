@@ -1,0 +1,105 @@
+{
+  "report": "bench-corpus/ext-n12-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 40,
+  "selected_manifest_sha256": "54c35752f74409af6a0538360bf5e843c01981d463adea7090255c15d4efebaf",
+  "rows": [
+    {
+      "stratum": "N12",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "1924 Vietnamese Quốc ngữ administrative survey column prompt (matching manifest convention), low effort",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.9916619934037442,
+      "nes_answered": 0.9916619934037442,
+      "word_f1": 0.9655623472352362,
+      "cer": 0.008384835052101287,
+      "nes_ci95": [
+        0.990184204184515,
+        0.9930561778904327
+      ],
+      "word_f1_ci95": [
+        0.9587220610391792,
+        0.9723069622575357
+      ],
+      "median_nes": 0.9929915276205028,
+      "chars_read": 51043,
+      "truth_chars": 51042,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 40,
+      "status_counts": {
+        "ok": 40
+      },
+      "report": "bench-corpus/ext-n12-hydrogen-20261217.md"
+    }
+  ],
+  "paired_vs_gpt_6_2_sol": {
+    "sol_nes": 0.9953844849377662,
+    "sol_word_f1": 0.9886304422231104,
+    "delta_nes": -0.0037224915340220628,
+    "delta_nes_ci95": [
+      -0.004777140267044627,
+      -0.002676212614359172
+    ],
+    "delta_nes_p": 9.999000099990002e-05,
+    "higher_nes_pages": 4,
+    "lower_nes_pages": 35,
+    "tied_nes_pages": 1,
+    "delta_word_f1": -0.023068094987874228,
+    "delta_word_f1_ci95": [
+      -0.029278563393932883,
+      -0.016996214109683317
+    ],
+    "delta_word_f1_p": 9.999000099990002e-05,
+    "higher_word_f1_pages": 3,
+    "lower_word_f1_pages": 35,
+    "tied_word_f1_pages": 2
+  },
+  "diagnostics": {
+    "whitespace_stripped_nes": 0.9947421453289694,
+    "diacritic_stripped_nes": 0.9950261278604648,
+    "diacritic_stripped_word_f1": 0.9812233816269691,
+    "casefolded_nes": 0.9916619934037442,
+    "viet_diacritic_chars_total": 14757,
+    "illegible_markers_total": 0,
+    "pages_with_viet_diacritics": 40,
+    "pages_over_99_nes": 30,
+    "pages_over_995_nes": 7,
+    "min_nes": 0.9785900783289817,
+    "max_nes": 0.9989727786337956,
+    "min_nes_page": "tonkin-p070",
+    "max_nes_page": "tonkin-p054"
+  },
+  "scoring": {
+    "prompt_sha256": "857d117d75b5f61a710cbceb4acc19e7eb6212c071cd066e52e8cebf301d35e3",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 40,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 15.943,
+    "sum_successful_request_s": 651.329,
+    "output_tokens": 60067,
+    "quota_checks": 16,
+    "quota_start": {
+      "weekly": 0.8830878138542175,
+      "5h": 0.8557831048965454
+    },
+    "quota_end": {
+      "weekly": 0.880161464214325,
+      "5h": 0.8607006669044495
+    }
+  }
+}
