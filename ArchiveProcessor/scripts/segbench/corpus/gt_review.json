@@ -574,9 +574,18 @@
       "host": "github.com",
       "sha256": "469b0b2ba982a295c0b041baf4cf9fcd1167f5efe4851b0a0e3a6a809ce66d2f",
       "review_evidence": "All 20 complete single-page Malagasy archival leaves (19 faded 1925–1928 typescripts and 1 cursive handwritten manuscript leaf, p12 / poem 20; 21,926 chars) from Jean-Joseph Rabearivelo’s Poèmes épars en malgache (Antananarivo, Madagascar), edited by Claire Riffard (ITEM, UMR 8132 CNRS–ENS) and encoded/reviewed in TEI-XML by Clément Plancq (Lattice) under CC BY-SA 4.0 at pinned commit d6602790a55fb024dbe3dc94538a51b15c66c0c3 (SHA-256 3ffbaf95252a4b43b745e9e4e084de7e25f9a3c1adf9bb3e2a46574aa0f6f8f1). Tier 1 under the 2026-12-17 Hybrid rule. Full-resolution EMAN archival JPEGs (~1,900x2,500 px) verified visually 20/20 for 1-to-1 full-page coverage; extracted deterministically and reproduced byte-identically across two independent downloads."
+    },
+    "L12": {
+      "gt_origin": "external-human-verified",
+      "publisher": "CorColombia, Corpus histórico del español de Colombia (GRAFILA, Université de Lausanne; CHARTA network)",
+      "url_field": "item_url",
+      "host": "grafila.unil.ch",
+      "sha256": "33704e2211d98f9c9b622a2d52ebbbb017f0735bfa7bde2e4cbdd74d91cd542a",
+      "review_evidence": "Scholarly paleographic edition of the Ospina family letters (EAFIT archive) under the CHARTA transcription criteria; the project director, Elena Diez del Corral Areta, edited (transcribed or reviewed) every manuscript (site, Investigadores). Each folio opens with <pb facs=> naming its facsimile, so text and scan pair deterministically. The draw rule (letters with facsimiles; drop pages with gaps or supplied letters, under 150 characters, or facsimiles under 700 px; one page per letter in SHA-256 order of the id, then second pages, to 40) was fixed from the edition's markup and metadata before any reader ran. All 40 edition fragments and facsimiles were bit-identical across two independent downloads. All rights reserved; publish_image false; European-language source allowed by the owner on 2026-12-17 (South America counted apart from the Caribbean).",
+      "publisher_work": "https://grafila.unil.ch/corcolombia/"
     }
   },
-  "readme_sha256": "2355fd91b0ed632460ea1e072d28dcdd9bce1eb1f3787a5d016067fce0ee42f0",
+  "readme_sha256": "49f352efd66444c1e4a5ca444da9d2097f45c7519c028f0c54083ec65b3a3a24",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -739,6 +748,7 @@
     "test_src_tapus.py": "6e89a875b7a1cb1301ee387f4663fd4a3e0ae37228e2ecc178ad5e27a9680243",
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
-    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb"
+    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
+    "l12_corcolombia_letters.py": "ac6adaefcec5876032bab1b38c1e7bf59a9d15ce4b0d489fd4d4754e57645a99"
   }
 }

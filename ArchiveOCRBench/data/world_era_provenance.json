@@ -533,6 +533,13 @@
       "precision": "regional_anchor",
       "basis": "A regional anchor for Liebig (Leipzig and Heidelberg, 1878) and Wegener (Braunschweig, 1929)."
     },
+    "L12": {
+      "lon": -74.0721,
+      "lat": 4.711,
+      "place": "Bogotá, Colombia",
+      "precision": "regional_anchor",
+      "basis": "Forty handwritten pages from 36 Ospina family letters (CorColombia, EAFIT archive), 1849–1879: Bogotá (16 pages), Medellín (14), smaller places in Antioquia and Cundinamarca, and one from Saint Thomas. The pin sits at Bogotá, the place with the most pages, using standard city coordinates (GeoNames 3688689)."
+    },
     "L13": {
       "lon": -58.383,
       "lat": -34.6,

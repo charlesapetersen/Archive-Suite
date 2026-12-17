@@ -1896,6 +1896,16 @@ python3 "$corpus/n27_ticha_zapotec.py" --download "$ticha_html" "$stage"
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-americas-oceania-n27-ticha-freeze.md) · [CHURRO-DS audit](n27-ticha-churro-audit.json).
 
+### L12 — Colombian private letters, Ospina family papers (1849–1879)
+
+Forty handwritten folio pages from 36 private letters of the Ospina family (letters to and from Mariano Ospina Rodríguez), written in Bogotá (16 pages), Medellín (14) and smaller Antioquian and Cundinamarcan places, and one from Saint Thomas in the Danish West Indies, 1849–1879. Most pages are by Enriqueta Vásquez de Ospina (24); the others are by Pastor Ospina Rodríguez, Santiago Ospina Vásquez, Marcelina Ospina Barrientos and Ulpiana Barrientos. The originals are in the EAFIT university archive in Medellín. Scans and references come from [CorColombia](https://grafila.unil.ch/corcolombia/), the *Corpus histórico del español de Colombia* (GRAFILA, Université de Lausanne; director Elena Diez del Corral Areta; CHARTA network), a scholarly paleographic edition whose director edited every manuscript. All rights reserved: `publish_image` is false and no reference text is published. Spanish is a European language; the owner allowed it on 2026-12-17, counting South America apart from the Caribbean for the regional European-language cap. The draw rule was fixed from the edition's markup and metadata before any reader ran: the 55 letters with facsimiles; one page per `<pb facs=…>`; pages dropped when the facsimile does not download, when the edition marks a gap or supplied letters (stain, tear, fold, illegible), when the reference is under 150 characters, or when the facsimile is under 700 pixels on its long side (the publisher serves some letters only as thumbnails); then letters ordered by the SHA-256 of their CorColombia id, taking each letter's first remaining page, then second pages, until 40. References are the edition's paleographic layer rendered diplomatically: the editors' abbreviation expansions (`<ex>`) are omitted, interlinear and overwritten additions kept, struck-out words (which the edition does not transcribe), rubrics and folio numbers omitted; lines follow the edition's line breaks. Facsimiles are small (787 to 2,492 pixels on the long side, most between 900 and 1,100) and carry the EAFIT watermark and archive stamps, which are not in the reference. The builder pins the SHA-256 of every edition fragment and facsimile; two independent downloads produced identical pins and identical source pairs. Pinned CHURRO-DS (`cbeaba69`, 107 shards): 0 image-byte matches in 3.98M comparisons, 0 exact 64-character passage hits across 30,046 anchors, and no CorColombia, Ospina or EAFIT record; saved Transkribus public snapshots list no Colombian or 19th-century Spanish letter set.
+
+```bash
+python3 "$corpus/l12_corcolombia_letters.py" --download "$corcolombia_cache" "$stage"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-americas-oceania-l12-corcolombia-freeze.md) · [CHURRO-DS audit](l12-corcolombia-churro-audit.json).
+
 ### L36 — Turkish party yearbook printed for the Republic's fifteenth anniversary (1938)
 
 Twenty-four pages of the *On Beşinci Yıl Kitabı* that the Republican People's Party
