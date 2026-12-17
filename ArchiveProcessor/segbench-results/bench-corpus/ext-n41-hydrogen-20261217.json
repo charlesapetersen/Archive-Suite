@@ -1,0 +1,89 @@
+{
+  "report": "bench-corpus/ext-n41-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 40,
+  "selected_manifest_sha256": "34aa6b3c12c536406d7a440e402fc26a0eed4860ea54f34aa4087fbded35e4ad",
+  "rows": [
+    {
+      "stratum": "N41",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Amharic Ethiopic manuscript prompt (matching manifest convention), low effort",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.6976091157491731,
+      "nes_answered": 0.6976091157491731,
+      "word_f1": 0.0,
+      "cer": 0.30239088425082705,
+      "nes_ci95": [
+        0.6818302908290212,
+        0.7124193327991434
+      ],
+      "word_f1_ci95": [
+        0.0,
+        0.0
+      ],
+      "median_nes": 0.7029630174251893,
+      "chars_read": 7315,
+      "truth_chars": 7278,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 40,
+      "status_counts": {
+        "ok": 40
+      },
+      "report": "bench-corpus/ext-n41-hydrogen-20261217.md"
+    }
+  ],
+  "diagnostics": {
+    "whitespace_stripped_nes": 0.8405296528086138,
+    "ethiopic_space_norm_nes": 0.8561751310925075,
+    "ethiopic_space_norm_word_f1": 0.5775501324761466,
+    "ethiopic_letters_only_nes": 0.8320767021843083,
+    "pred_wordspace_total": 1453,
+    "truth_wordspace_total": 1410,
+    "pred_fullstop_total": 103,
+    "truth_fullstop_total": 144,
+    "latin_leak_pages": 0,
+    "western_digit_runs_total": 0,
+    "illegible_markers_total": 0,
+    "pages_ge_90_nes": 0,
+    "pages_ge_80_nes": 0,
+    "pages_ge_70_nes": 23,
+    "pages_ge_60_nes": 37,
+    "pages_ge_50_nes": 40,
+    "pages_lt_50_nes": 0,
+    "min_nes": 0.5411764705882354,
+    "max_nes": 0.7685589519650655
+  },
+  "scoring": {
+    "prompt_sha256": "3251b9ba40aac80db7ba4b459a4699c7cfa417820e396923a5bd6a93251100e9",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 40,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 13.787,
+    "sum_successful_request_s": 576.396,
+    "output_tokens": 42307,
+    "quota_checks": 16,
+    "quota_start": {
+      "weekly": 0.8470193147659302,
+      "5h": 0.9903377294540405
+    },
+    "quota_end": {
+      "weekly": 0.8461220860481262,
+      "5h": 0.9867488145828247
+    }
+  }
+}

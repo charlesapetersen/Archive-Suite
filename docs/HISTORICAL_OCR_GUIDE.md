@@ -211,6 +211,21 @@ before relying on sequence accuracy for pre-1920 Korean print.
 [Hydrogen N9 card](../ArchiveProcessor/segbench-results/bench-corpus/ext-n9-hydrogen-20261217.md) ·
 [Rebuilt print batch 3](../ArchiveProcessor/segbench-results/bench-corpus/ext-clean-print-b3.md).
 
+**Amharic chronicle manuscript.** On 40 handwritten folio sides of *The History
+of the Land of Gondar* (BnF Éthiopien 616, copied in 1932, `N41`), Gemini 4
+Hydrogen Low (first measured reader on `N41`) returned Ethiopic-script text on
+all 40/40 pages with zero Latin or corner-foliation leakage (`+0.51%` total
+character length vs reference), scoring **69.76% strict NES** (**0.00% strict
+word F1**, **30.24% CER**). The strict word-F1 collapse and ~15.9 pp of the
+strict NES gap come from spacing convention: Hydrogen emitted traditional
+unspaced Ethiopic word separators (`፡` without a trailing ASCII space), whereas
+the *Beta maṣāḥǝft* TEI reference inserts an ASCII space after every `፡` and
+`።`. Normalizing Ethiopic punctuation spacing raises Hydrogen to **85.62% NES**
+and **57.76% word F1** (**83.21%** Ethiopic-letters-only NES) — strong enough
+for a usable draft on clear 20th-century Amharic manuscripts, provided search
+and indexing treat `፡` as a word boundary.
+[Hydrogen N41 card](../ArchiveProcessor/segbench-results/bench-corpus/ext-n41-hydrogen-20261217.md).
+
 ---
 
 ## A 4-step verification workflow for historians
