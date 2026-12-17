@@ -2,9 +2,9 @@
 """W46.seg-adapt-second-material-colab-pilot: provisional two-family truth for the frozen Box A / Box B photos.
 
     python3 seg_second_material_label.py panel   --freeze FREEZE.json --work DIR
-    python3 seg_second_material_label.py collect --work DIR --route codex|gemini [--box A|B] [--first N] [--workers 3]
+    python3 seg_second_material_label.py collect --work DIR --route codex|gemini [--box A|B] [--first N] [--skip N] [--workers 3]
     python3 seg_second_material_label.py truth   --work DIR --out TRUTH.json
-    python3 seg_second_material_label.py records --work DIR --truth TRUTH.json --box A [--gaps 200] --out RECDIR
+    python3 seg_second_material_label.py records --work DIR --truth TRUTH.json --box A [--gaps 200] [--from-photo P] --out RECDIR
 
 THE ROUTES are W46.seg-general-eval's frozen cloud pair, called the same way (seg_general_replay.request_cloud):
 Codex (`method_window_cues.CODEX_MODEL`, gpt-6.1-sol, low; the replay labels it gpt-6.2-sol in its receipt identity) and Gemini 4 Hydrogen (low) through `agy`, both on the owner's subscriptions ($0 real
@@ -116,6 +116,7 @@ def collect(a):
         wins = window.windows(len(col.pages))
         if a.first:
             wins = wins[:a.first]
+        wins = wins[a.skip:]      # --skip N: leave the first N windows out (Box A's trained head)
         jobs += [(col, s, e) for s, e in wins]
     done = failed = 0
 
@@ -206,14 +207,15 @@ def records(a):
     """Synthetic review records (kit_corrections.py's format) from the consensus truth, in a scratch folder per box:
     every known gap is `checked` with the consensus call; unsure and split gaps are left out, so they split the run as
     a page the records do not name does. --gaps N keeps only the first N known gaps of the box (Box A's k=200); the
-    rest is the untrained tail."""
+    rest is the untrained tail. --from-photo P keeps only gaps whose left photo is P or later (the tail's records,
+    which may hold no trained page)."""
     import datetime as dt
     t = json.loads(a.truth.read_text())
     panel_rec = json.loads((a.work / "panel.json").read_text())
     names = {b["id"]: list(zip(b["names"], b["pages"])) for b in panel_rec["boxes"]}
     name = PREFIX + a.box
     pages = names[name]
-    known = [g for g in t["boxes"][name]["gaps"] if g["truth"] in ("new", "continue")]
+    known = [g for g in t["boxes"][name]["gaps"] if g["truth"] in ("new", "continue") and g["left"] >= a.from_photo]
     kept = known[:a.gaps] if a.gaps else known
     folder = a.out / name
     cdir = folder / ".archivesuite" / "corrections"
@@ -225,7 +227,7 @@ def records(a):
     rec = {"schemaVersion": 1, "kind": "gaps", "recordedAt": dt.datetime.now().isoformat(timespec="seconds"),
            "runID": f"consensus-{name}", "owner": {"collectionID": "eisenhower-whcf-1957",
                                                     "collectionName": "Eisenhower WHCF (1C-2 pilot)"},
-           "provenance": "provisional two-family consensus (codex gpt-6.1-sol low + gemini-4-hydrogen-low)",
+           "provenance": "provisional two-family consensus (" + " + ".join(t.get("routes", {}).get(name, ["codex", "gemini"])) + ")",
            "gaps": gaps}
     (cdir / f"gaps-{name}.json").write_text(json.dumps(rec, indent=1) + "\n")
     last = kept[-1]["right"] if kept else 0
@@ -244,6 +246,7 @@ def main(argv=None):
     p.add_argument("--route", choices=("codex", "gemini", "claude"), required=True)
     p.add_argument("--box", choices=("A", "B"))
     p.add_argument("--first", type=int, default=0)
+    p.add_argument("--skip", type=int, default=0)
     p.add_argument("--workers", type=int, default=3)
     p = sub.add_parser("truth")
     p.add_argument("--work", type=Path, required=True)
@@ -255,6 +258,7 @@ def main(argv=None):
     p.add_argument("--truth", type=Path, required=True)
     p.add_argument("--box", choices=("A", "B"), required=True)
     p.add_argument("--gaps", type=int, default=0)
+    p.add_argument("--from-photo", type=int, default=1)
     p.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
     {"panel": panel, "collect": collect, "truth": truth, "records": records}[a.cmd](a)
