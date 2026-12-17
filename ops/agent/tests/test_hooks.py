@@ -969,6 +969,40 @@ class Upkeep(Fixture):
         self.assertIn("no bench cache", r.stdout)
 
 
+class SpareOverflowGateTests(Fixture):
+    def test_overflow_2_0_gate_blocks_while_non_standing_work_exists_and_prioritizes_colab_when_open(self):
+        # 1. With a regular non-standing item runnable, all (overflow: 2.0-spare) items stay blocked.
+        plan = (
+            "## WORK QUEUE\n"
+            "- [ ] **A.regular — normal item** (lane: processor) (uses: build)\n"
+            "- [ ] **V2.mac — autonomous 2.0 mac item** (lane: processor) (uses: build) (overflow: 2.0-spare)\n"
+            "- [ ] **V2.colab — autonomous 2.0 colab item** (lane: segbench) (uses: light) (cluster: colab) (overflow: 2.0-spare)\n"
+            "- [ ] **S.repeat — standing benchmark [S · standing]** (lane: colab) (uses: light)\n"
+            "## HOLD QUEUE\n"
+            "## Session Log\n"
+            "## Daemon Report\n"
+        )
+        self.write(".maintenance/AUTONOMOUS_PLAN.md", plan)
+        self.write("SUITE_TODO.md", plan)
+        # Stub cluster-reach.py so (cluster: colab) offers ok without network.
+        self.write("ops/autonomous/cluster-reach.py",
+                   "BOX_ITEM = 'W46.box-collect'\ndef offer(tag, text, box): return True, None\ndef ledger(tag): return None\n")
+        rows = self.jsonl(self.hook("queue").stdout)
+        by = {d["tag"]: d for d in rows}
+        self.assertEqual(by["A.regular"]["status"], "ok")
+        self.assertEqual(by["S.repeat"]["status"], "ok")
+        self.assertEqual(by["V2.mac"]["status"], "blocked")
+        self.assertIn("2.0 spare-overflow gate", by["V2.mac"]["reason"])
+        self.assertEqual(by["V2.colab"]["status"], "blocked")
+
+        # 2. Once A.regular is done, ONLY standing S.repeat remains -> gate opens and V2.colab comes FIRST!
+        plan_open = plan.replace("- [ ] **A.regular", "- [x] **A.regular")
+        self.write(".maintenance/AUTONOMOUS_PLAN.md", plan_open)
+        rows2 = self.jsonl(self.hook("queue").stdout)
+        ok_order = [d["tag"] for d in rows2 if d["status"] == "ok"]
+        self.assertEqual(ok_order, ["V2.colab", "V2.mac", "S.repeat"])
+
+
 class NoOtherProject(unittest.TestCase):
     def test_no_hook_names_another_project(self):
         for f in sorted(os.listdir(AGENT)):

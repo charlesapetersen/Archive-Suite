@@ -29,6 +29,9 @@ PLAN = os.environ.get("AUTONOMOUS_PLAN") or os.path.join(REPO, ".maintenance", "
 PATH = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
 HOLD_MARK = re.compile(r"\[hold\]|needs:\s*owner", re.I)     # worker-state.py's hold test
+OVERFLOW_2_0 = re.compile(r"\(overflow:\s*2\.0-spare\)", re.I)   # 2.0 autonomous overflow gate (owner, 2026-12-16)
+STANDING_ITEM = re.compile(r"\bstanding\b", re.I)                # repeated/standing items excluded from blocking 2.0 overflow
+COLAB_HINT = re.compile(r"\(cluster:\s*colab\)|\(lane:[^)]*\bcolab\b", re.I)
 EFFORT = re.compile(r"\(effort:\s*(low|medium|high|xhigh|max)\)")
 AGENT = re.compile(r"\(agents?:\s*([^)]*)\)", re.I)                # the engine's per-item agents (Agent Manager CONTRACT.md)
 AGENTS = ("claude", "codex", "gemini")
@@ -140,7 +143,7 @@ def queue():
         print("next-queue-item.sh exited %d: %s" % (rc, msg[:300]), file=sys.stderr)
         return 1
     ws = worker_state()
-    items, runnable = [], 0
+    enriched, runnable = [], 0
     for status, tag, text in rows:
         d = {"tag": tag, "text": clean(text, 300), "lanes": sorted(ws.lanes(text))}
         try:
@@ -200,7 +203,26 @@ def queue():
         n = (read(os.path.join(STATE, "item-progress", tag)) or "").strip()
         if n.isdigit():
             d["sessions_since_progress"] = int(n)
-        items.append(d)
+        enriched.append((d, bool(OVERFLOW_2_0.search(text)), bool(STANDING_ITEM.search(text)),
+                         bool(COLAB_HINT.search(text))))
+    # Owner, 2026-12-16: 2.0 spare-overflow items run only when nothing else is runnable other than
+    # W52.bench-lang-script-expand or other standing/repeated items, with Colab overflow items prioritized first.
+    regular_ok = sum(1 for d, ov, st, _ in enriched if d["status"] == "ok" and not ov and not st)
+    if regular_ok > 0:
+        for d, ov, _, _ in enriched:
+            if ov and d["status"] == "ok":
+                d["status"] = "blocked"
+                d["reason"] = ("2.0 spare-overflow gate: waits while %d higher non-standing item(s) remain runnable"
+                               % regular_ok)
+                runnable -= 1
+        items = [d for d, _, _, _ in enriched]
+    else:
+        # Gate open: prioritize runnable Colab 2.0 overflow items first, then other runnable 2.0 overflow items,
+        # ahead of standing/repeated items (preserving relative order within each bucket).
+        colab_ov = [d for d, ov, _, col in enriched if ov and col and d["status"] == "ok"]
+        other_ov = [d for d, ov, _, col in enriched if ov and not col and d["status"] == "ok"]
+        rest = [d for d, ov, _, _ in enriched if not (ov and d["status"] == "ok")]
+        items = colab_ov + other_ov + rest
     for d in items:
         print(json.dumps(d, ensure_ascii=False, sort_keys=True))
     return 0 if runnable else (3 if items else 2)

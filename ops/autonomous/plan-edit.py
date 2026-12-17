@@ -12,7 +12,7 @@ import time
 
 # hooks.py's HOLD_MARK, and the markers a note must not smuggle into a queue line.
 HOLD = re.compile(r"\[hold\]|needs:\s*owner", re.I)
-MARKERS = re.compile(r"\((?:blocked-on|uses|cluster|lane|needs|effort|agents?)\s*:", re.I)
+MARKERS = re.compile(r"\((?:blocked-on|uses|cluster|lane|needs|effort|agents?|overflow)\s*:", re.I)
 PROCESSOR_PACK = "W40.g3"
 REGULAR_QUEUE = "### Regular queue — other work\n"
 OPEN_CHECKBOX = re.compile(r"\s*[-*]\s+\[ \]")
@@ -640,6 +640,43 @@ def edit(plan, action, values):
                 first_end = item.index("\n") if "\n" in item else len(item)
                 item = item[:first_end] + stamp + "no longer waits on " + prereq + ": " + note.strip() + item[first_end:]
             body = body[:lo] + item + body[hi:]
+            text = text[:start] + body + text[end:]
+        elif action == "overflow":
+            # Move a 2.0-deferred item to the spare-overflow gate (owner, 2026-12-16): drop W50.v2-release if present,
+            # add `(overflow: 2.0-spare)` (and optional `(cluster: colab)` when `--colab` is passed), and record note.
+            add_colab = False
+            rest_vals = []
+            for v in values:
+                if v == "--colab":
+                    add_colab = True
+                else:
+                    rest_vals.append(v)
+            tag, note = rest_vals
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", tag):
+                raise ValueError("invalid tag")
+            if "\n" in note or not note.strip() or MARKERS.search(note) or HOLD.search(note):
+                raise ValueError("note must be one non-empty line without queue or hold markers")
+            start, end = section(text, "## WORK QUEUE")
+            body = text[start:end]
+            matches = [(lo, hi) for t, lo, hi in entries(body)
+                       if t == tag and re.match(r"^\s*[-*]\s+\[ \]", body[lo:hi])]
+            if len(matches) != 1:
+                raise ValueError("expected exactly one unchecked queue item")
+            lo, hi = matches[0]
+            item = body[lo:hi]
+            first_end = item.index("\n") if "\n" in item else len(item)
+            head = item[:first_end]
+            def _drop_v2(m):
+                kept = [t for t in m.group(1).split(",") if t.replace("`", "").strip() != "W50.v2-release"]
+                return (" (blocked-on:" + ",".join(kept) + ")") if kept else ""
+            head = re.sub(r" ?\(blocked-on:([^)]*)\)", _drop_v2, head)
+            head = re.sub(r"\(blocked-on:\s+", "(blocked-on: ", head)
+            if add_colab and not re.search(r"\(cluster:\s*colab\)", head, re.I):
+                head += " (cluster: colab)"
+            if not re.search(r"\(overflow:\s*2\.0-spare\)", head, re.I):
+                head += " (overflow: 2.0-spare)"
+            head += " — " + time.strftime("%Y-%m-%d") + ": " + note.strip()
+            body = body[:lo] + head + item[first_end:] + body[hi:]
             text = text[:start] + body + text[end:]
         elif action in ("due", "rearm"):
             # A machine-ticked gate in `## RECURRING` (W40.token-pass): `due` ticks it, so the standing WORK QUEUE
