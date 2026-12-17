@@ -1924,6 +1924,46 @@ class DirectMlxMergeTests(unittest.TestCase):
                 ok_cfg,
             )
 
+    def test_mlx_bitwidth_six_and_mixed_recipes(self) -> None:
+        parser = mlx_eval.build_arg_parser()
+        ns = parser.parse_args(
+            ["merge-convert", "--adapter", "a", "--out", "o", "--direct-mlx-merge", "--bits", "6", "--mixed", "4-8attn", "4-8edge"]
+        )
+        self.assertEqual(ns.bits, [6])
+        self.assertEqual(ns.mixed, ["4-8attn", "4-8edge"])
+        with self.assertRaises(SystemExit):
+            parser.parse_args(["merge-convert", "--adapter", "a", "--out", "o", "--bits", "5"])
+        specs = mlx_eval.mlx_build_specs([8, 6, 6], ["4-8attn", "4-8attn"])
+        self.assertEqual([s["name"] for s in specs], ["mlx-6bit", "mlx-8bit", "mlx-mixed-4-8attn"])
+        self.assertEqual(specs[-1]["bits"], 4)
+        self.assertEqual(specs[-1]["recipe"], "4-8attn")
+        with self.assertRaises(SystemExit):
+            mlx_eval.mlx_build_specs([4], ["nope"])
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(SystemExit, "--direct-mlx-merge"):
+                mlx_eval.main(["merge-convert", "--adapter", tmp, "--out", tmp, "--mixed", "4-8attn"])
+
+        ov = mlx_eval.mixed_quant_override
+        lm = "language_model.model.layers.{}.{}"
+        high = {"group_size": 64, "bits": 8, "mode": "affine"}
+        self.assertEqual(ov("4-8attn", lm.format(3, "self_attn.k_proj"), 36), high)
+        self.assertEqual(ov("4-8attn", lm.format(3, "self_attn.o_proj"), 36), high)
+        self.assertIsNone(ov("4-8attn", lm.format(3, "mlp.down_proj"), 36))
+        self.assertIsNone(ov("4-8attn", lm.format(3, "self_attn.q_norm"), 36))
+        self.assertEqual(ov("4-8attn", "language_model.model.embed_tokens", 36), high)
+        self.assertEqual(ov("4-8edge", "language_model.lm_head", 36), high)
+        # 36 layers: edges are 0-3 and 31-35; between them every third layer from 4 (idx-4 % 3 == 2).
+        edge_v = [i for i in range(36) if ov("4-8edge", lm.format(i, "self_attn.v_proj"), 36)]
+        self.assertEqual(edge_v, [0, 1, 2, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 31, 32, 33, 34, 35])
+        edge_down = [i for i in range(36) if ov("4-8edge", lm.format(i, "mlp.down_proj"), 36)]
+        self.assertEqual(edge_down, edge_v)
+        self.assertIsNone(ov("4-8edge", lm.format(0, "self_attn.q_proj"), 36))
+        self.assertIsNone(ov("4-8edge", lm.format(0, "self_attn.v_proj"), None))
+        self.assertGreater(
+            mlx_eval.estimate_merge_convert_bytes(bits_list=[6], direct_mlx_merge=True, base_model_bytes=10**9),
+            mlx_eval.estimate_merge_convert_bytes(bits_list=[4], direct_mlx_merge=True, base_model_bytes=10**9),
+        )
+
     def test_disk_preflight_and_direct_mlx_merge_cli_flag_and_flow(self) -> None:
         import types
         import numpy as np

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local Mac merge, MLX conversion (4-bit / 8-bit), and parity evaluation for W52 LoRA-v2.
+"""Local Mac merge, MLX conversion (4/6/8-bit or mixed), and parity evaluation for W52 LoRA-v2.
 
 Invoke under Archive Suite's `heavy-lock` whenever loading model weights or running
 conversion/evaluation on the Mac.
@@ -8,7 +8,8 @@ Subcommands:
   merge-convert  Verify `adapter_manifest.json`, merge LoRA into its pinned HF base
                  (`merge_and_unload()`), write pinned `preprocessor_config.json`
                  (`min_pixels`/`max_pixels`/`size`), convert to MLX via `mlx_vlm.convert`
-                 (`--bits 4` and/or `--bits 8`, writing `mlx-4bit/` and/or `mlx-8bit/`),
+                 (`--bits 4 6 8`, writing `mlx-<N>bit/`; `--direct-mlx-merge --mixed <recipe>`
+                 writes `mlx-mixed-<recipe>/`, see `MIXED_QUANT_RECIPES`),
                  and propagate `adapter_manifest.json` into every MLX build.
   eval           Preflight all rows upfront, verify `adapter_manifest.json` when present,
                  run deterministic greedy MLX inference (`temperature=0.0`,
@@ -1138,6 +1139,53 @@ def _write_json_atomic(path: Path, payload: Any) -> None:
 
 DEFAULT_Q_GROUP_SIZE = 64
 DEFAULT_Q_MODE = "affine"
+VALID_MLX_BITS = (4, 6, 8)
+
+# Mixed-precision recipes (W52.note-link-v3-mlx-bitwidth): a low-bit body with chosen
+# language-model projections kept at a higher width. Vision modules stay unquantized as in
+# every other build (`skip_multimodal_module`).
+#   4-8attn: every self-attention q/k/v/o projection plus the (tied) token embedding at 8-bit.
+#   4-8edge: mlx-lm's `mixed_4_8` layout: v_proj and down_proj at 8-bit in the first and last
+#            eighth of the layers and every third layer between, plus the embedding / lm_head.
+MIXED_QUANT_RECIPES: dict[str, dict[str, Any]] = {
+    "4-8attn": {"base_bits": 4, "high_bits": 8, "layout": "attn"},
+    "4-8edge": {"base_bits": 4, "high_bits": 8, "layout": "edge"},
+}
+_ATTN_PROJ_RE = re.compile(r"\.self_attn\.(q_proj|k_proj|v_proj|o_proj)$")
+_LAYER_IDX_RE = re.compile(r"\.layers\.(\d+)\.")
+
+
+def mixed_quant_override(recipe: str, path: str, num_layers: int | None) -> dict[str, Any] | None:
+    """Return per-module quantization params when `recipe` keeps `path` at its high width, else None."""
+    spec = MIXED_QUANT_RECIPES[recipe]
+    high = {"group_size": DEFAULT_Q_GROUP_SIZE, "bits": int(spec["high_bits"]), "mode": DEFAULT_Q_MODE}
+    if path.endswith("embed_tokens") or path.endswith("lm_head"):
+        return high
+    if spec["layout"] == "attn":
+        return high if _ATTN_PROJ_RE.search(path) else None
+    if spec["layout"] == "edge":
+        if not (path.endswith(".self_attn.v_proj") or path.endswith(".mlp.down_proj")):
+            return None
+        m = _LAYER_IDX_RE.search(path)
+        if m is None or not num_layers:
+            return None
+        idx = int(m.group(1))
+        n = int(num_layers)
+        use_more = idx < n // 8 or idx >= 7 * n // 8 or (idx - n // 8) % 3 == 2
+        return high if use_more else None
+    raise ValueError(f"unknown mixed recipe layout: {spec['layout']}")
+
+
+def mlx_build_specs(bits: list[int], mixed: list[str] | None) -> list[dict[str, Any]]:
+    """Ordered build list: uniform widths first, then mixed recipes, each with its output dir name."""
+    specs: list[dict[str, Any]] = [
+        {"name": f"mlx-{b}bit", "bits": int(b), "recipe": None} for b in sorted({int(b) for b in bits})
+    ]
+    for r in dict.fromkeys(mixed or []):
+        if r not in MIXED_QUANT_RECIPES:
+            raise SystemExit(f"unknown --mixed recipe {r!r}; choose from {sorted(MIXED_QUANT_RECIPES)}")
+        specs.append({"name": f"mlx-mixed-{r}", "bits": int(MIXED_QUANT_RECIPES[r]["base_bits"]), "recipe": r})
+    return specs
 _PEFT_LORA_KEY_RE = re.compile(
     r"^(?P<prefix>.+)\.(?P<ab>lora_A|lora_B)(?:\.(?P<adapter>[^.]+))?\.weight$"
 )
@@ -1411,7 +1459,7 @@ def estimate_merge_convert_bytes(
 ) -> int:
     """Conservative peak free-disk estimate (bytes) needed for merge-convert outputs."""
     bf16_bytes = int(base_model_bytes) if (base_model_bytes is not None and base_model_bytes > 0) else int(7.5 * (1024**3))
-    per_bit_frac = {4: 0.35, 8: 0.60}
+    per_bit_frac = {4: 0.35, 6: 0.48, 8: 0.60}
     mlx_bytes = sum(int(math.ceil(bf16_bytes * per_bit_frac.get(int(b), 0.65))) for b in sorted(set(bits_list)))
     intermediate_bytes = 0 if direct_mlx_merge else bf16_bytes
     return int(intermediate_bytes + mlx_bytes + headroom_bytes)
@@ -1567,6 +1615,7 @@ def _direct_mlx_merge_and_quantize_one(
     q_group_size: int = DEFAULT_Q_GROUP_SIZE,
     q_mode: str = DEFAULT_Q_MODE,
     eager_eval: bool = False,
+    mixed_recipe: str | None = None,
 ) -> dict[str, Any]:
     """Merge PEFT LoRA weights directly into loaded MLX model, quantize identically to `mlx_vlm.convert`, and save."""
     import mlx.core as mx
@@ -1585,12 +1634,20 @@ def _direct_mlx_merge_and_quantize_one(
 
     model_quant_predicate = getattr(model, "quant_predicate", None)
 
+    text_cfg = config.get("text_config") or {}
+    num_layers = text_cfg.get("num_hidden_layers", config.get("num_hidden_layers"))
+    high_width_paths: list[str] = []
+
     def base_quant_predicate(path, module):
         if skip_multimodal_module(path):
             return False
-        if model_quant_predicate is not None:
-            return model_quant_predicate(path, module)
-        return True
+        decision = model_quant_predicate(path, module) if model_quant_predicate is not None else True
+        if mixed_recipe is not None and decision is True:
+            override = mixed_quant_override(mixed_recipe, path, num_layers)
+            if override is not None:
+                high_width_paths.append(path)
+                return dict(override)
+        return decision
 
     target = model
     dtype = config.get("torch_dtype", None)
@@ -1659,6 +1716,10 @@ def _direct_mlx_merge_and_quantize_one(
             gc.collect()
             if hasattr(mx, "clear_cache"):
                 mx.clear_cache()
+    if mixed_recipe is not None:
+        if not high_width_paths:
+            raise RuntimeError(f"mixed recipe {mixed_recipe!r} matched no module; the build would be uniform")
+        merge_stats["high_width_modules"] = len(high_width_paths)
     return merge_stats
 
 
@@ -1701,6 +1762,10 @@ def cmd_merge_convert(args: argparse.Namespace) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     bits_list = sorted({int(b) for b in args.bits})
     direct_mlx_merge = bool(getattr(args, "direct_mlx_merge", False))
+    mixed = list(getattr(args, "mixed", None) or [])
+    if mixed and not direct_mlx_merge:
+        raise SystemExit("--mixed needs --direct-mlx-merge (mlx_vlm.convert has no per-module widths)")
+    specs = mlx_build_specs(bits_list, mixed)
 
     # Strictly load & verify unified adapter_manifest.json before touching HF weights.
     expected = {
@@ -1724,14 +1789,14 @@ def cmd_merge_convert(args: argparse.Namespace) -> int:
     )
     disk_info = check_merge_convert_disk_space(
         out_dir,
-        bits_list=bits_list,
+        bits_list=[s["bits"] for s in specs],
         direct_mlx_merge=direct_mlx_merge,
         base_model_bytes=base_bytes or None,
     )
 
     if direct_mlx_merge:
-        for bits in bits_list:
-            target = out_dir / f"mlx-{bits}bit"
+        for spec in specs:
+            target = out_dir / spec["name"]
             if target.exists() and not args.overwrite:
                 raise SystemExit(f"Target MLX directory already exists: {target} (pass --overwrite to replace)")
 
@@ -1744,12 +1809,14 @@ def cmd_merge_convert(args: argparse.Namespace) -> int:
         adapter_weights = mx.load(str(adapter_wt_path))
 
         builds: dict[str, Any] = {}
-        for bits in bits_list:
-            target = out_dir / f"mlx-{bits}bit"
+        for spec in specs:
+            bits, recipe = spec["bits"], spec["recipe"]
+            target = out_dir / spec["name"]
             if target.exists():
                 shutil.rmtree(target)
             print(
-                f"=== Direct MLX merge+quantize {base_model}@{revision} + {adapter_dir.name} -> {target} ({bits}-bit) ===",
+                f"=== Direct MLX merge+quantize {base_model}@{revision} + {adapter_dir.name} -> {target} "
+                f"({f'mixed {recipe}' if recipe else f'{bits}-bit'}) ===",
                 flush=True,
             )
             t0 = time.monotonic()
@@ -1761,9 +1828,13 @@ def cmd_merge_convert(args: argparse.Namespace) -> int:
                 bits=bits,
                 q_group_size=DEFAULT_Q_GROUP_SIZE,
                 q_mode=DEFAULT_Q_MODE,
+                mixed_recipe=recipe,
             )
             patch_preprocessor_config(target, min_pixels=min_pixels, max_pixels=max_pixels)
-            _write_json_atomic(target / "adapter_manifest.json", dict(manifest, mlx_bits=bits))
+            build_manifest = dict(manifest, mlx_bits=bits)
+            if recipe:
+                build_manifest["mlx_quant_recipe"] = recipe
+            _write_json_atomic(target / "adapter_manifest.json", build_manifest)
             nbytes = _folder_bytes(target)
             meta = {
                 "merge_mode": "direct_mlx",
@@ -1774,6 +1845,8 @@ def cmd_merge_convert(args: argparse.Namespace) -> int:
                 "q_group_size": DEFAULT_Q_GROUP_SIZE,
                 "q_mode": DEFAULT_Q_MODE,
                 "merged_lora_tensors": int(merge_stats["merged_tensors"]),
+                "quant_recipe": recipe,
+                "high_width_modules": merge_stats.get("high_width_modules"),
                 "coord_mode": manifest["coord_mode"],
                 "patch_size": manifest["patch_size"],
                 "min_pixels": min_pixels,
@@ -1785,7 +1858,7 @@ def cmd_merge_convert(args: argparse.Namespace) -> int:
                 "convert_s": round(time.monotonic() - t0, 2),
             }
             _write_json_atomic(target / "conversion_meta.json", meta)
-            builds[f"mlx-{bits}bit"] = meta
+            builds[spec["name"]] = meta
             print(
                 f"  wrote {target} ({meta['disk_gib']} GiB / {meta['disk_gb']} GB, "
                 f"{meta['merged_lora_tensors']} LoRA tensors merged in {meta['convert_s']}s)",
@@ -1986,6 +2059,15 @@ def _resolve_model_bit_width(model_path: Path, manifest: dict[str, Any] | None =
         if bits is not None:
             return bits
     return None
+
+
+def _resolve_model_quant_recipe(model_path: Path) -> str | None:
+    meta_path = model_path / "conversion_meta.json"
+    try:
+        recipe = json.loads(meta_path.read_text(encoding="utf-8")).get("quant_recipe")
+    except Exception:
+        return None
+    return recipe if isinstance(recipe, str) else None
 
 
 def _extract_geometry(row: dict[str, Any]) -> tuple[list[int], tuple[int, int], list[float], list[float]] | None:
@@ -2281,6 +2363,7 @@ def cmd_eval(args: argparse.Namespace) -> int:
         "adapter_sha256": manifest.get("adapter_sha256") if manifest else None,
         "input_id": input_id,
         "bit_width": bit_width,
+        "quant_recipe": _resolve_model_quant_recipe(model_path),
         "parity_mode": parity_mode,
         "pack": str(pack_dir),
         "jsonl": str(jsonl_path),
@@ -2321,12 +2404,21 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    p_mc = sub.add_parser("merge-convert", help="Verify adapter_manifest.json, merge LoRA, and convert to MLX 4/8-bit")
+    p_mc = sub.add_parser("merge-convert", help="Verify adapter_manifest.json, merge LoRA, and convert to MLX 4/6/8-bit or mixed")
     p_mc.add_argument("--adapter", required=True, help="Path to LoRA adapter directory (with adapter_manifest.json)")
     p_mc.add_argument("--out", required=True, help="Output directory (writes mlx-4bit/ and/or mlx-8bit/)")
     p_mc.add_argument("--base-model", default=None, help="Optional base model check (must match adapter_manifest.json)")
     p_mc.add_argument("--revision", default=None, help="Optional revision check (must match adapter_manifest.json)")
-    p_mc.add_argument("--bits", type=int, nargs="+", choices=(4, 8), default=[4, 8], help="MLX bit widths (4 and/or 8)")
+    p_mc.add_argument(
+        "--bits", type=int, nargs="*", choices=VALID_MLX_BITS, default=[4, 8], help="Uniform MLX bit widths (4, 6, 8)"
+    )
+    p_mc.add_argument(
+        "--mixed",
+        nargs="+",
+        choices=sorted(MIXED_QUANT_RECIPES),
+        default=None,
+        help="Mixed-precision recipes (needs --direct-mlx-merge), writing mlx-mixed-<recipe>/",
+    )
     p_mc.add_argument("--min-pixels", type=int, default=None, help="Optional min_pixels check (must match manifest)")
     p_mc.add_argument("--max-pixels", type=int, default=None, help="Optional max_pixels check (must match manifest)")
     p_mc.add_argument("--merged-dir", default=None, help="Optional explicit path for merged BF16 HF weights")
