@@ -45490,6 +45490,35 @@ true,
 "terms":0
 },
 {
+"stratum":"L12",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"19th c. Colombian Spanish private letter prompt (matching manifest convention), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.9777165315161727,
+"nes_answered":0.9777165315161727,
+"word_f1":0.9442104963433753,
+"cer":0.022559993579086588,
+"nes_ci95":[
+0.9735635415982574,
+0.9816404196810269
+],
+"word_f1_ci95":[
+0.9340809639463274,
+0.9538717181783305
+],
+"median_nes":0.9793479425783344,
+"chars_read":27179,
+"truth_chars":26949,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-l12-hydrogen-20261217.md"
+},
+{
 "stratum":"L13",
 "reader":"Apple Vision",
 "setting":"Automatic language (macOS 27.2.1)",
@@ -71576,7 +71605,7 @@ true,
 "corpus":"extension",
 "gt_origin":"external-human-verified",
 "gt_tier":"Tier 1",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"south_america",
 "region_label":"South America",
 "era":"1750_1900",
@@ -71598,17 +71627,29 @@ true,
 "lat":4.711,
 "x":286.59,
 "y":233.75,
-"best_cloud":null,
+"best_cloud":{
+"nes":97.77,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "best_local":null,
 "best_app_local":null,
 "score_scope":"stratum",
 "score_details":{
-"cloud":[],
+"cloud":[
+{
+"nes":97.77,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+}
+],
 "local":[]
 },
 "parent_stratum":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"awaiting_local",
 "note":"Forty handwritten pages from 36 private letters of the Ospina family, written in Bogot\u00e1, Medell\u00edn and other Colombian places, 1849\u20131879. The references are CorColombia\u2019s scholarly paleographic edition, rendered diplomatically with the editors\u2019 expansions omitted.",
 "source_links":[
 {
@@ -84507,7 +84548,7 @@ true,
 "open_ready":9,
 "cloud_leads":18,
 "both_struggle":23,
-"awaiting_local":17,
+"awaiting_local":18,
 "awaiting_cloud":0
 }
 }

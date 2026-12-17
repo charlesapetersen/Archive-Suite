@@ -1,0 +1,139 @@
+{
+  "report": "bench-corpus/ext-l12-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 40,
+  "selected_manifest_sha256": "ac318519e1af0ee932133dbf8c6db141e905bc06764844f60f868bf003156bf3",
+  "rows": [
+    {
+      "stratum": "L12",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "19th c. Colombian Spanish private letter prompt (matching manifest convention), low effort",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.9777165315161727,
+      "nes_answered": 0.9777165315161727,
+      "word_f1": 0.9442104963433753,
+      "cer": 0.022559993579086588,
+      "nes_ci95": [
+        0.9735635415982574,
+        0.9816404196810269
+      ],
+      "word_f1_ci95": [
+        0.9340809639463274,
+        0.9538717181783305
+      ],
+      "median_nes": 0.9793479425783344,
+      "chars_read": 27179,
+      "truth_chars": 26949,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 40,
+      "status_counts": {
+        "ok": 40
+      },
+      "report": "bench-corpus/ext-l12-hydrogen-20261217.md"
+    }
+  ],
+  "diagnostics": {
+    "answered_pages": 40,
+    "answered_nes": 0.9777165315161725,
+    "answered_word_f1": 0.9442104963433753,
+    "answered_cer": 0.022559993579086588,
+    "copyright_refusal_pages": [],
+    "by_writer": {
+      "Enriqueta Vásquez de Ospina": {
+        "pages": 24,
+        "nes": 0.977790516582429,
+        "word_f1": 0.9435627375824361,
+        "cer": 0.022533133162802574
+      },
+      "Santiago Ospina Vásquez": {
+        "pages": 7,
+        "nes": 0.9728258236182594,
+        "word_f1": 0.9372784184778593,
+        "cer": 0.02748048614092627
+      },
+      "Pastor Ospina Rodríguez": {
+        "pages": 6,
+        "nes": 0.9780483974940983,
+        "word_f1": 0.9336200956822476,
+        "cer": 0.022112245829227547
+      },
+      "Marcelina Ospina Barrientos": {
+        "pages": 2,
+        "nes": 0.992868227550149,
+        "word_f1": 1.0,
+        "cer": 0.007146671692897308
+      },
+      "Ulpiana Barrientos": {
+        "pages": 1,
+        "nes": 0.9778812572759022,
+        "word_f1": 0.9602446483180428,
+        "cer": 0.022274325908558032
+      }
+    },
+    "by_resolution": {
+      "long_side_lt_1100px": {
+        "pages": 38,
+        "nes": 0.9773932944109202,
+        "word_f1": 0.9423204001425518,
+        "cer": 0.022893350005435777
+      },
+      "long_side_ge_1100px": {
+        "pages": 2,
+        "nes": 0.9838580365159689,
+        "word_f1": 0.9801223241590213,
+        "cer": 0.016226221478452044
+      }
+    },
+    "case_folded_nes": 0.9779424656176058,
+    "diacritic_stripped_nes": 0.9811993499685038,
+    "illegible_markers_total": 0,
+    "illegible_pages": 0,
+    "pages_ge_95_nes": 39,
+    "pages_ge_90_nes": 40,
+    "pages_ge_85_nes": 40,
+    "pages_ge_80_nes": 40,
+    "pages_lt_80_nes": 0,
+    "pages_ge_90_word_f1": 37,
+    "pages_ge_85_word_f1": 40,
+    "pages_ge_80_word_f1": 40,
+    "median_word_f1": 0.9496900222248216,
+    "min_word_f1": 0.8652482269503546,
+    "max_word_f1": 1.0,
+    "min_nes": 0.9365671641791045,
+    "max_nes": 1.0,
+    "exact_100_pages": 1
+  },
+  "scoring": {
+    "prompt_sha256": "30810a8af248d0e0a39dd72c3876dbe217b763800c0e2e1cd700bf514077bd1f",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 40,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 13.959,
+    "sum_successful_request_s": 559.005,
+    "output_tokens": 40266,
+    "quota_checks": 16,
+    "quota_start": {
+      "weekly": 0.8273804783821106,
+      "5h": 0.9079475998878479
+    },
+    "quota_end": {
+      "weekly": 0.8268213272094727,
+      "5h": 0.9081615209579468
+    }
+  }
+}
