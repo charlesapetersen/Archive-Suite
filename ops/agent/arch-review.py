@@ -36,6 +36,10 @@ EVAL_ITEM = "W46.eval-new-models"
 EVAL_CADENCE_DAYS = 14          # Re-sweep at most once every 14 days
 EVAL_SEED_AT = 1796227200.0     # 2026-12-02T16:00:00Z (today's sweep already ran)
 
+SURVEY_GATE = "W52.bench-external-survey-due"
+SURVEY_ITEM = "W52.bench-external-survey"
+SURVEY_CADENCE_DAYS = 1         # Owner, 2026-12-16: run external benchmark survey at most once per 24h
+
 
 class Env:
     def __init__(self, a):
@@ -97,6 +101,15 @@ def last_eval(env):
     return d
 
 
+def last_survey(env):
+    d = _read_json(os.path.join(env.state, "survey-last.json"))
+    if d and isinstance(d.get("at"), (int, float)):
+        return d
+    d = {"at": env.now, "seeded": True}
+    _write_json(env, "survey-last.json", d)
+    return d
+
+
 def arch_commits_since(env, commit):
     out = git(env, "rev-list", "--first-parent", "%s..%s" % (commit, head(env)), "--", *ARCH_PATHS)
     return [c for c in out.split() if c]
@@ -153,6 +166,14 @@ def eval_due(env):
     return False, "%.1f of %d days since last eval-new-models pass" % (days, EVAL_CADENCE_DAYS), days, le
 
 
+def survey_due(env):
+    ls = last_survey(env)
+    days = (env.now - float(ls["at"])) / 86400.0
+    if days >= SURVEY_CADENCE_DAYS:
+        return True, "%.1f days since last external-survey pass (cadence %d d)" % (days, SURVEY_CADENCE_DAYS), days, ls
+    return False, "%.1f of %d days since last external-survey pass" % (days, SURVEY_CADENCE_DAYS), days, ls
+
+
 def upkeep(env):
     if gate_ticked(env, ARCH_GATE):
         print("arch-review: %s is ticked; awaiting review re-arm" % ARCH_GATE)
@@ -173,14 +194,26 @@ def upkeep(env):
             print("eval-new-models: opened %s: %s" % (EVAL_ITEM, why))
         else:
             print("eval-new-models: not due: " + why)
+
+    if gate_ticked(env, SURVEY_GATE):
+        print("external-survey: %s is ticked; awaiting pass re-arm" % SURVEY_GATE)
+    elif gate_exists(env, SURVEY_GATE):
+        ok, why, _, _ = survey_due(env)
+        if ok:
+            plan_edit(env, "due", [SURVEY_GATE, "survey due: " + why])
+            print("external-survey: opened %s: %s" % (SURVEY_ITEM, why))
+        else:
+            print("external-survey: not due: " + why)
     return 0
 
 
 def status(env):
     a_ok, a_why, _, _ = arch_due(env)
     e_ok, e_why, _, _ = eval_due(env)
+    s_ok, s_why, _, _ = survey_due(env)
     print("arch-review: %s (%s)" % ("DUE" if a_ok else "not due", a_why))
     print("eval-new-models: %s (%s)" % ("DUE" if e_ok else "not due", e_why))
+    print("external-survey: %s (%s)" % ("DUE" if s_ok else "not due", s_why))
     return 0
 
 
@@ -197,8 +230,14 @@ def eval_done(env):
     return 0
 
 
+def survey_done(env):
+    _write_json(env, "survey-last.json", {"at": env.now})
+    print("external-survey: recorded pass completion; next due in %d day" % SURVEY_CADENCE_DAYS)
+    return 0
+
+
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Cadence helper for Processor arch review and eval-new-models")
+    ap = argparse.ArgumentParser(description="Cadence helper for Processor arch review, eval-new-models, and external-survey")
     ap.add_argument("--repo")
     ap.add_argument("--state")
     ap.add_argument("--plan")
@@ -209,6 +248,7 @@ def main(argv=None):
     p_done = sub.add_parser("done")
     p_done.add_argument("sha")
     sub.add_parser("eval-done")
+    sub.add_parser("survey-done")
     a = ap.parse_args(argv)
     env = Env(a)
     if a.cmd == "upkeep":
@@ -219,6 +259,8 @@ def main(argv=None):
         return done(env, a.sha)
     if a.cmd == "eval-done":
         return eval_done(env)
+    if a.cmd == "survey-done":
+        return survey_done(env)
     return 1
 
 

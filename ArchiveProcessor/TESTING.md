@@ -588,7 +588,8 @@ executable SHA-256) and records it as `W50.beta2-proc-dogfood-build-rN` (`W50.be
 
 0. **Combined in-app check gate (mandatory before every build, owner 2026-12-16).** Every `*-dogfood-build-rN` item
    must be `(blocked-on: ...)` a dedicated separate-session `*-combined-app-check` verifier item (and any follow-up
-   fixes that check files). That verifier session exercises the changed flows in the off-screen Tart VM (XCUITest plus
+   fixes that check files). Tag pure VM-check items that do not edit Processor source on `(lane: gui)` so they do not
+   serialize unrelated Processor code fixes. That verifier session exercises the changed flows in the off-screen Tart VM (XCUITest plus
    screenshot inspection), runs a measured real batch on scratch copies of archival photos, and verifies opening the
    batch output in Archive Reader. `ops/autonomous/plan-edit.py` enforces this mechanically: adding an unblocked
    `*-dogfood-build-*` item is refused, and completing one is refused while any `*-combined-app-check*` item is still
