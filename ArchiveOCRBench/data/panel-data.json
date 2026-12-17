@@ -44999,6 +44999,35 @@
     "report": "bench-corpus/ext-l36-hydrogen-20261217.md"
    },
    {
+    "stratum": "L37",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Malagasy archival poetry typescript/manuscript prompt (matching manifest convention), low effort",
+    "pages": 20,
+    "with_text": 20,
+    "nes": 0.9472161434320624,
+    "nes_answered": 0.9472161434320624,
+    "word_f1": 0.924186473927519,
+    "cer": 0.05422370618728158,
+    "nes_ci95": [
+     0.9318840196179443,
+     0.9599295119579253
+    ],
+    "word_f1_ci95": [
+     0.9013480723164586,
+     0.9449041939346793
+    ],
+    "median_nes": 0.9620510785869629,
+    "chars_read": 18514,
+    "truth_chars": 18231,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 20,
+    "status_counts": {
+     "ok": 20
+    },
+    "report": "bench-corpus/ext-l37-hydrogen-20261217.md"
+   },
+   {
     "stratum": "N10",
     "reader": "Apple Vision",
     "setting": "Automatic language (macOS 27.2.1)",
@@ -74081,7 +74110,7 @@
      "corpus": "extension",
      "gt_origin": "external-human-verified",
      "gt_tier": "Tier 1",
-     "status": "frozen_unscored",
+     "status": "scored",
      "region": "east_africa",
      "region_label": "East Africa",
      "era": "1900_present",
@@ -74103,17 +74132,29 @@
      "lat": -18.91368,
      "x": 602.18,
      "y": 305.25,
-     "best_cloud": null,
+     "best_cloud": {
+      "nes": 94.72,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "best_local": null,
      "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [],
+      "cloud": [
+       {
+        "nes": 94.72,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
       "local": []
      },
      "parent_stratum": null,
      "cloud_local_gap": null,
-     "verdict": "frozen_unscored",
+     "verdict": "awaiting_local",
      "note": "Twenty complete single-page archival Malagasy leaves (19 faded 1925\u20131928 typescripts and 1 cursive handwritten manuscript leaf) from Jean-Joseph Rabearivelo\u2019s Po\u00e8mes \u00e9pars en malgache (Antananarivo, Madagascar). Tier 1 reference (scholarly TEI-XML edition by Claire Riffard and Cl\u00e9ment Plancq, ITEM CNRS\u2013ENS, CC BY-SA 4.0, paired with full-resolution EMAN scans).",
      "source_links": [
       {
@@ -83198,7 +83239,7 @@
     "open_ready": 9,
     "cloud_leads": 18,
     "both_struggle": 23,
-    "awaiting_local": 15,
+    "awaiting_local": 16,
     "awaiting_cloud": 0
    }
   }
