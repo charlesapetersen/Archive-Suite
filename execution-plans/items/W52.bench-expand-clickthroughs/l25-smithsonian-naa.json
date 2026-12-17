@@ -1,0 +1,13 @@
+{
+  "id": "l25-smithsonian-naa",
+  "stratum": "L25",
+  "language_script": "North America Indigenous languages (manuscript)",
+  "title": "Smithsonian Transcription Center / SOVA (NAA vocabularies, Harrington California notes, Michelson Cree notebooks)",
+  "url": "https://transcription.si.edu/",
+  "blocker": "HTTP 403 to scripted fetchers on transcription.si.edu and sova.si.edu",
+  "what_to_download": "Browse NAA Indigenous-language collections, verify >=20 page-aligned scans + human transcripts, and save to ~/Library/Caches/ArchiveSuiteRehearsal/clickthroughs/l25-smithsonian-naa/",
+  "status": "pending",
+  "added_by": "W52.bench-expand-strata-americas-oceania",
+  "added_date": "2026-12-17",
+  "notes": "Seeded from 20261216-W52.bench-expand-strata-americas-oceania-l33-source-audit.md and followup-audit.md."
+}

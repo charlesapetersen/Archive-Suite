@@ -40,6 +40,10 @@ SURVEY_GATE = "W52.bench-external-survey-due"
 SURVEY_ITEM = "W52.bench-external-survey"
 SURVEY_CADENCE_DAYS = 1         # Owner, 2026-12-16: run external benchmark survey at most once per 24h
 
+CLICKTHROUGH_DIR = "execution-plans/items/W52.bench-expand-clickthroughs"
+CLICKTHROUGH_MIN_PENDING = 20   # Owner, 2026-12-17: rotating human click-through session at 20 pending leads
+CLICKTHROUGH_STATE = "clickthrough-notified.json"
+
 
 class Env:
     def __init__(self, a):
@@ -174,6 +178,41 @@ def survey_due(env):
     return False, "%.1f of %d days since last external-survey pass" % (days, SURVEY_CADENCE_DAYS), days, ls
 
 
+def pending_clickthroughs(env):
+    """Return sorted list of pending lead dicts from CLICKTHROUGH_DIR/*.json."""
+    root = os.path.join(env.repo, CLICKTHROUGH_DIR)
+    if not os.path.isdir(root):
+        return []
+    out = []
+    for name in sorted(os.listdir(root)):
+        if not name.endswith(".json"):
+            continue
+        d = _read_json(os.path.join(root, name))
+        if d and str(d.get("status") or "").strip().lower() == "pending":
+            out.append(d)
+    return out
+
+
+def clickthrough_due(env):
+    leads = pending_clickthroughs(env)
+    n = len(leads)
+    if n >= CLICKTHROUGH_MIN_PENDING:
+        return True, "%d pending click-through leads (threshold %d)" % (n, CLICKTHROUGH_MIN_PENDING), n, leads
+    return False, "%d of %d pending click-through leads" % (n, CLICKTHROUGH_MIN_PENDING), n, leads
+
+
+def _clickthrough_notified(env):
+    return _read_json(os.path.join(env.state, CLICKTHROUGH_STATE))
+
+
+def _clear_clickthrough_notified(env):
+    path = os.path.join(env.state, CLICKTHROUGH_STATE)
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+
+
 def upkeep(env):
     if gate_ticked(env, ARCH_GATE):
         print("arch-review: %s is ticked; awaiting review re-arm" % ARCH_GATE)
@@ -204,6 +243,27 @@ def upkeep(env):
             print("external-survey: opened %s: %s" % (SURVEY_ITEM, why))
         else:
             print("external-survey: not due: " + why)
+
+    c_ok, c_why, c_n, c_leads = clickthrough_due(env)
+    if not c_ok:
+        _clear_clickthrough_notified(env)
+        print("clickthrough: not due: " + c_why)
+    elif _clickthrough_notified(env):
+        print("clickthrough: already notified (%s); awaiting rotating interactive session" % c_why)
+    else:
+        date = time.strftime("%Y-%m-%d", time.localtime(env.now))
+        sample = ", ".join(str(d.get("id") or d.get("title") or "?") for d in c_leads[:6])
+        more = " (+%d more)" % (c_n - 6) if c_n > 6 else ""
+        entry = (
+            "### 🖱️ %s — Bench-expand human click-through batch ready (%d leads) (owner)\n"
+            "%d pending benchmark leads in `%s/` are blocked only by bot challenges, WAF/403s, or web-UI-only "
+            "flows (threshold: %d): %s%s. Ready for a rotating interactive click-through session to download "
+            "scans/transcripts into `~/Library/Caches/ArchiveSuiteRehearsal/clickthroughs/<id>/`, mark each "
+            "`downloaded` or `dropped`, and run `python3 ops/agent/arch-review.py clickthrough-done`."
+        ) % (date, c_n, c_n, CLICKTHROUGH_DIR, CLICKTHROUGH_MIN_PENDING, sample, more)
+        plan_edit(env, "report", [entry])
+        _write_json(env, CLICKTHROUGH_STATE, {"at": env.now, "count": c_n})
+        print("clickthrough: reported %d pending leads to Daemon Report" % c_n)
     return 0
 
 
@@ -211,9 +271,11 @@ def status(env):
     a_ok, a_why, _, _ = arch_due(env)
     e_ok, e_why, _, _ = eval_due(env)
     s_ok, s_why, _, _ = survey_due(env)
+    c_ok, c_why, _, _ = clickthrough_due(env)
     print("arch-review: %s (%s)" % ("DUE" if a_ok else "not due", a_why))
     print("eval-new-models: %s (%s)" % ("DUE" if e_ok else "not due", e_why))
     print("external-survey: %s (%s)" % ("DUE" if s_ok else "not due", s_why))
+    print("clickthrough: %s (%s)" % ("DUE" if c_ok else "not due", c_why))
     return 0
 
 
@@ -236,8 +298,15 @@ def survey_done(env):
     return 0
 
 
+def clickthrough_done(env):
+    _clear_clickthrough_notified(env)
+    _, why, _, _ = clickthrough_due(env)
+    print("clickthrough: cleared batch alert (%s)" % why)
+    return 0
+
+
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Cadence helper for Processor arch review, eval-new-models, and external-survey")
+    ap = argparse.ArgumentParser(description="Cadence helper for Processor arch review, eval-new-models, external-survey, and click-through batches")
     ap.add_argument("--repo")
     ap.add_argument("--state")
     ap.add_argument("--plan")
@@ -249,6 +318,7 @@ def main(argv=None):
     p_done.add_argument("sha")
     sub.add_parser("eval-done")
     sub.add_parser("survey-done")
+    sub.add_parser("clickthrough-done")
     a = ap.parse_args(argv)
     env = Env(a)
     if a.cmd == "upkeep":
@@ -261,6 +331,8 @@ def main(argv=None):
         return eval_done(env)
     if a.cmd == "survey-done":
         return survey_done(env)
+    if a.cmd == "clickthrough-done":
+        return clickthrough_done(env)
     return 1
 
 

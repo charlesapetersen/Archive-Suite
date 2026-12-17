@@ -1,0 +1,13 @@
+{
+  "id": "e10-rise-chinese",
+  "stratum": "E10",
+  "language_script": "Historical Chinese (Han)",
+  "title": "RISE (MPIWG Berlin) resource 148995",
+  "url": "https://rise.mpiwg-berlin.mpg.de/resources/148995",
+  "blocker": "HTTP 403 on direct text endpoint fetches",
+  "what_to_download": "Open in browser, download paired scans + human text (>=20 pages) to ~/Library/Caches/ArchiveSuiteRehearsal/clickthroughs/e10-rise-chinese/",
+  "status": "pending",
+  "added_by": "W52.bench-expand-strata-asia-mena",
+  "added_date": "2026-12-17",
+  "notes": "Seeded from ArchiveProcessor/segbench-results/bench-corpus/e10-l16-source-hygiene.md."
+}

@@ -47,7 +47,8 @@ class TestArchReviewCadence(unittest.TestCase):
         self.plan.write_text(
             "# Plan\n\n## WORK QUEUE\n\n## RECURRING\n\n"
             "- [ ] **W49.proc-arch-review-due** — Processor architecture review cadence.\n"
-            "- [ ] **W46.eval-new-models-due** — New-model sweep cadence.\n"
+            "- [ ] **W46.eval-new-models-due** — New-model sweep cadence.\n\n"
+            "## Daemon Report\n\n"
         )
 
     def tearDown(self):
@@ -100,6 +101,36 @@ class TestArchReviewCadence(unittest.TestCase):
         env_due = self._env(now=t0 + 14.1 * 86400)
         self.mod.upkeep(env_due)
         self.assertTrue(self.mod.gate_ticked(env_due, self.mod.EVAL_GATE))
+
+    def test_clickthrough_batch_alerts_at_20_and_rearms(self):
+        env = self._env(now=1796227200.0)
+        self.mod.done(env, self.seed)
+        self.mod.eval_done(env)
+        cdir = self.repo / self.mod.CLICKTHROUGH_DIR
+        cdir.mkdir(parents=True)
+
+        # 19 pending + 1 downloaded: not due yet
+        for i in range(19):
+            (cdir / f"lead-{i:02d}.json").write_text(json.dumps({"id": f"lead-{i:02d}", "status": "pending"}))
+        (cdir / "lead-done.json").write_text(json.dumps({"id": "lead-done", "status": "downloaded"}))
+        self.mod.upkeep(env)
+        self.assertNotIn("click-through batch ready", self.plan.read_text())
+
+        # 20th pending: writes one Daemon Report entry, does not duplicate on next upkeep
+        (cdir / "lead-19.json").write_text(json.dumps({"id": "lead-19", "status": "pending"}))
+        self.mod.upkeep(env)
+        text = self.plan.read_text()
+        self.assertEqual(text.count("click-through batch ready (20 leads)"), 1)
+        self.mod.upkeep(env)
+        self.assertEqual(self.plan.read_text().count("click-through batch ready"), 1)
+
+        # Dropping below 20 rearms automatically for the next rotating batch
+        (cdir / "lead-19.json").write_text(json.dumps({"id": "lead-19", "status": "downloaded"}))
+        self.mod.upkeep(env)
+        self.assertIsNone(self.mod._clickthrough_notified(env))
+        (cdir / "lead-20.json").write_text(json.dumps({"id": "lead-20", "status": "pending"}))
+        self.mod.upkeep(env)
+        self.assertEqual(self.plan.read_text().count("click-through batch ready"), 2)
 
 
 if __name__ == "__main__":

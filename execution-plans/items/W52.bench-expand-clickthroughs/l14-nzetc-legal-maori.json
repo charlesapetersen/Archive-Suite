@@ -1,0 +1,13 @@
+{
+  "id": "l14-nzetc-legal-maori",
+  "stratum": "L14",
+  "language_script": "Māori (Latin)",
+  "title": "NZETC Legal Māori Archive",
+  "url": "https://nzetc.victoria.ac.nz/",
+  "blocker": "301 redirect to NDHA web-archive interstitial (ndhadeliver.natlib.govt.nz); HTTP 403 on legalmaori.net and wgtn.ac.nz",
+  "what_to_download": "Open in browser, check 'About this text' provenance, and save >=20 page scans + human TEI/transcripts to ~/Library/Caches/ArchiveSuiteRehearsal/clickthroughs/l14-nzetc-legal-maori/",
+  "status": "pending",
+  "added_by": "W52.bench-expand-strata-americas-oceania",
+  "added_date": "2026-12-17",
+  "notes": "Seeded from 20261216-W52.bench-expand-strata-americas-oceania-followup-audit.md."
+}

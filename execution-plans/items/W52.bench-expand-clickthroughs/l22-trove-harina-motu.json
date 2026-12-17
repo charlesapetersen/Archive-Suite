@@ -1,0 +1,13 @@
+{
+  "id": "l22-trove-harina-motu",
+  "stratum": "L22",
+  "language_script": "Motu (Latin, newspaper)",
+  "title": "Harina (Motu newspaper on Trove)",
+  "url": "https://trove.nla.gov.au/",
+  "blocker": "Trove API v2 returns HTTP 410 Gone; public web UI requires interactive browser",
+  "what_to_download": "Search Harina in Trove web UI, check for >=20 human-corrected (Tier 2) pages, and save page scans + text to ~/Library/Caches/ArchiveSuiteRehearsal/clickthroughs/l22-trove-harina-motu/",
+  "status": "pending",
+  "added_by": "W52.bench-expand-revisit-tier2-leads",
+  "added_date": "2026-12-17",
+  "notes": "Eligible under 2026-12-17 Tier 2 obscure-source rule (external-human-unreviewed, genuinely human-edited)."
+}

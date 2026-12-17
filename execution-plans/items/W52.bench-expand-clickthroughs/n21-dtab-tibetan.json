@@ -1,0 +1,13 @@
+{
+  "id": "n21-dtab-tibetan",
+  "stratum": "N21",
+  "language_script": "Tibetan (Tibetan script)",
+  "title": "Digital Tibetan Archives Bonn (DTAB)",
+  "url": "https://iiif.crossasia.org/s/dtab/",
+  "blocker": "HTTP 403 on direct IIIF/endpoint fetches",
+  "what_to_download": "Open in browser, confirm open-access page scans + human transcriptions (>=20 pages), and save to ~/Library/Caches/ArchiveSuiteRehearsal/clickthroughs/n21-dtab-tibetan/",
+  "status": "pending",
+  "added_by": "W52.bench-expand-strata-asia-mena",
+  "added_date": "2026-12-17",
+  "notes": "Seeded from ArchiveProcessor/segbench-results/bench-corpus/e10-l16-source-hygiene.md."
+}

@@ -1,0 +1,13 @@
+{
+  "id": "l9-sheffield-bln600",
+  "stratum": "L9",
+  "language_script": "19th c. English newspaper (Latin)",
+  "title": "University of Sheffield BLN600",
+  "url": "https://orda.shef.ac.uk/",
+  "blocker": "University of Sheffield bot challenge",
+  "what_to_download": "Pass browser challenge, download BLN600 pages + human ground truth to ~/Library/Caches/ArchiveSuiteRehearsal/clickthroughs/l9-sheffield-bln600/ (L9 currently short by 65 pages)",
+  "status": "pending",
+  "added_by": "W52.bench-lang-script-expand",
+  "added_date": "2026-12-17",
+  "notes": "Seeded from ArchiveProcessor/segbench-results/bench-corpus/README.md."
+}
