@@ -168,9 +168,9 @@ enum ManifestPersistenceTestDriver {
               && pfOCRValuesAfterLive.standardImageMB != liveConfig.standardImageMB
               && pfWorkersAfterLive != liveConfig.ocrWorkerCount)
 
-        let configDefaultsSuite = "APManifestTest-\(UUID().uuidString)"
+        let configDefaultsSuite = ThrowawayDefaults.name("APManifestTest")
         let configDefaults = UserDefaults(suiteName: configDefaultsSuite)!
-        defer { configDefaults.removePersistentDomain(forName: configDefaultsSuite) }
+        defer { ThrowawayDefaults.discard(configDefaultsSuite) }
         check("W16.cfg1: an unset OCR worker default preserves the fallback of 4",
               SessionProcessingConfig.ocrWorkerCount(from: configDefaults) == 4)
         configDefaults.set(-1, forKey: DefaultsKeys.ocrWorkerCount)
@@ -245,9 +245,9 @@ enum ManifestPersistenceTestDriver {
                   == liveBuilderConfig.runSizing)
 
         // A separate suite, so these edge values cannot disturb the assertions above or below.
-        let fu2Suite = "APManifestTest-fu2-\(UUID().uuidString)"
+        let fu2Suite = ThrowawayDefaults.name("APManifestTest-fu2")
         let fu2Defaults = UserDefaults(suiteName: fu2Suite)!
-        defer { fu2Defaults.removePersistentDomain(forName: fu2Suite) }
+        defer { ThrowawayDefaults.discard(fu2Suite) }
         let unsetConfig = SessionProcessingConfig.fromDefaults(fu2Defaults)
         check("W16.cfg6-fu2: an unset sizing default still yields the documented fallback, not the floor",
               unsetConfig.pdfImageMB == SessionProcessingConfig.defaultPDFImageMB && unsetConfig.exportedImageMB == 3.0
@@ -278,9 +278,9 @@ enum ManifestPersistenceTestDriver {
         // that an out-of-range number could still be STORED and DISPLAYED: each MB row pairs a bounded
         // Stepper with a TextField that accepts anything, so typing 500 persisted 500 and kept showing
         // 500 while every run used 20 and the cost pane quoted 500. These pin the writer half.
-        let fu3Suite = "APManifestTest-fu3-\(UUID().uuidString)"
+        let fu3Suite = ThrowawayDefaults.name("APManifestTest-fu3")
         let fu3Defaults = UserDefaults(suiteName: fu3Suite)!
-        defer { fu3Defaults.removePersistentDomain(forName: fu3Suite) }
+        defer { ThrowawayDefaults.discard(fu3Suite) }
 
         // Pinned as VALUES, not as "the clamps agree with themselves": `pendingRunSnapshotIsValid`
         // spelled these ranges out as its own literals until fu3 and now reads `Bounds`. If `Bounds` ever

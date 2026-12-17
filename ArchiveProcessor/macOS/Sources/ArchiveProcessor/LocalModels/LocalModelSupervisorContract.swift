@@ -501,9 +501,9 @@ enum LocalModelSupervisorContract {
     private static func externalStorage(scratch: URL, script: URL, python: URL, model: LocalModelSupervisor.Model,
                                         check: (String, Bool, String) -> Void) async throws {
         let fm = FileManager.default
-        let suite = "local-storage-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("local-storage")
         let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         let runtime = scratch.appending(path: "Internal")
         let uv = runtime.appending(path: "uv-aarch64-apple-darwin/uv")
         try fm.createDirectory(at: uv.deletingLastPathComponent(), withIntermediateDirectories: true)

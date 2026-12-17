@@ -536,16 +536,17 @@ enum OCRCascadeTestDriver {
               admits.prefix(25).allSatisfy { $0 } && admits[25] == false)
 
         // 10. The run snapshot.
-        let suite = "APOCRCascade-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("APOCRCascade")
         if let d = UserDefaults(suiteName: suite) {
             check("Settings off reads as off", OCRCascade.fromDefaults(d) == .off)
             d.set(OCRCascade.routeID(for: claude), forKey: DefaultsKeys.ocrCascadeRoute)
             d.set(true, forKey: DefaultsKeys.ocrCascadeOnDisagreement)
             check("Settings read into the run's cascade", OCRCascade.fromDefaults(d) == withCheck)
-            d.removePersistentDomain(forName: suite)
+            ThrowawayDefaults.discard(suite)
         }
         // Review M1: a resumed paid batch escalates to the route it was submitted with, never to today's Settings.
-        if let d = UserDefaults(suiteName: suite + "-batch") {
+        let batchSuite = ThrowawayDefaults.name("APOCRCascade-batch")
+        if let d = UserDefaults(suiteName: batchSuite) {
             d.set(OCRCascade.routeID(for: gpt), forKey: DefaultsKeys.ocrCascadeRoute)
             var pending = OCRProcessor.PendingBatch(
                 batchId: "b", provider: .gemini, model: flash, thinkingLevel: nil, fileURLs: [],
@@ -558,7 +559,7 @@ enum OCRCascadeTestDriver {
                 try? JSONDecoder().decode(OCRProcessor.PendingBatch.self, from: $0) }
             check("a resumed batch keeps its submitted cascade; a journal without one escalates nothing",
                   resumed.cascade == withCheck && legacy.cascade == .off && back?.cascade == withCheck)
-            d.removePersistentDomain(forName: suite + "-batch")
+            ThrowawayDefaults.discard(batchSuite)
         }
         var runtime = OCRProcessor().makePendingRunSnapshot(imageScale: 1, gatewayConfig: nil)
         runtime.cascade = withCheck

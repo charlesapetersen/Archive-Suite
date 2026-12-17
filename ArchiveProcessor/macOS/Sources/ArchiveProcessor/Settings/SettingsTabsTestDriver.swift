@@ -145,9 +145,9 @@ enum SettingsTabsTestDriver {
                 check("4 \(key) knows its default", SettingsAdvanced.defaultValue(key) != nil)
             }
         }
-        let suite = "settings-tabs-test-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("settings-tabs-test")
         guard let d = UserDefaults(suiteName: suite) else { return check("4 a scratch defaults domain", false) }
-        defer { d.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         let general = SettingsResolver(general: SettingsLayer(kind: .general, name: "General"), project: nil, collection: nil)
         check("4 nothing set: nothing in use", SettingsAdvanced.activeGroups(in: d, resolver: general).isEmpty)
         d.set(4, forKey: DefaultsKeys.ocrWorkerCount)
@@ -305,9 +305,9 @@ enum SettingsTabsTestDriver {
 
     // 6. The reader menu and the presets read the four backend flags exactly as a run does.
     private static func readerAndPresets() {
-        let suite = "settings-reader-test-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("settings-reader-test")
         guard let d = UserDefaults(suiteName: suite) else { return check("6 a scratch defaults domain", false) }
-        defer { d.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         for choice in [ReaderChoice.appleVision, .onDevice, .localAgent, .gateway, .direct(.gemini, "gemini-x"),
                        .direct(.openrouter, "vendor/model:free")] {
             check("6 \(choice.tag) round-trips its tag", ReaderChoice(tag: choice.tag) == choice)
@@ -357,9 +357,9 @@ enum SettingsTabsTestDriver {
     // 6h (W49.proc-local-ocr-onboarding). Local HD recognises a managed Reader, uses a downloaded model first, keeps
     // the user's own server, offers the recommended download otherwise, and never rewrites the server fields.
     private static func localHD() {
-        let suite = "settings-localhd-test-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("settings-localhd-test")
         guard let d = UserDefaults(suiteName: suite) else { return check("6h a scratch defaults domain", false) }
-        defer { d.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         let both: [ManagedOCRModel] = [.qwen35_9B, .qwen3VL8B]
         ReaderChoice.managed(.qwen3VL8B).apply(d)
         check("6h a managed Reader is the Local HD preset", WorkflowPreset.localHD.matches(d, cluster: false)
@@ -403,9 +403,9 @@ enum SettingsTabsTestDriver {
     // Output or Advanced reaches `ResolvedRunConfig`, a second read gives the same value, and the config a pending run
     // carries comes back from JSON unchanged.
     private static func runConfigRoundTrip() {
-        let suite = "settings-runconfig-test-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("settings-runconfig-test")
         guard let d = UserDefaults(suiteName: suite) else { return check("7 a scratch defaults domain", false) }
-        defer { d.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         check("7 a fresh setup exports PDFs only", !ResolvedRunConfig.fromDefaults(d).outputImageFile)
         d.set(ChatGPTRoute.plan.rawValue, forKey: DefaultsKeys.segmentationChatGPTRoute)
         d.set(LocalAgentTool.codex.rawValue, forKey: DefaultsKeys.localAgentTool)
@@ -470,9 +470,9 @@ enum SettingsTabsTestDriver {
     }
 
     private static func datingPreferences() {
-        let suite = "settings-dating-test-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("settings-dating-test")
         guard let defaults = UserDefaults(suiteName: suite) else { return check("8 a scratch defaults domain", false) }
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         let implicit = SetupFeatures(savedIn: defaults)
         check("8 an upgraded setup with neither key agrees with the legacy automatic default",
               implicit.tagging == .automatic && implicit.dating)

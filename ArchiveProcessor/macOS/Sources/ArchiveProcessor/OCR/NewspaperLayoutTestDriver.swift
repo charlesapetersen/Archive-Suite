@@ -337,9 +337,9 @@ enum NewspaperLayoutTestDriver {
             // Only the model folder is external. A missing folder must stop both requests
             // before the kit attempts even the missing internal runtime. No network or real defaults.
             do {
-                let suite = "NewspaperWeights-\(UUID().uuidString)"
+                let suite = ThrowawayDefaults.name("NewspaperWeights")
                 let defaults = UserDefaults(suiteName: suite)!
-                defer { defaults.removePersistentDomain(forName: suite) }
+                defer { ThrowawayDefaults.discard(suite) }
                 let local = dir.appendingPathComponent("local-runtime")
                 let folder = dir.appendingPathComponent("external drive")
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

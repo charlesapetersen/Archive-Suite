@@ -393,12 +393,12 @@ enum NetworkSessionTestDriver {
             .appendingPathComponent("APTagsController-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let suiteName = "NetworkSessionTestDriver.S062.\(UUID().uuidString)"
+        let suiteName = ThrowawayDefaults.name("NetworkSessionTestDriver.S062")
         guard let defaults = UserDefaults(suiteName: suiteName) else {
             check("S-062 scratch defaults created", false)
             return
         }
-        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defer { ThrowawayDefaults.discard(suiteName) }
         defaults.set("Trade\nFinance", forKey: DefaultsKeys.tagVocabulary)
         let vocab = TagVocabulary(fileURL: scratch.appendingPathComponent("vocab.json"))
         _ = vocab.add(rawTags: ["Trade", "Finance"], labelNumber: nil)
@@ -438,9 +438,9 @@ enum NetworkSessionTestDriver {
               controller.note?.contains("The other apps were not told:") == true)
 
         // A clean controller whose write succeeds leaves note nil.
-        let cleanSuite = "NetworkSessionTestDriver.S062.clean.\(UUID().uuidString)"
+        let cleanSuite = ThrowawayDefaults.name("NetworkSessionTestDriver.S062.clean")
         guard let cleanDefaults = UserDefaults(suiteName: cleanSuite) else { return }
-        defer { cleanDefaults.removePersistentDomain(forName: cleanSuite) }
+        defer { ThrowawayDefaults.discard(cleanSuite) }
         cleanDefaults.set("Trade\nFinance", forKey: DefaultsKeys.tagVocabulary)
         let cleanVocab = TagVocabulary(fileURL: scratch.appendingPathComponent("vocab-clean.json"))
         _ = cleanVocab.add(rawTags: ["Trade", "Finance"], labelNumber: nil)

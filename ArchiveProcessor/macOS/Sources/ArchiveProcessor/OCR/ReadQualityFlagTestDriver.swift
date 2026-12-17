@@ -442,9 +442,9 @@ enum ReadQualityFlagTestDriver {
         }
 
         // 7. W49.proc-vision-language-auto: no language chosen means Vision detects it.
-        let suite = "APVisionLanguages-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("APVisionLanguages")
         if let d = UserDefaults(suiteName: suite) {
-            defer { d.removePersistentDomain(forName: suite) }
+            defer { ThrowawayDefaults.discard(suite) }
             check("7 an unset field is the default, en-US", VisionOCRSettings.fromDefaults(d).languages == ["en-US"])
             d.set("fr-FR, de-DE", forKey: DefaultsKeys.visionLanguages)
             check("7 named languages are kept in order", VisionOCRSettings.fromDefaults(d).languages == ["fr-FR", "de-DE"])

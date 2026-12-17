@@ -639,9 +639,9 @@ enum ReOCRJobTestDriver {
     /// 11. The saved connection to the shared support folder.
     private static func testSection11() async throws {
         do {
-            let suite = "ImproveOCR.test.\(UUID().uuidString)"
+            let suite = ThrowawayDefaults.name("ImproveOCR.test")
             guard let defaults = UserDefaults(suiteName: suite) else { check("11 a scratch defaults suite", false); return }
-            defer { defaults.removePersistentDomain(forName: suite) }
+            defer { ThrowawayDefaults.discard(suite) }
             let c = ReOCRSupportConnection(defaults: defaults)
             check("11 nothing connected yet", (try? c.resolve()) == nil && { do { _ = try c.resolve(); return false }
                 catch { return (error as? ReOCRSupportConnection.Problem) == .notConnected } }())
@@ -817,9 +817,9 @@ enum ReOCRJobTestDriver {
     /// 14. A hand-off from the Reader: it only resolves files inside the named archive, once.
     private static func testSection14() async throws {
         do {
-            let suite = "ImproveOCR.handoff.\(UUID().uuidString)"
+            let suite = ThrowawayDefaults.name("ImproveOCR.handoff")
             guard let defaults = UserDefaults(suiteName: suite) else { check("14 a scratch defaults suite", false); return }
-            defer { defaults.removePersistentDomain(forName: suite) }
+            defer { ThrowawayDefaults.discard(suite) }
             let archiveDir = try folder("handoff-archive")
             let guid = UUID()
             try JSONEncoder().encode(RootMarker(guid: guid, name: "scratch", kind: .reader, createdAt: Date()))
@@ -859,9 +859,9 @@ enum ReOCRJobTestDriver {
             let escape = try ImproveOCRRequest.inline(requestID: UUID(), rootGUID: guid, relativePaths: ["Escape.pdf"]).url()
             check("14 a link out of the archive is refused",
                   isMessage(await ImproveOCRHandoff.handle(escape, connection: conn, defaults: defaults, chooseRoot: { _ in nil })))
-            let noneSuite = suite + ".none"
+            let noneSuite = ThrowawayDefaults.name("ImproveOCR.handoff.none")
             guard let noneDefaults = UserDefaults(suiteName: noneSuite) else { return }
-            defer { noneDefaults.removePersistentDomain(forName: noneSuite) }
+            defer { ThrowawayDefaults.discard(noneSuite) }
             let third = try ImproveOCRRequest.inline(requestID: UUID(), rootGUID: guid, relativePaths: ["Letter.pdf"]).url()
             check("14 without the shared folder nothing comes up",
                   isMessage(await ImproveOCRHandoff.handle(third, connection: ReOCRSupportConnection(defaults: noneDefaults),

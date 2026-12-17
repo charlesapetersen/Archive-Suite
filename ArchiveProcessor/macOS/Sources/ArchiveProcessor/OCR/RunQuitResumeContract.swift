@@ -97,9 +97,9 @@ enum RunQuitResumeContract {
 
         // The run as it was interrupted: eight pages, none read, no tagging or dating, two workers.
         let model = LLMModel.geminiModels[0]
-        let suite = "APRunQuitResume-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("APRunQuitResume")
         let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         var config = SessionProcessingConfig.fromProcessFilesRunStart(defaults)
         config.ocrWorkerCount = 2
         config.datingEnabled = false
@@ -513,9 +513,9 @@ enum RunQuitResumeContract {
         }
 
         let model = LLMModel.geminiModels[0]
-        let suite = "APS277-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("APS277")
         let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         var config = SessionProcessingConfig.fromProcessFilesRunStart(defaults)
         config.ocrWorkerCount = 1
         // A saved run can request date review even with tagging off. This control must read and file unattended.

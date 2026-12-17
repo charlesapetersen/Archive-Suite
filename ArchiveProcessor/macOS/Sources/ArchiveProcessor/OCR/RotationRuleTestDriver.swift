@@ -241,7 +241,9 @@ enum RotationRuleTestDriver {
         check("3 a failed OpenRouter choice cannot vote even if it contains a letter",
               providerError == V(correction: 0, unsure: true))
 
-        let incompleteGateway = UserDefaults(suiteName: "APRotationGateway-\(UUID().uuidString)")!
+        let incompleteGatewaySuite = ThrowawayDefaults.name("APRotationGateway")
+        let incompleteGateway = UserDefaults(suiteName: incompleteGatewaySuite)!
+        defer { ThrowawayDefaults.discard(incompleteGatewaySuite) }
         incompleteGateway.set(true, forKey: DefaultsKeys.useGateway)
         incompleteGateway.set(true, forKey: DefaultsKeys.gatewayLocalModel)
         incompleteGateway.set(LLMProvider.openrouter.rawValue, forKey: DefaultsKeys.selectedProvider)
@@ -303,7 +305,9 @@ enum RotationRuleTestDriver {
         check("5 a run with none records none", snapshot.makeRun(succeeded: 3).rotationUnsurePages == nil)
 
         // 6. Defaults and estimates.
-        let blank = UserDefaults(suiteName: "APRotationRule-\(UUID().uuidString)")!
+        let blankSuite = ThrowawayDefaults.name("APRotationRule")
+        let blank = UserDefaults(suiteName: blankSuite)!
+        defer { ThrowawayDefaults.discard(blankSuite) }
         check("6 a fresh install runs the agreement rule",
               RotationMode.standard == .agreement && SessionProcessingConfig.defaultRotationMode(blank) == .agreement)
         func cost(_ mode: RotationMode, gateway: Bool) -> Double {

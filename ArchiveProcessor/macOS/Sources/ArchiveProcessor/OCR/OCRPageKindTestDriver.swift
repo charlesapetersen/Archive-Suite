@@ -1033,9 +1033,9 @@ enum OCRPageKindTestDriver {
               choose(.handwritten, available: [q9, q8, lo], run: vision) == .init(provider: .appleVision, modelID: lo.modelID, reason: .kind)
               && choose(.mixed, available: [q9, q8, lo], run: vision).modelID == lo.modelID)
 
-        let extSuite = "ocr-page-kind-ext-\(UUID().uuidString)"
+        let extSuite = ThrowawayDefaults.name("ocr-page-kind-ext")
         let extDefaults = UserDefaults(suiteName: extSuite)!
-        defer { extDefaults.removePersistentDomain(forName: extSuite) }
+        defer { ThrowawayDefaults.discard(extSuite) }
         PageKindRouting.externalLocalGatewayOverride = nil
         extDefaults.set(true, forKey: DefaultsKeys.gatewayLocalModel)
         extDefaults.set("http://127.0.0.1:1234/v1", forKey: DefaultsKeys.gatewayBaseURL)

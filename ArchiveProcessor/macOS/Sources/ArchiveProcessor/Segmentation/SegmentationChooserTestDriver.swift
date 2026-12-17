@@ -341,9 +341,9 @@ enum SegmentationChooserTestDriver {
            LocalSegmenter.unpublishedDefaultMessage)
         eq("7c gated local offers no API key", gatedLocal.missingKeys, [])
         eq("7c gated local adds no dollars", gatedLocal.apiDollars, nil)
-        let freshSuite = "SegmentationChooserTestDriver.freshLocal.\(ProcessInfo.processInfo.processIdentifier)"
+        let freshSuite = ThrowawayDefaults.name("SegmentationChooserTestDriver.freshLocal")
         if let freshDefaults = UserDefaults(suiteName: freshSuite) {
-            defer { freshDefaults.removePersistentDomain(forName: freshSuite) }
+            defer { ThrowawayDefaults.discard(freshSuite) }
             let liveRoutes = SegmentationRoutes.current(freshDefaults)
             check("7c fresh install offers the published 2B", liveRoutes.canRun(.local))
             let connection = LocalSegmenter.Connection.stored(freshDefaults)
@@ -361,12 +361,12 @@ enum SegmentationChooserTestDriver {
         // SettingsSheetTestDriver renders (W46.settings-sheet).
 
         // 6. The preselected approach (W41.app-seg-default), on a scratch defaults domain.
-        let suite = "SegmentationChooserTestDriver.preselect.\(ProcessInfo.processInfo.processIdentifier)"
+        let suite = ThrowawayDefaults.name("SegmentationChooserTestDriver.preselect")
         guard let d = UserDefaults(suiteName: suite) else {
             check("6 scratch defaults", false)
             return
         }
-        defer { d.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         let key = DefaultsKeys.segmentationApproach
         let gemOnly = SegmentationRoutes(hasGeminiKey: true)
         let noGemini = SegmentationRoutes(hasAnthropicKey: true, hasOpenAIKey: true, hasOpenRouterKey: true,

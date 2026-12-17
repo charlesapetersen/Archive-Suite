@@ -2,15 +2,6 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
-## OPEN (2026-12-16) — Test drivers leave empty preference files in ~/Library/Preferences
-
-- The headless test drivers under `Sources/` name their throwaway `UserDefaults` suites with plain strings, so each
-  run leaves 42-byte `{}` plists in `~/Library/Preferences` even after `removePersistentDomain(forName:)`. 5,611 of
-  these, with the test bundles' share, had wedged `cfprefsd` with `EMFILE` by 2026-12-14. The test bundles now use
-  `ThrowawayDefaults` and leave none; the health gate's `ops/test-prefs/sweep.sh` deletes the drivers' files after
-  30 minutes (727 removed on 2026-12-16). The beta freeze kept the driver source unchanged until the owner lifted it on 2026-12-16.
-  (queued: W52.suite-test-userdefaults-drivers)
-
 ## OPEN (2026-12-15) — Interactive 1.94 GB app memory peak and ~9.45 GiB (10.15 GB) tagging worker swap
 
 - The windowless Round 5 audit (`W50.beta2-proc-r5-perf-memory-audit`) did not reproduce the owner's reported 1.94 GB
@@ -20,6 +11,16 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
   Both workers stayed under `LocalModelSupervisor.memoryCeilingGB` (10.0 GiB / 10.74 GB decimal), but a 16 GB Mac needs
   other apps closed and will still page during tagging or Gemma.
   (queued: W50.beta2-proc-r5-interactive-memory-followup)
+
+## FIXED (2026-12-17) — Test drivers left empty preference files in ~/Library/Preferences
+
+- The headless test drivers and contracts under `Sources/` named their throwaway `UserDefaults` suites with plain
+  strings, so each run left 42-byte `{}` plists in `~/Library/Preferences` even after `removePersistentDomain`.
+  They now take their suites from the app target's DEBUG-only copy of `ThrowawayDefaults` (a path in a temporary
+  folder), and `ops/test-prefs/lint.sh` checks the driver files. 21 driver scripts run on 2026-12-17 added no
+  driver file to Preferences. Two scripts that relaunch the app under a scratch bundle id (`test-local-models.sh`,
+  `repro-s052-label-failures.sh`) still leave one `org.archivesuite.test.*` plist each, which the gate's
+  `sweep.sh` deletes. (accepted: fixed by W52.suite-test-userdefaults-drivers)
 
 ## FIXED (2026-12-16) — Complete after active Skip Tagging interrupts the run
 

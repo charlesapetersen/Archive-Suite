@@ -271,9 +271,9 @@ enum InstitutionalComputeImportTestDriver {
 
         // 5. The resume snapshot.
         let processor = OCRProcessor()
-        let suite = "APInstitutionalComputeImport-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("APInstitutionalComputeImport")
         let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         var config = SessionProcessingConfig.fromProcessFilesRunStart(defaults)
         config.institutionalComputeImport = imported
         let runtime = processor.makePendingRunSnapshot(imageScale: 1, gatewayConfig: nil, runConfig: config)

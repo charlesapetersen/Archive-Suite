@@ -169,9 +169,7 @@ enum SegmentationChatGPTTestDriver {
 
     /// A fresh scratch defaults suite, never the app's own.
     private static func defaults() -> String {
-        let name = "ap-chatgpt-test-\(UUID().uuidString)"
-        UserDefaults(suiteName: name)?.removePersistentDomain(forName: name)
-        return name
+        ThrowawayDefaults.name("ap-chatgpt-test")
     }
 
     private static func creds(access: String = "a1", refresh: String = "r1", expires: Date = day.addingTimeInterval(3600))

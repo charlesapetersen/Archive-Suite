@@ -1,30 +1,17 @@
 # Throwaway preference domains that Archive Suite test runs create in ~/Library/Preferences.
 # One extended regular expression per line, matched against the whole file name without `.plist`.
 # U stands for a canonical UUID and N for a run of digits (sweep.sh expands them).
-# W52.suite-test-userdefaults-cleanup (owner, 2026-12-14). Most come from the Processor's test
-# drivers under ArchiveProcessor/macOS/Sources, which the Closed Beta freeze keeps as they are;
-# test bundles use ThrowawayDefaults and leave nothing here. Add a line when a new driver suite appears.
+# W52.suite-test-userdefaults-cleanup (owner, 2026-12-14). Test bundles and, since
+# W52.suite-test-userdefaults-drivers (2026-12-17), the Processor's test drivers under
+# ArchiveProcessor/macOS/Sources use ThrowawayDefaults and leave nothing here; lint.sh keeps them on it.
+# What is left: script-launched scratch domains, suites of unknown origin seen in the 2026-12-16 sweep,
+# and old runs' leftovers. Leftovers with a UUID in the name are swept by sweep.sh's empty-plist rule.
+# Add a line when a new kind of leftover appears.
 #
-# Processor test drivers
-APOCRCascade-U(-batch)?
-APSegPlanTest-N
-SegmentationChooserTestDriver\.(preselect|freshLocal)\.N
-settings-(advisor|tabs-test|runconfig-test|reader-test|localhd-test|dating-test|sheet|layers|interviews)-U
+# Processor: scripts that relaunch the app under a scratch domain (test-local-models.sh,
+# repro-s052-label-failures.sh), and names of unknown origin
+settings-(sheet|layers|interviews)-U
 s[0-9]+(-[a-z0-9]+)*-U
-SetupTest-U
-ocr-page-kind-ext-U
-w49-managed-ocr(-[a-z]+)?-U
-ovisocr3-preset-U
-local-storage-U
-LocalModelsTest-U
-APSettingsLayersTest-U
-seg-(partner|engine)-test-U
-NewspaperWeights-U
-ImproveOCR(\.test|\.handoff)?[.-]U
-AP[A-Za-z]+-U
-ap-chatgpt-test-U
-archive-processor-uitest-history-U
-W49\.proc-suspects-messages\.N
 local\.settings-plain\.render\.N
 local\.pk-render\.N
 org\.archivesuite\.test\.[A-Za-z0-9.]+

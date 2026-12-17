@@ -1128,9 +1128,9 @@ enum LocalModelsTestDriver {
             check("1 OvisOCR3 is a separate download for the measured Mac memory class",
                   !ManagedOCRModel.offered(memoryGB: 16).contains(.ovisOCR3)
                   && ManagedOCRModel.offered(memoryGB: 18).last == .ovisOCR3)
-            let suite = "ovisocr3-preset-\(UUID().uuidString)"
+            let suite = ThrowawayDefaults.name("ovisocr3-preset")
             let defaults = UserDefaults(suiteName: suite)!
-            defer { defaults.removePersistentDomain(forName: suite) }
+            defer { ThrowawayDefaults.discard(suite) }
             ReaderChoice.localAgent.apply(defaults)
             ReaderChoice.managed(.ovisOCR3).apply(defaults)
             check("1 OvisOCR3 never becomes the run's reader or replaces the Local HD download",
@@ -1198,7 +1198,9 @@ enum LocalModelsTestDriver {
     }
 
     private static func settingsChecks() {
-        guard let d = UserDefaults(suiteName: "LocalModelsTest-\(UUID().uuidString)") else { check("5 defaults", false); return }
+        let suite = ThrowawayDefaults.name("LocalModelsTest")
+        guard let d = UserDefaults(suiteName: suite) else { check("5 defaults", false); return }
+        defer { ThrowawayDefaults.discard(suite) }
         d.set(true, forKey: DefaultsKeys.useGateway)
         d.set("http://127.0.0.1:1234/v1", forKey: DefaultsKeys.gatewayBaseURL)
         d.set("qwen/qwen3-vl-8b", forKey: DefaultsKeys.gatewayModelID)

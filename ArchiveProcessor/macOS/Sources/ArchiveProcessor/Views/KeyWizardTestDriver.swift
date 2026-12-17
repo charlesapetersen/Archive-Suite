@@ -16,9 +16,9 @@ enum KeyWizardTestDriver {
         var lines: [String] = []
         defer { try? (lines.joined(separator: "\n") + "\n").write(toFile: out, atomically: true, encoding: .utf8) }
         guard KeychainHelper.isHeadlessTestMode else { lines.append("ERROR: needs ARCHIVEPROC_HEADLESS"); return }
-        let suite = "W49.proc-suspects-messages.\(ProcessInfo.processInfo.processIdentifier)"
+        let suite = ThrowawayDefaults.name("W49.proc-suspects-messages")
         guard let defaults = UserDefaults(suiteName: suite) else { lines.append("ERROR: no scratch defaults"); return }
-        defer { defaults.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         for account in [LLMProvider.gemini.rawValue, LLMProvider.openai.rawValue] {
             let saved = ProviderKeyWizard.recordUsableKey(account: account, key: "stand-in-key-\(account)", defaults: defaults)
             let hasKey = KeychainHelper.exists(account: account)

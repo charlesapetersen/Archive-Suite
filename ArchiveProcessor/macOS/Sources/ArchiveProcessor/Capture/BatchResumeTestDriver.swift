@@ -530,9 +530,9 @@ enum BatchResumeTestDriver {
         // W16.cfg5: resume constructs the same SessionProcessingConfig every downstream seam consumes.
         // Modern manifests overlay the persisted runtime snapshot; legacy run/batch records deliberately
         // use current defaults for fields their old schemas never captured.
-        let resumeDefaultsSuite = "APBatchResume-\(UUID().uuidString)"
+        let resumeDefaultsSuite = ThrowawayDefaults.name("APBatchResume")
         let resumeDefaults = UserDefaults(suiteName: resumeDefaultsSuite)!
-        defer { resumeDefaults.removePersistentDomain(forName: resumeDefaultsSuite) }
+        defer { ThrowawayDefaults.discard(resumeDefaultsSuite) }
         resumeDefaults.set(TaggingMode.none.rawValue, forKey: DefaultsKeys.taggingModeRaw)
         resumeDefaults.set(RotationMode.llmMajority.rawValue, forKey: DefaultsKeys.rotationModeRaw)
         resumeDefaults.set(false, forKey: DefaultsKeys.mergeDocuments)

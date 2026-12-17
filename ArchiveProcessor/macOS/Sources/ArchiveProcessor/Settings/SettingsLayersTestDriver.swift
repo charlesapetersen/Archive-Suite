@@ -337,9 +337,9 @@ enum SettingsLayersTestDriver {
         }
         check("a collection's layer is written into its folder with its project", made?.projectName == "Letters")
 
-        let scratchSuite = "APSettingsLayersFreeze-\(UUID().uuidString)"
+        let scratchSuite = ThrowawayDefaults.name("APSettingsLayersFreeze")
         let scratchDefaults = UserDefaults(suiteName: scratchSuite) ?? .standard
-        defer { scratchDefaults.removePersistentDomain(forName: scratchSuite) }
+        defer { ThrowawayDefaults.discard(scratchSuite) }
         let processing = ResolvedRunConfig.fromDefaults(scratchDefaults)
         let run1 = UUID(), run2 = UUID()
         let s1 = store.snapshot(outputDirectory: out, runID: run1, run: processing, macMemoryGB: 16, now: day)
@@ -695,9 +695,9 @@ enum SettingsLayersTestDriver {
 
     private static func processingCapture() {
         // W49.proc-settings-config-unify: the run record keeps the run's own `ResolvedRunConfig`.
-        let suite = "APSettingsLayersTest-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("APSettingsLayersTest")
         guard let d = UserDefaults(suiteName: suite) else { check("a scratch defaults suite", false); return }
-        defer { d.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         d.set(LLMProvider.openai.rawValue, forKey: DefaultsKeys.selectedProvider)
         d.set(7, forKey: DefaultsKeys.ocrWorkerCount)
         d.set(true, forKey: DefaultsKeys.useGateway)

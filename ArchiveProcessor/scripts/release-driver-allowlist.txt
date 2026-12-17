@@ -6,6 +6,8 @@
 # The *Tests, *Test, *Fixture, *Probe, *LiveDriver and ProcessorUITestConfiguration entries were added by
 # W49.proc-driver-lint-suffixes (2026-12-02), when the lint began covering them; they predate it.
 # CorpusConversionTool is an offline CLI entry point. Pin it to the same Debug guard and exact type.
+# ThrowawayDefaults is the drivers' throwaway-suite helper, the test bundles' copy wrapped in #if DEBUG
+# (W52.suite-test-userdefaults-drivers, 2026-12-17; ops/test-prefs/lint.sh keeps the copies in step).
 macOS/Sources/ArchiveProcessor/Adoption/AdoptionTestDriver.swift	AdoptionTestDriver
 macOS/Sources/ArchiveProcessor/Capture/BatchResumeTestDriver.swift	BatchResumeTestDriver
 macOS/Sources/ArchiveProcessor/Capture/CollectionOrganizeTestDriver.swift	CollectionOrganizeTestDriver
@@ -29,6 +31,7 @@ macOS/Sources/ArchiveProcessor/LocalModels/LocalModelSupervisorContract.swift	Lo
 macOS/Sources/ArchiveProcessor/LocalModels/ManagedLocalOCRContract.swift	ManagedLocalOCRContract
 macOS/Sources/ArchiveProcessor/Models/ProcessingHistoryTestDriver.swift	ProcessingHistoryTestDriver
 macOS/Sources/ArchiveProcessor/Models/ProcessorUITestConfiguration.swift	ProcessorUITestConfiguration
+macOS/Sources/ArchiveProcessor/Models/ThrowawayDefaults.swift	ThrowawayDefaults
 macOS/Sources/ArchiveProcessor/OCR/BatchCancelContract.swift	BatchCancelContract
 macOS/Sources/ArchiveProcessor/OCR/BatchCancelWiringContract.swift	BatchCancelWiringContract
 macOS/Sources/ArchiveProcessor/OCR/CorpusConversionTool.swift	CorpusConversionTool

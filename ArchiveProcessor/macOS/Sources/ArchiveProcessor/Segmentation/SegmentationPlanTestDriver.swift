@@ -199,9 +199,9 @@ enum SegmentationPlanTestDriver {
         eq("3 more than a window", PlanShareText.fiveHour(160), "about 1.6 five-hour windows")
         eq("3 week exact", PlanShareText.week(points: 4.6, bound: 9), "about 5% of your week")
 
-        let suite = "APSegPlanTest-\(ProcessInfo.processInfo.processIdentifier)"
+        let suite = ThrowawayDefaults.name("APSegPlanTest")
         guard let d = UserDefaults(suiteName: suite) else { check("3 scratch defaults", false); return }
-        defer { d.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         let records = [record(0.27), record(0.28), record(0.29), record(0.30)]
         if case .measured = PlanCalibrationStore.recordRun(records, defaults: d, now: day) {} else {
             check("3 recordRun measures", false)

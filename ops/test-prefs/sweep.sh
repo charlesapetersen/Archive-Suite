@@ -5,8 +5,9 @@
 # Why: `removePersistentDomain(forName:)` empties a suite but cfprefsd writes it back out as a 42-byte
 # `{}` plist once the process lets go (measured 2026-12-16: every one came back), so each test run left
 # files behind. 5,611 of them wedged cfprefsd with EMFILE ("Too many open files") and broke Xcode's and
-# Office's preferences. Test bundles now use ThrowawayDefaults (a suite in a temporary folder) and leave
-# nothing; the Processor's test drivers under Sources/ are frozen for the Closed Beta and still do.
+# Office's preferences. Test bundles and the Processor's test drivers now use ThrowawayDefaults (a suite in
+# a temporary folder) and leave nothing (W52.suite-test-userdefaults-drivers); this catches what is left:
+# script-launched scratch domains, other tools' removed domains and old runs' leftovers.
 #
 # A file is deleted when its name (without .plist) matches a line of throwaway-domains.txt, or when the
 # name holds a UUID and the file is an empty dictionary (a removed domain, whoever made it). Files

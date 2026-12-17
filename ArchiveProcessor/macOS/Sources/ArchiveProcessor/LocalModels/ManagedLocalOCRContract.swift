@@ -83,9 +83,9 @@ enum ManagedLocalOCRContract {
         check("2 a failed install clears live progress", s.installingModel == nil && s.downloadFraction == nil)
 
         // 3. The manager: download, cancel, retry and remove, and the Reader each leaves.
-        let suite = "w49-managed-ocr-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("w49-managed-ocr")
         let d = UserDefaults(suiteName: suite)!
-        defer { d.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         let manager = ManagedLocalOCR(supervisor: s)
         let m = ManagedOCRModel.qwen3VL8B
         check("3 a model not downloaded makes no gateway", { ReaderChoice.managed(m).apply(d)
@@ -563,9 +563,9 @@ enum ManagedLocalOCRContract {
         image.unlockFocus()
         if let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
            let jpeg = rep.representation(using: .jpeg, properties: [.compressionFactor: 0.9]) { try? jpeg.write(to: page) }
-        let suite = "w49-managed-ocr-real-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("w49-managed-ocr-real")
         let d = UserDefaults(suiteName: suite)!
-        defer { d.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         guard let config = GatewayConfig.managed(m, d, root: root) else {
             check("managed OCR proof: the installed model makes a gateway", false)
             return out

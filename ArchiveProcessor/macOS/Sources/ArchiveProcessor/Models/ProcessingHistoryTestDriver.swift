@@ -29,7 +29,7 @@ enum ProcessingHistoryTestDriver {
             NSLog("HISTORYTEST \(ok ? "PASS" : "FAIL"): \(name)")
         }
 
-        let suiteName = "APHistoryTest-\(UUID().uuidString)"
+        let suiteName = ThrowawayDefaults.name("APHistoryTest")
         guard let suite = UserDefaults(suiteName: suiteName) else {
             try? "SOME FAILED\nFAIL: could not create isolated UserDefaults suite\n"
                 .write(toFile: outPath(), atomically: true, encoding: .utf8)
@@ -201,7 +201,7 @@ enum ProcessingHistoryTestDriver {
         check("clear empties in memory", store.runs.isEmpty)
         check("clear persists an empty log", ProcessingHistoryStore(defaults: suite).runs.isEmpty)
 
-        suite.removePersistentDomain(forName: suiteName)   // leave no throwaway plist behind
+        ThrowawayDefaults.discard(suiteName)   // leave no throwaway plist behind
 
         let passed = results.allSatisfy { $0.hasPrefix("PASS") }
         let report = (passed ? "ALL PASS\n" : "SOME FAILED\n") + results.joined(separator: "\n") + "\n"

@@ -350,9 +350,9 @@ enum PageReaderTestDriver {
         }
 
         // End to end through the seam, in a scratch suite so the app's own stored prices are untouched.
-        let suite = "PageReaderTestDriver-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("PageReaderTestDriver")
         guard let scratch = UserDefaults(suiteName: suite) else { check("3 scratch defaults", false); return }
-        defer { scratch.removePersistentDomain(forName: suite) }
+        defer { ThrowawayDefaults.discard(suite) }
         current.listings = [route.model.id: listing, glm.model.id: glmListing]
         let report = await OpenRouterPrices.refreshIfStale(force: true, defaults: scratch)
         let stored = OpenRouterPrices.stored(scratch)

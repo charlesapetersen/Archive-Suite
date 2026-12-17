@@ -169,7 +169,7 @@ enum ProcessorUITestConfiguration {
     /// Registered defaults seed the visual fixture without writing the normal Processing History.
     static let scratchProcessingHistory: ProcessingHistoryStore? = {
         guard isActive, arguments.contains("-APUITestSampleHistory"),
-              let defaults = UserDefaults(suiteName: "archive-processor-uitest-history-\(UUID())") else { return nil }
+              let defaults = UserDefaults(suiteName: ThrowawayDefaults.name("archive-processor-uitest-history")) else { return nil }
         let run = ProcessingRun(date: Date(), providerLabel: "Apple Vision", modelName: "Apple Vision",
                                 fileCount: 6, succeeded: 5, failed: 1, batchMode: false,
                                 modeLabel: "Standard", cost: 0)
@@ -537,13 +537,11 @@ enum ProcessorUITestConfiguration {
             .set(SettingsSheetModel.overrideKey("dating"), .string("gemini3.8-flash-oneshot"), doc: nil)
     }
 
-    /// The Tags window's subject list under `-APUITestTagLists`: a scratch suite emptied at launch, never the app's
+    /// The Tags window's subject list under `-APUITestTagLists`: a fresh throwaway suite each launch, never the app's
     /// own settings, so the test run on a Mac leaves its real list alone.
     nonisolated(unsafe) static let tagListsDefaults: UserDefaults? = {   // UserDefaults is thread-safe
         guard isActive, arguments.contains("-APUITestTagLists"), KeychainHelper.isHeadlessTestMode else { return nil }
-        let name = "com.archiveprocessor.app.uitest-tag-lists"
-        UserDefaults().removePersistentDomain(forName: name)
-        return UserDefaults(suiteName: name)
+        return UserDefaults(suiteName: ThrowawayDefaults.name("uitest-tag-lists"))
     }()
 
     /// `-APUITestTagLists` (W40.tag-window-processor): the Tags window's two lists seeded, and the test's scratch output
@@ -586,12 +584,16 @@ enum ProcessorUITestConfiguration {
     /// run and accept in the VM without the folder panel. Never the real support folder or the app's own settings.
     static var improveOCRSupport: (folder: URL, defaults: UserDefaults)? {
         guard isActive, arguments.contains("-APUITestImproveOCRSupport"),
-              let defaults = UserDefaults(suiteName: "com.archiveprocessor.uitest.improveocr") else { return nil }
+              let defaults = UserDefaults(suiteName: improveOCRSuite) else { return nil }
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("archive-processor-uitest-support-\(ProcessInfo.processInfo.processIdentifier)", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         return (folder, defaults)
     }
+
+    /// One throwaway suite per launch, in a temporary folder rather than `~/Library/Preferences`
+    /// (W52.suite-test-userdefaults-drivers); each launch connects its own scratch folder anyway.
+    private static let improveOCRSuite = ThrowawayDefaults.name("uitest-improveocr")
 
     /// W44 Improve OCR: a stand-in reader for the VM journey, which returns a fixed transcription. Apple Vision fails
     /// inside the macOS 27.2 guest ("Foundation._GenericObjCError 0", measured 2026-11-12) while it reads the same

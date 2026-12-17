@@ -128,14 +128,14 @@ enum SegmentationEngineTestDriver {
               (try? WindowVoter.resolve("window-claude (Claude Sonnet 5.5, prompt w2)").get()) == nil)
         check("an unknown voter is refused",
               (try? WindowVoter.resolve("window-llama (prompt w1)").get()) == nil)
-        let suite = "seg-engine-test-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("seg-engine-test")
         if let d = UserDefaults(suiteName: suite) {
             let unset = SegmentationApproach.stored(d)
             d.set("gemini", forKey: DefaultsKeys.segmentationApproach)
             let set = SegmentationApproach.stored(d)
             d.set("per-page", forKey: DefaultsKeys.segmentationApproach)
             let junk = SegmentationApproach.stored(d)
-            d.removePersistentDomain(forName: suite)
+            ThrowawayDefaults.discard(suite)
             check("the stored approach: manual when unset or unknown, the stored case otherwise",
                   unset == .manual && set == .gemini && junk == .manual)
         }
@@ -411,7 +411,7 @@ enum SegmentationEngineTestDriver {
                   let edited = try? SegmentationOptions.decode(data) else { return false }
             return edited.problems().contains { $0.hasPrefix("claude: rule") }
         }())
-        let suite = "seg-partner-test-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("seg-partner-test")
         if let d = UserDefaults(suiteName: suite) {
             let unset = SegmentationApproach.storedLocalPartner(d)
             d.set("gemini", forKey: DefaultsKeys.localSegmenterPartner)
@@ -422,7 +422,7 @@ enum SegmentationEngineTestDriver {
             let empty = SegmentationApproach.storedLocalPartner(d)
             check("partner setting: none unless a measured partner is saved",
                   unset == nil && gemini == .gemini && glm == nil && empty == nil)
-            d.removePersistentDomain(forName: suite)
+            ThrowawayDefaults.discard(suite)
         }
 
         func v(_ d: GapDecision, _ c: Double) -> VoterGapVerdict {

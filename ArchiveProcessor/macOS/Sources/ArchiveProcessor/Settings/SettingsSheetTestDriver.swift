@@ -962,9 +962,9 @@ enum SettingsSheetTestDriver {
         // 9e. The run settings Apply switches, on a scratch defaults domain. The paths that pick a provider's model go
         // through `ModelSelectionStore.shared`, which writes this app's own defaults, so only the ones that do not are
         // run here; those share `ReaderChoice.apply` with the Reader menu (test-settings-tabs.sh section 6).
-        let suite = "settings-advisor-\(UUID().uuidString)"
+        let suite = ThrowawayDefaults.name("settings-advisor")
         if let d = UserDefaults(suiteName: suite) {
-            defer { d.removePersistentDomain(forName: suite) }
+            defer { ThrowawayDefaults.discard(suite) }
             SettingsAdvisor.applyRun(.segmentation(.gemini), defaults: d)
             check("9e a segmentation pick sets Process Files' approach", d.string(forKey: DefaultsKeys.segmentationApproach) == "gemini")
             d.set(true, forKey: DefaultsKeys.useGateway)
@@ -1212,9 +1212,9 @@ enum SettingsSheetTestDriver {
         let reopened = SettingsResolver(general: layer)
         check("Setup saves a general amount and a fractional hour",
               reopened.batchSpendingCapUSD == 12 && reopened.answers(pages: 1000).hours == 0.5)
-        let domain = "SetupTest-" + UUID().uuidString
+        let domain = ThrowawayDefaults.name("SetupTest")
         let scratch = UserDefaults(suiteName: domain)!
-        defer { scratch.removePersistentDomain(forName: domain) }
+        defer { ThrowawayDefaults.discard(domain) }
         scratch.set(LocalAgentTool.claude.rawValue, forKey: DefaultsKeys.localAgentTool)
         scratch.set("obsolete", forKey: DefaultsKeys.localAgentModel)
         scratch.set("obsolete", forKey: DefaultsKeys.localAgentBinaryPath)
