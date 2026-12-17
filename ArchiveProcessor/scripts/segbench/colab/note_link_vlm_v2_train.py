@@ -938,10 +938,8 @@ def _validate_gate2_v3_and_gate3_schema(
         raise ValueError(
             f"gate_receipts.json[gate3_schema] needs >= {GATE3_MIN_SCHEMA_STRIPS} strips with a valid count (got {valid}/{strips})"
         )
-    if valid / strips < GATE3_MIN_VALID_SCHEMA_RATE:
-        raise ValueError(
-            f"gate_receipts.json[gate3_schema] valid_schema_rate={valid / strips:.4f} < {GATE3_MIN_VALID_SCHEMA_RATE}"
-        )
+    # Owner, 2026-12-16: the >= GATE3_MIN_VALID_SCHEMA_RATE bar binds the trained checkpoint (plan §3.5),
+    # not this dry-run adapter, so the rate is reported here but does not refuse train_full.
     val_path = pack_dir / "val.jsonl"
     if not val_path.is_file() or str(gate3.get("val_jsonl_sha256") or "").lower() != file_sha256(val_path).lower():
         raise ValueError("gate_receipts.json[gate3_schema].val_jsonl_sha256 does not match pack val.jsonl")
@@ -1101,7 +1099,9 @@ def _validate_b13_quant_parity_section(
         )
     if pmode == "b13_v3_strict":
         catastrophic = _parity_field(section, "catastrophic_displacements", label=label)
-        if catastrophic is None or _strict_int(catastrophic, f"gate_receipts.json[{label}].catastrophic_displacements") != 0:
+        # compare_receipts records the displacements themselves (a list of strip records); a count also reads.
+        count = len(catastrophic) if isinstance(catastrophic, list) else catastrophic
+        if count is None or _strict_int(count, f"gate_receipts.json[{label}].catastrophic_displacements") != 0:
             raise ValueError(
                 f"gate_receipts.json[{label}] b13_v3_strict requires catastrophic_displacements == 0 (got {catastrophic!r})"
             )

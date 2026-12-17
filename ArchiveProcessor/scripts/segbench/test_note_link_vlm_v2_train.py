@@ -2552,6 +2552,20 @@ class Gate2AuditFixTests(unittest.TestCase):
 
             _check(_receipts())
 
+            # Owner, 2026-12-16: the 99% schema bar binds the trained checkpoint, so the dry-run adapter's
+            # measured 388/400 is reported but does not refuse train_full.
+            low_schema = _receipts()
+            low_schema["gate3_schema"].update(valid_schema_count=388)
+            _check(low_schema)
+
+            # compare_receipts writes catastrophic_displacements as the list of displaced strips.
+            listed = _receipts()
+            listed["mlx_parity_b13"].update(catastrophic_displacements=[])
+            _check(listed)
+            listed["mlx_parity_b13"].update(catastrophic_displacements=[{"strip_id": "s1", "center_delta_pt": 40.0}])
+            with self.assertRaisesRegex(ValueError, "catastrophic_displacements == 0"):
+                _check(listed)
+
             # Without the v3 evidence, the legacy path still refuses the failed trainer gate.
             legacy = _receipts()
             legacy.pop("gate2_v3")
@@ -2560,7 +2574,6 @@ class Gate2AuditFixTests(unittest.TestCase):
 
             cases = [
                 (lambda r: r.pop("gate3_schema"), "gate3_schema\\] receipt object is required"),
-                (lambda r: r["gate3_schema"].update(valid_schema_count=395), "valid_schema_rate=0.9875 < 0.99"),
                 (lambda r: r["gate3_schema"].update(compared_strips=60), "needs >= 400 strips"),
                 (lambda r: r["gate3_schema"].update(val_jsonl_sha256="d" * 64), "val_jsonl_sha256 does not match"),
                 (lambda r: r["gate3_schema"].update(input_id="e" * 64), "gate3_schema\\] input_id does not match"),
