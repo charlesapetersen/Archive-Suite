@@ -1,0 +1,93 @@
+{
+  "report": "bench-corpus/ext-l34-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 40,
+  "selected_manifest_sha256": "1d1451b09578068f4fbb046c99bbdc12c5f79da2ce7833b1c22d7fe8fb98849e",
+  "rows": [
+    {
+      "stratum": "L34",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Handwritten Wiradjuri vocabulary table prompt, low effort",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.5527074534539202,
+      "nes_answered": 0.5527074534539202,
+      "word_f1": 0.7546170708470678,
+      "cer": 0.4622857300441199,
+      "nes_ci95": [
+        0.5064592542578321,
+        0.6008653175121876
+      ],
+      "word_f1_ci95": [
+        0.7345282024990255,
+        0.7732383697515255
+      ],
+      "median_nes": 0.5315343823052335,
+      "chars_read": 34662,
+      "truth_chars": 33656,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 40,
+      "status_counts": {
+        "ok": 40
+      },
+      "report": "bench-corpus/ext-l34-hydrogen-20261217.md"
+    }
+  ],
+  "paired_comparison": {
+    "PaddleOCR-VL 1.6 bf16 (Mac, MLX)": {
+      "prior": "ext-paddle-cached-mlx.json",
+      "nes": {
+        "n": 40,
+        "delta": 0.25258888725774625,
+        "p": 9.999000099990002e-05,
+        "lo": 0.20849522360676148,
+        "hi": 0.30008818021015904,
+        "hydrogen_higher": 40,
+        "paddle_higher": 0,
+        "ties": 0
+      },
+      "word_f1": {
+        "n": 40,
+        "delta": 0.3931831795813549,
+        "p": 9.999000099990002e-05,
+        "lo": 0.36745411119271265,
+        "hi": 0.4203518716939555,
+        "hydrogen_higher": 40,
+        "paddle_higher": 0,
+        "ties": 0
+      }
+    }
+  },
+  "scoring": {
+    "prompt_sha256": "b33d964a774245acd31d18e189a61740fc9069fa57863bc037e8c2f7c3fe3e7d",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 40,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 15.774,
+    "sum_successful_request_s": 651.58,
+    "output_tokens": 56279,
+    "quota_checks": 16,
+    "quota_start": {
+      "weekly": 0.9281789064407349,
+      "5h": 0.8573333024978638
+    },
+    "quota_end": {
+      "weekly": 0.9264137744903564,
+      "5h": 0.8490389585494995
+    }
+  }
+}
