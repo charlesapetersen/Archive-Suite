@@ -18,6 +18,7 @@ HERE = Path(__file__).resolve().parent
 RESULTS = HERE.parents[2] / 'segbench-results' / 'bench-corpus'
 MIN_PAGES = 20
 GT_ORIGIN = 'external-human-verified'
+GT_ORIGINS = frozenset({GT_ORIGIN, 'external-human-unreviewed'})
 
 
 def review_record():
@@ -42,7 +43,7 @@ def verify_draws(rows, *, complete=False):
         if len(group) < MIN_PAGES:
             raise ValueError(f'{sid}: expected at least {MIN_PAGES} pages, found {len(group)}')
         origin = reviewed.get(sid, {})
-        if origin.get('gt_origin') != GT_ORIGIN or not origin.get('publisher', '').strip():
+        if origin.get('gt_origin') not in GT_ORIGINS or not origin.get('publisher', '').strip():
             raise ValueError(f'{sid}: missing reviewed external human gt_origin')
         for row in group:
             link = urlsplit(row.get(origin['url_field'], ''))

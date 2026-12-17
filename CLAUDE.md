@@ -2,14 +2,19 @@
 
 @AGENTS.md
 
-**ZERO-TOLERANCE — public OCR benchmark expansion ground truth ONLY (owner, 2026-12-14; scope clarified 2026-12-16).**
+**ZERO-TOLERANCE — public OCR benchmark expansion ground truth ONLY (owner, 2026-12-14; scope clarified 2026-12-16; Tier 2 obscure-source fallback added 2026-12-17).**
 This rule applies **only** to [`W52.bench-lang-script-expand.md`](execution-plans/items/W52.bench-lang-script-expand.md#pre-freeze-memorization--hygiene-gate)
 and its split public OCR language/script/period benchmark expansion strata — **do NOT apply it to other projects
 or to internal model-training/evaluation shelves** (such as footnote/endnote or segmenter models).
 Within `W52.bench-lang-script-expand`: NEVER use an agent or LLM to author, transcribe, check or correct benchmark
-ground truth; if no independently published, human-verified ground truth exists, DO NOT freeze the source; pin the
-external edition and extract it deterministically; no local reference folders, scan-based amendments or model-generated
-substitutes; require at least 20 distinct pages per extension stratum (40 standard).
+ground truth; pin the external edition and extract it deterministically; no local reference folders, scan-based
+amendments or model-generated substitutes; require at least 20 distinct pages per extension stratum (40 standard).
+Prefer independently published, human-verified ground truth (`external-human-verified`, Tier 1). For very obscure
+or under-resourced languages/scripts where no reviewed edition exists, an independently published, human-edited
+source lacking documented review (`external-human-unreviewed`, Tier 2 — never raw machine OCR or LLM output) may
+be admitted if it is page-aligned, original-script, non-scripture, and ≥20 pages, and its Tier 2 status is
+disclosed in `gt_review.json`, the measurement card, and `ArchiveOCRBench` methods. If neither tier exists, DO NOT
+freeze the source.
 
 Three native macOS apps in one monorepo: **Archive Processor** (capture · OCR · tag),
 **Archive Reader** (find · read · triage), and **Archive Notebook** (provenance‑first note‑taking from

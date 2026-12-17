@@ -65,6 +65,12 @@ class GroundTruthTests(unittest.TestCase):
         with patch.object(gt, 'review_record', return_value=reviewed), self.assertRaisesRegex(ValueError, 'gt_origin'):
             gt.verify_draws(self.draw)
 
+    def test_obscure_source_unreviewed_tier_is_accepted(self):
+        reviewed = gt.review_record()
+        reviewed['strata']['E1']['gt_origin'] = 'external-human-unreviewed'
+        with patch.object(gt, 'review_record', return_value=reviewed):
+            gt.verify_draws(self.draw)
+
     def test_refreeze_preserves_all_reviewed_metadata(self):
         with TemporaryDirectory() as tmp, patch.object(sample, 'RESULTS', Path(tmp)):
             root = Path(tmp)
