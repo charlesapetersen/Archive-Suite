@@ -1,0 +1,93 @@
+{
+  "report": "bench-corpus/ext-e16-apple-vision-20261216.md",
+  "runtime": "Apple Vision VNRecognizeTextRequest, system default revision, macOS 27.2.1 (26B131)",
+  "settings": {
+    "recognition": "accurate",
+    "language": "automatic",
+    "language_correction": true,
+    "input": "whole frozen scan",
+    "text_order": "Vision observation order"
+  },
+  "input_and_runner_sha256": "dcc17e32e5368451277b2e916729a888fa8d1e10aacb640e5a14a302317dc6f2",
+  "timing": {
+    "pages": 40,
+    "wall_seconds": 20.576
+  },
+  "bootstrap": {
+    "unit": "page across three newspapers",
+    "iterations": 10000,
+    "seed": 52
+  },
+  "real_spend_usd": 0,
+  "colab_units": 0,
+  "newspapers": {
+    "Bintang Timur": {
+      "pages": 9,
+      "with_text": 9,
+      "nes": 0.08946207154576351,
+      "word_f1": 0.11136042638939944
+    },
+    "Duta Masjarakat": {
+      "pages": 13,
+      "with_text": 13,
+      "nes": 0.07797066629990039,
+      "word_f1": 0.09545440588279161
+    },
+    "Indonesia Merdeka": {
+      "pages": 18,
+      "with_text": 18,
+      "nes": 0.253853064958315,
+      "word_f1": 0.35921775471933465
+    }
+  },
+  "paired_comparisons": {
+    "sol": {
+      "prior": "ext-e16-gpt-6.2-sol.json",
+      "nes": {
+        "vision_minus_prior": -0.1962577669248478,
+        "paired_ci95": [
+          -0.23085142926743935,
+          -0.16180812885060855
+        ],
+        "vision_higher": 3,
+        "prior_higher": 37,
+        "ties": 0
+      },
+      "word_f1": {
+        "vision_minus_prior": -0.646027904648201,
+        "paired_ci95": [
+          -0.6917943702800372,
+          -0.6001336414216348
+        ],
+        "vision_higher": 0,
+        "prior_higher": 40,
+        "ties": 0
+      }
+    }
+  },
+  "rows": [
+    {
+      "stratum": "E16",
+      "reader": "Apple Vision",
+      "setting": "Automatic language (macOS 27.2.1)",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.15970331187650616,
+      "word_f1": 0.21772676747322275,
+      "chars_read": 152026,
+      "truth_chars": 737615,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.13239147667452067,
+        0.18728344314837517
+      ],
+      "word_f1_ci95": [
+        0.17593960660084823,
+        0.260162013575587
+      ],
+      "report": "bench-corpus/ext-e16-apple-vision-20261216.md",
+      "route": "local"
+    }
+  ]
+}

@@ -84,6 +84,16 @@ Choose a reader in the **Setup Wizard** or pick a preset in **Settings ▸ Gener
 
 **Readers under evaluation, December 16, 2026.** On the separate 96-page owner panel, CPU Indra OCR 1.2 scored **84.76% NES** at a median **0.239 seconds per page**. Indra Tiny scored **78.82%** at **0.165 seconds per page**. On a 12-page pilot drawn from that panel, the Mac version of **PaddleOCR-VL 1.8 (8-bit)** scored **85.77%** at a median **4.40 seconds per page**, the highest similarity among the eight tested routes on those pages. These figures describe benchmark trials. The table above lists the options to start with in Processor. [Indra and compact-reader measurement card](../ArchiveProcessor/segbench-results/indra-bhl-compact-20261216.md).
 
+**Indonesian newspapers.** On 40 full broadsheet scans from 1960–1965
+(*Bintang Timur*, *Duta Masjarakat* and *Indonesia Merdeka*), Apple Vision
+returned text on every page in 20.58 seconds and averaged 21.77% exact-word F1
+and 15.97% character similarity, capturing about a fifth of the reference
+characters on the dense multi-column pages. PaddleOCR-VL 1.6 on Mac returned
+empty text on all 40 pages, while GPT-6.2 Sol averaged 86.38% word F1. For
+dense multi-column historical newspapers on Mac, crop articles or use a cloud
+reader rather than relying on whole-page Apple Vision for keyword search.
+[Measurement card](../ArchiveProcessor/segbench-results/bench-corpus/ext-e16-apple-vision-20261216.md).
+
 **Hawaiian print.** Apple Vision read all 35 pages of the 1916–1917
 *Fornander Collection* sample in 8.36 seconds and scored 97.19% character
 similarity and 98.63% exact-word F1. PaddleOCR-VL 1.6 on Mac scored 97.93%

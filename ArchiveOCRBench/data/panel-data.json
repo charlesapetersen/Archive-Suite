@@ -41437,6 +41437,29 @@
    },
    {
     "stratum": "E16",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.15970331187650616,
+    "word_f1": 0.21772676747322275,
+    "chars_read": 152026,
+    "truth_chars": 737615,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.13239147667452067,
+     0.18728344314837517
+    ],
+    "word_f1_ci95": [
+     0.17593960660084823,
+     0.260162013575587
+    ],
+    "report": "bench-corpus/ext-e16-apple-vision-20261216.md",
+    "route": "local"
+   },
+   {
+    "stratum": "E16",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Newspaper articles prompt, low effort",
     "pages": 40,
@@ -65295,8 +65318,8 @@
       "parent_stratum": null
      },
      "best_local": {
-      "nes": 0.0,
-      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "nes": 15.97,
+      "reader": "Apple Vision",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -65318,6 +65341,12 @@
       ],
       "local": [
        {
+        "nes": 15.97,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
         "nes": 0.0,
         "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
         "scope": "stratum",
@@ -65326,7 +65355,7 @@
       ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": 35.6,
+     "cloud_local_gap": 19.63,
      "verdict": "both_struggle",
      "note": "Forty full scans from three newspapers. The manual references cover articles and omit ads and captions. Word overlap is the main measure because reference article order can differ from the printed layout.",
      "source_links": [

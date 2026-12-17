@@ -324,6 +324,13 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((hawaiian_vision["pages"], hawaiian_vision["with_text"]), (35, 35))
         self.assertIn(("Apple Vision", round(100 * hawaiian_vision["nes"], 2)),
                       {(row["reader"], row["nes"]) for row in hawaiian["score_details"]["local"]})
+        indonesian = next(row for row in world_era["items"] if row["id"] == "E16")
+        self.assertEqual((indonesian["pages"], indonesian["region"], indonesian["place"]),
+                         (40, "se_asia_other", "Jakarta, Indonesia (national collection)"))
+        indonesian_vision, = (row for row in scores if row["stratum"] == "E16" and row["reader"] == "Apple Vision")
+        self.assertEqual((indonesian_vision["pages"], indonesian_vision["with_text"]), (40, 40))
+        self.assertEqual(indonesian["best_local"]["reader"], "Apple Vision")
+        self.assertEqual(indonesian["best_local"]["nes"], round(100 * indonesian_vision["nes"], 2))
         bambarre = next(row for row in world_era["items"] if row["id"] == "L19")
         self.assertEqual((bambarre["pages"], bambarre["region"], bambarre["era"], bambarre["medium"],
                           bambarre["countries"], bambarre["place_precision"]),
