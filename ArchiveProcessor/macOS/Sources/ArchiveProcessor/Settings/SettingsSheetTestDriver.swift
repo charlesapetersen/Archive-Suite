@@ -774,6 +774,24 @@ enum SettingsSheetTestDriver {
                                          profile: profile, available: available, localOnly: true,
                                          mode: point.mode, selectedPlanID: point.planID)?.planID == point.planID
               })
+        let smallLocal = SetupReader.suggestion(table: table, resources: paid.resources, answers: planAnswers,
+                                                profile: profile, available: [.qwenVL], localOnly: true,
+                                                mode: .higherAccuracyMac)
+        var cardChoice = SetupReader()
+        cardChoice.select(.higherAccuracyMac, suggestion: smallLocal)
+        var pinnedPlan = SetupReader()
+        pinnedPlan.select(.higherAccuracyMac, suggestion: smallLocal, pinPlan: true)
+        let upgradedCard = SetupReader.suggestion(table: table, resources: paid.resources, answers: planAnswers,
+                                                  profile: profile, available: [.qwenVL, .qwen9], localOnly: true,
+                                                  mode: .higherAccuracyMac, selectedPlanID: cardChoice.selectedPlanID)
+        let keptPinned = SetupReader.suggestion(table: table, resources: paid.resources, answers: planAnswers,
+                                                profile: profile, available: [.qwenVL, .qwen9], localOnly: true,
+                                                mode: .higherAccuracyMac, selectedPlanID: pinnedPlan.selectedPlanID)
+        check("R6 a reader card choice upgrades when more local model space becomes available",
+              smallLocal?.local == .qwen3VL8B && cardChoice.selectedPlanID == nil
+                && upgradedCard?.local == .qwen35_9B)
+        check("R6 an explicit Reading plans choice keeps its pinned plan when more space becomes available",
+              pinnedPlan.selectedPlanID == smallLocal?.planID && keptPinned?.local == .qwen3VL8B)
         check("R6 a mixed plan names each page kind and the reader for uncertain photos and PDFs",
               fastLocal?.kindSummary.map { summary in
                   ["Typewritten", "Printed", "Handwritten", "Uncertain, unclassified or PDF pages"]

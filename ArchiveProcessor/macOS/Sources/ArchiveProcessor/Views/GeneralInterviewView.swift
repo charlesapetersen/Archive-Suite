@@ -268,14 +268,14 @@ struct SetupReader {
         }
     }
 
-    mutating func select(_ mode: QuickStartChoice, suggestion: Suggestion?) {
+    mutating func select(_ mode: QuickStartChoice, suggestion: Suggestion?, pinPlan: Bool = false) {
         choice = mode
         suggestedModelID = nil
         selectedPlanID = nil
         unsupportedSubscription = false
         guard suggestion?.mode == mode else { return }
         suggestedModelID = suggestion?.modelID
-        selectedPlanID = suggestion?.planID
+        if pinPlan { selectedPlanID = suggestion?.planID }
         if mode == .cloudAPI, let provider = suggestion?.provider { self.provider = provider }
     }
 

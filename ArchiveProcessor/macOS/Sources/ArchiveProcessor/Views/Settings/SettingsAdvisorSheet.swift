@@ -258,7 +258,7 @@ struct SettingsAdvisorSheet: View {
                                                         recommended: recommendations.automatic?.planID,
                                                         selected: recommendations.selected?.planID) { option in
                                         manuallySelectedReader = true
-                                        selectReader(option.mode, estimate: option)
+                                        selectReader(option.mode, estimate: option, pinPlan: true)
                                     }
                                 }
                                 SetupReaderChoices(reader: $reader, recommended: recommendations.mode,
@@ -351,9 +351,9 @@ struct SettingsAdvisorSheet: View {
         }
     }
 
-    private func selectReader(_ mode: QuickStartChoice, estimate: SetupReader.Suggestion?) {
+    private func selectReader(_ mode: QuickStartChoice, estimate: SetupReader.Suggestion?, pinPlan: Bool = false) {
         guard !localOnly || mode == .higherAccuracyMac || mode == .fastFree else { return }
-        reader.select(mode, suggestion: estimate)
+        reader.select(mode, suggestion: estimate, pinPlan: pinPlan)
     }
 
     private var header: some View {
@@ -496,6 +496,7 @@ struct SettingsAdvisorSheet: View {
                                 let blocked = localOnly && (reader.choice == .cloudAPI || reader.choice == .subscription)
                                 if !manuallySelectedReader || blocked {
                                     reader.choice = nil
+                                    reader.selectedPlanID = nil
                                     manuallySelectedReader = false
                                 }
                             }
