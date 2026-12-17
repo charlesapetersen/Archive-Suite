@@ -1,0 +1,81 @@
+{
+  "report": "bench-corpus/ext-n24-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 40,
+  "selected_manifest_sha256": "b7d567f2d2c60ac37a9fc3109231fc65a48091213c2f6a86a767bbfe883b649c",
+  "rows": [
+    {
+      "stratum": "N24",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Burmese printed classical verse with editorial footnotes prompt (matching manifest convention), low effort",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.9385988250974535,
+      "nes_answered": 0.9385988250974535,
+      "word_f1": 0.747674151557503,
+      "cer": 0.06331821316659239,
+      "nes_ci95": [
+        0.9252825725921643,
+        0.9493727652709605
+      ],
+      "word_f1_ci95": [
+        0.7111911505956701,
+        0.7787960203768959
+      ],
+      "median_nes": 0.9481126350285229,
+      "chars_read": 59025,
+      "truth_chars": 58697,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 40,
+      "status_counts": {
+        "ok": 40
+      },
+      "report": "bench-corpus/ext-n24-hydrogen-20261217.md"
+    }
+  ],
+  "diagnostics": {
+    "whitespace_stripped_nes": 0.9566326780646646,
+    "myanmar_only_nes": 0.9583313730481641,
+    "latin_leak_pages": 0,
+    "illegible_markers_total": 0,
+    "pages_ge_95_nes": 15,
+    "pages_ge_90_nes": 36,
+    "pages_ge_85_nes": 37,
+    "pages_ge_80_nes": 39,
+    "pages_lt_80_nes": 1,
+    "min_nes": 0.7702503681885126,
+    "max_nes": 0.9780893952673094
+  },
+  "scoring": {
+    "prompt_sha256": "8b52cc70a0ee46960cca05d19f54a885a73496f9f83da64631251634bab617c2",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 40,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 19.575,
+    "sum_successful_request_s": 786.524,
+    "output_tokens": 102996,
+    "quota_checks": 16,
+    "quota_start": {
+      "weekly": 0.8626205325126648,
+      "5h": 0.9207571148872375
+    },
+    "quota_end": {
+      "weekly": 0.8614427447319031,
+      "5h": 0.9144300818443298
+    }
+  }
+}

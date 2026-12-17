@@ -44595,6 +44595,35 @@
     "terms": 0
    },
    {
+    "stratum": "N24",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Burmese printed classical verse with editorial footnotes prompt (matching manifest convention), low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9385988250974535,
+    "nes_answered": 0.9385988250974535,
+    "word_f1": 0.747674151557503,
+    "cer": 0.06331821316659239,
+    "nes_ci95": [
+     0.9252825725921643,
+     0.9493727652709605
+    ],
+    "word_f1_ci95": [
+     0.7111911505956701,
+     0.7787960203768959
+    ],
+    "median_nes": 0.9481126350285229,
+    "chars_read": 59025,
+    "truth_chars": 58697,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    },
+    "report": "bench-corpus/ext-n24-hydrogen-20261217.md"
+   },
+   {
     "stratum": "N25",
     "reader": "Apple Vision",
     "setting": "Automatic language (macOS 27.2.1)",
@@ -76718,7 +76747,7 @@
     {
      "id": "N24",
      "corpus": "extension",
-     "status": "frozen_unscored",
+     "status": "scored",
      "region": "se_asia_other",
      "region_label": "Southeast Asia & Other",
      "era": "1900_present",
@@ -76740,17 +76769,29 @@
      "lat": 16.80528,
      "x": 728.03,
      "y": 197.14,
-     "best_cloud": null,
+     "best_cloud": {
+      "nes": 93.86,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "best_local": null,
      "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [],
+      "cloud": [
+       {
+        "nes": 93.86,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
       "local": []
      },
      "parent_stratum": null,
      "cloud_local_gap": null,
-     "verdict": "frozen_unscored",
+     "verdict": "awaiting_local",
      "note": "Forty phone photographs of a Rangoon-era edition of Letwe Thondara\u2019s 1769 military verse narrative, the Nandisena pyo, with the editor\u2019s variant-reading footnotes. The references are Burmese Wikisource pages proofread by one contributor. The map pin anchors Yangon.",
      "source_links": [
       {
@@ -81668,7 +81709,7 @@
     "open_ready": 12,
     "cloud_leads": 18,
     "both_struggle": 21,
-    "awaiting_local": 13,
+    "awaiting_local": 14,
     "awaiting_cloud": 0
    }
   }
