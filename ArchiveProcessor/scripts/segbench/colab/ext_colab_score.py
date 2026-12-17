@@ -98,7 +98,9 @@ def main(argv: list[str] | None = None) -> int:
         wall_sum = 0.0
         for r, txt, res in entries:
             truth_text = txt.read_text(encoding="utf-8")
-            truth_chars += r.get("truth_chars", len("".join(truth_text.split())))
+            # Count the reference the way `chars` counts the output (whitespace removed). The manifest's
+            # `truth_chars` is not comparable: most freeze scripts counted it with spaces, and L34 has none.
+            truth_chars += len("".join(truth_text.split()))
             raw = res.get("raw") or ""
             st = res.get("status")
             if st == "cap":
