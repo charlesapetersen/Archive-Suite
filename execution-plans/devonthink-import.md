@@ -1,5 +1,18 @@
 # Execution plan — Import the personal DEVONthink database into Archive Notes
 
+<!-- plan-manifest
+plan: execution-plans/devonthink-import.md
+closeout: W49.notes-devonthink-import
+items:
+  - tag-seed: W49.notes-devonthink-tag-seed (DONE)
+  - multi-date: W52.notes-multi-date (DONE)
+  - related-notes: W52.notes-related-notes (DONE)
+  - chip-padding: W52.notes-chip-vertical-padding (DONE)
+  - scannable-cite: W52.notes-copy-scannable-cite (DONE)
+  - corpus-convert: W49.colab-corpus-convert-full (OPEN, prerequisite)
+  - import: W49.notes-devonthink-import (OPEN, closeout, held for the owner)
+-->
+
 **Status:** Promoted from 2.0 into **1.1** by the owner on December 5, 2026 (`W49.notes-devonthink-import`),
 sequenced right after the Phase 2 full 102k corpus conversion (`W49.colab-corpus-convert-full`), the 1.1 Notes prerequisites
 (`W52.notes-multi-date`, `W52.notes-related-notes`, `W52.notes-chip-vertical-padding`,

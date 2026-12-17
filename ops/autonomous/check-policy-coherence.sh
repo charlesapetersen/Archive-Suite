@@ -52,6 +52,7 @@ TARGETS=(
   ops/autonomous/README.md ops/autonomous/resume-prompt.txt ops/autonomous/CODEX_RUNBOOK.md ops/autonomous/codex-preamble.txt
   verification/README.md execution-plans/verification-phase/01-daemon-plan.md
   execution-plans/items/W52.bench-lang-script-expand.md
+  execution-plans/colab-dec27-finetune-plan.md execution-plans/colab-access.md
   ArchiveProcessor/scripts/E2E-PHONE-MAC.md
   REFERENCE.md ArchiveProcessor/REFERENCE.md ArchiveReader/REFERENCE.md ArchiveNotes/REFERENCE.md
 )
@@ -67,6 +68,29 @@ TARGETS=(
 # proximity window: the marker is greppable, and it forces whoever adds it to say why.
 HIST='~~|superseded|SUPERSEDED|no longer|NO LONGER|REMOVED from|was lifted|do NOT put them back|until 2026-08-13|since 2026-08-13|de-gated|DE-GATED|NARROWED|reversed|REVERSED|WITHDRAWN|WAS WRONG|corrected 2026-08-13|historical|used to|check-policy-coherence|policy-ok|obsolete|retained as the record|That is obsolete'
 
+# A long superseded section can be fenced off whole, rather than marking every line (W52.ops-plan-completeness-guard,
+# owner 2026-12-17: the original Dec 27 Colab plan text stays as the archive note it is). Lines between a line that
+# is only `<!-- policy-historical: begin ... -->` and one that is only `<!-- policy-historical: end -->` are blanked,
+# so line numbers still match. Markers inside code fences, or not at the start of their line, do nothing, and a begin
+# with no end fails the check below (it would otherwise silence every rule to the end of the file). Keep the fence
+# to text that the file itself says is superseded.
+# With SKIP_LOGS=1 (one rule's prefix), the plan's Daemon Report and Session Log are blanked too: they are dated
+# records of what was asked and done, and a settled question there is not live guidance.
+unhistorical() {
+  awk -v logs="${SKIP_LOGS:-0}" '
+    /^[[:space:]]*(```|~~~)/ { infence = !infence }
+    !infence && logs == 1 && /^## / { inlog = ($0 ~ /^## (Daemon Report|Morning Review|Session Log)/) }
+    !infence && /^[[:space:]]*<!-- *policy-historical: *begin/ { skip = 1 }
+    { print ((skip || inlog) ? "" : $0) }
+    !infence && /^[[:space:]]*<!-- *policy-historical: *end/ { skip = 0 }' "$1"
+}
+unterminated_historical() {
+  awk '/^[[:space:]]*(```|~~~)/ { infence = !infence }
+    !infence && /^[[:space:]]*<!-- *policy-historical: *begin/ { skip = 1; at = NR }
+    !infence && /^[[:space:]]*<!-- *policy-historical: *end/ { skip = 0 }
+    END { if (skip) print at }' "$1"
+}
+
 rule() {
   local id="$1" pat="$2" why="$3" exc="${4:-$HIST}" hit=0
   for f in "${TARGETS[@]}"; do
@@ -76,7 +100,7 @@ rule() {
       printf '%s' "$text" | grep -qE "$exc" && continue
       [ "$hit" = 0 ] && { printf '  %s %s\n' "$(red '✗')" "$id — $why"; hit=1; fails=$((fails+1)); }
       printf '      %s:%s  %s\n' "$f" "$ln" "$(printf '%s' "$text" | cut -c1-110)"
-    done < <(grep -nE "$pat" "$f" 2>/dev/null)
+    done < <(unhistorical "$f" | grep -nE "$pat" 2>/dev/null)
   done
   [ "$hit" = 0 ] && printf '  %s %s\n' "$(green '✓')" "$id"
 }
@@ -134,6 +158,24 @@ rule "no-stale-relay-model-request" \
 rule "no-declined-work-offered" \
   'chose to keep the current behaviour|implement it only if|filed as the reversal' \
   'an item recording a decision AGAINST the work must be owner-gated, not offered as actionable'
+
+# Owner, 2026-12-16/17: the Colab 20x plan (2,000 CU expiring 2027-01-15) superseded the Dec 25 last-dispatch /
+# Dec 27 hard cutoff. A live line that still schedules work against that cutoff sends a session racing a deadline
+# that no longer exists (W52.ops-plan-completeness-guard). The original plan text is fenced as historical.
+SKIP_LOGS=1 rule "no-stale-dec25-colab-cutoff" \
+  '[Dd]ec(ember)? 25[^|]{0,40}([Cc]utoff|CUTOFF|[Ll]ast normal|LAST NORMAL)|([Ll]ast normal|LAST NORMAL) (GPU )?[Dd](ispatch|ISPATCH)|[Dd]ec(ember)? 27 [Hh]ard.?[Cc]utoff|2026-12-27[^|]{0,30}([Cc]utoff|[Dd]eadline)' \
+  'the Dec 25/Dec 27 Colab cutoff was superseded by the 20x plan (2026-12-16); schedule against 2027-01-15' \
+  "$HIST|[Ss]upersedes|[Ss]uperseded|originally"
+
+for f in "${TARGETS[@]}"; do
+  [ -f "$f" ] || continue
+  at="$(unterminated_historical "$f")"
+  if [ -n "$at" ]; then
+    printf '  %s historical-fence-closed — %s:%s opens <!-- policy-historical: begin --> with no end marker\n' \
+      "$(red '✗')" "$f" "$at"
+    fails=$((fails+1))
+  fi
+done
 
 printf '\n\033[1m── gates that MUST survive (the inverse risk: too permissive) ──\033[0m\n'
 must_exist() {

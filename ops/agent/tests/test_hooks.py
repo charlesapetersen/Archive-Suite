@@ -86,7 +86,7 @@ def setUpModule():
     auto = repo / "ops" / "autonomous"
     auto.mkdir()
     for name in ("next-queue-item.sh", "worker-state.py", "keychain-provider-accounts.sh", "cluster-reach.py",
-                 "plan-edit.sh", "plan-edit.py"):
+                 "plan-edit.sh", "plan-edit.py", "plan_manifest.py"):
         shutil.copy2(os.path.join(AUTONOMOUS, name), auto)
     (auto / "resume-prompt.txt").write_text("work __REPO__\n")
     (repo / ".maintenance" / "AUTONOMOUS_PLAN.md").write_text(PLAN, encoding="utf-8")
@@ -684,7 +684,8 @@ class Holds(Fixture):
         self.assertFalse(by["H.two"]["text"].startswith("HALF-RECORDED"))   # A.three has no SUITE_TODO line
 
     def test_approve_ticks_the_gate_and_unblocks_its_item(self):
-        shutil.copy2(os.path.join(AUTONOMOUS, "plan-edit.py"), os.path.join(self.repo, "ops", "autonomous"))
+        for name in ("plan-edit.py", "plan_manifest.py"):
+            shutil.copy2(os.path.join(AUTONOMOUS, name), os.path.join(self.repo, "ops", "autonomous"))
         plan = os.path.join(self.repo, ".maintenance", "AUTONOMOUS_PLAN.md")
         edit = ["/usr/bin/python3", os.path.join(self.repo, "ops", "autonomous", "plan-edit.py"), plan]
         self.assertNotEqual(run(edit + ["approve", "H.done", "again"], check=False).returncode, 0)  # already ticked
@@ -928,17 +929,19 @@ class Upkeep(Fixture):
     def test_compactor_abort_fails_upkeep_and_checks_never_do(self):
         self.write("ops/autonomous/check-tracker-sync.sh", "#!/bin/bash\necho drift\nexit 1\n", 0o755)
         self.write("ops/autonomous/check-todo-stubs.sh", "#!/bin/bash\nexit 0\n", 0o755)
+        self.write("ops/autonomous/check-plan-sync.sh", "#!/bin/bash\necho plan-orphan\nexit 1\n", 0o755)
         self.write("ops/autonomous/compact-plan.sh", "#!/bin/bash\necho no-op\nexit 0\n", 0o755)
         r = self.hook("upkeep")
         self.assertEqual(r.returncode, 0, r.stdout)
         self.assertIn("drift", r.stdout)
+        self.assertIn("plan-orphan", r.stdout)
         self.write("ops/autonomous/compact-plan.sh", "#!/bin/bash\necho abort\nexit 1\n", 0o755)
         r = self.hook("upkeep")
         self.assertEqual(r.returncode, 1)
         self.assertIn("ABORTED", r.stdout)
 
     def test_cache_budget_reports_and_warns_but_never_deletes_or_fails(self):
-        for f in ("check-tracker-sync.sh", "check-todo-stubs.sh", "compact-plan.sh"):
+        for f in ("check-tracker-sync.sh", "check-todo-stubs.sh", "check-plan-sync.sh", "compact-plan.sh"):
             self.write("ops/autonomous/" + f, "#!/bin/bash\nexit 0\n", 0o755)
         shutil.copy2(os.path.join(AUTONOMOUS, "cache-budget.py"), os.path.join(self.repo, "ops", "autonomous"))
         cache = os.path.join(self.tmp, "bench-cache")

@@ -229,6 +229,7 @@ warn_unmarked_keychain_provider
 [ -f "$REPO/ops/autonomous/heavy-run.py" ] || fail "heavy-work helper missing"
 [ -f "$REPO/ops/autonomous/mac-heavy-lock.py" ] || fail "Mac-wide heavy lock helper missing"
 [ -f "$REPO/ops/autonomous/plan-edit.py" ] || fail "plan-edit helper missing"
+[ -f "$REPO/ops/autonomous/plan_manifest.py" ] || fail "plan-manifest helper missing (plan-edit.py Gate 5)"
 # 2. install the latest committed copies to the runtime location (source of truth = the repo)
 install -m 755 "$DAEMON_SRC" "$DAEMON_DST"
 install -m 755 "$COMPACT_SRC" "$COMPACT_DST"   # plan compactor: Session Log + Daemon Report (daemon calls it between cycles)

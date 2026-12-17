@@ -1,5 +1,7 @@
 # Sherlock access
 
+<!-- plan-status: reference — standing access runbook for Sherlock work, not a staged plan (W52.ops-plan-completeness-guard) -->
+
 Owner, 2026-10-22: the Sherlock account (group `pedror`) is approved, and the corpus and the public sets are Low or
 Moderate Risk data, which Sherlock accepts. Cluster work runs on Sherlock from now on, in sessions the owner starts;
 FarmShare only with his explicit approval for that run. The rule is in CLAUDE.md beside the gateway rules.

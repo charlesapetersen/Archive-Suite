@@ -247,6 +247,11 @@ bash "$ROOT/ops/autonomous/check-tracker-sync.sh" || true
 # 5 of its fixtures (W26.donecount).
 bash "$ROOT/ops/autonomous/check-todo-stubs.sh" || true
 
+# Execution plans (W52.ops-plan-completeness-guard, owner 2026-12-17): every active `execution-plans/*.md` is
+# linked from SUITE_TODO.md, carries a plan-manifest, and lists only tracked tags, so no parent plan's stages drop
+# out silently on handoff. WARN-ONLY like the two above.
+bash "$ROOT/ops/autonomous/check-plan-sync.sh" || true
+
 
 # Context budget (2026-08-04) — the ONE thing nothing was watching. Owner: "token use is the real
 # bottleneck for development, not build speed." A fresh session's dominant fixed cost is the orientation
@@ -367,6 +372,7 @@ step worker-claims-proof  bash "$ROOT/ops/autonomous/tests/prove-worker-claims.s
 step dep-gating-proof     bash "$ROOT/ops/autonomous/tests/prove-dep-gating.sh"
 step tracker-sync-proof   bash "$ROOT/ops/autonomous/tests/prove-tracker-sync.sh"
 step todo-stubs-proof     bash "$ROOT/ops/autonomous/tests/prove-todo-stubs.sh"
+step plan-sync-proof      /usr/bin/python3 "$ROOT/ops/autonomous/tests/prove-plan-sync.py"
 step host-gui-proof       bash "$ROOT/ops/autonomous/tests/prove-no-host-gui.sh"
 # prove-heavy-unlocked.sh (~3 s, 35/0) — the hook that refuses a kraken, ketos, layout-order or mlx_vlm run
 #   outside the heavy lock (the 2026-10-31 panic).

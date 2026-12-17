@@ -1,5 +1,7 @@
 # FarmShare access for queued work
 
+<!-- plan-status: reference — standing access runbook for FarmShare work, not a staged plan (W52.ops-plan-completeness-guard) -->
+
 Owner request, 2026-10-17: let managed sessions reuse the owner's existing FarmShare SSH login for
 already-queued FarmShare work. A separate process successfully reused it on 2026-10-17 at about 18:04,
 reaching `rice-01` as `cp1`; that observation is not a promise that the connection will remain alive.

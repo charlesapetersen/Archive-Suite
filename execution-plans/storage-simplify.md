@@ -1,5 +1,7 @@
 # Where item facts should live — decision analysis
 
+<!-- plan-status: reference — owner decision record (call 32); its items shipped, it stays as reference (W52.ops-plan-completeness-guard) -->
+
 **Owner decision, 2026-11-21 (call 32).** Use one adjacent JSON companion per PDF (option 1A, called S
 in the study) as the authoritative catalogue record. Reader saves corrections in the companion, preserving
 the PDF's bytes and any existing signature. Transfer the pair or use a Suite export to carry current facts.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # upkeep hook: between sessions, never while a session of this project runs. What the daemon does between
 # cycles: ops/autonomous/compact-plan.sh keeps the plan within its context budget (it takes the coordinator and
-# plan locks itself through worker-state.py idle, so it cannot race a plan edit), then the two tracker checks
+# plan locks itself through worker-state.py idle, so it cannot race a plan edit), then the tracker and plan checks
 # the gate also runs warn-only. Exit nonzero only when the compactor truly aborted a pass (its own contract: a
 # legitimate no-op is 0); the tracker checks never fail upkeep. Then cluster-reach.py's once-a-day login request
 # (W46.engine-cluster), which never fails it either, the weekly token pass (W40.token-pass, token-audit.py), the
@@ -18,6 +18,8 @@ echo "--- tracker sync (warn-only)"
 bash "$SCRIPTS/check-tracker-sync.sh" || true
 echo "--- todo stubs (warn-only)"
 bash "$SCRIPTS/check-todo-stubs.sh" || true
+echo "--- plan sync (warn-only)"
+AUTONOMOUS_REPO="$REPO" bash "$SCRIPTS/check-plan-sync.sh" || true
 # W50.beta-freeze-guard: keep the commit-msg hook that enforces the Closed Beta's app-source rule installed.
 echo "--- beta freeze hook (warn-only)"
 (cd "$REPO" && bash "$SCRIPTS/beta-freeze.sh" --install) || echo "upkeep: the beta freeze hook was not installed"

@@ -86,7 +86,7 @@ class BatchFixture(unittest.TestCase):
         self.gh, self.scratch = os.path.join(t, "sherlock-group"), os.path.join(t, "sherlock-scratch")
         auto = os.path.join(self.repo, "ops", "autonomous")
         os.makedirs(auto)
-        for f in ("cluster-reach.py", "plan-edit.sh", "plan-edit.py"):
+        for f in ("cluster-reach.py", "plan-edit.sh", "plan-edit.py", "plan_manifest.py"):
             shutil.copy2(os.path.join(AUTONOMOUS, f), auto)
         self.kit = os.path.join(self.repo, "ArchiveProcessor", "scripts", "segbench", "sherlock")
         shutil.copytree(KIT, self.kit, ignore=shutil.ignore_patterns("__pycache__", "packs"))

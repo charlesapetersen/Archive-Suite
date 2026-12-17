@@ -9,6 +9,8 @@ import sys
 import tempfile
 import time
 
+HERE = os.path.dirname(os.path.realpath(__file__))
+
 
 # hooks.py's HOLD_MARK, and the markers a note must not smuggle into a queue line.
 HOLD = re.compile(r"\[hold\]|needs:\s*owner", re.I)
@@ -142,6 +144,8 @@ def _validate_complete_gates(plan, body, tag, sha, line, opts):
     2. Item-level checklist reconciliation (--reconciled) for multi-part items and refusal on unchecked
        items in execution-plans/items/<TAG>.md unless closed as --partial + --followup.
     3. Dedicated combined-in-app-check gate before closing any dogfood-build item.
+    5. A plan closeout (`*-close`, or `closes: execution-plans/<file>.md`) waits for every plan-manifest child and
+       every open [ ] checkbox in that plan, unless closed as --partial + --followup (owner, 2026-12-17).
     """
     verified = opts["verified"]
     receipt_file = opts["receipt_file"]
@@ -247,6 +251,49 @@ def _validate_complete_gates(plan, body, tag, sha, line, opts):
             )
     elif reconciled is not None and len(reconciled.strip()) < 8:
         raise ValueError("--reconciled summary is too short")
+
+    # Gate 5 (W52.ops-plan-completeness-guard, owner 2026-12-17): a plan's closeout item cannot be ticked while
+    # the plan's manifest still names an unfinished child or the plan keeps an open [ ] checkbox. Everything is read
+    # at the closing commit when it exists (never the primary's working tree, which may lag it).
+    if partial is None:
+        if HERE not in sys.path:
+            sys.path.insert(0, HERE)
+        import plan_manifest   # lazy: only a completion needs it, so every other subcommand runs without it
+        if has_commit:
+            listing = subprocess.run(["/usr/bin/git", "-C", str(repo), "ls-tree", "--name-only", sha, "execution-plans/"],
+                                     capture_output=True, text=True, timeout=5)
+            names = [n for n in listing.stdout.splitlines() if re.fullmatch(r"execution-plans/[^/]+\.md", n)]
+            plans = {n: _git_show(repo, f"{sha}:{n}") or "" for n in names}
+        else:
+            plans = {f"execution-plans/{f.name}": f.read_text(encoding="utf-8", errors="replace")
+                     for f in sorted((repo / "execution-plans").glob("*.md"))}
+        target = plan_manifest.closes_target(tag, (line or "") + "\n" + (todo_entry or ""), plans)
+        if target:
+            check_boxes = True
+            if has_commit:
+                plan_text = _git_show(repo, f"{sha}:{target}")
+                if plan_text is None:   # the closing commit deleted the plan: its children still have to be done
+                    plan_text = _git_show(repo, f"{sha}~1:{target}")
+                    check_boxes = False
+                done_text = _git_show(repo, f"{sha}:SUITE_TODO_DONE.md")
+            else:
+                plan_text = (repo / target).read_text(encoding="utf-8", errors="replace") \
+                    if (repo / target).is_file() else None
+                done_env = os.environ.get("AUTONOMOUS_SUITE_TODO_DONE")
+                done_path = Path(done_env) if done_env else repo / "SUITE_TODO_DONE.md"
+                done_text = done_path.read_text(encoding="utf-8", errors="replace") if done_path.is_file() else ""
+            if plan_text is None:
+                reasons = [f"{target} cannot be read at {sha} or its parent"]
+            else:
+                still_open = {t for t, _, _ in pending_entries(body)} | plan_manifest.open_tags(todo_at_sha)
+                done_set = plan_manifest.done_tags(done_text) | plan_manifest.done_tags(body)
+                reasons = plan_manifest.close_blockers(plan_text, tag, still_open, done_set, check_boxes=check_boxes)
+            if reasons:
+                raise ValueError(
+                    f"{tag} closes {target}, which is not finished: {'; '.join(reasons[:6])}"
+                    f"{' …' if len(reasons) > 6 else ''}. Finish or resolve each (SKIPPED/SUPERSEDED/MERGED:TAG in "
+                    f"the plan-manifest), or close with --partial REASON --followup OPEN_TAG"
+                )
 
     parts = []
     if verified is not None:

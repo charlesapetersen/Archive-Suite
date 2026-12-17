@@ -1,5 +1,28 @@
 # Archive Suite 1.0 — Release Readiness Plan (`W50.rc`)
 
+<!-- plan-manifest
+plan: execution-plans/v1-release-readiness.md
+closeout: W40.h4
+items:
+  - gemini-sweep: W46.model-sweep-owner-gemini (DONE)
+  - ios-prep: W50.rc-ios-release-prep (DONE)
+  - android-apk: W50.rc-android-release-apk-build (DONE)
+  - clean-vm-smoke: W50.rc-clean-vm-smoke (DONE)
+  - reverify: W50.rc-reverify (DONE)
+  - docs-sync: W50.rc-docs-sync (DONE)
+  - release-kit: W50.rc-release-kit (DONE)
+  - beta2-cut: W50.beta2-cut (DONE)
+  - tier2-signoff: W50.rc2-tier2-signoff (DONE)
+  - tier3-signoff: W50.rc3-signoff (DONE)
+  - iphone-pass: W40.i4 (OPEN, owner)
+  - student-dogfood: W50.rc-student-dogfood (OPEN)
+  - note-link-router: W52.proc-note-link-def-and-router (OPEN)
+  - note-link-ship: W52.proc-note-link-vlm-ship (OPEN)
+  - beta-triage: W50.beta-triage (STANDING)
+  - arch-review: W49.proc-arch-review (STANDING)
+  - public-1.0: W40.h4 (OPEN, closeout, owner)
+-->
+
 Written and approved by the owner on **2026-11-28**. Covers everything needed after (and in parallel with) the remaining 1.0 / Dec-1 / 1.1 queue items to ship a polished, trustworthy **Archive Suite 1.0** release without burning early users on preventable bugs.
 
 ## Locked owner decisions (2026-11-28)

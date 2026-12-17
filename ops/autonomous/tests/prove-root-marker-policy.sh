@@ -73,4 +73,26 @@ with tempfile.TemporaryDirectory(prefix='root-marker-policy-') as tmp:
     run(1, 'missing combined in-app check gate fails', 'dogfood-combined-in-app-check')
     testing_guide.write_text(original)
     run(0, 'restoring the combined in-app check gate restores green')
+    # W52.ops-plan-completeness-guard: the Colab plans are covered, and the superseded Dec 25/27 cutoff is flagged
+    # on a live line but not inside the plan's fenced historical text.
+    colab_plan = repo / 'execution-plans/colab-dec27-finetune-plan.md'
+    original = colab_plan.read_text()
+    assert '<!-- policy-historical: begin' in original
+    run(0, 'fenced historical Dec 25 cutoff wording passes', 'no-stale-dec25-colab-cutoff')
+    colab_plan.write_text(original.replace('<!-- plan-manifest', 'Run 1A-3 before the Dec 25 22:00 PT cutoff.\n\n<!-- plan-manifest', 1))
+    run(1, 'a live Dec 25 cutoff line in the Colab plan fails', 'no-stale-dec25-colab-cutoff')
+    colab_plan.write_text(original.replace('<!-- policy-historical: begin', '<!-- (fence removed)', 1))
+    run(1, 'removing the historical fence exposes the old cutoff wording', 'no-stale-dec25-colab-cutoff')
+    colab_plan.write_text(original.replace('<!-- policy-historical: end -->', '<!-- (end removed) -->', 1))
+    run(1, 'a historical fence with no end marker fails', 'historical-fence-closed')
+    colab_plan.write_text(original + '\n```\n<!-- policy-historical: begin -->\n```\nLast normal GPU dispatch is Dec 25.\n')
+    run(1, 'a fenced example marker does not hide a live line after it', 'no-stale-dec25-colab-cutoff')
+    colab_plan.write_text(original)
+    access = repo / 'execution-plans/colab-access.md'
+    original = access.read_text()
+    access.write_text(original + '\nLast normal GPU dispatch is Dec 25.\n')
+    run(1, 'colab-access.md is a coherence target', 'no-stale-dec25-colab-cutoff')
+    access.write_text(original + '\nThe old Dec 25 cutoff was superseded by the 20x plan.\n')
+    run(0, 'a line that says the cutoff was superseded passes', 'no-stale-dec25-colab-cutoff')
+    access.write_text(original)
 PY

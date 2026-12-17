@@ -1,5 +1,7 @@
 # Google Colab GPU access (owner-authorized 2026-11-27)
 
+<!-- plan-status: reference — standing access runbook for Colab work, not a staged plan (W52.ops-plan-completeness-guard) -->
+
 Owner, 2026-11-27: future GPU benchmark packs may run on **Google Colab** under the owner's **Google AI Ultra** plan
 (A100 80 GB / H100 80 GB / L4 24 GB + High-RAM + background execution), as an alternative to Sherlock's Slurm queue.
 The [standing materials-access grant](../OWNER_AUTHORIZATIONS.md#archive-materials-access) covers private Colab and Drive staging for all Archive Suite materials, including new collections, labels and training packs. Stage them as needed without requesting access approval. The two original frozen benchmark sets are `public895` and `truth99`.

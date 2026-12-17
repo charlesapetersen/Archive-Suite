@@ -1,5 +1,7 @@
 # Printed note links — the one target case (owner, 2026-12-10)
 
+<!-- plan-status: reference — scope and ship bars cited by the open W52.note-link-* items, not a staged plan (W52.ops-plan-completeness-guard) -->
+
 This replaces the scope and ship bars of `W52.proc-note-link-def-and-router` (and the bars that
 `W52.proc-note-link-vlm-mac-verify` and `W52.proc-note-link-vlm-ship` inherit). Everything else the item was
 doing moves behind 2.0 (list at the end).

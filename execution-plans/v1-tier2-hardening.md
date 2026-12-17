@@ -1,5 +1,27 @@
 # Archive Suite 1.0 — Tier 2 Pre-1.0 Hardening Plan (`W50.rc2`)
 
+<!-- plan-manifest
+plan: execution-plans/v1-tier2-hardening.md
+closeout: W50.rc2-tier2-signoff
+items:
+  - A-core: W50.rc2-audit-core (DONE)
+  - A-reader: W50.rc2-audit-reader (DONE)
+  - A-notes-store: W50.rc2-audit-notes-store (DONE)
+  - A-notes-ui: W50.rc2-audit-notes-ui-integrations (DONE)
+  - A-processor-legacy: W50.rc2-audit-processor-legacy (DONE)
+  - A-companions: W50.rc2-audit-companions (DONE)
+  - B-pilot: W50.rc2-vm-explore-pilot (DONE)
+  - B-reader: W50.rc2-vm-explore-reader (DONE)
+  - B-processor: W50.rc2-vm-explore-processor (DONE)
+  - B-notes: W50.rc2-vm-explore-notes (DONE)
+  - C-cross-family: W50.rc2-reverify-cross-family (DONE)
+  - C-full-vm: W50.rc2-reverify-full-vm-suites (DONE)
+  - C-journeys: W50.rc2-reverify-journeys-ledgers (DONE)
+  - C-sanitizers: W50.rc2-reverify-sanitizers-leaks (DONE)
+  - tier3: W50.rc3-signoff (DONE)
+  - signoff: W50.rc2-tier2-signoff (DONE, closeout)
+-->
+
 Approved by the owner on **2026-12-06**. Runs in parallel with owner dogfooding of `1.0.0-beta.1` (`W40.h3`) and gates final Closed Beta / Public `1.0.0` acceptance (`W40.h4`) via `W50.rc2-tier2-signoff`.
 
 ## Scope & principles

@@ -1,5 +1,14 @@
 # Corpus Conversion on Google Colab (`W49.colab-corpus-convert` & `W49.colab-corpus-convert-full`)
 
+<!-- plan-manifest
+plan: execution-plans/colab-corpus-conversion.md
+closeout: W49.colab-corpus-convert-full
+items:
+  - phase-1: W49.colab-corpus-convert (DONE)
+  - approach-review: W49.colab-corpus-convert-approach-review (DONE)
+  - phase-2: W49.colab-corpus-convert-full (OPEN, closeout)
+-->
+
 **Status (updated 2026-12-05):** Split into two phases per owner direction (2026-12-05):
 1. **Phase 1 — Scoped Test Conversion (`W49.colab-corpus-convert`, PRE-APPROVED 2026-12-05):** Converts only corpus items tagged **`Unread` AND `P10`** (plus enclosing `Box`/`Folder` label photos in those folders) onto the 2 TB external HD so the owner can test Archive Reader and Archive Notes on active research material. `W49.colab-corpus-convert-owner-ok` is pre-approved; execution waits automatically behind the 8 technical prerequisites (`W40.h3`, `W52.proc-glyphless-font-build`, `W52.place-print-vision-hybrid`, `W49.proc-unified-signals-verify`, `W52.historical-dates-v2`, `W49.proc-note-link-switch-verify`, `W49.proc-note-link-residuals`, and `W49.note-link-final-check`). Paired with **`W49.notes-devonthink-tag-seed`** to pre-fill Archive Notes with all DEVONthink user tags for this test.
 2. **Phase 2 — Full ~102k Conversion & Carry-Forward Merge (`W49.colab-corpus-convert-full`, gated behind `W49.colab-corpus-convert-full-owner-ok`):** Converts the full pre-app archive (`~/Desktop/Google Drive/Archival Photos/`, ~102,478 PDFs across 375 folders, plus sibling `Archival Photos JPEGS/`, ~98,030 JPEGs) onto the 2 TB external HD, carrying forward 100% of owner edits made in Archive Reader and preserving every Archive Notes `archivereader://` link/UUID from Phase 1. `W49.notes-devonthink-import` waits behind `W49.colab-corpus-convert-full`.
