@@ -220,7 +220,7 @@ struct SettingsAdvancedTab: View {
             .id(SettingsSearchDestination.experimental)
             Toggle(isOn: $splitFacingPages) {
                 HelpLabel("Split facing pages",
-                          help: "Checks photographs in standard Process Files runs for an open binding. You can keep any proposed split whole. The untouched photograph is preserved even if you usually turn original retention off.")
+                          help: "Checks photographs and 2-up PDFs in standard Process Files runs for an open binding. You can keep any proposed split whole. The untouched photograph or source PDF is preserved even if you usually turn original retention off.")
             }
             .accessibilityIdentifier("ap.settings.splitFacingPages")
             if splitFacingPages {
@@ -230,7 +230,7 @@ struct SettingsAdvancedTab: View {
                     }
                 }
                 .accessibilityIdentifier("ap.settings.facingSpreadOrder")
-                Text("Each accepted spread adds one page to read. Batch jobs, capture handoffs and runs that copy source tags or export separate originals keep photographs whole.")
+                Text("Each accepted spread adds one page to read. Batch jobs, already-OCRed input, resumed runs, capture handoffs, and runs that copy source tags or export separate originals keep pages whole.")
                     .font(.caption).fixedSize(horizontal: false, vertical: true)
             }
             Toggle(isOn: $ocrPostCorrection) {

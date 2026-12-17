@@ -3749,9 +3749,21 @@ extension OCRProcessor {
         let enableCollectionSegmentation = enableCollectionSegmentation && migration == nil
         let confirmCollectionIDs = confirmCollectionIDs && migration == nil
         let reviewDocumentSegmentation = reviewDocumentSegmentation && migration == nil
+        let hasCaptureHandoff = captureSession?.handoffPhotoSnapshot(for: files).isEmpty == false
+        let spreadExclusion = Self.facingSpreadExclusionReason(
+            facingSpreadOrder: facingSpreadOrder,
+            preOCRedInput: preOCRedInput,
+            useBatch: useBatch,
+            resumingMixedPDF: resumingMixedPDF,
+            isMigration: migration != nil,
+            hasPreGroupedBoundaries: !preGroupedBoundaries.isEmpty,
+            hasCaptureHandoff: hasCaptureHandoff,
+            passSourceTags: passSourceTags,
+            exportOriginals: exportOriginals
+        )
         let spreadOrder = facingSpreadOrder.flatMap { order -> FacingSpread.Order? in
             guard !preOCRedInput, !useBatch, resumingMixedPDF == nil, migration == nil,
-                  preGroupedBoundaries.isEmpty, captureSession?.handoffPhotoSnapshot(for: files).isEmpty != false,
+                  preGroupedBoundaries.isEmpty, !hasCaptureHandoff,
                   !passSourceTags, !exportOriginals else { return nil }
             return order
         }
@@ -3873,6 +3885,7 @@ extension OCRProcessor {
         completedFacingSpreads = [:]
         failedFiles = [:]
         clearOutputWarnings()
+        facingSpreadSkipNotice = spreadExclusion
         segments = []
         appliedGeneratedTags = [:]
         enclosureDateReviews = [:]
@@ -4111,7 +4124,8 @@ extension OCRProcessor {
                     gatewayConfig: gatewayConfig,
                     localAgent: localAgent,
                     runConfig: runConfig,
-                    facingSpreadOrder: spreadOrder ?? resumingMixedPDF?.facingSpreadOrder
+                    facingSpreadOrder: spreadOrder ?? resumingMixedPDF?.facingSpreadOrder,
+                    reviewSpread: reviewSpread
                 )
                 guard !Task.isCancelled, isProcessing, !stopIfMonthlyReadDeclined() else { cleanupTempFiles(); return }
                 guard pdfIndices.allSatisfy({ jobs[$0].status == .succeeded || jobs[$0].status == .failed }) else {

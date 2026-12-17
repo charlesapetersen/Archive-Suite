@@ -554,6 +554,7 @@ extension OCRProcessor {
         if let note = containerLabelSpendNote { statusMessage += " " + note }   // W47.ct-label-cost
         if let containerProblem { statusMessage += " ⚠️ " + containerProblem }
         else if let stageWarning = containerLabelStageWarning { statusMessage += " ⚠️ " + stageWarning }
+        if let spreadNotice = facingSpreadSkipNotice { statusMessage += " " + spreadNotice }
         if c.incrementalSkipped > 0 {
             statusMessage += " \(c.incrementalSkipped) already-processed skipped."
         }

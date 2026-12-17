@@ -64,6 +64,42 @@ struct PDFToImageConverter {
     /// facing-page spreads into single pages in `facingSpreadOrder` while leaving portrait pages
     /// and non-spread landscape pages whole. Never modifies `pdfURL` in place.
     static func renderAllPages(of pdfURL: URL, facingSpreadOrder: FacingSpread.Order?) -> RenderedPDFPages? {
+        renderAllPages(of: pdfURL, facingSpreadOrder: facingSpreadOrder, approvedSplitPages: nil)
+    }
+
+    /// Detects 2-up facing-page spreads in `pdfURL` without writing any temporary files, returning
+    /// each candidate spread's zero-based source page index, rendered upright image, and proposed crop
+    /// so the caller can present a Keep Whole proposal before splitting (S-308).
+    static func detectPDFSpreads(
+        in pdfURL: URL,
+        order: FacingSpread.Order
+    ) -> [(sourcePageIndex: Int, image: CGImage, crop: PreservationCopy.FacingPage)]? {
+        CloudDrivePolicy.withLocalFile(pdfURL) {
+            guard let document = PDFDocument(url: pdfURL) else { return nil }
+            let count = document.pageCount
+            guard count > 0 else { return nil }
+            var detected: [(sourcePageIndex: Int, image: CGImage, crop: PreservationCopy.FacingPage)] = []
+            for i in 0..<count {
+                guard let page = document.page(at: i), let cgImage = renderPageImage(page) else {
+                    return nil
+                }
+                if let firstCrop = FacingSpread.detectPDFSpread(in: cgImage, quarterTurns: 0, order: order) {
+                    detected.append((sourcePageIndex: i, image: cgImage, crop: firstCrop))
+                }
+            }
+            return detected
+        }
+    }
+
+    /// Renders every page of a PDF to temporary JPEGs, optionally pre-splitting genuine 2-up
+    /// facing-page spreads into single pages in `facingSpreadOrder` while leaving portrait pages,
+    /// non-spread landscape pages, and any page omitted from `approvedSplitPages` whole.
+    /// When `approvedSplitPages` is nil, every detected spread is split. Never modifies `pdfURL` in place.
+    static func renderAllPages(
+        of pdfURL: URL,
+        facingSpreadOrder: FacingSpread.Order?,
+        approvedSplitPages: Set<Int>?
+    ) -> RenderedPDFPages? {
         CloudDrivePolicy.withLocalFile(pdfURL) {
             guard let document = PDFDocument(url: pdfURL) else { return nil }
             let count = document.pageCount
@@ -102,7 +138,8 @@ struct PDFToImageConverter {
                 let cropBox = page.bounds(for: .cropBox)
                 let rotation = page.rotation
 
-                if let firstCrop = FacingSpread.detectPDFSpread(in: cgImage, quarterTurns: 0, order: order) {
+                if approvedSplitPages?.contains(i) != false,
+                   let firstCrop = FacingSpread.detectPDFSpread(in: cgImage, quarterTurns: 0, order: order) {
                     let crops = [firstCrop, firstCrop.opposite]
                     for crop in crops {
                         guard let half = FacingSpread.render(cgImage, crop: crop),

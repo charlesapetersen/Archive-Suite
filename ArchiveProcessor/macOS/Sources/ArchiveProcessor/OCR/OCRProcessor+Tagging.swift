@@ -230,6 +230,7 @@ extension OCRProcessor {
         tableCSVFailures = []
         taggingCallFailures = []
         outputsOutsideTheirTree = []
+        facingSpreadSkipNotice = nil
     }
 
     /// W42.int-s5 — a page whose image page got no searchable layer, and why, for the run log (05-placement.md §3:

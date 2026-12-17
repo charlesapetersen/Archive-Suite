@@ -1,4 +1,5 @@
 #if DEBUG // W40.a5: a test driver/contract, compiled out of Release
+import ArchiveCore
 import Foundation
 import CoreGraphics
 import CoreText
@@ -371,6 +372,158 @@ enum MultiPageReOCRTestDriver {
                 uncertain.dismissPendingMixedPDF()
             }
             try? fm.removeItem(at: recoveryImage)
+        }
+
+        // S-308: 2-up PDF spread Keep Whole proposal + excluded route skip notice.
+        do {
+            func drawText(_ text: String, at origin: CGPoint, size: CGFloat, in ctx: CGContext) {
+                let font = CTFontCreateWithName("Helvetica" as CFString, size, nil)
+                let attr = NSAttributedString(string: text, attributes: [
+                    NSAttributedString.Key(kCTFontAttributeName as String): font,
+                    NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0.05, alpha: 1)
+                ])
+                ctx.saveGState()
+                ctx.textPosition = origin
+                CTLineDraw(CTLineCreateWithAttributedString(attr), ctx)
+                ctx.restoreGState()
+            }
+            let spreadPDF = root.appendingPathComponent("two-up-s308.pdf")
+            var mediaBox = CGRect(x: 0, y: 0, width: 1000, height: 700)
+            if let ctx = CGContext(spreadPDF as CFURL, mediaBox: &mediaBox, nil) {
+                // Page 1: portrait cover (not a spread)
+                let coverBox = CGRect(x: 0, y: 0, width: 612, height: 792)
+                ctx.beginPDFPage([kCGPDFContextMediaBox: NSValue(rect: coverBox)] as CFDictionary)
+                ctx.setFillColor(CGColor(gray: 1, alpha: 1))
+                ctx.fill(coverBox)
+                drawText("ARCHIVAL COVER PAGE", at: CGPoint(x: 100, y: 650), size: 22, in: ctx)
+                drawText("Single portrait page kept whole.", at: CGPoint(x: 100, y: 600), size: 14, in: ctx)
+                ctx.endPDFPage()
+                // Page 2: landscape 2-up spread with clean white gutter
+                ctx.beginPDFPage([kCGPDFContextMediaBox: NSValue(rect: mediaBox)] as CFDictionary)
+                ctx.setFillColor(CGColor(gray: 1, alpha: 1))
+                ctx.fill(mediaBox)
+                for row in 0..<14 {
+                    let y = CGFloat(580 - row * 34)
+                    drawText("Left page line \(row + 1) archival record text", at: CGPoint(x: 70, y: y), size: 15, in: ctx)
+                    drawText("Right page line \(row + 1) archival record text", at: CGPoint(x: 560, y: y), size: 15, in: ctx)
+                }
+                ctx.endPDFPage()
+                ctx.closePDF()
+            }
+
+            let keepOut = root.appendingPathComponent("s308-keep-whole", isDirectory: true)
+            try? fm.createDirectory(at: keepOut, withIntermediateDirectories: true)
+            let keepProc = OCRProcessor()
+            keepProc.taggingMode = .none
+            keepProc.rotationMode = .off
+            keepProc.rotationReviewMode = .off
+            var proposedNames: [String] = []
+            var proposedIsPDF: [Bool] = []
+            await keepProc.startProcessing(
+                files: [spreadPDF],
+                provider: .appleVision,
+                model: LLMProvider.appleVision.models[0],
+                thinkingLevel: nil,
+                apiKey: "",
+                outputDirectory: keepOut,
+                batchMode: false,
+                enableTagging: false,
+                reviewFreshDocumentSegmentation: false,
+                segmentationContext: .init(),
+                facingSpreadOrder: .leftToRight,
+                reviewSpread: { proposal in
+                    proposedNames.append(proposal.name)
+                    proposedIsPDF.append(proposal.isPDFPage)
+                    return .keepWhole
+                }
+            )
+            let keptOutput = keepProc.outputURLMap[spreadPDF]
+            let keptPageCount = keptOutput.flatMap { url -> Int? in
+                let headerCount = PDFHeaderParser.extract(url)?.textPages.count ?? 0
+                return headerCount > 0 ? headerCount : PDFDocument(url: url)?.pageCount
+            } ?? -1
+            check("S-308 2-up PDF spread presents a Keep Whole proposal (proposed=\(proposedNames.count), status=\(keepProc.statusMessage))",
+                  proposedNames.count == 1 && proposedIsPDF == [true])
+            check("S-308 choosing Keep Whole keeps the 2-up PDF page unsplit (pages=\(keptPageCount))",
+                  keptPageCount == 2)
+            try? fm.removeItem(at: OCRProcessor.pendingCatalogueURL)
+
+            let splitOut = root.appendingPathComponent("s308-split", isDirectory: true)
+            try? fm.createDirectory(at: splitOut, withIntermediateDirectories: true)
+            let splitProc = OCRProcessor()
+            splitProc.taggingMode = .none
+            splitProc.rotationMode = .off
+            splitProc.rotationReviewMode = .off
+            var splitProposals = 0
+            await splitProc.startProcessing(
+                files: [spreadPDF],
+                provider: .appleVision,
+                model: LLMProvider.appleVision.models[0],
+                thinkingLevel: nil,
+                apiKey: "",
+                outputDirectory: splitOut,
+                batchMode: false,
+                enableTagging: false,
+                reviewFreshDocumentSegmentation: false,
+                segmentationContext: .init(),
+                facingSpreadOrder: .leftToRight,
+                reviewSpread: { _ in
+                    splitProposals += 1
+                    return .split
+                }
+            )
+            let splitOutput = splitProc.outputURLMap[spreadPDF]
+            let splitPageCount = splitOutput.flatMap { url -> Int? in
+                let headerCount = PDFHeaderParser.extract(url)?.textPages.count ?? 0
+                return headerCount > 0 ? headerCount : PDFDocument(url: url)?.pageCount
+            } ?? -1
+            check("S-308 accepting Split Pages splits the 2-up PDF page (proposals=\(splitProposals), pages=\(splitPageCount), status=\(splitProc.statusMessage))",
+                  splitProposals == 1 && splitPageCount == 3)
+            try? fm.removeItem(at: OCRProcessor.pendingCatalogueURL)
+
+            let exclOut = root.appendingPathComponent("s308-excluded", isDirectory: true)
+            try? fm.createDirectory(at: exclOut, withIntermediateDirectories: true)
+            let exclProc = OCRProcessor()
+            exclProc.taggingMode = .none
+            exclProc.rotationMode = .off
+            exclProc.rotationReviewMode = .off
+            exclProc.passSourceTags = true
+            var exclProposals = 0
+            await exclProc.startProcessing(
+                files: [spreadPDF],
+                provider: .appleVision,
+                model: LLMProvider.appleVision.models[0],
+                thinkingLevel: nil,
+                apiKey: "",
+                outputDirectory: exclOut,
+                batchMode: false,
+                enableTagging: false,
+                reviewFreshDocumentSegmentation: false,
+                segmentationContext: .init(),
+                facingSpreadOrder: .leftToRight,
+                reviewSpread: { _ in
+                    exclProposals += 1
+                    return .split
+                }
+            )
+            check("S-308 excluded route does not propose/split and explains skip (proposals=\(exclProposals), status=\(exclProc.statusMessage))",
+                  exclProposals == 0 && exclProc.statusMessage.localizedCaseInsensitiveContains("split facing pages"))
+            check("S-308 batch and pre-OCRed exclusions produce distinct explanations",
+                  OCRProcessor.facingSpreadExclusionReason(
+                      facingSpreadOrder: .leftToRight, preOCRedInput: true, useBatch: false,
+                      resumingMixedPDF: nil, isMigration: false, hasPreGroupedBoundaries: false,
+                      hasCaptureHandoff: false, passSourceTags: false, exportOriginals: false
+                  )?.contains("already-OCRed") == true
+                  && OCRProcessor.facingSpreadExclusionReason(
+                      facingSpreadOrder: .leftToRight, preOCRedInput: false, useBatch: true,
+                      resumingMixedPDF: nil, isMigration: false, hasPreGroupedBoundaries: false,
+                      hasCaptureHandoff: false, passSourceTags: false, exportOriginals: false
+                  )?.contains("Batch API") == true
+                  && OCRProcessor.facingSpreadExclusionReason(
+                      facingSpreadOrder: nil, preOCRedInput: false, useBatch: true,
+                      resumingMixedPDF: nil, isMigration: false, hasPreGroupedBoundaries: false,
+                      hasCaptureHandoff: false, passSourceTags: false, exportOriginals: false
+                  ) == nil)
         }
 
         let passed = results.allSatisfy { $0.hasPrefix("PASS") }

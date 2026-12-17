@@ -37,6 +37,7 @@ struct FacingSpreadProposal: Identifiable, Sendable {
     let name: String
     let image: CGImage
     let crop: PreservationCopy.FacingPage
+    var isPDFPage: Bool = false
 }
 
 extension ProcessorPreservationFiling.Intake {
@@ -178,6 +179,46 @@ extension OCRProcessor {
     var facingSpreadsByOriginal: [URL: [URL]] {
         guard let run = catalogueRun, run.facingSpreads != nil else { return completedFacingSpreads }
         return run.facingSpreadsByOriginal
+    }
+
+    /// Returns a user-visible explanation when Split facing pages is enabled (`facingSpreadOrder != nil`)
+    /// but the current run route excludes spread splitting, or nil when splitting is off or applies normally.
+    nonisolated static func facingSpreadExclusionReason(
+        facingSpreadOrder: FacingSpread.Order?,
+        preOCRedInput: Bool,
+        useBatch: Bool,
+        resumingMixedPDF: PendingMixedPDF?,
+        isMigration: Bool,
+        hasPreGroupedBoundaries: Bool,
+        hasCaptureHandoff: Bool,
+        passSourceTags: Bool,
+        exportOriginals: Bool
+    ) -> String? {
+        guard facingSpreadOrder != nil else { return nil }
+        if preOCRedInput {
+            return "Split facing pages was skipped because this run uses already-OCRed input."
+        }
+        if useBatch {
+            return "Split facing pages was skipped because Batch API mode keeps pages whole."
+        }
+        if let resumingMixedPDF {
+            return resumingMixedPDF.facingSpreadOrder == nil
+                ? "Split facing pages was skipped because resumed runs keep their original page layout."
+                : nil
+        }
+        if isMigration {
+            return "Split facing pages was skipped for Migration Kit runs."
+        }
+        if hasPreGroupedBoundaries || hasCaptureHandoff {
+            return "Split facing pages was skipped for Live Capture handoffs."
+        }
+        if passSourceTags {
+            return "Split facing pages was skipped because copying source tags keeps pages whole."
+        }
+        if exportOriginals {
+            return "Split facing pages was skipped because exporting separate originals keeps pages whole."
+        }
+        return nil
     }
 
     func askAboutFacingSpread(_ proposal: FacingSpreadProposal) async -> FacingSpreadProposal.Choice {

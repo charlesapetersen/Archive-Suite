@@ -3663,9 +3663,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OCR/OCRProcessor+Pipeline.swift` `spreadOrder` (~L3752–3757); `OCR/PDFToImageConverter.swift` `renderAllPages(of:facingSpreadOrder:)`; `Views/Settings/SettingsAdvancedTab.swift` (~L221–232); `ProcessorCore/FacingSpread+PDF.swift`. From `5d86b32a8`.
 - **Would confirm it:** a scratch 2-up PDF through a fresh run (split, no proposal) and through a batch run with the setting on (not split, no message).
 - **Would clear it:** PDF spreads get the same proposal as photographs, and an excluded route says why the setting did not apply.
-- **Status:** `open` · verification queued as `W49.proc-s308-verify`.
+- **Status:** `confirmed & fixed` (2026-12-16, `W49.proc-s308-verify`, Gemini 4 Neon). Independently reproduced on scratch 2-up PDF input with failing checks first (`MultiPageReOCRTestDriver`: `proposed=0` on a 2-up PDF run and silent skip on excluded routes). Fixed: added `PDFToImageConverter.detectPDFSpreads` and `approvedSplitPages` filtering on `renderAllPages(of:facingSpreadOrder:approvedSplitPages:)`; wired `reviewSpread` through `OCRProcessor.performMultiPagePDFReOCR` so each detected 2-up PDF spread presents the same `FacingSpreadProposal` sheet (with Keep Whole, hiding Turn 180° and noting the untouched source PDF is kept, while honoring a saved `PDFSpreadSplitPlan` without re-asking on resume); added `OCRProcessor.facingSpreadExclusionReason` + `facingSpreadSkipNotice` surfaced in `completeRun`'s `statusMessage` when Split facing pages is enabled on an excluded route (already-OCRed input, Batch API, resumed runs without a saved order, Migration Kit, Live Capture handoffs, copy source tags, export separate originals); updated `SettingsAdvancedTab` help and caption to cover both photographs and 2-up PDFs and list the excluded routes. Verified: `PDFSpreadPreSplitTests` (6/6 passed) and `scripts/test-multipage-reocr.sh` (ALL PASS).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-16 W49.proc-s308-verify (Gemini 4 Neon) — confirmed & fixed.
 
 ### S-309 · Digit keys mean different things in the labels window and the segmentation review
 

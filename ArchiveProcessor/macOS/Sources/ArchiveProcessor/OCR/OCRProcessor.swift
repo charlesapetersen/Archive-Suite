@@ -103,6 +103,8 @@ class OCRProcessor: ObservableObject {
     var detectedContainerLabels: [String: ContainerLabelGemma.Detection]?
     /// Set when `prepareLocalContainerLabels` could not start or complete label reading (S-303).
     var containerLabelStageWarning: String?
+    /// Set when Split facing pages is enabled on a route that keeps pages whole (S-308).
+    var facingSpreadSkipNotice: String?
     var upfrontCollectionExtractions: [String: String] = [:]
     var upfrontCollectionClusters: [String: [String: String]] = [:]
     @Published var statusMessage = ""

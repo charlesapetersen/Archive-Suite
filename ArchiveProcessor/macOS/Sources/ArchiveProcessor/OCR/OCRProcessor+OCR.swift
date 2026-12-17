@@ -268,6 +268,7 @@ extension OCRProcessor {
         localAgent: LocalAgentConfig? = nil,
         runConfig: SessionProcessingConfig? = nil,
         facingSpreadOrder: FacingSpread.Order? = nil,
+        reviewSpread: (@MainActor (FacingSpreadProposal) async -> FacingSpreadProposal.Choice)? = nil,
         ocrOverride: (@Sendable (URL) async -> OCRResult)? = nil
     ) async {
         let total = files.count
@@ -361,11 +362,45 @@ extension OCRProcessor {
             statusMessage = "Rendering \(pdfURL.lastPathComponent)…"
 
             // 1. Render every page to a temp JPEG (splitting genuine 2-up facing spreads into single
-            //    pages when facing-spread pre-splitting is enabled). nil = render failure; renderAllPages
-            //    fails loud (no partial set) so we never silently drop an archival page.
+            //    pages when facing-spread pre-splitting is enabled, after presenting Keep Whole proposals
+            //    matching the photograph path). nil = render failure; renderAllPages fails loud (no partial
+            //    set) so we never silently drop an archival page.
             let effectiveSpreadOrder = facingSpreadOrder ?? activePendingMixedPDF?.facingSpreadOrder
-            guard let renderedPages = PDFToImageConverter.renderAllPages(of: pdfURL, facingSpreadOrder: effectiveSpreadOrder),
-                  !renderedPages.imageURLs.isEmpty else {
+            var approvedSplitPages: Set<Int>? = nil
+            if let effectiveSpreadOrder {
+                let key = String(index)
+                if let savedPlan = activePendingMixedPDF?.pdfSpreadPlans?[key] {
+                    approvedSplitPages = Set(savedPlan.pages.filter { $0.facingPage != nil }.map(\.sourcePageIndex))
+                } else if let reviewSpread {
+                    statusMessage = "Checking “\(pdfURL.lastPathComponent)” for facing pages…"
+                    let candidates = await PDFGenerator.runWorker(priority: .utility) {
+                        PDFToImageConverter.detectPDFSpreads(in: pdfURL, order: effectiveSpreadOrder)
+                    }
+                    guard !Task.isCancelled, isProcessing else { cleanupTempFiles(); return }
+                    if let candidates {
+                        var approved = Set<Int>()
+                        for candidate in candidates {
+                            let proposal = FacingSpreadProposal(
+                                name: "\(pdfURL.lastPathComponent) — page \(candidate.sourcePageIndex + 1)",
+                                image: candidate.image,
+                                crop: candidate.crop,
+                                isPDFPage: true
+                            )
+                            let choice = await reviewSpread(proposal)
+                            guard !Task.isCancelled, isProcessing else { cleanupTempFiles(); return }
+                            if choice == .split {
+                                approved.insert(candidate.sourcePageIndex)
+                            }
+                        }
+                        approvedSplitPages = approved
+                    }
+                }
+            }
+            guard let renderedPages = PDFToImageConverter.renderAllPages(
+                of: pdfURL,
+                facingSpreadOrder: effectiveSpreadOrder,
+                approvedSplitPages: approvedSplitPages
+            ), !renderedPages.imageURLs.isEmpty else {
                 if activePendingMixedPDF?.pageResults.keys.contains(where: { $0.hasPrefix("\(index):") }) == true {
                     statusMessage = "A PDF with saved paid page results could not be rendered. The recovery record was kept for review."
                     cleanupTempFiles(); return

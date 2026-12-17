@@ -415,5 +415,35 @@ final class PDFSpreadPreSplitTests: XCTestCase {
         }
         return PrintedNoteLinks.Page(index: index, lines: lines, markers: markers, raisedLabels: raisedLabels, toPDF: .identity)
     }
+
+    func testDetectPDFSpreadsAndApprovedSplitPagesKeepWhole() throws {
+        let pdfURL = tempDir.appendingPathComponent("two-up-selective.pdf")
+        try makeSyntheticTwoUpBookPDF(at: pdfURL, gutterFraction: 0.48)
+
+        let detected = try XCTUnwrap(PDFToImageConverter.detectPDFSpreads(in: pdfURL, order: .leftToRight))
+        XCTAssertEqual(detected.map(\.sourcePageIndex), [1, 2],
+                       "Cover page 0 is portrait; pages 1 and 2 are 2-up spreads")
+
+        // Keep page 1 whole, split only page 2 -> 1 (cover) + 1 (kept whole) + 2 (split page 2) = 4 pages.
+        let selective = try XCTUnwrap(PDFToImageConverter.renderAllPages(
+            of: pdfURL, facingSpreadOrder: .leftToRight, approvedSplitPages: [2]
+        ))
+        defer { for u in selective.imageURLs { try? FileManager.default.removeItem(at: u) } }
+        XCTAssertEqual(selective.imageURLs.count, 4)
+        let selectivePlan = try XCTUnwrap(selective.splitPlan)
+        XCTAssertTrue(selectivePlan.hasSplits)
+        XCTAssertEqual(selectivePlan.pages.map(\.sourcePageIndex), [0, 1, 2, 2])
+        XCTAssertEqual(selectivePlan.pages.map(\.retainedSide), [.whole, .whole, .left, .right])
+
+        // Keep all spreads whole -> 3 pages, hasSplits == false.
+        let keepAll = try XCTUnwrap(PDFToImageConverter.renderAllPages(
+            of: pdfURL, facingSpreadOrder: .leftToRight, approvedSplitPages: []
+        ))
+        defer { for u in keepAll.imageURLs { try? FileManager.default.removeItem(at: u) } }
+        XCTAssertEqual(keepAll.imageURLs.count, 3)
+        let keepAllPlan = try XCTUnwrap(keepAll.splitPlan)
+        XCTAssertFalse(keepAllPlan.hasSplits)
+        XCTAssertEqual(keepAllPlan.pages.map(\.retainedSide), [.whole, .whole, .whole])
+    }
 }
 #endif

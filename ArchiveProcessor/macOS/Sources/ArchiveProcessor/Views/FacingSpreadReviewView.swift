@@ -30,11 +30,15 @@ struct FacingSpreadReviewView: View {
             .accessibilityHidden(true)
             Text(crop.side == .left ? "Left page first, then right" : "Right page first, then left")
                 .accessibilityIdentifier("ap.spread.order")
-            Text("The untouched photograph will be kept with the reading PDF.")
+            Text(proposal.isPDFPage
+                 ? "The untouched source PDF will be kept."
+                 : "The untouched photograph will be kept with the reading PDF.")
                 .font(.callout).foregroundStyle(.secondary)
             HStack {
-                Button("Turn 180°") { choose(.turn) }
-                    .accessibilityIdentifier("ap.spread.turn")
+                if !proposal.isPDFPage {
+                    Button("Turn 180°") { choose(.turn) }
+                        .accessibilityIdentifier("ap.spread.turn")
+                }
                 Spacer()
                 Button("Keep Whole") { choose(.keepWhole) }
                     .keyboardShortcut(.cancelAction)
