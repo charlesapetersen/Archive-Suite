@@ -1,0 +1,51 @@
+{
+  "stratum": "N42",
+  "source": "dailp-yale-kilpatrick-cherokee",
+  "pages": 40,
+  "churro_revision": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "churro_sha_files": 107,
+  "churro_image_sha_compared": 99491,
+  "churro_image_sha_matches": 0,
+  "churro_metadata_files": 107,
+  "churro_metadata_records_scanned": 99491,
+  "churro_collections": 155,
+  "churro_metadata_keyword_or_script_hits": 6,
+  "sample_hits": [
+    [
+      "dev-00000-of-00003.jsonl.gz",
+      "europeana",
+      null,
+      "English"
+    ],
+    [
+      "test-00000-of-00003.jsonl.gz",
+      "stories",
+      null,
+      "English"
+    ],
+    [
+      "train-00045-of-00101.jsonl.gz",
+      "laliberte",
+      null,
+      "French"
+    ],
+    [
+      "train-00045-of-00101.jsonl.gz",
+      "laliberte",
+      null,
+      "French"
+    ],
+    [
+      "train-00045-of-00101.jsonl.gz",
+      "laliberte",
+      null,
+      "French"
+    ],
+    [
+      "train-00067-of-00101.jsonl.gz",
+      "impact",
+      null,
+      "Dutch"
+    ]
+  ]
+}

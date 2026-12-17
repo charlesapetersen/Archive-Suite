@@ -444,6 +444,15 @@
       "sha256": "4a0595f1d4b55309e27d697cb65e9249fa2a87259f255af42f93ca22ed605f62",
       "review_evidence": "24 pinned level 4 revisions, each validated by a contributor other than every contributor who marked the page proofread. Rendered the published headings and prose mechanically; pages with lists, images, tables, footnotes or unreviewed markup were excluded, not amended.",
       "publisher_work": "https://tr.wikisource.org/wiki/Dizin:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf"
+    },
+    "N42": {
+      "gt_origin": "external-human-verified",
+      "publisher": "DAILP (Northeastern University, Cherokees Writing the Keetoowah Way) with Yale Beinecke Library IIIF scans",
+      "url_field": "reference_url",
+      "host": "dailp.northeastern.edu",
+      "sha256": "b59ef51ac46f41ea1cc6656ad05e01004e0d07ba02366f26386eeafb5962e7da",
+      "review_evidence": "40 secular handwritten Cherokee syllabary pages (13 Yale Beinecke Letters, 9 Keetoowah/Cherokee Republican civic records, 18 Willie Jumper 1964 story notebook pages) from the Jack and Anna Kilpatrick Collection at Yale Beinecke Library, transcribed and double-proofed by Cherokee speakers and scholars in DAILP Cherokees Writing the Keetoowah Way. Pages with editorial uncertainty marks or omitted printed prison stationery headers were excluded, not amended.",
+      "publisher_work": "https://dailp.northeastern.edu/collections/cwkw/"
     }
   },
   "readme_sha256": "2af4e314e6ac72911e3d80bac563310f36b8aae987e86f0b5367ff84b70ef0b4",
@@ -598,6 +607,7 @@
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
     "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
     "l35_manquilef_mapudungun.py": "6ab998782c20d9b6db0ef3955b0a7782a5c17bfcd3a392c16473b5bbbdd063db",
-    "l36_chp_yearbook.py": "4f992b7e8a1f7ea79502cc8862bbb0c1219f55777ece2779de69a0d964930ffd"
+    "l36_chp_yearbook.py": "4f992b7e8a1f7ea79502cc8862bbb0c1219f55777ece2779de69a0d964930ffd",
+    "n42_kilpatrick_cherokee.py": "60dc262c05cef2fe15f4d9c4e5904d7e952cfe91de3b397a500104a81c2e13f0"
   }
 }

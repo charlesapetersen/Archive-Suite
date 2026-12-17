@@ -2401,6 +2401,7 @@ def build_world_era(built: dict) -> dict:
         "N39": ("se_asia_other", "1900_present", "1908", "Latin (historical Tagalog orthography)", "Tagalog", "Printed civic history", "extension", "Forty pages of historical Tagalog prose on geography, voyages, and early encounters in the Philippines from Sofronio G. Calderón’s Pagkatuklas sa ating lupain, printed in Manila. The proofread references keep historical spelling and diacritics."),
         "N44": ("mena", "1900_present", "1962", "Arabic (naskh print)", "Arabic", "Printed poetry book", "extension", "Forty pages of the 1962 Benghazi edition of Aḥmad Rafīq al-Mahdawī’s poems from his years in Turkey, 1925–1946, with their printed footnotes. The references are Arabic Wikisource pages validated by a second contributor."),
         "N40": ("mena", "1500_1750", "1734", "Arabic (Maghrebi hand)", "Arabic", "Handwritten treatise", "extension", "Forty folio sides from a commentary on al-Akhḍarī’s poem about arithmetic and inheritance. The reviewed references cover the main column. The Biskra pin anchors the author’s regional tradition."),
+        "N42": ("west_europe_americas", "1900_present", "1903–1964", "Cherokee syllabary", "Cherokee", "Handwritten letters, civic records & story notebooks", "extension", "Forty handwritten Cherokee syllabary manuscript pages from the Jack and Anna Kilpatrick Collection at Yale’s Beinecke Library (letters, Keetoowah Society and Cherokee Republican constitutional records, and Willie Jumper’s 1964 story notebooks), with scholarly transcriptions from DAILP’s Cherokees Writing the Keetoowah Way."),
         "N45": ("west_africa", "1900_present", "Texts dated 1903–1907", "Arabic (Wolof Ajami)", "Wolof", "Handwritten poetry", "extension", "Forty pages of verse by Serigne Mor Kayre, preserved by his family in Touba, Senegal. The reviewed transcripts retain Wolof Ajami letters, vowel marks, numerals and Arabic phrases."),
         "N48": ("west_africa", "1900_present", "20th century", "Arabic (Wolof Ajami)", "Wolof", "Handwritten poetry and printed speeches", "extension", "Forty pages from Touba, Senegal, including accounts of the mosque construction and 1980s public works, and speeches from 1971–72. Specialists transcribed and independently reviewed the references."),
     }
@@ -2608,6 +2609,7 @@ def build_world_era(built: dict) -> dict:
         "N38": ["LK"],
         "N39": ["PH"],
         "N40": ["DZ"],
+        "N42": ["US"],
         "N44": ["LY"],
         "N45": ["SN"],
         "N48": ["SN"],
@@ -2665,7 +2667,7 @@ def build_world_era(built: dict) -> dict:
         "N16": "print", "N20": "print", "N21": "print", "N22": "print", "N23": "print", "N25": "print", "N26": "print",
         "N27": "handwriting", "N28": "handwriting", "N29": "print", "N30": "print", "N31": "print", "N32": "print",
         "N33": "print", "N34": "print", "N35": "handwriting", "N36": "handwriting", "N37": "handwriting",
-        "N38": "print", "N39": "print", "N40": "handwriting", "N44": "print", "N45": "handwriting", "N48": "handwriting",
+        "N38": "print", "N39": "print", "N40": "handwriting", "N42": "handwriting", "N44": "print", "N45": "handwriting", "N48": "handwriting",
     }
 
     frozen_strata = pub.get("strata") or {}

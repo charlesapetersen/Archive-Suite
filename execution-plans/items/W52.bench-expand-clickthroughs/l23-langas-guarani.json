@@ -1,0 +1,13 @@
+{
+  "id": "l23-langas-guarani",
+  "stratum": "L23",
+  "language_script": "Guaraní (Latin, colonial manuscript)",
+  "title": "LANGAS — Lenguas Generales de América del Sur (CNRS, C. Boidin)",
+  "url": "https://www.langas.cnrs.fr/",
+  "blocker": "Angular SPA front end requires interactive browser to reach document pages and check folio-aligned scans",
+  "what_to_download": "Open in browser, verify >=20 folio-aligned Guaraní manuscript pages (1752-1832) with human transcriptions, and save to ~/Library/Caches/ArchiveSuiteRehearsal/clickthroughs/l23-langas-guarani/",
+  "status": "pending",
+  "added_by": "W52.bench-expand-revisit-tier2-leads",
+  "added_date": "2026-12-17",
+  "notes": "CC BY-NC-SA 2.0 FR licence concern cleared by 2026-12-17 copyrighted/non-commercial evaluation rule (publish_image: false, no training/redistribution)."
+}
