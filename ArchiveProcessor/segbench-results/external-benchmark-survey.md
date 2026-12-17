@@ -1953,3 +1953,134 @@ Hugging Face (`arXiv:2608.22959` remains paper-only). Keep on watch.
 This pass searched public documentation directly with no subagents. It froze
 zero pages and used no Colab compute, no Mac heavy lock, no OCR model calls
 and $0 API spend.
+
+---
+
+## December 16, 2026 · Canada (L25), Caribbean manuscripts (L33) and Non-European languages in Europe (E19)
+
+This pass surveyed the remaining Wave 5A Americas manuscript rows —
+**Canada (`L25`)** and **Caribbean Archival Manuscripts (`L33`)** — alongside
+the standing **Non-European Languages in Europe** sweep (`E19` Persian in
+London and European metropolitan presses) and the standing **WildHandBench**
+watch. Each candidate was checked against the Pre-Freeze Gate (human-verified
+ground truth, open licence for scans and transcriptions, CHURRO-DS /
+specialist training overlap, and the Check 4 standing European-language
+threshold for non-European regions).
+
+### Canada (L25)
+
+- **Borrow compact specialist model leads from *Nouvelle-France numérique* and
+  `pbel88/trocr-fr-cadastral-2026.05`; skip dataset intake.**
+  *Nouvelle-France numérique* (UQAR, Université de Sherbrooke, BAnQ, UdeM,
+  LAC, ANOM) trains public Transkribus models on 17th–18th-century colonial
+  secretary and court hands (ANOM Series C11A, C13A, F3; Melzac Collection;
+  BAnQ *Ordonnances d'intendants*; ~5% reported validation CER across
+  hundreds of thousands of words) alongside *Actes des notaires de la
+  Nouvelle-France* (*Les Gardenotes*). On Hugging Face,
+  `pbel88/trocr-fr-cadastral-2026.05` (~0.6B TrOCR + PEFT/LoRA adapter,
+  tagged `quebec`, `cadastre`, `gref`, `htr`) is a compact specialist
+  candidate for Québec cadastral and land-registry handwriting once its model
+  card licence and evaluation splits are checked. Neither project publishes a
+  standalone open-license full-page + PAGE/ALTO ground-truth download, and
+  Borealis (`borealisdata.ca`) hosts tabular censuses and BALSAC genealogical
+  records rather than HTR page ground truth.
+  [TrOCR Quebec cadastral model](https://huggingface.co/pbel88/trocr-fr-cadastral-2026.05) ·
+  [Nouvelle-France numérique](https://www.nouvellefrancenumerique.info/) ·
+  [Borealis](https://borealisdata.ca/)
+- **Skip `banq-dcn/Copiste-d-un-jour` (BAnQ, 2024, CC BY 4.0) for `L25`
+  historical intake.** Although Bibliothèque et Archives nationales du Québec
+  releases paired page images and ALTO-XML line transcriptions under CC BY 4.0
+  (indexed in HTR-United), the corpus records **contemporary** (2024)
+  Québécois copyist handwriting rather than 17th–19th-century historical
+  archival manuscripts. Keep only as a modern French handwriting reference.
+  [GitHub deposit](https://github.com/banq-dcn/Copiste-d-un-jour)
+- **Skip Canadiana / LAC / HBCA portals for direct intake; Indigenous
+  Canadian Latin-script manuscripts remain an open gap.** Canadiana and
+  Library and Archives Canada bulk print collections carry machine OCR rather
+  than human-verified manuscript ground truth, and Hudson's Bay Company
+  Archives (HBCA) post journals/ledgers have no open-license packaged HTR
+  ground-truth deposit. Historical Indigenous Canadian Latin-script texts
+  (Innu, Mi'kmaq, Mohawk, Huron-Wendat) remain open and should be prioritized
+  because non-European-language sources bypass the Check 4 European-language
+  cap.
+
+### Caribbean Archival Manuscripts (L33)
+
+- **Hold *Mémoire sur St Domingue par H ? M. Michel* (1797,
+  `10.5281/zenodo.13784411`, CC0 1.0) as the primary `L33` candidate.**
+  Produced via AI4Culture and Europeana Transcribathon (Story 12733), the
+  deposit supplies **61 manually validated PAGE-XML pages** (out of a
+  103-page 1797 manuscript on slavery in Saint-Domingue/Haiti) under CC0 1.0;
+  files were aligned from flat-text human transcriptions using Transkribus /
+  AI4Culture tools and then manually validated. Hold before freezing a
+  40-page `L33` draw until we: (a) confirm whether full-resolution page scans
+  are bundled in the Zenodo archive or linked externally from Europeana
+  Transcribathon and verify scan reuse terms; (b) confirm the validated
+  PAGE-XML reflects human transcription rather than unedited HTR (Check 5);
+  (c) check CHURRO-DS and Kraken / PP-OCRv6 multilingual training inventories
+  (literature notes this deposit entered multilingual HTR training pools, so
+  exclude any trained specialist models per Check 2); and (d) verify the
+  Check 4 standing European-language source cap for the Americas/Caribbean.
+  [Zenodo deposit, DOI 10.5281/zenodo.13784411](https://doi.org/10.5281/zenodo.13784411) ·
+  [Transcribathon Story 12733](https://europeana.transcribathon.eu/documents/story/?story=12733)
+- **Skip Nationaal Archief *6000 ground truth of VOC and notarial deeds /
+  3.000.000 HTR of VOC, WIC and notarial deeds* (`10.5281/zenodo.11209325`,
+  CC BY 4.0) for `L33` Caribbean ground truth.** Although the archive
+  contains Dutch West India Company (WIC) and *Notarissen Suriname tot 1828*
+  inventories, the 3,000,000 WIC/Suriname pages are automated HTR output
+  (Transkribus "IJsberg" / Loghi), excluded by Check 5; the 6,000
+  human-verified ground-truth pages primarily cover VOC and Dutch provincial
+  notarial deeds. Revisit only if ≥20 human-keyed WIC/Suriname/Curaçao pages
+  are confirmed inside the 6,000-page ground-truth subset.
+  [Zenodo deposit, DOI 10.5281/zenodo.11209325](https://doi.org/10.5281/zenodo.11209325)
+- **Skip dLOC, Slave Societies Digital Archive (SSDA), Legacies of British
+  Slavery (LBS) and Caribbean FromThePage/CRVS portals for immediate intake.**
+  No standalone open-license (CC0/CC-BY) full-page manuscript ground-truth
+  release with ≥20 human-verified pages for Jamaica, Barbados, Cuba or Puerto
+  Rico was found on Zenodo, Hugging Face, FromThePage or By the People.
+
+### Non-European Languages in Europe (E19 & Metropolitan Presses)
+
+- **Hold `fa.wikisource.org` `فهرست:RouznamehQanoun.pdf` (*Qanun*, London,
+  1890–1898) and *Kaveh* (`کاوه`, Berlin, 1916–1922) as `E19` replacement
+  candidates.** The earlier `E19` London Persian draw was retired because
+  `e19_london_qanun.py` paired excerpts with local text
+  ([`gt-audit.md`](bench-corpus/gt-audit.md)). Persian Wikisource hosts an
+  index page for Mirza Malkam Khan's London *Qanun* alongside indexed issues
+  of Berlin's *Kaveh*. Hold pending a live Wikisource API count of proofread
+  and validated (level 3–4) pages (must reach ≥20, 40 standard) and Wikimedia
+  Commons scan-licence verification.
+  [Persian Wikisource](https://fa.wikisource.org/)
+- **Borrow London Bengali early-print indexes on `bn.wikisource.org`
+  (`বিষয়শ্রেণী:লন্ডন হতে প্রকাশিত`) as intake-ready metropolitan-press
+  leads.** Bengali Wikisource indexes two early-19th-century Bengali books
+  attested as printed in London (CC BY-SA 4.0 proofread text; public-domain
+  scans): `নির্ঘণ্ট:মহারাজ কৃষ্ণচন্দ্র রায়স্য চরিত্রং - রাজীবলোচন মুখোপাধ্যায়.pdf`
+  (*Maharaj Krishnachandra Rayasya Charitram*, London, 1811 — among the
+  earliest Bengali books printed in England) and `নির্ঘণ্ট:তোতা ইতিহাস.pdf`
+  (*Tota Itihas*, trans. Chandi Charan Munshi, London, 1825). Verify
+  proofread/validated page counts (≥40), confirm the London imprint on the
+  Commons title-page scan (vs. Serampore reprints), and run the CHURRO-DS /
+  duplicate-work check before freezing.
+  [Bengali Wikisource](https://bn.wikisource.org/)
+- **Hold Arabic European-press indexes on `ar.wikisource.org` (Leiden / Brill,
+  Rome / Typographia Medicea, Paris).** Arabic Wikisource hosts scanned
+  `فهرس:` editions printed in Leiden (E. J. Brill: Ibn Khordadbeh's
+  *Al-Masalik wa'l-Mamalik*, Ibn Sa'd's *Al-Tabaqat al-Kabir*), Rome
+  (Typographia Medicea: Nasir al-Din al-Tusi's 1594 *Tahrir al-Usul*,
+  Avicenna's 1593 *Al-Qanun fi al-Tibb*) and Paris (*Muruj al-Dhahab*). Hold
+  pending Check 1 canonical-text/memorisation screening (exclude heavily
+  mirrored classics like Avicenna and Mas'udi in favour of rarer regional
+  histories or catalogues) and proofread/validated page counts.
+  [Arabic Wikisource](https://ar.wikisource.org/)
+
+### WildHandBench
+
+Rechecked on 2026-12-16 (`PaddlePaddle/PaddleOCR`, Hugging Face datasets,
+Hugging Face Papers `2608.22959`): still no public dataset release with paired
+page images and human-verified reference annotations. Keep on watch.
+[Paper](https://arxiv.org/abs/2608.22959)
+
+This pass searched public documentation directly with no subagents. It froze
+zero pages and used no Colab compute, no Mac heavy lock, no OCR model calls
+and $0 API spend.
