@@ -366,11 +366,11 @@
       "basis": "The 1919 title page of Georgy Sobhy’s edition (Internet Archive PDF leaf 11) gives Cairo and the Imprimerie de l’Institut français d’archéologie orientale. Coordinates are the Cairo city point in GeoNames record 360630."
     },
     "N27": {
-      "lon": -91.11,
-      "lat": 14.94,
-      "place": "Chichicastenango, Guatemala (K’iche’ manuscript gap)",
+      "lon": -96.7997,
+      "lat": 17.2067,
+      "place": "Santo Domingo Etla, Valley of Oaxaca, Mexico",
       "precision": "regional_anchor",
-      "basis": "Regional marker for the open K’iche’ manuscript gap after retirement of the Ximénez copy of the Popol Wuj."
+      "basis": "Twenty-three handwritten Colonial Valley Zapotec pages written by town scribes in the Valley of Oaxaca, 1642–1744: Santo Domingo Etla (10 pages), San Pedro el Alto (6), San Sebastián Teitipac (5), San Miguel Etla and San Jerónimo Tlacochahuaya. The pin sits at Santo Domingo Etla, the town with the most pages."
     },
     "N28": {
       "lon": 35.23077,

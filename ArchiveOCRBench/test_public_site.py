@@ -687,11 +687,15 @@ class PublicPageTests(unittest.TestCase):
 
     def test_retired_draws_are_absent_from_the_map_and_scores(self):
         corpus = self.global_public["public_corpus"]
-        retired = {"E10", "L22", "N13", "N21", "N27", "N28", "N36"}
+        retired = {"E10", "L22", "N13", "N21", "N28", "N36"}
         self.assertTrue(retired.isdisjoint(item["id"] for item in corpus["world_era"]["items"]))
         for key in ("extension_coverage", "extension_scores"):
             with self.subTest(table=key):
                 self.assertTrue(retired.isdisjoint(row["stratum"] for row in corpus[key]))
+        # N27 was refilled with Colonial Valley Zapotec; no retired Popol Wuj score may carry over.
+        zapotec = next(item for item in corpus["world_era"]["items"] if item["id"] == "N27")
+        self.assertEqual((zapotec["status"], zapotec["period_detail"]), ("frozen_unscored", "1642–1744"))
+        self.assertFalse([row for row in corpus["extension_scores"] if row["stratum"] == "N27"])
 
     def test_sol_breadth_pass_scores_the_retained_strata(self):
         corpus = self.global_public["public_corpus"]

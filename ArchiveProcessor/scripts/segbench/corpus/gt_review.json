@@ -479,9 +479,18 @@
       "sha256": "28d9b54500b3f0e5ece04150cb5d2f08a345813e9876f02ced3fa508171176ce",
       "review_evidence": "23 of the 24 SCAM-A pages (CLM 359, Vatican Borg.copt.109 cass. XXV fasc. 120 and cass. XXIX fasc. 159): diplomatic line transcriptions made by an expert Coptologist in CVAT and published with a peer-reviewed dataset paper under CC BY 4.0 (Hugging Face revision 53510134). The paper names no second reviewer. A page is kept only when the published line annotation and the separately published page RTF agree letter for letter ignoring whitespace; fasc. 159 f. 5r fails and is excluded. Mechanical extraction only; zero scan-based edits.",
       "publisher_work": "https://arxiv.org/abs/2606.15987"
+    },
+    "N27": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Ticha: a digital text explorer for Colonial Zapotec (Haverford College)",
+      "url_field": "item_url",
+      "host": "ticha.haverford.edu",
+      "sha256": "25bd1bba3f9a35910d320bd946e60cfa3b1f0d9c615f4aa4f550ca8217564ccd",
+      "review_evidence": "Publisher marks each of the 12 drawn handwritten documents \"Completed and Checked\" and the Te744 digital edition \"Percent Needs Review 0\". The draw rule (Zapotec, checked, page-aligned by one [page] marker per page, plus the reviewed edition; drop pages noting untranscribed signatures or under 150 characters) was fixed from publisher metadata before any reader ran. All 23 transcription fragments and stitched Deep Zoom scans were bit-identical across two independent downloads.",
+      "publisher_work": "https://ticha.haverford.edu/en/texts/handwritten/"
     }
   },
-  "readme_sha256": "f8944c2809bab9d53506b2724f114e83ef5aeefdfeb79cc4a3998ba9b5aa67ad",
+  "readme_sha256": "ae5f210ba6cc45cc271f05d119034e7eafe979a4950c8ce60583ba1eb06c16e4",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -637,6 +646,7 @@
     "test_src_tapus.py": "6e89a875b7a1cb1301ee387f4663fd4a3e0ae37228e2ecc178ad5e27a9680243",
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
-    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb"
+    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
+    "n27_ticha_zapotec.py": "bf866ca7079b5d11dee5ae272dc7cb2d9156101d6cc2ba498f099255fcf98f3b"
   }
 }

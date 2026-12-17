@@ -1,0 +1,51 @@
+{
+ "stratum": "N27",
+ "date": "2026-12-17",
+ "source": "Ticha: a digital text explorer for Colonial Zapotec (Haverford College); 18 checked handwritten pages from 12 documents and 5 pages of the Te744 digital edition, Valley of Oaxaca, 1642–1744",
+ "draw_sha256": "25bd1bba3f9a35910d320bd946e60cfa3b1f0d9c615f4aa4f550ca8217564ccd",
+ "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+ "shards": 107,
+ "records_by_split": {
+  "dev": 1170,
+  "test": 1170,
+  "train": 97151
+ },
+ "records": 99491,
+ "sources": 155,
+ "anchor_characters": 64,
+ "anchors": 23082,
+ "exact_anchor_hits": 0,
+ "byte_comparisons": 2288293,
+ "exact_byte_matches": 0,
+ "identifier_and_metadata_hits": 0,
+ "language_census": "The release has 48 main_language values (German to Javanese); none is Zapotec or any other Indigenous American language.",
+ "keyword_scan": {
+  "pattern": "zapot|oaxaca|teitipac|tlacochahuaya|macuilx|teotitl|lillehaugen|\\bticha\\b (whole word, rerun after a substring pass)",
+  "hits": {
+   "dta:German:oaxaca": 1,
+   "europeana:Polish:zapot": 4,
+   "fondue-cat:French:oaxaca": 4,
+   "impact:Czech:ticha": 6,
+   "impact:Czech:zapot": 82,
+   "impact:Slovenian:zapot": 1,
+   "impact:Spanish:zapot": 1,
+   "laliberte:French:oaxaca": 4,
+   "laliberte:French:ticha": 1,
+   "norhand:Norwegian:lillehaugen": 2,
+   "salamanca:Spanish:oaxaca": 4,
+   "salamanca:Spanish:zapot": 1,
+   "slovensky:Czech:zapot": 6
+  },
+  "disposition": "All hits are coincidental: Czech, Slovak, Slovenian and Polish words beginning zapot- (zapotřebí, zapotit), the Czech adjective tichá, Norwegian surname Lillehaugen in a Norwegian manuscript, and French, Spanish and German newspaper or print mentions of Oaxaca. No Zapotec record and no Ticha record in the release."
+ },
+ "transkribus_public_dataset_snapshot": {
+  "date": "2026-12-14",
+  "hits": [],
+  "disposition": "No Zapotec, Oaxaca, Ticha, Mixtec, Nahuatl or Mesoamerican entry in the saved Transkribus public snapshots."
+ },
+ "duplicates": {
+  "baseline_and_extension_rows": 3224,
+  "image_hash_matches": 0,
+  "truth_hash_matches": 0
+ }
+}

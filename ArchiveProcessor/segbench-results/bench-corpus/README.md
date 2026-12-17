@@ -507,7 +507,7 @@ kraken PP-OCRv6 and two cascades, on the 895 and the 96, in [`loop-rerun-2026102
 
 ### N27 · Popol Wuj colonial manuscript, c. 1701–1703
 
-**Historical draw.** Retired from the active extension on 2026-12-14. Use revision `2407692d5` for reconstruction. [Retirement and candidate checks](../../../execution-plans/items/W52.bench-source-memorization-audit.md#n27-n28-and-n36-retirements--2026-12-14).
+**Historical draw.** Retired from the active extension on 2026-12-14. Use revision `2407692d5` for reconstruction. The active N27 draw is now [Colonial Valley Zapotec](#n27--colonial-valley-zapotec-handwritten-records-oaxaca-16421744). [Retirement and candidate checks](../../../execution-plans/items/W52.bench-source-memorization-audit.md#n27-n28-and-n36-retirements--2026-12-14).
 
 N27 contains 40 complete folio sides of Newberry Library Ayer MS 1515, with
 K’iche’ and historical Spanish in parallel handwritten columns. The Newberry’s
@@ -1876,6 +1876,16 @@ python3 "$corpus/l24_parepou_atipa.py" \
 ```
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-americas-oceania-l24-atipa-freeze.md) · [CHURRO-DS audit](l24-atipa-churro-audit.json).
+
+### N27 — Colonial Valley Zapotec handwritten records (Oaxaca, 1642–1744)
+
+Twenty-three handwritten pages of Zapotec bills of sale, testaments, a receipt and a petition written by town scribes in the Valley of Oaxaca (Santo Domingo Etla, San Pedro el Alto, San Miguel Etla, San Jerónimo Tlacochahuaya and San Sebastián Teitipac), 1642–1744, with their Spanish notarial lines. They replace the retired Popol Wuj draw in the Mesoamerican slot. Scans and references come from [Ticha](https://ticha.haverford.edu/), the Haverford College digital text explorer for Colonial Zapotec (Lillehaugen, Broadwell, Oudijk, Allen, Plumb and Zarafonetis), CC BY-NC-SA 4.0. The draw rule was fixed from the publisher's metadata before any reader ran: every handwritten document whose language is Zapotec and whose transcription status is *Completed and Checked* (22), kept only when the published transcription is page-aligned (one page, or exactly one `[page]` marker for each page of the range: 13 documents, 24 pages), plus the five pages of the one Ticha digital edition marked *Percent Needs Review 0* (the 1744 Teitipac testament). Pages whose transcription notes untranscribed signatures (`[firmas]`) and pages under 150 characters (a blank page, endorsements) are dropped, leaving 23. Scans are rebuilt at full resolution from Ticha's Deep Zoom tiles. References are rendered diplomatically, as in the retired N27 draw: the editors' bracketed expansions, supplied letters and notes are omitted, superscript letters are written inline, and `#` marks and `|` column rules are dropped. The builder pins the SHA-256 of every transcription fragment and stitched scan; two independent downloads produced identical pins and identical source pairs. Pinned CHURRO-DS (`cbeaba69`, 107 shards): 0 image-byte matches in 2.29M comparisons, 0 exact 64-character passage hits across 23,082 anchors, and no Zapotec-language record (the release's 48 languages include no Indigenous American language; keyword hits are Czech and Polish *zapot-* words and European mentions of Oaxaca).
+
+```bash
+python3 "$corpus/n27_ticha_zapotec.py" --download "$ticha_html" "$stage"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-americas-oceania-n27-ticha-freeze.md) · [CHURRO-DS audit](n27-ticha-churro-audit.json).
 
 ### L36 — Turkish party yearbook printed for the Republic's fifteenth anniversary (1938)
 
