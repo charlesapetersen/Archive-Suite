@@ -1673,6 +1673,25 @@ def _word_end_slots(line: list[tuple[int, int, int, int]], xh: float) -> list[tu
     return slots
 
 
+def synthetic_mark_follows_dash(ink_mask: np.ndarray, box: Sequence[float], xh: float) -> bool:
+    """True if the glyph immediately left of `box` is a hyphen or dash (wide, flat, short ink).
+
+    Print never sets a reference mark after a line-break hyphen ("com-†"), so such placements are
+    refused. `ink_mask` is the background's ink before the mark was added.
+    """
+    x0, y0 = int(box[0]), int(box[1])
+    left = max(0, x0 - int(round(0.9 * xh)))
+    rows = slice(max(0, y0), min(ink_mask.shape[0], y0 + int(round(2.4 * xh))))
+    window = ink_mask[rows, left:x0]
+    if not window.any():
+        return False
+    nearest = max((c for c in _ink_components(window) if c[4] >= 3), key=lambda c: c[2], default=None)
+    if nearest is None:
+        return False
+    w, h = nearest[2] - nearest[0], nearest[3] - nearest[1]
+    return h <= 0.4 * xh and w >= 1.3 * h
+
+
 def synthesize_rare_symbol_strips(
     background_rows: Sequence[dict[str, Any]],
     base_dir: Path,
@@ -1784,6 +1803,8 @@ def _compose_synthetic_row(
             continue
         # The word's own x-height ink must sit immediately left, so the mark cannot float.
         if not ink_mask[baseline - int(round(xh)) : baseline, max(0, x0 - int(round(0.9 * xh))) : x0].any():
+            continue
+        if synthetic_mark_follows_dash(ink_mask, (x0, y0, x1, y1), xh):
             continue
         if any(_box_intersects_rect((x0, y0, x1, y1), b, pad=4.0) for b in taken):
             continue

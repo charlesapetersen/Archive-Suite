@@ -1668,6 +1668,18 @@ class SyntheticRareSymbolTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unsupported augmentation"):
                 ds.validate_synthetic_glyph_rows(tampered(lambda a, r: a.update(kind="degraded")))
 
+    def test_mark_after_hyphen_or_dash_is_detected(self) -> None:
+        import numpy as np
+
+        mask = np.zeros((80, 200), dtype=bool)
+        mask[40:56, 20:60] = True  # an x-height word block
+        mask[46:49, 62:72] = True  # a line-break hyphen right after it
+        self.assertTrue(ds.synthetic_mark_follows_dash(mask, (76, 24, 86, 40), 16.0))
+        mask[46:49, 62:72] = False
+        self.assertFalse(ds.synthetic_mark_follows_dash(mask, (64, 24, 74, 40), 16.0))  # follows the word
+        mask[53:56, 62:65] = True  # a full stop
+        self.assertFalse(ds.synthetic_mark_follows_dash(mask, (68, 24, 78, 40), 16.0))
+
     def test_build_pack_refuses_synthetic_rows_in_val_and_outside_train_full(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             src, bgs, rows = self._synth(Path(tmp))
