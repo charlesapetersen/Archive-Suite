@@ -44,6 +44,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -59,6 +60,20 @@ EXEC_ERROR_TAIL_CHARS = 4096  # Per output stream.
 UPLOAD_SETTLE_S = 5
 STARTUP_RETRY_WINDOW_S = 90
 RESULTS_CALL_TIMEOUT_S = 180
+DEFAULT_SNAPSHOT_INTERVAL_S = 900  # 15 min Contents-API mid-run snapshot interval (0 disables)
+SNAPSHOT_CALL_TIMEOUT_S = 60
+REATTACH_TIMEOUT_S = 30
+SNAPSHOT_ALLOWED_SUFFIXES = (".json", ".jsonl")
+SNAPSHOT_SKIP_DIRS = frozenset({"images", "__pycache__", ".ipynb_checkpoints"})
+SNAPSHOT_MUTABLE_NAMES = frozenset({
+    "status.json",
+    "run_status.json",
+    "summary.json",
+    "pilot-summary.json",
+    "cache-contract.json",
+    "prepared.json",
+    "sweep-contract.json",
+})
 PROXY_TOKEN = re.compile(r"(colab-runtime-proxy-token=)[^&\s]+")
 COMMAND_DEADLINE = ContextVar("command_deadline", default=None)
 
@@ -280,6 +295,199 @@ def stop_session(colab_bin: str, session: str, *, verify_retries: int = 3, poll_
     return False
 
 
+def reattach_session(
+    colab_bin: str,
+    session: str,
+    *,
+    retries: int = 2,
+    retry_delay_s: float = 3.0,
+    timeout: int = REATTACH_TIMEOUT_S,
+) -> bool:
+    """Refresh session proxy state (`colab status -s <session>`) after a lost connection.
+
+    `colab status` syncs against the Colab backend and refreshes the runtime proxy token/URL
+    if the VM is still alive, or prunes it if gone. Returns True if the runtime is reachable.
+    """
+    for attempt in range(max(1, retries)):
+        try:
+            proc = run_cmd(
+                [colab_bin, "status", "-s", session],
+                check=False,
+                capture=True,
+                timeout=timeout,
+            )
+            if proc.returncode == 0:
+                print(f"Reattached to Colab session {session!r} before teardown.", flush=True)
+                return True
+            out = PROXY_TOKEN.sub(r"\1[redacted]", (proc.stdout or "") + (proc.stderr or "")).strip()
+            if "not found" in out.lower():
+                print(f"WARN: Colab session {session!r} is no longer active on server: {out}", file=sys.stderr, flush=True)
+                return False
+        except (OSError, TimeoutError, subprocess.TimeoutExpired) as exc:
+            print(f"WARN: reattach attempt {attempt + 1} for {session!r} failed: {exc}", file=sys.stderr, flush=True)
+        if attempt + 1 < retries:
+            time.sleep(retry_delay_s)
+    return False
+
+
+def verify_snapshot_file(path: Path, target_name: str) -> None:
+    """Validate a downloaded snapshot file before atomically committing it into local results."""
+    data = path.read_bytes()
+    if not data:
+        raise ValueError(f"Empty snapshot file: {target_name}")
+    text = data.decode("utf-8")
+    if target_name.endswith(".json"):
+        parsed = json.loads(text)
+        if not isinstance(parsed, (dict, list)):
+            raise ValueError(f"Unexpected JSON root type in {target_name}: {type(parsed).__name__}")
+    elif target_name.endswith(".jsonl"):
+        non_empty = 0
+        for line in text.splitlines():
+            if line.strip():
+                json.loads(line)
+                non_empty += 1
+        if non_empty == 0:
+            raise ValueError(f"Empty JSONL snapshot file: {target_name}")
+
+
+def has_resumable_local_results(local_results: Path) -> bool:
+    """Return True when `local_results` contains at least one non-empty result file to resume from."""
+    if not local_results.is_dir():
+        return False
+    for path in local_results.rglob("*"):
+        if not path.is_file():
+            continue
+        name = path.name
+        if name.startswith(".") or name.endswith((".part", ".tmp")):
+            continue
+        if path.suffix in SNAPSHOT_ALLOWED_SUFFIXES and path.stat().st_size > 0:
+            return True
+    return False
+
+
+def _remote_contents_results_root(drive_root: str, pack_name: str) -> str:
+    return f"{drive_root.strip('/')}/results/{pack_name}"
+
+
+def _list_remote_contents_dir(
+    colab_bin: str,
+    session: str,
+    remote_dir: str,
+    *,
+    timeout: int = SNAPSHOT_CALL_TIMEOUT_S,
+) -> list[str] | None:
+    """List a remote directory via `colab ls` (Jupyter Contents API). Returns None if missing/unreachable."""
+    proc = subprocess.run(
+        [colab_bin, "ls", "-s", session, remote_dir],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        errors="replace",
+        timeout=timeout,
+    )
+    if proc.returncode != 0:
+        return None
+    entries: list[str] = []
+    for raw_line in (proc.stdout or "").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("[colab]"):
+            continue
+        entries.append(line)
+    return entries
+
+
+def _is_immutable_snapshot_file(rel_path: str) -> bool:
+    name = Path(rel_path).name
+    if name in SNAPSHOT_MUTABLE_NAMES or name.endswith(".error.json") or name.endswith(".jsonl"):
+        return False
+    return name.endswith(".json")
+
+
+def snapshot_results_via_contents(
+    colab_bin: str,
+    session: str,
+    dest: Path,
+    pack_name: str,
+    drive_root: str,
+    *,
+    stop_event: threading.Event | None = None,
+    call_timeout: int = SNAPSHOT_CALL_TIMEOUT_S,
+) -> int:
+    """Incrementally download per-page result files via Contents API (`colab ls` + `colab download`).
+
+    Safe while `colab exec` occupies the kernel: Contents API requests go over HTTP and do not
+    queue behind the busy kernel. Each file is downloaded to a sibling temp file, verified
+    (non-empty + valid JSON/JSONL), and atomically committed via `os.replace`.
+    Returns the number of files written in this pass.
+    """
+    local_root = dest / "results" / pack_name
+    remote_root = _remote_contents_results_root(drive_root, pack_name)
+    pending_dirs: list[str] = [""]
+    saved = 0
+
+    while pending_dirs:
+        if stop_event is not None and stop_event.is_set():
+            break
+        rel_dir = pending_dirs.pop(0)
+        remote_dir = f"{remote_root}/{rel_dir}" if rel_dir else remote_root
+        try:
+            entries = _list_remote_contents_dir(colab_bin, session, remote_dir, timeout=call_timeout)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if entries is None:
+            continue
+
+        for entry in entries:
+            if stop_event is not None and stop_event.is_set():
+                break
+            is_dir = entry.endswith("/")
+            name = entry.rstrip("/")
+            if not name or "/" in name or name in (".", "..") or name.startswith("."):
+                continue
+            rel_child = f"{rel_dir}/{name}" if rel_dir else name
+            if is_dir:
+                if name not in SNAPSHOT_SKIP_DIRS:
+                    pending_dirs.append(rel_child)
+                continue
+            if name.endswith((".part", ".tmp")) or Path(name).suffix not in SNAPSHOT_ALLOWED_SUFFIXES:
+                continue
+
+            local_dst = local_root / rel_child
+            if _is_immutable_snapshot_file(rel_child) and local_dst.is_file():
+                try:
+                    verify_snapshot_file(local_dst, name)
+                    continue
+                except Exception:
+                    pass
+
+            local_dst.parent.mkdir(parents=True, exist_ok=True)
+            fd, tmp_name = tempfile.mkstemp(prefix=f".{name}.", suffix=".snap.tmp", dir=local_dst.parent)
+            os.close(fd)
+            tmp_path = Path(tmp_name)
+            try:
+                proc = subprocess.run(
+                    [colab_bin, "download", "-s", session, f"{remote_root}/{rel_child}", str(tmp_path)],
+                    stdin=subprocess.DEVNULL,
+                    capture_output=True,
+                    text=True,
+                    errors="replace",
+                    timeout=call_timeout,
+                )
+                if proc.returncode != 0:
+                    continue
+                verify_snapshot_file(tmp_path, name)
+                os.replace(tmp_path, local_dst)
+                saved += 1
+                if name.endswith(".json") and not name.endswith(".error.json"):
+                    local_dst.with_name(f"{local_dst.stem}.error.json").unlink(missing_ok=True)
+            except (OSError, ValueError, json.JSONDecodeError, subprocess.TimeoutExpired):
+                pass
+            finally:
+                tmp_path.unlink(missing_ok=True)
+
+    return saved
+
+
 def upload_chunk_via_contents(colab_bin: str, session: str, local_chunk: Path) -> bool:
     """Upload a /content chunk, returning False if the CLI reports a Contents API 404."""
     proc = run_cmd(
@@ -480,8 +688,14 @@ def upload_results_to_session(colab_bin: str, session: str, dest: Path, pack_nam
                     del buf[:CHUNK_BYTES]
                 return len(b)
 
+        def _upload_filter(ti: tarfile.TarInfo) -> tarfile.TarInfo | None:
+            base = Path(ti.name).name
+            if base.endswith((".snap.tmp", ".part")):
+                return None
+            return ti
+
         with tarfile.open(fileobj=_ChunkStream(), mode="w|gz") as tf:
-            tf.add(local_results, arcname=pack_name)
+            tf.add(local_results, arcname=pack_name, filter=_upload_filter)
         if buf or not chunk_names:
             flush_chunk(bytes(buf))
             buf.clear()
@@ -772,6 +986,26 @@ def run_session(args: argparse.Namespace, *, verify=None) -> int:
     high_mem = args.high_mem if args.high_mem is not None else (args.gpu.upper() not in SINGLE_SHAPE_GPUS)
     max_wall_s = int(getattr(args, "max_wall_s", DEFAULT_MAX_WALL_S))
     include_resume = bool(getattr(args, "include_resume", False))
+    no_upload_results = bool(getattr(args, "no_upload_results", False))
+    if args.upload_results and no_upload_results:
+        raise ValueError("Cannot combine --upload-results with --no-upload-results")
+    should_upload_results = bool(args.upload_results)
+    if (
+        not should_upload_results
+        and not no_upload_results
+        and verify is None
+        and not definition_reader
+        and not args.no_upload
+        and not args.drive_root.startswith("/content/drive")
+        and has_resumable_local_results(args.dest / "results" / args.pack_name)
+    ):
+        should_upload_results = True
+        print(
+            f"Found local partial results in {args.dest / 'results' / args.pack_name}; "
+            "uploading them so the remote runner resumes instead of restarting.",
+            flush=True,
+        )
+    snapshot_interval_s = float(getattr(args, "snapshot_interval_s", DEFAULT_SNAPSHOT_INTERVAL_S))
     started = False
     succeeded = False
     exec_error: BaseException | None = None
@@ -805,7 +1039,7 @@ def run_session(args: argparse.Namespace, *, verify=None) -> int:
             started = True
         if verify is None and not args.no_upload:
             upload_pack_to_session(colab_bin, session, args.dest, args.pack_name, args.drive_root)
-        if verify is None and args.upload_results:
+        if verify is None and should_upload_results:
             upload_results_to_session(colab_bin, session, args.dest, args.pack_name, args.drive_root)
         exec_cmd = [
             colab_bin,
@@ -822,35 +1056,90 @@ def run_session(args: argparse.Namespace, *, verify=None) -> int:
         for kv in (args.env or []):
             exec_cmd.extend(["--env", kv])
         exec_cmd.extend(["-f", str(runner_script)])
+        snap_stop: threading.Event | None = None
+        snap_thread: threading.Thread | None = None
         try:
-            if not args.no_upload or args.upload_results:
+            if not args.no_upload or should_upload_results:
                 time.sleep(UPLOAD_SETTLE_S)
+            if verify is None and not definition_reader and not args.no_download and snapshot_interval_s > 0:
+                snap_stop = threading.Event()
+
+                def _snapshot_loop() -> None:
+                    assert snap_stop is not None
+                    while not snap_stop.wait(snapshot_interval_s):
+                        try:
+                            saved = snapshot_results_via_contents(
+                                colab_bin,
+                                session,
+                                args.dest,
+                                args.pack_name,
+                                args.drive_root,
+                                stop_event=snap_stop,
+                            )
+                            if saved > 0:
+                                print(
+                                    f"Mid-run snapshot: saved {saved} file(s) to {args.dest / 'results' / args.pack_name}",
+                                    flush=True,
+                                )
+                        except Exception as snap_exc:
+                            print(
+                                f"WARN: mid-run snapshot failed for {args.pack_name}: {snap_exc}",
+                                file=sys.stderr,
+                                flush=True,
+                            )
+
+                snap_thread = threading.Thread(target=_snapshot_loop, name="colab-midrun-snapshot", daemon=True)
+                snap_thread.start()
             sub_timeout = (max_wall_s + 120) if max_wall_s > 0 else None
             run_remote_pack(exec_cmd, timeout=sub_timeout)
         except BaseException as exc:
             exec_error = exc
         finally:
+            if snap_stop is not None:
+                snap_stop.set()
+            if snap_thread is not None:
+                snap_thread.join(timeout=30)
             # Always attempt verified partial-result + resume download BEFORE teardown destroys /content.
             if started and not args.no_download:
-                try:
-                    # Include resume.pt automatically on failure/interruption or when --include-resume is set.
-                    if verify is not None:
-                        with command_budget(900):
+                reattached = True
+                if exec_error is not None:
+                    reattached = reattach_session(colab_bin, session)
+                if reattached or verify is not None:
+                    try:
+                        # Include resume.pt automatically on failure/interruption or when --include-resume is set.
+                        if verify is not None:
+                            with command_budget(900):
+                                results_dir = download_results_from_session(
+                                    colab_bin, session, args.dest, args.pack_name, args.drive_root,
+                                    exclude_resume=False, verify=verify,
+                                )
+                        else:
                             results_dir = download_results_from_session(
                                 colab_bin, session, args.dest, args.pack_name, args.drive_root,
-                                exclude_resume=False, verify=verify,
+                                exclude_resume=not (include_resume or definition_reader or exec_error is not None),
                             )
-                    else:
-                        results_dir = download_results_from_session(
-                            colab_bin, session, args.dest, args.pack_name, args.drive_root,
-                            exclude_resume=not (include_resume or definition_reader or exec_error is not None),
+                    except Exception as dl_exc:
+                        print(
+                            f"WARN: download before teardown failed for {args.pack_name}: {dl_exc}",
+                            file=sys.stderr,
+                            flush=True,
                         )
-                except Exception as dl_exc:
-                    print(
-                        f"WARN: download before teardown failed for {args.pack_name}: {dl_exc}",
-                        file=sys.stderr,
-                        flush=True,
-                    )
+                        if verify is None and not definition_reader and exec_error is not None and reattached:
+                            try:
+                                saved = snapshot_results_via_contents(
+                                    colab_bin, session, args.dest, args.pack_name, args.drive_root,
+                                )
+                                if saved > 0:
+                                    print(
+                                        f"Recovered {saved} file(s) via Contents API before teardown.",
+                                        flush=True,
+                                    )
+                            except Exception as snap_exc:
+                                print(
+                                    f"WARN: Contents-API recovery before teardown failed for {args.pack_name}: {snap_exc}",
+                                    file=sys.stderr,
+                                    flush=True,
+                                )
         if exec_error is not None:
             raise exec_error
         remote_state = read_remote_status(results_dir)
@@ -936,7 +1225,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--keep-session", action="store_true", help="Leave Colab runtime running after clean exit")
     p_run.add_argument("--reuse-session", action="store_true", help="Reuse an already-running named Colab session")
     p_run.add_argument("--upload-results", action="store_true", help="Sync existing local results/<pack> to Colab before exec for --resume")
+    p_run.add_argument("--no-upload-results", action="store_true", help="Do not auto-upload existing local partial results before exec")
     p_run.add_argument("--include-resume", action="store_true", help="Include resume.pt in downloaded results even on clean exit")
+    p_run.add_argument(
+        "--snapshot-interval-s",
+        type=float,
+        default=DEFAULT_SNAPSHOT_INTERVAL_S,
+        help=f"Seconds between Contents-API mid-run result snapshots while colab exec runs (default: {DEFAULT_SNAPSHOT_INTERVAL_S}; 0 disables)",
+    )
     p_run.add_argument("--max-wall-s", type=int, default=DEFAULT_MAX_WALL_S, help=f"Hard wall-clock timeout seconds for colab exec (default: {DEFAULT_MAX_WALL_S})")
     p_run.add_argument("--env", action="append", default=[], help="Extra KEY=VAL env var passed to colab exec (repeatable)")
     p_run.set_defaults(func=cmd_run)

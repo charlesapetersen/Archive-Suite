@@ -6,6 +6,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -444,6 +445,203 @@ raise SystemExit(0)
         self.assertFalse(any(line.startswith("drivemount ") for line in calls))
         self.assertIn("--timeout 9000", calls[execute])
         self.assertEqual(calls[-2:], ["stop -s as-seg-1c1-arm-a-20261213", "sessions"])
+
+    def test_midrun_snapshot_reattach_and_requeue_resume_with_fake_colab(self) -> None:
+        remote_fs = self.root / "remote-fs"
+        remote_res = remote_fs / "content" / "ArchiveSuite-Colab" / "results" / "demo-pack" / "ext" / "m1" / "results" / "ocr" / "m1"
+        local_ocr = self.dest / "results" / "demo-pack" / "ext" / "m1" / "results" / "ocr" / "m1"
+        flag_file = self.root / "drop-mode"
+        flag_file.write_text("drop")
+
+        fake_bin = self.root / "fake-colab-midrun"
+        fake_bin.write_text(
+            f"""#!/usr/bin/env python3
+import json, shutil, sys, time
+from pathlib import Path
+
+args = sys.argv[1:]
+with open({str(self.calls_log)!r}, "a") as f:
+    f.write(" ".join(args) + "\\n")
+
+cmd = args[0] if args else ""
+remote_fs = Path({str(remote_fs)!r})
+remote_res = Path({str(remote_res)!r})
+local_ocr = Path({str(local_ocr)!r})
+mode = Path({str(flag_file)!r}).read_text().strip()
+
+if cmd == "usage":
+    print("Current balance: 500.00 compute units")
+    raise SystemExit(0)
+if cmd == "sessions":
+    print("[colab] No active sessions found on server.")
+    raise SystemExit(0)
+if cmd == "status":
+    if mode == "dead":
+        print("[colab] Session 'as-demo-pack' not found.", file=sys.stderr)
+        raise SystemExit(1)
+    print("[as-demo-pack] m-s-demo | Hardware: T4 | Shape: Standard | Variant: GPU | Status: BUSY")
+    raise SystemExit(0)
+if cmd == "ls":
+    rel = args[-1].strip("/")
+    target = remote_fs / rel
+    if not target.is_dir():
+        print(f"[colab] Error: File or directory not found: {{rel}}")
+        raise SystemExit(1)
+    for child in sorted(target.iterdir(), key=lambda p: (not p.is_dir(), p.name)):
+        print(f"{{child.name}}/" if child.is_dir() else child.name)
+    raise SystemExit(0)
+if cmd == "download":
+    rel = args[-2].strip("/")
+    local_dst = Path(args[-1])
+    src = remote_fs / rel
+    if not src.is_file():
+        print(f"[colab] Download failed: File or directory not found: {{rel}}")
+        raise SystemExit(1)
+    shutil.copy2(src, local_dst)
+    raise SystemExit(0)
+if cmd == "exec":
+    script = Path(args[args.index("-f") + 1])
+    source = script.read_text()
+    if "UPLOAD_EXTRACT_OK" in source:
+        print("UPLOAD_EXTRACT_OK")
+        raise SystemExit(0)
+    if "UPLOAD_RESULTS_OK" in source:
+        print("UPLOAD_RESULTS_OK")
+        raise SystemExit(0)
+    if "RESULT_CHUNKS:" in source:
+        if mode in ("drop", "dead"):
+            sys.stderr.write("RuntimeError: Connection was lost.\\n")
+            raise SystemExit(1)
+        print("RESULT_CHUNKS:1")
+        raise SystemExit(0)
+    if script.name == "run_pack_remote.py":
+        remote_res.mkdir(parents=True, exist_ok=True)
+        (remote_res / "p001.json").write_text(json.dumps({{"id": "p001", "status": "ok", "raw": "page 1"}}))
+        (remote_res / "p002.json").write_text(json.dumps({{"id": "p002", "status": "ok", "raw": "page 2"}}))
+        (remote_res / "p003.part").write_text("partial-in-flight")
+        (remote_res / "p_corrupt.json").write_text("{{not valid json")
+        if mode in ("drop", "dead"):
+            # Deterministically wait until the background snapshot thread saves p001 & p002 mid-run.
+            deadline = time.monotonic() + 10.0
+            while time.monotonic() < deadline:
+                if (local_ocr / "p001.json").is_file() and (local_ocr / "p002.json").is_file():
+                    break
+                time.sleep(0.05)
+            (remote_res / "p003.json").write_text(json.dumps({{"id": "p003", "status": "ok", "raw": "page 3"}}))
+            sys.stderr.write("RuntimeError: Connection was lost.\\n")
+            raise SystemExit(1)
+        raise SystemExit(0)
+raise SystemExit(0)
+"""
+        )
+        fake_bin.chmod(0o755)
+
+        def run_with_fake(*cli_args: str) -> subprocess.CompletedProcess:
+            env = dict(os.environ, CLUSTER_COLAB=str(fake_bin))
+            return subprocess.run([sys.executable, str(CLI_RUN), *cli_args], capture_output=True, text=True, env=env)
+
+        # Run 1: connection drops mid-run; tar download fails; reattach + Contents-API recovery preserves all 3 pages.
+        r1 = run_with_fake("run", "demo-pack", "--gpu", "T4", "--dest", str(self.dest), "--snapshot-interval-s", "0.05")
+        self.assertNotEqual(r1.returncode, 0)
+        self.assertEqual(json.loads((local_ocr / "p001.json").read_text())["raw"], "page 1")
+        self.assertEqual(json.loads((local_ocr / "p002.json").read_text())["raw"], "page 2")
+        self.assertEqual(json.loads((local_ocr / "p003.json").read_text())["raw"], "page 3")
+        self.assertFalse((local_ocr / "p003.part").exists())
+        self.assertFalse((local_ocr / "p_corrupt.json").exists())
+        self.assertEqual(list(local_ocr.glob("*.snap.tmp")), [])
+
+        calls1 = self.calls_log.read_text().splitlines()
+        exec_idx = next(i for i, c in enumerate(calls1) if "run_pack_remote.py" in c)
+        status_idx = next(i for i, c in enumerate(calls1) if c == "status -s as-demo-pack")
+        stop_idx = next(i for i, c in enumerate(calls1) if c == "stop -s as-demo-pack")
+        self.assertLess(exec_idx, status_idx)
+        self.assertLess(status_idx, stop_idx)
+        self.assertIn("Mid-run snapshot: saved", r1.stdout)
+        self.assertIn("Reattached to Colab session 'as-demo-pack' before teardown.", r1.stdout)
+        self.assertIn("Recovered 1 file(s) via Contents API before teardown.", r1.stdout)
+
+        # Run 2: re-queue the same pack WITHOUT passing --upload-results; partial results auto-upload to resume.
+        self.calls_log.unlink()
+        flag_file.write_text("ok")
+        r2 = run_with_fake("run", "demo-pack", "--gpu", "T4", "--dest", str(self.dest), "--no-download",
+                           "--snapshot-interval-s", "0")
+        self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
+        calls2 = self.calls_log.read_text().splitlines()
+        ur_idx = next(i for i, c in enumerate(calls2) if "content/_ur_" in c)
+        exec2_idx = next(i for i, c in enumerate(calls2) if "run_pack_remote.py" in c)
+        self.assertLess(ur_idx, exec2_idx)
+        self.assertIn("Found local partial results", r2.stdout)
+
+        # Opt-out: --no-upload-results skips auto-upload even when partial results exist.
+        self.calls_log.unlink()
+        r3 = run_with_fake("run", "demo-pack", "--gpu", "T4", "--dest", str(self.dest),
+                           "--no-upload-results", "--no-download", "--snapshot-interval-s", "0")
+        self.assertEqual(r3.returncode, 0, r3.stdout + r3.stderr)
+        calls3 = self.calls_log.read_text().splitlines()
+        self.assertFalse(any("content/_ur_" in c for c in calls3), calls3)
+
+        # Dead runtime on lost connection: mid-run snapshot pages stay intact and teardown still completes.
+        shutil.rmtree(self.dest / "results" / "demo-pack")
+        shutil.rmtree(remote_fs)
+        self.calls_log.unlink()
+        flag_file.write_text("dead")
+        r4 = run_with_fake("run", "demo-pack", "--gpu", "T4", "--dest", str(self.dest), "--snapshot-interval-s", "0.05")
+        self.assertNotEqual(r4.returncode, 0)
+        self.assertTrue((local_ocr / "p001.json").is_file())
+        self.assertTrue((local_ocr / "p002.json").is_file())
+        calls4 = self.calls_log.read_text().splitlines()
+        self.assertIn("status -s as-demo-pack", calls4)
+        self.assertIn("stop -s as-demo-pack", calls4)
+        self.assertIn("no longer active on server", r4.stderr)
+
+    def test_snapshot_is_atomic_incremental_and_clears_stale_error_records(self) -> None:
+        remote_fs = self.root / "snap-remote"
+        res = remote_fs / "content" / "ArchiveSuite-Colab" / "results" / "demo-pack" / "ext" / "m1"
+        ocr = res / "results" / "ocr" / "m1"
+        ocr.mkdir(parents=True)
+        (res / "status.json").write_text('{"state": "full", "done": 1}\n')
+        (ocr / "p001.json").write_text('{"id": "p001", "status": "ok"}\n')
+        local_ocr = self.dest / "results" / "demo-pack" / "ext" / "m1" / "results" / "ocr" / "m1"
+        local_ocr.mkdir(parents=True)
+        (local_ocr / "p001.error.json").write_text('{"id": "p001", "status": "error"}\n')
+
+        downloads: list[str] = []
+
+        def fake_subproc(cmd, **_kwargs):
+            if cmd[1] == "ls":
+                target = remote_fs / cmd[-1].strip("/")
+                if not target.is_dir():
+                    return subprocess.CompletedProcess(cmd, 1, "", "not found")
+                lines = [f"{p.name}/" if p.is_dir() else p.name for p in sorted(target.iterdir())]
+                return subprocess.CompletedProcess(cmd, 0, "\n".join(lines) + "\n", "")
+            if cmd[1] == "download":
+                rel = cmd[-2].strip("/")
+                downloads.append(rel)
+                Path(cmd[-1]).write_bytes((remote_fs / rel).read_bytes())
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+            raise AssertionError(f"Unexpected cmd: {cmd}")
+
+        with patch.object(colab_cli_run.subprocess, "run", side_effect=fake_subproc):
+            saved1 = colab_cli_run.snapshot_results_via_contents(
+                "colab", "sess", self.dest, "demo-pack", colab_cli_run.DEFAULT_LOCAL_ROOT,
+            )
+            self.assertEqual(saved1, 2)
+            self.assertFalse((local_ocr / "p001.error.json").exists())
+
+            # Corrupt remote status.json on pass 2; existing valid local status.json must survive,
+            # and already-verified immutable p001.json must not be re-downloaded.
+            downloads.clear()
+            (res / "status.json").write_text("{truncated")
+            saved2 = colab_cli_run.snapshot_results_via_contents(
+                "colab", "sess", self.dest, "demo-pack", colab_cli_run.DEFAULT_LOCAL_ROOT,
+            )
+            self.assertEqual(saved2, 0)
+            self.assertFalse(any(d.endswith("p001.json") for d in downloads), downloads)
+            self.assertEqual(
+                json.loads((self.dest / "results" / "demo-pack" / "ext" / "m1" / "status.json").read_text())["done"],
+                1,
+            )
+            self.assertEqual(list((self.dest / "results" / "demo-pack").rglob("*.snap.tmp")), [])
 
 
 if __name__ == "__main__":
