@@ -45321,6 +45321,35 @@ true,
 "terms":0
 },
 {
+"stratum":"N27",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Colonial Valley Zapotec handwritten manuscript (diplomatic, abbreviations unexpanded, superscripts inline, Spanish notarial lines included), low effort",
+"pages":23,
+"with_text":23,
+"nes":0.7857466205410865,
+"nes_answered":0.7857466205410865,
+"word_f1":0.48017479008723624,
+"cer":0.24551072264329227,
+"nes_ci95":[
+0.7297587403224219,
+0.8319837894877923
+],
+"word_f1_ci95":[
+0.42192426135934147,
+0.5410729230138807
+],
+"median_nes":0.8231064237775647,
+"chars_read":20750,
+"truth_chars":20708,
+"terms_found":0,
+"terms":0,
+"target_script_pages":23,
+"status_counts":{
+"ok":23
+},
+"report":"bench-corpus/ext-n27-hydrogen-20261217.md"
+},
+{
 "stratum":"N29",
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "setting":"Malayalam body text and footnotes prompt, low effort",
@@ -77485,7 +77514,7 @@ true,
 {
 "id":"N27",
 "corpus":"extension",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"mesoamerica",
 "region_label":"Mesoamerica",
 "era":"1500_1750",
@@ -77507,16 +77536,28 @@ true,
 "lat":17.2067,
 "x":230.47,
 "y":195.92,
-"best_cloud":null,
+"best_cloud":{
+"nes":78.57,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "best_local":null,
 "score_scope":"stratum",
 "score_details":{
-"cloud":[],
+"cloud":[
+{
+"nes":78.57,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+}
+],
 "local":[]
 },
 "parent_stratum":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"awaiting_local",
 "note":"Twenty-three handwritten pages of Zapotec bills of sale, testaments, a receipt and a petition written by town scribes in the Valley of Oaxaca, 1642\u20131744. The references are Ticha\u2019s checked transcriptions, rendered diplomatically. They replace the retired Popol Wuj draw.",
 "source_links":[
 {
@@ -81252,7 +81293,7 @@ true,
 "local_ready":30,
 "cloud_leads":16,
 "both_struggle":20,
-"awaiting_local":14
+"awaiting_local":15
 }
 }
 },

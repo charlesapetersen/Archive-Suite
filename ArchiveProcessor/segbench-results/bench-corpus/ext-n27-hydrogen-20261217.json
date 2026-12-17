@@ -1,0 +1,149 @@
+{
+  "report": "bench-corpus/ext-n27-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 23,
+  "selected_manifest_sha256": "13a376b8f29e5811c97f779da2cce1a0b262010926c271edc15ccbf49a2c70d7",
+  "rows": [
+    {
+      "stratum": "N27",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Colonial Valley Zapotec handwritten manuscript (diplomatic, abbreviations unexpanded, superscripts inline, Spanish notarial lines included), low effort",
+      "pages": 23,
+      "with_text": 23,
+      "nes": 0.7857466205410865,
+      "nes_answered": 0.7857466205410865,
+      "word_f1": 0.48017479008723624,
+      "cer": 0.24551072264329227,
+      "nes_ci95": [
+        0.7297587403224219,
+        0.8319837894877923
+      ],
+      "word_f1_ci95": [
+        0.42192426135934147,
+        0.5410729230138807
+      ],
+      "median_nes": 0.8231064237775647,
+      "chars_read": 20750,
+      "truth_chars": 20708,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 23,
+      "status_counts": {
+        "ok": 23
+      },
+      "report": "bench-corpus/ext-n27-hydrogen-20261217.md"
+    }
+  ],
+  "by_town": {
+    "San Jerónimo Tlacochahuaya": {
+      "pages": 1,
+      "with_text": 1,
+      "nes": 0.8120035304501324,
+      "word_f1": 0.4801864801864802,
+      "cer": 0.1881625441696113,
+      "nospace_nes": 0.8744635193133047,
+      "chars_read": 906,
+      "truth_chars": 932
+    },
+    "San Miguel Etla": {
+      "pages": 1,
+      "with_text": 1,
+      "nes": 0.804642166344294,
+      "word_f1": 0.4367816091954023,
+      "cer": 0.195357833655706,
+      "nospace_nes": 0.8193960511033682,
+      "chars_read": 1695,
+      "truth_chars": 1722
+    },
+    "San Pedro el Alto": {
+      "pages": 6,
+      "with_text": 6,
+      "nes": 0.8399235698606984,
+      "word_f1": 0.49387486606739334,
+      "cer": 0.16379126438046757,
+      "nospace_nes": 0.8702550645183704,
+      "chars_read": 5103,
+      "truth_chars": 5134
+    },
+    "San Sebastián Teitipac": {
+      "pages": 5,
+      "with_text": 5,
+      "nes": 0.8306294298836162,
+      "word_f1": 0.6218661236973286,
+      "cer": 0.16964662374966102,
+      "nospace_nes": 0.8456914961900661,
+      "chars_read": 4501,
+      "truth_chars": 4701
+    },
+    "Santo Domingo Etla": {
+      "pages": 10,
+      "with_text": 10,
+      "nes": 0.7262838007068289,
+      "word_f1": 0.40544722677335476,
+      "cer": 0.34322455379392947,
+      "nospace_nes": 0.7336186199480985,
+      "chars_read": 8545,
+      "truth_chars": 8219
+    }
+  },
+  "by_century": {
+    "17th century (1642–1698)": {
+      "pages": 6,
+      "with_text": 6,
+      "nes": 0.8334728222427815,
+      "word_f1": 0.47903501696347534,
+      "cer": 0.1688942617264829,
+      "nospace_nes": 0.865048208150644,
+      "chars_read": 5975,
+      "truth_chars": 6088
+    },
+    "18th century (1700–1744)": {
+      "pages": 17,
+      "with_text": 17,
+      "nes": 0.7689020787640175,
+      "word_f1": 0.48057706295444597,
+      "cer": 0.27255182649628384,
+      "nospace_nes": 0.7817496699443733,
+      "chars_read": 14775,
+      "truth_chars": 14620
+    }
+  },
+  "diagnostics": {
+    "whitespace_stripped_nes": 0.8034797233894875,
+    "casefolded_nes": 0.7981166488785618,
+    "casefolded_word_f1": 0.48017479008723624,
+    "diacritic_stripped_nes": 0.7940277380762524,
+    "illegible_markers_total": 0
+  },
+  "scoring": {
+    "prompt_sha256": "ab09b59b69b8e94dfcd100171d810e637b1113789025708103f493bb0e6dd37d",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 23,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 16.025,
+    "sum_successful_request_s": 376.311,
+    "output_tokens": 29916,
+    "quota_checks": 11,
+    "quota_start": {
+      "weekly": 0.8862260580062866,
+      "5h": 0.8739193081855774
+    },
+    "quota_end": {
+      "weekly": 0.8822505474090576,
+      "5h": 0.8699674010276794
+    }
+  }
+}

@@ -692,10 +692,15 @@ class PublicPageTests(unittest.TestCase):
         for key in ("extension_coverage", "extension_scores"):
             with self.subTest(table=key):
                 self.assertTrue(retired.isdisjoint(row["stratum"] for row in corpus[key]))
-        # N27 was refilled with Colonial Valley Zapotec; no retired Popol Wuj score may carry over.
+        # N27 was refilled with 23 Colonial Valley Zapotec pages; no retired 40-page Popol Wuj score may carry over.
         zapotec = next(item for item in corpus["world_era"]["items"] if item["id"] == "N27")
-        self.assertEqual((zapotec["status"], zapotec["period_detail"]), ("frozen_unscored", "1642–1744"))
-        self.assertFalse([row for row in corpus["extension_scores"] if row["stratum"] == "N27"])
+        self.assertEqual((zapotec["status"], zapotec["period_detail"]), ("scored", "1642–1744"))
+        n27_scores = [row for row in corpus["extension_scores"] if row["stratum"] == "N27"]
+        self.assertTrue(n27_scores)
+        for row in n27_scores:
+            self.assertEqual(row["pages"], 23)
+            self.assertNotIn("popol", (row.get("setting") or "").lower())
+            self.assertNotIn("popol", (row.get("report") or "").lower())
 
     def test_sol_breadth_pass_scores_the_retained_strata(self):
         corpus = self.global_public["public_corpus"]
