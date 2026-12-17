@@ -1,0 +1,96 @@
+{
+  "report": "bench-corpus/ext-n48-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 40,
+  "selected_manifest_sha256": "c4a7b03bb7a9117db6752e780cc266fc6818fc411bf91231f5348056c9ecef85",
+  "rows": [
+    {
+      "stratum": "N48",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Wolof Ajami diplomatic body text (matched to GPT-6.2 Sol), low effort",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.40156428065276845,
+      "nes_answered": 0.40156428065276845,
+      "word_f1": 0.03437285269171347,
+      "cer": 0.6014938677742195,
+      "nes_ci95": [
+        0.37576318277446963,
+        0.42571543145784474
+      ],
+      "word_f1_ci95": [
+        0.027220096815779242,
+        0.04192275263049585
+      ],
+      "median_nes": 0.42361438797638645,
+      "chars_read": 41640,
+      "truth_chars": 46347,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 40,
+      "status_counts": {
+        "ok": 40
+      },
+      "report": "bench-corpus/ext-n48-hydrogen-20261217.md"
+    }
+  ],
+  "by_kind": {
+    "Handwritten historical poetry": {
+      "pages": 28,
+      "with_text": 28,
+      "nes": 0.38304575184112843,
+      "word_f1": 0.02960037676318839,
+      "cer": 0.6208744445437859,
+      "nodiac_nes": 0.5406059010339974,
+      "nodiac_word_f1": 0.10909606589152249,
+      "chars_read": 36115,
+      "truth_chars": 40257
+    },
+    "Printed speech": {
+      "pages": 12,
+      "with_text": 12,
+      "nes": 0.4447741812132617,
+      "word_f1": 0.045508629858272,
+      "cer": 0.5562725219785645,
+      "nodiac_nes": 0.5696145938043381,
+      "nodiac_word_f1": 0.085425213062055,
+      "chars_read": 5525,
+      "truth_chars": 6090
+    }
+  },
+  "diacritic_insensitive": {
+    "nes": 0.5493085088650996,
+    "word_f1": 0.10199481004268224
+  },
+  "scoring": {
+    "prompt_sha256": "609a4ac5e2a28bf7b64b7bc6447ecfede958119cd08adf179c950a737eea2b2c",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 40,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 17.994,
+    "sum_successful_request_s": 736.151,
+    "output_tokens": 81620,
+    "quota_checks": 16,
+    "quota_start": {
+      "weekly": 0.8863095641136169,
+      "5h": 0.8945406675338745
+    },
+    "quota_end": {
+      "weekly": 0.8857386112213135,
+      "5h": 0.8917104601860046
+    }
+  }
+}
