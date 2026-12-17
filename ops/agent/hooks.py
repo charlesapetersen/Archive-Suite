@@ -389,14 +389,35 @@ def short_hash(s):
 
 
 DIGEST_ENTRY = re.compile(r"^(### 20\d\d-\d\d-\d\d|- \*\*\[|\*\*\[)")   # status-digest.sh's DR_ENTRY_RE
+TAG_LEAD = re.compile(r"^(?:\*\*)?`?([A-Za-z][A-Za-z0-9._-]*)`?(?:\*\*)?\s+\u2014\s+")
+
+
+def _is_standalone_tag_entry(block_lines, parent_heading):
+    """True when a blank-separated block under a `### ` heading is its own tag-prefixed entry rather than a
+    continuation of that heading (AM.report-question-under-heading)."""
+    head = block_lines[0]
+    m = TAG_LEAD.match(head)
+    if not m:
+        return False
+    tok = tag_of(head) or m.group(1)
+    if "." not in tok and "-" not in tok and not re.search(r"\d", tok):
+        return False   # plain prose like "Note — ..." stays attached
+    parent_tag = entry_tag(re.sub(r"^#+\s*", "", parent_heading))
+    if parent_tag and tok == parent_tag:
+        return False   # same tag as its heading: avoid double-counting one question
+    body_text = " ".join(block_lines)
+    if NO_DECISION.search(parent_heading) and not NEEDS_YOU.search(body_text) and "?" not in head:
+        return False   # inherit parent's no-decision status unless the block explicitly asks a question
+    return True
 
 
 def report_entries(plan):
     """The first lines of the Daemon Report's entries above the newest `### ✅ … walkthrough` heading, newest
     first. Each blank-separated block is an entry, and a block opening with a `### ` heading carries the blocks
-    after it until the next heading. status-digest.sh's rule (a line opening `### <date>`, `- **[` or `**[`) is
-    used instead when it finds every entry the block rule finds; today's entries are plain paragraphs, which it
-    misses."""
+    after it until the next heading (or a standalone block starting with a distinct item tag and ` — `, so a
+    question filed without a `### ` heading under another entry is never swallowed; AM.report-question-under-heading).
+    status-digest.sh's rule (a line opening `### <date>`, `- **[` or `**[`) is used instead when it finds every
+    entry the block rule finds; today's entries are plain paragraphs, which it misses."""
     inside, body = False, []
     for line in plan.splitlines():
         if REPORT_HEADER.match(line):
@@ -416,7 +437,9 @@ def report_entries(plan):
             cur = []
     entries = []
     for b in blocks:
-        if b[0].startswith("### ") or not entries or not entries[-1][0].startswith("### "):
+        if (b[0].startswith("### ") or DIGEST_ENTRY.match(b[0])
+                or not entries or not entries[-1][0].startswith("### ")
+                or _is_standalone_tag_entry(b, entries[-1][0])):
             entries.append(list(b))
         else:
             entries[-1].extend(b)

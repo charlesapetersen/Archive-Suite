@@ -1069,6 +1069,35 @@ class FinalDayGateTests(Fixture):
         self.assertEqual(rows[0]["agents"], ["claude"])
 
 
+class ReportEntriesTests(unittest.TestCase):
+    def test_plain_tag_paragraph_under_heading_is_separate_entry(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("agent_hooks_mod", os.path.join(AGENT, "hooks.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        plan = (
+            "## Daemon Report\n\n"
+            "### 2026-12-09 — W46.layout-photo-newspapers needs review (an owner action)\n"
+            "Continuation line inside the first entry.\n\n"
+            "Another continuation paragraph without an item tag.\n\n"
+            "W50.beta-freeze-guard — Should W49.colab-corpus-convert join the Closed Beta freeze's allowed list?\n\n"
+            "### 2026-12-09 — W52.dup (needs you)\n\n"
+            "W52.dup — Same tag under its own heading must not duplicate.\n\n"
+            "### 2026-12-09 — W52.info (no decision)\n\n"
+            "W52.sub — Shipped summary under a no-decision heading stays merged.\n\n"
+            "SUITE.digitless — Digitless tag question under no-decision still splits?\n\n"
+            "### ✅ 2026-12-08 — walkthrough done\n"
+            "W1.old — should not be returned.\n"
+        )
+        got = mod.report_entries(plan)
+        self.assertEqual(len(got), 5, got)
+        self.assertTrue(got[0].startswith("### 2026-12-09 — W46.layout-photo-newspapers"))
+        self.assertTrue(got[1].startswith("W50.beta-freeze-guard — Should"))
+        self.assertTrue(got[2].startswith("### 2026-12-09 — W52.dup"))
+        self.assertTrue(got[3].startswith("### 2026-12-09 — W52.info"))
+        self.assertTrue(got[4].startswith("SUITE.digitless — Digitless"))
+
+
 class NoOtherProject(unittest.TestCase):
     def test_no_hook_names_another_project(self):
         for f in sorted(os.listdir(AGENT)):
