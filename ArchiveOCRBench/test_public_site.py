@@ -288,16 +288,24 @@ class PublicPageTests(unittest.TestCase):
                     if row["stratum"] == "N25"]
         self.assertEqual(sorted((row["era"], row["language"], row["script"], row["pages"]) for row in editions),
                          [("1922", "Javanese", "Java", 21), ("1927", "Javanese", "Java", 19)])
-        swahili, = (row for row in world_era["items"] if row["languages"] == "Swahili")
-        self.assertEqual(swahili["id"], "E17")
+        swahili_by_id = {row["id"]: row for row in world_era["items"] if row["languages"] == "Swahili"}
+        self.assertIn("E17", swahili_by_id)
+        self.assertIn("N52", swahili_by_id)
+        self.assertNotIn("L11", swahili_by_id)
+        swahili = swahili_by_id["E17"]
         self.assertEqual((swahili["pages"], swahili["corpus"], swahili["region"], swahili["era"],
                           swahili["medium"], swahili["countries"], swahili["place"], swahili["place_precision"]),
                          (40, "extension", "west_europe_americas", "1750_1900", "print", ["GB"], "London, United Kingdom",
                           "provenance"))
-        swahili_coverage, = (row for row in self.global_public["public_corpus"]["extension_coverage"]
-                             if row["language"] == "Swahili")
-        self.assertEqual((swahili_coverage["stratum"], swahili_coverage["script"], swahili_coverage["pages"]),
-                         ("E17", "Latin", 40))
+        swahili_ajami = swahili_by_id["N52"]
+        self.assertEqual((swahili_ajami["pages"], swahili_ajami["corpus"], swahili_ajami["region"], swahili_ajami["era"],
+                          swahili_ajami["medium"], swahili_ajami["countries"], swahili_ajami["place"], swahili_ajami["place_precision"]),
+                         (40, "extension", "east_africa", "1900_present", "handwriting", ["KE"], "Mombasa, Kenya",
+                          "regional_anchor"))
+        swahili_coverage = {(row["stratum"], row["script"], row["pages"])
+                            for row in self.global_public["public_corpus"]["extension_coverage"]
+                            if row["language"] == "Swahili"}
+        self.assertEqual(swahili_coverage, {("E17", "Latin", 40), ("N52", "Arabic", 40)})
         scores = self.global_public["public_corpus"]["extension_scores"]
         self.assertNotIn("L11", {row["stratum"] for row in scores})
         swahili_score = next(row for row in scores if row["stratum"] == "E17" and "GPT-6.2 Sol" in row["reader"])

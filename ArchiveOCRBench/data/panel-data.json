@@ -40817,6 +40817,14 @@
     "pages": 22
    },
    {
+    "stratum": "N52",
+    "language": "Swahili",
+    "script": "Arab",
+    "era": "20th century (undated copybook; received before 1980)",
+    "kind": "Handwritten Ajami poetry",
+    "pages": 40
+   },
+   {
     "stratum": "N7",
     "language": "Japanese",
     "script": "Jpan",
@@ -81236,6 +81244,60 @@
      "sample_image_url": null
     },
     {
+     "id": "N52",
+     "corpus": "extension",
+     "status": "frozen_unscored",
+     "region": "east_africa",
+     "region_label": "East Africa",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "20th c. (undated copybook, pre-1980)",
+     "script": "Arabic (Swahili Ajami)",
+     "languages": "Swahili",
+     "kind": "Handwritten Ajami poetry",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 40,
+     "countries": [
+      "KE"
+     ],
+     "place": "Mombasa, Kenya",
+     "place_precision": "regional_anchor",
+     "place_basis": "Forty handwritten Swahili Ajami (Arabic-script) manuscript pages from Utendi wa Ja\u02bffar (Manuscript R, undated Swahili-coast red copybook received by Jan Knappert before 1980), edited by Kevin Donnelly and Sh. Yahya Ali Omar (2015, GPL v3+). Because the copybook carries no place of writing, the pin uses the Mombasa city point in GeoNames record 186301 as a regional anchor for the Swahili coast and Sh. Yahya Ali Omar\u2019s scholarly tradition.",
+     "lon": 39.66359,
+     "lat": -4.05466,
+     "x": 583.59,
+     "y": 260.26,
+     "best_cloud": null,
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Forty handwritten Swahili Ajami pages of Utendi wa Ja\u02bffar (Manuscript R), a narrative religious ballad in a red copybook edited by Kevin Donnelly and Sh. Yahya Ali Omar (2015). Reference text is verbatim from the published CSV; page starts follow Jan Knappert\u2019s red marginal stanza numerals.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://kevindonnelly.org.uk/swahili/jaafari/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://kevindonnelly.org.uk/swahili/jaafari/JaafariR.csv"
+      }
+     ],
+     "licences": [
+      "GPL-3.0-or-later (Kevin Donnelly & Yahya Ali Omar, 2015, Utendi wa Ja\u02bffar digital edition)"
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "N40",
      "corpus": "extension",
      "status": "scored",
@@ -81700,11 +81762,11 @@
     }
    ],
    "summary": {
-    "captured_strata": 84,
-    "captured_pages": 3327,
+    "captured_strata": 85,
+    "captured_pages": 3367,
     "frozen_pages": 895,
-    "extension_pages": 2437,
-    "total_pages": 3332,
+    "extension_pages": 2477,
+    "total_pages": 3372,
     "local_ready": 18,
     "open_ready": 12,
     "cloud_leads": 18,

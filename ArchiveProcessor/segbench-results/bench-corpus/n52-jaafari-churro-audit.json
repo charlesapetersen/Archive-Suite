@@ -1,0 +1,127 @@
+{
+  "stratum": "N52",
+  "draw_sha256": "11818219221a638547b9db9298f8461bae9ad13d0ce5989bdaf6ee6c39d58fce",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "swahili_language_records": 0,
+  "arabic_language_records": 2367,
+  "anchors": 529,
+  "identifier_hits": [],
+  "passage_hits": [],
+  "intradraw_pairs": 780,
+  "intradraw_matches": [],
+  "intradraw_loose": [
+    [
+      "p011",
+      "p028",
+      "('borderline', 6, 106, 0.1891)"
+    ],
+    [
+      "p013",
+      "p025",
+      "('borderline', 6, 92, 0.3834)"
+    ],
+    [
+      "p013",
+      "p028",
+      "('borderline', 5, 104, 0.2139)"
+    ],
+    [
+      "p013",
+      "p044",
+      "('borderline', 4, 112, 0.3006)"
+    ],
+    [
+      "p014",
+      "p028",
+      "('borderline', 6, 103, 0.3587)"
+    ],
+    [
+      "p016",
+      "p056",
+      "('borderline', 5, 117, 0.3576)"
+    ],
+    [
+      "p020",
+      "p028",
+      "('borderline', 4, 107, 0.4247)"
+    ],
+    [
+      "p021",
+      "p023",
+      "('borderline', 6, 96, 0.5028)"
+    ],
+    [
+      "p025",
+      "p027",
+      "('borderline', 6, 105, 0.3875)"
+    ],
+    [
+      "p025",
+      "p044",
+      "('borderline', 6, 118, 0.2236)"
+    ],
+    [
+      "p028",
+      "p030",
+      "('borderline', 5, 78, 0.4911)"
+    ],
+    [
+      "p028",
+      "p032",
+      "('borderline', 4, 97, 0.4622)"
+    ],
+    [
+      "p028",
+      "p044",
+      "('borderline', 5, 88, 0.4586)"
+    ],
+    [
+      "p033",
+      "p035",
+      "('borderline', 6, 85, 0.513)"
+    ],
+    [
+      "p035",
+      "p040",
+      "('borderline', 6, 118, 0.1823)"
+    ],
+    [
+      "p054",
+      "p058",
+      "('borderline', 6, 107, 0.4619)"
+    ],
+    [
+      "p054",
+      "p070",
+      "('borderline', 6, 117, 0.3743)"
+    ],
+    [
+      "p064",
+      "p066",
+      "('borderline', 6, 91, 0.4244)"
+    ],
+    [
+      "p066",
+      "p068",
+      "('borderline', 4, 86, 0.522)"
+    ],
+    [
+      "p066",
+      "p070",
+      "('borderline', 5, 81, 0.4536)"
+    ]
+  ],
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "method": "metadata and text columns read over HTTP across all 107 shards at the pinned release (diacritic-stripped NFKC 64-char passage anchors); image columns not read",
+  "image_check": "not run: the Archive Test image-hash inventory volume was offline on 2026-12-17; CHURRO-DS holds 0 Swahili records and 0 identifier/passage hits across all 99,491 records"
+}

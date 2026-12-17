@@ -2098,3 +2098,43 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n51_geniza_judaeo_arabic.py fre
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-africa-n51-geniza-freeze.md).
+
+## N52 — Utendi wa Jaʿfar (Swahili Ajami manuscript)
+
+Forty handwritten pages of *Utendi wa Jaʿfar* (*The Ballad of Jaʿfar*,
+Manuscript R), an undated Swahili-coast narrative religious ballad in
+Arabic script (*Ajami*), copied in a lined red copybook received by Jan
+Knappert before 1980 and edited by Kevin Donnelly and Sh. Yahya Ali Omar
+(editorial work 1979–80, published 2015, GPL-3.0-or-later). The World/Eras
+entry uses the GeoNames point for Mombasa, Kenya as a regional anchor for
+the Swahili coast and Sh. Yahya Ali Omar’s Mombasa scholarly tradition.
+[Edition page](https://kevindonnelly.org.uk/swahili/jaafari/) ·
+[Manuscript R scans](https://kevindonnelly.org.uk/swahili/jaafari/JaafariR_ms.pdf) ·
+[Verbatim CSV transcription](https://kevindonnelly.org.uk/swahili/jaafari/JaafariR.csv) ·
+[GeoNames](https://www.geonames.org/186301/mombasa.html).
+
+The reference text is 100% verbatim from the published Arabic-script
+`arabic` column of `JaafariR.csv` (384 stanzas, 768 ruled lines; right
+hemistich before left hemistich across the central gap, one line per
+ruled manuscript line, NFC-normalized, omitting Jan Knappert’s red
+marginal stanza numerals and tick marks). Because the published CSV
+numbers stanzas but not manuscript page breaks, page-start alignment was
+read from Jan Knappert’s red Western-Arabic marginal stanza numerals and
+tick marks on the full-resolution `JaafariR_ms.pdf` scans under the
+owner’s 2026-12-17 narrow exception (different script from the
+Arabic-script Swahili text; all 71 text pages tile all 768 half-stanzas
+with zero gaps and zero overlaps, 10–11 lines per page). Manuscript page
+1 (un-transcribed Arabic *basmala* header) and page 71 (Arabic colophon
+at foot) are excluded, and the draw selects 40 of the 69 pure Swahili
+Ajami body pages evenly (`p002`–`p070`, 18,390 characters).
+
+The images are the original 300-ppi embedded RGB JPEG streams extracted
+byte for byte from `JaafariR_ms.pdf` (~1,900 × 2,400 px, never the
+downsampled `_small` PDF).
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n52_swahili_jaafari.py fetch /tmp/n52-raw
+python3 ArchiveProcessor/scripts/segbench/corpus/n52_swahili_jaafari.py freeze /tmp/n52-raw/JaafariR_ms.pdf /tmp/n52-raw/JaafariR.csv /tmp/w52-n52-stage
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-africa-n52-jaafari-freeze.md).
