@@ -2410,6 +2410,7 @@ def build_world_era(built: dict) -> dict:
         "N51": ("mena", "1000_1500", "11th–15th c.", "Hebrew (Judaeo-Arabic)", "Judaeo-Arabic", "Handwritten documentary manuscript", "extension", "Twenty-two handwritten Judaeo-Arabic documentary pages (letters, legal deeds, queries and a merchant list) from the Cairo Geniza deposit in Fustat, preserved at Cambridge University Library. The references are published scholarly transcriptions mirrored in the Princeton Geniza Project with explicit IIIF canvas alignment."),
         "N52": ("east_africa", "1900_present", "20th c. (undated copybook, pre-1980)", "Arabic (Swahili Ajami)", "Swahili", "Handwritten Ajami poetry", "extension", "Forty handwritten Swahili Ajami pages of Utendi wa Jaʿfar (Manuscript R), a narrative religious ballad in a red copybook edited by Kevin Donnelly and Sh. Yahya Ali Omar (2015). Reference text is verbatim from the published CSV; page starts follow Jan Knappert’s red marginal stanza numerals."),
         "N40": ("mena", "1500_1750", "1734", "Arabic (Maghrebi hand)", "Arabic", "Handwritten treatise", "extension", "Forty folio sides from a commentary on al-Akhḍarī’s poem about arithmetic and inheritance. The reviewed references cover the main column. The Biskra pin anchors the author’s regional tradition."),
+        "N41": ("east_africa", "1900_present", "1932", "Ethiopic", "Amharic", "The History of the Land of Gondar (handwritten)", "extension", "Forty folio sides of BnF Éthiopien 616 (Griaule 308), a single-column parchment Amharic chronicle copied in Gondar in 1932. References follow the Beta maṣāḥǝft scholarly TEI edition."),
         "N42": ("west_europe_americas", "1900_present", "1903–1964", "Cherokee syllabary", "Cherokee", "Handwritten letters, civic records & story notebooks", "extension", "Forty handwritten Cherokee syllabary manuscript pages from the Jack and Anna Kilpatrick Collection at Yale’s Beinecke Library (letters, Keetoowah Society and Cherokee Republican constitutional records, and Willie Jumper’s 1964 story notebooks), with scholarly transcriptions from DAILP’s Cherokees Writing the Keetoowah Way."),
         "N45": ("west_africa", "1900_present", "Texts dated 1903–1907", "Arabic (Wolof Ajami)", "Wolof", "Handwritten poetry", "extension", "Forty pages of verse by Serigne Mor Kayre, preserved by his family in Touba, Senegal. The reviewed transcripts retain Wolof Ajami letters, vowel marks, numerals and Arabic phrases."),
         "N48": ("west_africa", "1900_present", "20th century", "Arabic (Wolof Ajami)", "Wolof", "Handwritten poetry and printed speeches", "extension", "Forty pages from Touba, Senegal, including accounts of the mosque construction and 1980s public works, and speeches from 1971–72. Specialists transcribed and independently reviewed the references."),
@@ -2620,6 +2621,7 @@ def build_world_era(built: dict) -> dict:
         "N38": ["LK"],
         "N39": ["PH"],
         "N40": ["DZ"],
+        "N41": ["ET"],
         "N42": ["US"],
         "N44": ["LY"],
         "N45": ["SN"],
@@ -2682,7 +2684,7 @@ def build_world_era(built: dict) -> dict:
         "N16": "print", "N20": "print", "N21": "print", "N22": "print", "N23": "print", "N24": "print", "N25": "print", "N26": "print",
         "N27": "handwriting", "N28": "handwriting", "N29": "print", "N30": "print", "N31": "print", "N32": "print",
         "N33": "print", "N34": "print", "N35": "handwriting", "N36": "handwriting", "N37": "handwriting",
-        "N38": "print", "N39": "print", "N40": "handwriting", "N42": "handwriting", "N44": "print", "N45": "handwriting", "N48": "handwriting", "N49": "print", "N50": "handwriting", "N51": "handwriting", "N52": "handwriting",
+        "N38": "print", "N39": "print", "N40": "handwriting", "N41": "handwriting", "N42": "handwriting", "N44": "print", "N45": "handwriting", "N48": "handwriting", "N49": "print", "N50": "handwriting", "N51": "handwriting", "N52": "handwriting",
     }
 
     frozen_strata = pub.get("strata") or {}

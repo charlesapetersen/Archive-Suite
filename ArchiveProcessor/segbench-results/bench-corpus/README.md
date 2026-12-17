@@ -2147,3 +2147,35 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n52_swahili_jaafari.py freeze /
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-africa-n52-jaafari-freeze.md).
+
+## N41 — The History of the Land of Gondar (BnF Éthiopien 616, Amharic manuscript)
+
+Forty handwritten folio sides of *The History of the Land of Gondar*
+(*Tārika za-mǝdra Gondar*, Bibliothèque nationale de France, Éthiopien
+616 / Griaule 308), a single-column Amharic parchment chronicle
+completed in Gondar on 5 September 1932 by *ʾalaqā* Yohannes of Lǝdatā
+(recorded in the Mission Dakar-Djibouti notebook 191), narrating the
+history of Gondar from Emperor Fasiladas through Emperor Menelik II.
+The World/Eras pin uses Gondar, Ethiopia (`precision: "provenance"`).
+[BnF Gallica catalogue](https://gallica.bnf.fr/ark:/12148/btv1b53115216c) ·
+[BnF OpenAPI IIIF v3 manifest](https://openapi.bnf.fr/iiif/presentation/v3/ark:/12148/btv1b53115216c/manifest.json) ·
+[Beta maṣāḥǝft TEI edition](https://github.com/BetaMasaheft/Manuscripts/blob/8fdcf955f9ba4d0cabdf07c422c03ef34a9acbc0/ParisBNF/et/BNFet616.xml).
+
+The reference text is Tier 1 (`external-human-verified`), extracted
+verbatim from the Beta maṣāḥǝft scholarly TEI edition by Denis Nosnitsin
+et al. (`CC BY-SA 4.0`, pinned commit `8fdcf955f9ba`), which aligns
+every folio side via explicit `<pb n="…"/>` milestones matching the BnF
+IIIF canvas labels. Folios with inline editorial tags or non-Ethiopic
+markup, as well as the concluding regnal-year table (`94r`–`94v`), are
+excluded; the draw selects 40 of the 126 pure narrative Amharic folio
+sides evenly (`2r`–`93v`, 8,868 characters, NFC-normalized, flattening
+line breaks and whitespace, omitting modern European corner foliation).
+
+The images are full-resolution JPEGs fetched directly from BnF’s
+official OpenAPI IIIF v3 endpoint (`default.jpg`, ~1,800 × 2,500 px).
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n41_amharic_gondar.py /tmp/n41-raw /tmp/w52-n41-stage
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-africa-n41-gondar-freeze.md).

@@ -40673,6 +40673,14 @@
     "pages": 40
    },
    {
+    "stratum": "N41",
+    "language": "Amharic",
+    "script": "Ethi",
+    "era": "20th century (1932)",
+    "kind": "Manuscript handwriting",
+    "pages": 40
+   },
+   {
     "stratum": "N42",
     "language": "Cherokee",
     "script": "Cher",
@@ -81723,6 +81731,62 @@
      "sample_image_url": null
     },
     {
+     "id": "N41",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "frozen_unscored",
+     "region": "east_africa",
+     "region_label": "East Africa",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1932",
+     "script": "Ethiopic",
+     "languages": "Amharic",
+     "kind": "The History of the Land of Gondar (handwritten)",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 40,
+     "countries": [
+      "ET"
+     ],
+     "place": "Gondar, Ethiopia",
+     "place_precision": "provenance",
+     "place_basis": "The Beta ma\u1e63\u0101\u1e25\u01ddft record for BnF \u00c9thiopien 616 (Griaule 308, The History of the Land of Gondar) records its completion on 5 September 1932 by \u02bealaq\u0101 Yohannes of L\u01dddat\u0101 in Gondar from the Mission Dakar-Djibouti notebook 191. The pin uses the Gondar city coordinates in Ethiopia\u2019s Gondar City environmental and social impact assessment.",
+     "lon": 37.46667,
+     "lat": 12.6,
+     "x": 577.21,
+     "y": 209.88,
+     "best_cloud": null,
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Forty folio sides of BnF \u00c9thiopien 616 (Griaule 308), a single-column parchment Amharic chronicle copied in Gondar in 1932. References follow the Beta ma\u1e63\u0101\u1e25\u01ddft scholarly TEI edition.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://gallica.bnf.fr/ark:/12148/btv1b53115216c"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/BetaMasaheft/Manuscripts/blob/8fdcf955f9ba4d0cabdf07c422c03ef34a9acbc0/ParisBNF/et/BNFet616.xml"
+      }
+     ],
+     "licences": [
+      "Biblioth\u00e8que nationale de France, D\u00e9partement des Manuscrits, \u00c9thiopien 616 (Griaule 308; public domain / BnF Gallica non-commercial & research reuse). Beta ma\u1e63\u0101\u1e25\u01ddft scholarly TEI transcription by Denis Nosnitsin et al., CC BY-SA 4.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "N42",
      "corpus": "extension",
      "gt_origin": "external-human-verified",
@@ -82127,11 +82191,11 @@
     }
    ],
    "summary": {
-    "captured_strata": 85,
-    "captured_pages": 3367,
+    "captured_strata": 86,
+    "captured_pages": 3407,
     "frozen_pages": 895,
-    "extension_pages": 2477,
-    "total_pages": 3372,
+    "extension_pages": 2517,
+    "total_pages": 3412,
     "local_ready": 18,
     "open_ready": 12,
     "cloud_leads": 18,

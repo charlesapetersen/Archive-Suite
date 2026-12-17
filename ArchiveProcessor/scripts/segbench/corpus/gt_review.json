@@ -550,9 +550,17 @@
       "sha256": "11818219221a638547b9db9298f8461bae9ad13d0ce5989bdaf6ee6c39d58fce",
       "review_evidence": "40 handwritten Swahili Ajami pages evenly drawn from the 69 pure verse body pages (p002-p070) of Manuscript R of Utendi wa Ja'far (Kevin Donnelly & Sh. Yahya Ali Omar, 2015, GPL-3.0-or-later). 100% of the Arabic-script Swahili reference text comes verbatim from the published JaafariR.csv (384 stanzas, 768 ruled lines). Under the owner's 2026-12-17 narrow exception, page-start alignment was read from Jan Knappert's red Western-Arabic marginal stanza numerals and tick marks on the full-resolution JaafariR_ms.pdf scans (different script from the Arabic-script Swahili text); all 71 text pages tile all 768 half-stanzas with zero gaps and zero overlaps. Page 1 (un-transcribed Arabic basmala) and page 71 (Arabic colophon) are excluded.",
       "publisher_work": "https://kevindonnelly.org.uk/swahili/jaafari/"
+    },
+    "N41": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Beta maṣāḥǝft",
+      "url_field": "reference_url",
+      "host": "github.com",
+      "sha256": "da66d86be8e9e406da911e017db6cbbc2fc641bb3e7f840d73572d89078d905d",
+      "review_evidence": "40 handwritten Amharic folio sides (2r-93v) of BnF Éthiopien 616 / Griaule 308 (The History of the Land of Gondar, copied in Gondar on 5 September 1932 by ʾalaqā Yohannes of Lǝdatā) paired with the named scholarly TEI edition in Beta maṣāḥǝft (Denis Nosnitsin et al., CC BY-SA 4.0, pinned commit 8fdcf955f9ba). Folios with inline editorial tags or non-Ethiopic markup and the concluding regnal-year list (94r-94v) are excluded."
     }
   },
-  "readme_sha256": "68cac0d78cc2c4b9509593114aeda203ef16a31dcefff0c2c051af49c8ddc12b",
+  "readme_sha256": "f0c118df55d6dda919ce0cf6f0704fc5599397baf3e82acf0a22fd21aef6f845",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -609,6 +617,7 @@
     "n15_hausa_ajami.py": "4890a434bfe0778d1e1c2eac02ac64874aaeaa86a2caa35e31faed2568d9b4a4",
     "n21_tibetan_woodblock.py": "3b99b62c100165d29869dd6a3d39cf0dfc44846f6bea01cb0a838fba6a69413e",
     "n22_gujarati_print.py": "0e3aaa8e333fceafb44c3ac5d181d07b929e2a075f50029a8041cf5ff779563d",
+    "n24_nandisena_pyo.py": "8ac5115de4bfdedefd49d3a7995df805ee0b6516d7ab9c4c012c5ac66c83eda6",
     "n25_javanese_print.py": "7008e4b181de9bc1a29349b820716cdef161d6ba3db9b3fb4ec939b0cf116993",
     "n26_coptic_print.py": "1e242baac3012ab2da638c9421a429c753f6257b05afe3d3edcd57594fbd7deb",
     "n27_ticha_zapotec.py": "bf866ca7079b5d11dee5ae272dc7cb2d9156101d6cc2ba498f099255fcf98f3b",
@@ -625,6 +634,7 @@
     "n38_sinhala_acts.py": "2afe3d730f028f9c6b3853ac594b3d87224e4b57da09f878660eed6bcc3c0f02",
     "n39_tagalog_print.py": "1ff94791171b64502895f5677e1689bd4a4062fdc67c1386cdaad081abdcd7a3",
     "n40_rasam.py": "a3c8032e8727fd260c68fe4d245a97f39b4ef6fa22da25e23be9aecb2e97abcb",
+    "n41_amharic_gondar.py": "868c0917c9a0fc368fff25fd172749c48961f9d2d131842b9f5e4f383a9c0484",
     "n42_kilpatrick_cherokee.py": "60dc262c05cef2fe15f4d9c4e5904d7e952cfe91de3b397a500104a81c2e13f0",
     "n44_mahdawi_diwan.py": "1dfdc4c74e118249ff41cb45b15bc48b7dd23b9704556f30816227238cf59c13",
     "n45_wolof_ajami.py": "e7caa37e0b2dd9c53b7e6157dea404bc89d3bdccd5f7b7287f7d5881062cbab6",
@@ -632,6 +642,7 @@
     "n49_tunis_arabic_1931.py": "3b011d6ae9115517990323e04af4d38103acf04ed1289881bacc8ac300b7aeb1",
     "n50_coptic_clm359.py": "3fd13101e371f775af8b83d39845761db580987c1a8096f55b9c639c715456f9",
     "n51_geniza_judaeo_arabic.py": "645af47af9738d2d449172c16a7cb8a9531586ea0db5070474e5dd48276628bd",
+    "n52_swahili_jaafari.py": "b8c55d51c4988acfc95296d4976d298807013ec0ef797ab296f21c08569ee3a5",
     "n7_kokkaron.py": "1529ea50a96c83700927833c127f7c7082d041f4d203fcd7156bb41069524cc6",
     "n7_sol.py": "8daf3af9bc17c127d0ed4573b58908cec9b1a46cab4c09fa977fa8b203e7e34d",
     "open_sweep_collect.py": "b1a8084aa2744e8ee5e47d83a5f16cb3445b3256655d3d1ed737ff5aafa27ff0",
@@ -710,8 +721,6 @@
     "test_src_tapus.py": "6e89a875b7a1cb1301ee387f4663fd4a3e0ae37228e2ecc178ad5e27a9680243",
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
-    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
-    "n24_nandisena_pyo.py": "8ac5115de4bfdedefd49d3a7995df805ee0b6516d7ab9c4c012c5ac66c83eda6",
-    "n52_swahili_jaafari.py": "b8c55d51c4988acfc95296d4976d298807013ec0ef797ab296f21c08569ee3a5"
+    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb"
   }
 }

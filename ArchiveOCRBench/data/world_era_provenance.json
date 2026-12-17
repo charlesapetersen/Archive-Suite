@@ -463,6 +463,13 @@
       "precision": "regional_anchor",
       "basis": "The RASAM study places al-Akhḍarī’s birth near Biskra. GeoNames 2503826 anchors that scholarly region. The BULAC catalogue dates manuscript MS.ARA.609 to 1734 and names the copyist without locating the copy."
     },
+    "N41": {
+      "lon": 37.46667,
+      "lat": 12.6,
+      "place": "Gondar, Ethiopia",
+      "precision": "provenance",
+      "basis": "The Beta maṣāḥǝft record for BnF Éthiopien 616 (Griaule 308, The History of the Land of Gondar) records its completion on 5 September 1932 by ʾalaqā Yohannes of Lǝdatā in Gondar from the Mission Dakar-Djibouti notebook 191. The pin uses the Gondar city coordinates in Ethiopia’s Gondar City environmental and social impact assessment."
+    },
     "N44": {
       "lon": 20.06859,
       "lat": 32.11486,

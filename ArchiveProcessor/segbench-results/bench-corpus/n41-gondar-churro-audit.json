@@ -1,0 +1,27 @@
+{
+  "stratum": "N41",
+  "draw_sha256": "da66d86be8e9e406da911e017db6cbbc2fc641bb3e7f840d73572d89078d905d",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "amharic_language_records": 0,
+  "ethiopic_script_or_lang_records": 0,
+  "anchors": 195,
+  "identifier_hits": [],
+  "passage_hits": [],
+  "zenodo_22757232_ethiopic_overlap": false,
+  "intradraw_pairs": 780,
+  "intradraw_matches": [],
+  "intradraw_loose": [],
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "method": "metadata and text columns read over HTTP across all 107 shards at the pinned release (NFKC 48-char passage anchors); image columns not read",
+  "image_check": "not run: the Archive Test image-hash inventory volume was offline on 2026-12-17; CHURRO-DS holds 0 Amharic/Ethiopic records and 0 identifier/passage hits across all 99,491 records"
+}
