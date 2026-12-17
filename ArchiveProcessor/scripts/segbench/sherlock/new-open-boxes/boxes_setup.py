@@ -55,9 +55,14 @@ def download(cands, roots):
             heavy = ('.safetensors', '.bin', '.pt', '.pth', '.onnx', '.gguf', '.msgpack', '.h5', '.whl')
             small = [n for n in keep if not n.endswith(heavy)]
             snap = snapshot_download(c['model'], revision=info.sha, allow_patterns=small)
-            index = Path(snap) / 'model.safetensors.index.json'
-            weights = (sorted(set(json.loads(index.read_text())['weight_map'].values())) if index.exists()
-                       else [n for n in keep if n.endswith('.safetensors') and '/' not in n])
+            subdir = (c.get('snapshot_subdir') or '').strip('/')
+            prefix = f'{subdir}/' if subdir else ''
+            index = (Path(snap) / subdir / 'model.safetensors.index.json' if subdir
+                     else Path(snap) / 'model.safetensors.index.json')
+            weights = (sorted(set(f'{prefix}{v}' for v in json.loads(index.read_text())['weight_map'].values())) if index.exists()
+                       else [n for n in keep if n.endswith('.safetensors') and (
+                           (n.startswith(prefix) and '/' not in n[len(prefix):]) if subdir else ('/' not in n)
+                       )])
             size = sum(s.size or 0 for s in info.siblings if s.rfilename in weights)
             if size > c['weight_limit_bytes']:
                 raise RuntimeError(f'{size} weight bytes over the {c["weight_limit_bytes"]} limit')

@@ -98,6 +98,11 @@ def prepare_all(candidates_path: Path, *roots_arg: Path) -> list[dict]:
             results.append(rec)
             continue
         try:
+            if c.get("snapshot_subdir"):
+                sub = Path(rec["snapshot"]) / str(c["snapshot_subdir"]).strip("/")
+                if not sub.is_dir():
+                    raise RuntimeError(f"snapshot_subdir missing: {sub}")
+                rec["snapshot"] = str(sub)
             for field in ("prompt", "system_prompt"):
                 if rec.get(f"{field}_file"):
                     rec[field] = (Path(rec["snapshot"]) / rec[f"{field}_file"]).read_text().strip()

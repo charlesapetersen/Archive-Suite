@@ -1,0 +1,97 @@
+{
+  "report": "bench-corpus/ext-b6-spec-indic-20261217.md",
+  "pack_name": "b6-spec-indic-20261216",
+  "candidate": "indic-ocr-09b",
+  "model": "altslate/indic-ocr-0.9b",
+  "revision": "a163620cbcf9e97a8cbc07f84e4b8ee50c82b401",
+  "versions": {
+    "torch": "2.13.0",
+    "transformers": "5.17.0",
+    "vllm": "0.31.0",
+    "docling-core": null
+  },
+  "runtime": "Google Colab T4, vLLM 0.31.0, torch 2.13.0, transformers 5.17.0",
+  "settings": {
+    "adapter": "vllm",
+    "greedy": true,
+    "max_new_tokens": 8192,
+    "max_model_len": 16384,
+    "reduce": "plain",
+    "prompt_sha256": "d715a33c90db45b3c55e06be0210b87cbc9d97c0b84dc5d30edc331f8e65e2ff"
+  },
+  "input_manifest_sha256": "89e98afe05e2e3cbd4739df6ade632f90edb2720dc6ca591bb538343c79645c7",
+  "timing": {
+    "pages": 80,
+    "load_seconds": 175.4,
+    "wall_seconds": 0.0,
+    "counts": {
+      "ok": 77,
+      "cap": 3,
+      "error": 0
+    }
+  },
+  "bootstrap": {
+    "unit": "page",
+    "iterations": 10000,
+    "seed": 52
+  },
+  "real_spend_usd": 0,
+  "rows": [
+    {
+      "stratum": "N11",
+      "reader": "Indic-OCR-0.9B (Colab T4)",
+      "setting": "vLLM fp16, T4 Standard, greedy",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.892754347698274,
+      "word_f1": 0.7920385976049327,
+      "chars_read": 49548,
+      "truth_chars": 31238,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.8437997022331347,
+        0.931083982813895
+      ],
+      "word_f1_ci95": [
+        0.7602893932863118,
+        0.820175537933484
+      ],
+      "median_nes": 0.9360189573459716,
+      "cap_pages": 3,
+      "error_pages": 0,
+      "non_cap_nes": 0.9318699027731759,
+      "non_cap_word_f1": 0.8136258480930098,
+      "wall_seconds": 159.82,
+      "report": "bench-corpus/ext-b6-spec-indic-20261217.md"
+    },
+    {
+      "stratum": "N22",
+      "reader": "Indic-OCR-0.9B (Colab T4)",
+      "setting": "vLLM fp16, T4 Standard, greedy",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.8998895241031057,
+      "word_f1": 0.7710152651569774,
+      "chars_read": 43724,
+      "truth_chars": 43754,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.8917445557979029,
+        0.9082143339902757
+      ],
+      "word_f1_ci95": [
+        0.7520184047407856,
+        0.7891714330096181
+      ],
+      "median_nes": 0.9031847133757962,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.8998895241031057,
+      "non_cap_word_f1": 0.7710152651569774,
+      "wall_seconds": 88.33,
+      "report": "bench-corpus/ext-b6-spec-indic-20261217.md"
+    }
+  ]
+}

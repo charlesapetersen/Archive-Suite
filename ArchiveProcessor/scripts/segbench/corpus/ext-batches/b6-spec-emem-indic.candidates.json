@@ -1,0 +1,21 @@
+[
+  {
+    "key": "emem-indic-ocr-v1",
+    "model": "ememdev/emem-indic-ocr-v1",
+    "ref": "9d5592ce6e4abfd0537504f4caa942824fe08e3f",
+    "expected_sha": "9d5592ce6e4abfd0537504f4caa942824fe08e3f",
+    "snapshot_subdir": "merged",
+    "licence": "Apache-2.0",
+    "adapter": "vllm",
+    "mode": "chat",
+    "prompt": "OCR:",
+    "reduce": "plain",
+    "card": "https://huggingface.co/ememdev/emem-indic-ocr-v1 (0.958B merged PaddleOCRVLForConditionalGeneration fine-tuned from altslate/indic-ocr-0.9b, Apache-2.0; Indic print specialist #2 from script-specialist-catalog.md)",
+    "pip": [],
+    "weight_limit_bytes": 3000000000,
+    "vllm": {
+      "max_num_seqs": 8
+    },
+    "pilot_min_ok": 1
+  }
+]

@@ -42552,6 +42552,62 @@ true,
 "report":"bench-corpus/ext-b5a-small-20261216.md"
 },
 {
+"stratum":"N11",
+"reader":"Indic-OCR-0.9B (Colab T4)",
+"setting":"vLLM fp16, T4 Standard, greedy",
+"pages":40,
+"with_text":40,
+"nes":0.892754347698274,
+"word_f1":0.7920385976049327,
+"chars_read":49548,
+"truth_chars":31238,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.8437997022331347,
+0.931083982813895
+],
+"word_f1_ci95":[
+0.7602893932863118,
+0.820175537933484
+],
+"median_nes":0.9360189573459716,
+"cap_pages":3,
+"error_pages":0,
+"non_cap_nes":0.9318699027731759,
+"non_cap_word_f1":0.8136258480930098,
+"wall_seconds":159.82,
+"report":"bench-corpus/ext-b6-spec-indic-20261217.md"
+},
+{
+"stratum":"N22",
+"reader":"Indic-OCR-0.9B (Colab T4)",
+"setting":"vLLM fp16, T4 Standard, greedy",
+"pages":40,
+"with_text":40,
+"nes":0.8998895241031057,
+"word_f1":0.7710152651569774,
+"chars_read":43724,
+"truth_chars":43754,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.8917445557979029,
+0.9082143339902757
+],
+"word_f1_ci95":[
+0.7520184047407856,
+0.7891714330096181
+],
+"median_nes":0.9031847133757962,
+"cap_pages":0,
+"error_pages":0,
+"non_cap_nes":0.8998895241031057,
+"non_cap_word_f1":0.7710152651569774,
+"wall_seconds":88.33,
+"report":"bench-corpus/ext-b6-spec-indic-20261217.md"
+},
+{
 "stratum":"L16",
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "setting":"Nahuatl census and land records prompt, low effort",
@@ -72999,6 +73055,12 @@ true,
 "score_details":{
 "cloud":[
 {
+"nes":89.28,
+"reader":"Indic-OCR-0.9B (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
 "nes":97.75,
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
@@ -74252,6 +74314,12 @@ true,
 {
 "nes":28.28,
 "reader":"Xiaomi-OCR-0 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
+"nes":89.99,
+"reader":"Indic-OCR-0.9B (Colab T4)",
 "scope":"stratum",
 "parent_stratum":null
 },
