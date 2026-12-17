@@ -2,15 +2,20 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
-## OPEN (2026-12-15) — Interactive 1.94 GB app memory peak and ~9.45 GiB (10.15 GB) tagging worker swap
+## OPEN (2026-12-17) — Local tagging worker peaks at ~10.2–10.6 GB on a ten-page document
 
-- The windowless Round 5 audit (`W50.beta2-proc-r5-perf-memory-audit`) did not reproduce the owner's reported 1.94 GB
-  interactive `ArchiveProcessor` peak (33 `Malloc Large` regions, 109 MB Neural Engine) and still recorded a 10,146 MB
-  decimal (9.45 GiB) tagging worker peak and 9,573 MB decimal (8.92 GiB) Gemma 3 12B worker peak on the 18 GB M3 Pro,
-  with 7.1–7.8 GiB system swap in use and 2.08–4.68 GB swap-in during tagging ([measurements](segbench-results/processor-round5-memory.md)).
-  Both workers stayed under `LocalModelSupervisor.memoryCeilingGB` (10.0 GiB / 10.74 GB decimal), but a 16 GB Mac needs
-  other apps closed and will still page during tagging or Gemma.
-  (queued: W50.beta2-proc-r5-interactive-memory-followup)
+- Qwen3-VL 8B item-field requests peak at 7.4 GB for one page and 10.2–10.6 GB decimal (9.5–9.9 GiB) at the ten-page
+  cap, about 0.35–0.4 GB a page, under `LocalModelSupervisor.memoryCeilingGB` (10.0 GiB) but with active swap on 18 GB
+  and other apps to close on 16 GB. Per-image vision encoding, a smaller prefill step and mlx-vlm's 8-bit KV cache do
+  not lower it ([measurements](segbench-results/processor-interactive-memory.md)). Only a smaller request does, which
+  changes what the model reads. (queued: W52.proc-mac-item-fields-peak-tradeoff)
+
+## FIXED (2026-12-17) — Review windows kept a PNG copy of every scan they showed
+
+- `ArchiveThumbnail` re-encoded each decoded scan to PNG and kept it beside the bitmap, 7.6 MB extra per scan at the
+  3000 px review cap. VM peaks over 40 scans fell from 280 to 217 MB (Segment & Tag) and from 277 to 248 MB (label
+  confirmation). No review window retained scans it had passed. The owner's 1.94 GB interactive peak from Round 5 was
+  not reproduced. (accepted: fixed by W50.beta2-proc-r5-interactive-memory-followup)
 
 ## FIXED (2026-12-17) — Test drivers left empty preference files in ~/Library/Preferences
 
@@ -86,7 +91,7 @@ leader dots even when OCR reads the same leader as a mixture of periods and elli
 
 ## FIXED (2026-12-15) — Round 5 local tagging repeatedly reloaded the same models
 
-- Grouping requests in blocks of eight cut model loads during tagging from 42 to 9 on 50 scans. Processor now releases intermediate page buffers earlier, excludes regenerable scratch folders from backups and logs stage time and peak memory. The windowless test did not reproduce the reported 1.94 GB interactive app peak, and the [measurements](segbench-results/processor-round5-memory.md) still show a 10.15 GB decimal (9.45 GiB) peak for the tagging worker with active paging — both remain tracked as OPEN above under `W50.beta2-proc-r5-interactive-memory-followup`. (accepted: fixed by W50.beta2-proc-r5-perf-memory-audit)
+- Grouping requests in blocks of eight cut model loads during tagging from 42 to 9 on 50 scans. Processor now releases intermediate page buffers earlier, excludes regenerable scratch folders from backups and logs stage time and peak memory. The windowless test did not reproduce the reported 1.94 GB interactive app peak, and the [measurements](segbench-results/processor-round5-memory.md) still show a 10.15 GB decimal (9.45 GiB) peak for the tagging worker with active paging — `W50.beta2-proc-r5-interactive-memory-followup` then fixed a review-window contributor and found no setting that lowers the worker peak; the worker remainder is tracked as OPEN above. (accepted: fixed by W50.beta2-proc-r5-perf-memory-audit)
 - The two 50-scan runs left the same five pages unread (four sparse folder tabs, one sideways index page). (accepted: fixed by W50.beta2-proc-r5-local-pipeline-parity, which turns a page upright before a reader on this Mac sees it and tries each missed page with the other readers on this Mac before reporting it)
 
 ## FIXED (2026-12-15) — Improve OCR could report a full disk with space available
