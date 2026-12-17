@@ -44238,6 +44238,35 @@ true,
 "terms":0
 },
 {
+"stratum":"L24",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Printed 1885 French Guianese Creole novel prompt (omit folio/Google mark, join line-end hyphens, preserve 1885 Creole orthography), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.983997170729132,
+"nes_answered":0.983997170729132,
+"word_f1":0.9894727131023965,
+"cer":0.01628071975723889,
+"nes_ci95":[
+0.9785428498288631,
+0.9877581441972028
+],
+"word_f1_ci95":[
+0.9863977685849669,
+0.9921300043048175
+],
+"median_nes":0.9871307874281852,
+"chars_read":34222,
+"truth_chars":34099,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-l24-hydrogen-20261217.md"
+},
+{
 "stratum":"L26",
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "setting":"Printed Dakota book prompt (Riggs orthography), low effort",
@@ -70660,7 +70689,7 @@ true,
 {
 "id":"L24",
 "corpus":"extension",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"caribbean",
 "region_label":"Caribbean",
 "era":"1750_1900",
@@ -70682,16 +70711,28 @@ true,
 "lat":4.9333,
 "x":343.36,
 "y":233.08,
-"best_cloud":null,
+"best_cloud":{
+"nes":98.4,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "best_local":null,
 "score_scope":"stratum",
 "score_details":{
-"cloud":[],
+"cloud":[
+{
+"nes":98.4,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+}
+],
 "local":[]
 },
 "parent_stratum":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"awaiting_local",
 "note":"Forty French Guianese Creole prose pages from Alfred Par\u00e9pou\u2019s Atipa (roman guyanais), the first novel written in French Guianese Creole (1885). The references are proofread French Wikisource page revisions with the 1885 orthography retained.",
 "source_links":[
 {
@@ -79951,7 +79992,7 @@ true,
 "local_ready":26,
 "cloud_leads":13,
 "both_struggle":20,
-"awaiting_local":19
+"awaiting_local":20
 }
 }
 },

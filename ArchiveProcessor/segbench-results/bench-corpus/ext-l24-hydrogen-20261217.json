@@ -1,0 +1,68 @@
+{
+  "report": "bench-corpus/ext-l24-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 40,
+  "selected_manifest_sha256": "320ed047066e8d4b3ef284c58cfca550487edcfd562d5aee8675fec38abb00f2",
+  "rows": [
+    {
+      "stratum": "L24",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Printed 1885 French Guianese Creole novel prompt (omit folio/Google mark, join line-end hyphens, preserve 1885 Creole orthography), low effort",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.983997170729132,
+      "nes_answered": 0.983997170729132,
+      "word_f1": 0.9894727131023965,
+      "cer": 0.01628071975723889,
+      "nes_ci95": [
+        0.9785428498288631,
+        0.9877581441972028
+      ],
+      "word_f1_ci95": [
+        0.9863977685849669,
+        0.9921300043048175
+      ],
+      "median_nes": 0.9871307874281852,
+      "chars_read": 34222,
+      "truth_chars": 34099,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 40,
+      "status_counts": {
+        "ok": 40
+      },
+      "report": "bench-corpus/ext-l24-hydrogen-20261217.md"
+    }
+  ],
+  "scoring": {
+    "prompt_sha256": "a68af6cbef905503ca75996faaf75660e106682323ef1f170fe8697c6b1a0164",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 40,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 16.71,
+    "sum_successful_request_s": 673.541,
+    "output_tokens": 47023,
+    "quota_checks": 16,
+    "quota_start": {
+      "weekly": 0.8945131897926331,
+      "5h": 0.9336694478988647
+    },
+    "quota_end": {
+      "weekly": 0.8938883543014526,
+      "5h": 0.9311702251434326
+    }
+  }
+}
