@@ -658,6 +658,13 @@
       "place": "Mombasa, Kenya",
       "precision": "regional_anchor",
       "basis": "Forty handwritten Swahili Ajami (Arabic-script) manuscript pages from Utendi wa Jaʿfar (Manuscript R, undated Swahili-coast red copybook received by Jan Knappert before 1980), edited by Kevin Donnelly and Sh. Yahya Ali Omar (2015, GPL v3+). Because the copybook carries no place of writing, the pin uses the Mombasa city point in GeoNames record 186301 as a regional anchor for the Swahili coast and Sh. Yahya Ali Omar’s scholarly tradition."
+    },
+    "L37": {
+      "lon": 47.53613,
+      "lat": -18.91368,
+      "place": "Antananarivo, Madagascar",
+      "precision": "provenance",
+      "basis": "Twenty complete single-page Malagasy archival leaves (19 faded 1925–1928 typescripts and 1 cursive handwritten manuscript leaf) from Jean-Joseph Rabearivelo’s Poèmes épars en malgache, written and preserved in Antananarivo (family Malle de documents; digitized on EMAN and edited in TEI-XML by Claire Riffard and Clément Plancq, ITEM CNRS–ENS). The pin uses standard Antananarivo coordinates (GeoNames 1070940)."
     }
   }
 }

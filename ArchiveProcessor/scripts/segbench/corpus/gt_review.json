@@ -566,9 +566,17 @@
       "host": "fr.wikisource.org",
       "sha256": "c7750f197f1f482f46ad3f20ffe5c4b0609c659b158cc457ba0e4228404942c4",
       "review_evidence": "All 20 odd-numbered (Mauritian Creole recto) leaves in Part I (Contes et Légendes, leaves 35–419, printed pp. 5–389) of Charles Baissac’s Le Folk-lore de l’Île-Maurice (1888) validated at quality 4 (Validée) on French Wikisource by a second distinct contributor account (Newnewlaw / Lorlam / Acélan at level 3 to Sixdegrés / Khardan at level 4). Tier 1 under the 2026-12-17 Hybrid rule. Five full-page Mauritian Creole rectos and 15 end-of-tale Creole rectos with a continued French editorial footnote below the rule (77.9% Mauritian Creole, 22.1% French). Extracted deterministically from pinned revisions with printed-form {{corr}} expansion; verified byte-identical across two independent downloads."
+    },
+    "L37": {
+      "gt_origin": "external-human-verified",
+      "publisher": "ITEM (UMR 8132 CNRS–ENS) / Claire Riffard & Clément Plancq",
+      "url_field": "reference_url",
+      "host": "github.com",
+      "sha256": "469b0b2ba982a295c0b041baf4cf9fcd1167f5efe4851b0a0e3a6a809ce66d2f",
+      "review_evidence": "All 20 complete single-page Malagasy archival leaves (19 faded 1925–1928 typescripts and 1 cursive handwritten manuscript leaf, p12 / poem 20; 21,926 chars) from Jean-Joseph Rabearivelo’s Poèmes épars en malgache (Antananarivo, Madagascar), edited by Claire Riffard (ITEM, UMR 8132 CNRS–ENS) and encoded/reviewed in TEI-XML by Clément Plancq (Lattice) under CC BY-SA 4.0 at pinned commit d6602790a55fb024dbe3dc94538a51b15c66c0c3 (SHA-256 3ffbaf95252a4b43b745e9e4e084de7e25f9a3c1adf9bb3e2a46574aa0f6f8f1). Tier 1 under the 2026-12-17 Hybrid rule. Full-resolution EMAN archival JPEGs (~1,900x2,500 px) verified visually 20/20 for 1-to-1 full-page coverage; extracted deterministically and reproduced byte-identically across two independent downloads."
     }
   },
-  "readme_sha256": "040553e998541a746dd22269b9c415d9636a267940d7dde58e82fec8f425e2c1",
+  "readme_sha256": "2355fd91b0ed632460ea1e072d28dcdd9bce1eb1f3787a5d016067fce0ee42f0",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -613,6 +621,7 @@
     "l34_gunther_wordlist.py": "89d12cd1f253ea75fada28205844c543803c2f62485b933f34b4f0a37fb9a480",
     "l35_manquilef_mapudungun.py": "6ab998782c20d9b6db0ef3955b0a7782a5c17bfcd3a392c16473b5bbbdd063db",
     "l36_chp_yearbook.py": "4f992b7e8a1f7ea79502cc8862bbb0c1219f55777ece2779de69a0d964930ffd",
+    "l37_rabearivelo_malagasy.py": "d8883e42fbd24273e5298c6c733c5ccffb2b7b88023f836cb0bf70c8a9ac712f",
     "layout_photo_cluster.py": "2e8538aab7e31bd9ffccdfa6ed3e456ba91f8d2f49a63d046462c6d2a642d9e5",
     "logprob_cluster.py": "e59450ebb7c1dc4c4ac8ebcd765399b31551cfc6cf245b448aae0e6b5bcc3062",
     "logprob_setup.py": "34835093333357a9f52042ce78c12013a39f88c695699b18257a96ee86da563e",

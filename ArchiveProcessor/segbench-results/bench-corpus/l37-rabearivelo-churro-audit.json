@@ -1,0 +1,28 @@
+{
+  "stratum": "L37",
+  "draw_sha256": "469b0b2ba982a295c0b041baf4cf9fcd1167f5efe4851b0a0e3a6a809ce66d2f",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "shards": 107,
+  "split_rows": {
+    "train": 97151,
+    "dev": 1170,
+    "test": 1170
+  },
+  "malagasy_language_records": 0,
+  "anchors": 815,
+  "metadata_identifier_hits": [],
+  "text_identifier_false_positives": 0,
+  "text_identifier_samples": [],
+  "passage_hits": [],
+  "passage_hit_count": 0,
+  "image_byte_sha256_hits": [],
+  "intradraw_pairs": 190,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 0,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "method": "All 107 pinned shards (99,491 records) checked locally via verified metadata/text snapshots and image-SHA-256 receipts on /Volumes/Archive Test; NFKD alnum-folded 48-char passage anchors sampled every 20 chars."
+}

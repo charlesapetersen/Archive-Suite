@@ -2224,3 +2224,38 @@ python3 ArchiveProcessor/scripts/segbench/corpus/l20_baissac_mauritian_creole.py
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-africa-l20-baissac-freeze.md).
+
+## L37 — Poèmes épars en malgache (Jean-Joseph Rabearivelo, 1925–1928, Malagasy)
+
+Twenty complete single-page archival Malagasy leaves (19 faded/aged
+1925–1928 typescripts and 1 cursive handwritten manuscript leaf, `p12` /
+poem 20; 21,926 reference characters) from Jean-Joseph Rabearivelo’s
+(1901–1937) *Poèmes épars en malgache*, preserved in the Rabearivelo
+family’s *Malle de documents* in Antananarivo, Madagascar. The World/Eras
+pin uses Antananarivo, Madagascar (`precision: "provenance"`, GeoNames
+`1070940`).
+[EMAN collection](https://eman-archives.org/francophone/collections/show/2) ·
+[Pinned TEI-XML repository (`clement-plancq/rabearivelo`)](https://github.com/clement-plancq/rabearivelo/blob/d6602790a55fb024dbe3dc94538a51b15c66c0c3/poemes-epars-en-malgache.xml).
+
+The reference text is Tier 1 (`external-human-verified`) under the
+2026-12-17 Hybrid rule: a scholarly TEI-XML edition edited by Claire
+Riffard (ITEM, UMR 8132 CNRS–ENS) and encoded and reviewed by Clément
+Plancq (Lattice / Translitterae), published under CC BY-SA 4.0. All 20
+leaves were visually inspected to confirm 1-to-1 full-page alignment
+between each EMAN scan and its TEI `<div type="mg">` text (two-poem
+leaves `p03`, `p06`, and `p11` concatenate their two poems in
+top-to-bottom visual order on the leaf; editorial `Sans titre`
+placeholders are omitted). Excludes poem 4 (two-page printed spread),
+poem 22 (four-column printed newspaper page), poem 3’s crossed-out draft
+(using the clean typescript witness shared with poem 17 on `p11`), poem
+19 (partial multi-poem witness leaf), and poem 31 (French translation).
+
+Images are the original full-resolution RGB JPEGs (~1,900 × 2,500 px)
+fetched byte-for-byte from EMAN (`publish_image: false`; kept locally
+for scholarly evaluation only).
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/l37_rabearivelo_malagasy.py /tmp/w52-l37-stage
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-africa-l37-rabearivelo-freeze.md).
