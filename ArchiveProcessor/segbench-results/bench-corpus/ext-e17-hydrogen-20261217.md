@@ -15,7 +15,9 @@ Normalized edit similarity (NES) measures character accuracy in sequence. Word F
 | PaddleOCR-VL 1.6 bf16 (Mac, MLX) | 40/40 | 97.32% | 94.65% | — |
 | Apple Vision | 40/40 | 97.07% | 92.28% | — |
 
-## Matched comparison vs GPT-6.2 Sol and error profile
+## Comparison vs GPT-6.2 Sol (different prompts) and error profile
+
+> **Different prompts.** Hydrogen used the Swahili body-text prompt recorded in its collector (`prompt_sha256: 66d04221…`) while GPT-6.2 Sol used `n7_sol.py`'s `E17_PROMPT`; the paired difference below compares different prompts rather than a prompt-matched test.
 
 Paired page-for-page against the committed per-page GPT-6.2 Sol (Codex subscription) scores on all 40 pages (`n = 40`, bootstrap seed 52, 10,000 samples; per-page Sol means verified to match committed `0.996719342215` NES and `0.988650087360` word F1 within `1e-12`):
 

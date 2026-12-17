@@ -64,5 +64,104 @@
       "weekly": 0.8993774652481079,
       "5h": 0.9235721826553345
     }
+  },
+  "matched_prompt_vs_gpt_6_2_sol": {
+    "prompt_matched": true,
+    "prompt_name": "ocr_panel.PROMPT",
+    "prompt_sha256": "2ab7ab039a6e42db6734ad7c7e5a168a60856d3bfb27e02f6c2bef08137aee8d",
+    "sol_nes": 0.8728335512043046,
+    "sol_word_f1": 0.8021486542577629,
+    "hydrogen_nes": 0.9190701215332414,
+    "hydrogen_nes_ci95": [
+      0.8617802094729543,
+      0.952163265115471
+    ],
+    "hydrogen_median_nes": 0.9378109452736318,
+    "hydrogen_word_f1": 0.8193253599385979,
+    "hydrogen_word_f1_ci95": [
+      0.7597467861363204,
+      0.8637667182737517
+    ],
+    "hydrogen_cer": 0.081302154300309,
+    "delta_nes": 0.04623657032893677,
+    "delta_nes_ci95": [
+      0.028637410360558085,
+      0.06288382683126877
+    ],
+    "delta_nes_p": 9.999000099990002e-05,
+    "higher_nes_pages": 36,
+    "lower_nes_pages": 1,
+    "tied_nes_pages": 0,
+    "delta_word_f1": 0.017176705680834875,
+    "delta_word_f1_ci95": [
+      -0.009198768153425838,
+      0.037866144355124004
+    ],
+    "delta_word_f1_p": 0.16268373162683733,
+    "higher_word_f1_pages": 30,
+    "lower_word_f1_pages": 6,
+    "tied_word_f1_pages": 1,
+    "by_kind": {
+      "Illustrated lithographed periodical": {
+        "pages": 3,
+        "nes": 0.9409130788427883,
+        "median_nes": 0.9428369795342273,
+        "word_f1": 0.8111165267513863,
+        "cer": 0.059331753196702176,
+        "sol_nes": 0.9003286085641348,
+        "sol_word_f1": 0.77735221072556,
+        "delta_nes": 0.040584470278653494
+      },
+      "Letterpress pamphlet": {
+        "pages": 18,
+        "nes": 0.9620338972534834,
+        "median_nes": 0.9710862699213851,
+        "word_f1": 0.8951322062787004,
+        "cer": 0.03826607600052544,
+        "sol_nes": 0.9128243649401809,
+        "sol_word_f1": 0.8840744323214992,
+        "delta_nes": 0.04920953231330257
+      },
+      "Lithographed newspaper": {
+        "pages": 15,
+        "nes": 0.9234826338265313,
+        "median_nes": 0.9244378916328787,
+        "word_f1": 0.7836509046607933,
+        "cer": 0.07702671225018433,
+        "sol_nes": 0.8651161660093126,
+        "sol_word_f1": 0.7406211645858158,
+        "delta_nes": 0.05836646781721861
+      },
+      "Shikasta Nastaliq manuscript": {
+        "pages": 1,
+        "nes": 0.014005602240896309,
+        "median_nes": 0.014005602240896309,
+        "word_f1": 0.014545454545454545,
+        "cer": 0.9859943977591037,
+        "sol_nes": 0.18627450980392157,
+        "sol_word_f1": 0.3247863247863248,
+        "delta_nes": -0.17226890756302526
+      }
+    },
+    "printed_36_nes": 0.9442108026246955,
+    "printed_36_ge_90": 34,
+    "collection": {
+      "ocr_requests": 37,
+      "workers": 3,
+      "transport_retries": 0,
+      "image_read_retries": 0,
+      "median_request_s": 14.387,
+      "sum_successful_request_s": 578.758,
+      "output_tokens": 55377,
+      "quota_checks": 15,
+      "quota_start": {
+        "weekly": 0.8683401346206665,
+        "5h": 0.9430575966835022
+      },
+      "quota_end": {
+        "weekly": 0.8671731948852539,
+        "5h": 0.9383896589279175
+      }
+    }
   }
 }

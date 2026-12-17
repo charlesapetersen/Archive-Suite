@@ -18,7 +18,9 @@ Normalized edit similarity (NES) measures character accuracy in sequence. Word F
 - **Length and hyphenation fidelity:** Total non-whitespace output length matches the frozen reference to within one character (`51,043` output chars vs `51,042` reference chars, +0.002%, `0` `[illegible]` markers), and historical compound hyphens are preserved (`1,484` vs `1,485`).
 - **Diacritic-driven word F1 gap:** Stripping Vietnamese diacritics raises Hydrogen's NES from **99.17% → 99.50%** (+0.34 pp) and word F1 from **96.56% → 98.12%** (+1.57 pp); stripping whitespace raises NES to **99.47%**. Roughly **88%** of word-level disagreements across the 40 pages are diacritic-only swaps on small lead type (most commonly *hỏi* vs *huyền*, such as `để`/`đề`, `cổ`/`cồ`, `thể`/`thề`), whereas column order and base-letter accuracy are near-perfect.
 
-## Matched comparison vs GPT-6.2 Sol
+## Comparison vs GPT-6.2 Sol (different prompts)
+
+> **Different prompts.** Hydrogen used a self-contained Vietnamese prompt (`prompt_sha256: 857d117d…`) while GPT-6.2 Sol used `n7_sol.py`'s `N12_PROMPT`; the paired difference below compares different prompts rather than a prompt-matched test.
 
 Paired page-for-page against the committed GPT-6.2 Sol (Codex subscription) per-page scores in [`ext-n12-gpt-6.2-sol.json`](ext-n12-gpt-6.2-sol.json) across all 40 pages (`n = 40`, bootstrap seed 52, 10,000 samples):
 
