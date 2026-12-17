@@ -27,6 +27,7 @@ replies contribute zero to both scores.
 
 ## Measurement card
 
+- **Ground-truth tier (2026-12-17 Hybrid rule).** N16 (Armenian Wikisource, 5 validated and 35 proofread) and N20 (Tamil Wikisource, 36 mixed proofread/validated leaves) are **Tier 2** (`external-human-unreviewed`); N8 and N9 are **Tier 1** (`external-human-verified`, level-4 validated).
 - **Truth.** Publisher revisions from the Persian, Korean, Armenian and
   Tamil Wikisource editions. Human proofreaders validated or proofread each
   retained leaf. A deterministic renderer produces the text from those

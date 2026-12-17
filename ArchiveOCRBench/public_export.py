@@ -480,6 +480,8 @@ def export_world_era(world_era):
                 "parent_stratum": item.get("parent_stratum"),
                 "cloud_local_gap": item.get("cloud_local_gap"),
                 "verdict": item["verdict"],
+                "gt_origin": item.get("gt_origin"),
+                "gt_tier": item.get("gt_tier"),
                 "note": sanitize_text(item.get("note") or ""),
                 "source_links": [
                     {"label": sanitize_text(link.get("label") or "Original archive / source ↗"),

@@ -9,6 +9,7 @@ illegibility markers.
 
 ## Measurement card
 
+- **Ground-truth tier (2026-12-17 Hybrid rule).** **Tier 2** (`external-human-unreviewed`): all 40 L27 Swedish Wikisource revisions are single-proofreader Proofread (level 3), not Validated (level 4).
 - **Truth.** Forty proofread Swedish Wikisource revisions, with
   58,012 reference characters. The references include headings,
   verse, quotations, and footnotes following the body. Folios,

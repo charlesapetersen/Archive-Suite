@@ -30,6 +30,7 @@ consistently marked by spaces, so word F1 is especially sensitive to spacing.
 
 ## What the results cover
 
+- **Ground-truth tier (2026-12-17 Hybrid rule).** N23 (37 proofread level-3 Thai Wikisource leaves) is **Tier 2** (`external-human-unreviewed`); E2, E4, E5, L13, and L14 are **Tier 1** (`external-human-verified`).
 Every Sol receipt matched the image, model, effort and prompt. Sol used
 the English letterpress and Hawaiian body prompts on E2 and L14 respectively
 and the panel prompt elsewhere. The other E2 caches cover an earlier pair

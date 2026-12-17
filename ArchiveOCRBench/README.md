@@ -559,8 +559,11 @@ theme preference when the browser allows local storage.
 The public page opens on Reading-Room Photographs, with a separate tab for Published Historical Collections.
 The extension coverage table appears when the [extension manifest](../ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl)
 contains pages. It shows page counts by language, script, period and document type alongside the original
-895-page benchmark. Extension scores require a reviewed, independently published human
-transcription for each page. The [ground truth audit](../ArchiveProcessor/segbench-results/bench-corpus/gt-audit.md)
+895-page benchmark. Extension scores use independently published human transcriptions under a two-tier Hybrid rule:
+Tier 1 (`external-human-verified`: peer-reviewed dataset papers, named scholarly editions, reviewed institutional or
+two-contributor portals, and Wikisource Validated level-4 pages) and Tier 2 (`external-human-unreviewed`: Wikisource
+single-proofreader Proofread level-3 pages, mixed proofread/validated strata, and human-edited obscure-script editions
+lacking documented review, disclosed per stratum). The [ground truth audit](../ArchiveProcessor/segbench-results/bench-corpus/gt-audit.md)
 lists the retained sources and explains the exclusions. The build checks provenance before generating either site.
 Detailed tables open below their charts. By default the photograph chart includes scores of 75% and higher,
 or 60% and higher for handwriting. The model table always includes the full range for the selected

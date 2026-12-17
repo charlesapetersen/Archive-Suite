@@ -7,3 +7,4 @@ profile. The image and prompt hashes matched for every page.
 
 [Page scores](ext-n23-gpt-6.2-sol.json) · [Method and comparisons](ext-clean-print.md) ·
 [Source and exclusions](gt-audit.md#batch-1-rebuilt-draws)
+**Ground-truth tier (2026-12-17 Hybrid rule):** **Tier 2** (`external-human-unreviewed`) — all 37 N23 Thai Wikisource revisions are single-proofreader Proofread (level 3), not Validated (level 4).

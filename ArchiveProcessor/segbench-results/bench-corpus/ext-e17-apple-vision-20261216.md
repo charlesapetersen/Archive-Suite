@@ -19,6 +19,7 @@ points** in character similarity (95% interval -0.45 to -0.02) and
 
 ## Measurement card
 
+- **Ground-truth tier (2026-12-17 Hybrid rule).** **Tier 2** (`external-human-unreviewed`): all 40 E17 Swahili Wikisource revisions are single-proofreader Proofread (level 3), not Validated (level 4).
 - **Truth and selection.** All 40 frozen Swahili leaves from the 1870
   edition of *Swahili Tales*, supplied by Zanzibari storytellers and
   published in London. The pinned human-proofread Wikisource revisions

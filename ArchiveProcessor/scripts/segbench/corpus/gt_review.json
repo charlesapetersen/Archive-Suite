@@ -5,17 +5,19 @@
       "publisher": "EEBO-TCP",
       "url_field": "reference_url",
       "host": "raw.githubusercontent.com",
-      "sha256": "8058b8ad95c4fed50a1e58be484844d592446cf847baf95aefc7116e86de501e"
+      "sha256": "8058b8ad95c4fed50a1e58be484844d592446cf847baf95aefc7116e86de501e",
+      "review_evidence": "40 pages from five Early English Books Online Text Creation Partnership (EEBO-TCP) CC0 XML editions (ESTC R218337, R11152, R39338, R33774, R230028), double-keyed and editorially proofed under TCP scholarly production standards and matched to Internet Archive microfilm scans."
     },
     "E11": {
       "gt_origin": "external-human-verified",
       "publisher": "YidTakNL v1, Reshef and Gutschow",
       "url_field": "reference_url",
       "host": "surfdrive.surf.nl",
-      "sha256": "cb640e46e9e595f90e4a959decd5216d5d511a43586dea4080091d208f1fef03"
+      "sha256": "cb640e46e9e595f90e4a959decd5216d5d511a43586dea4080091d208f1fef03",
+      "review_evidence": "40 pages of the 1737 Amsterdam Ashkenazi regulations from the named scholarly edition YidTakNL v1 by Ronny Reshef and Mirjam Gutschow (Figshare DOI 10.6084/m9.figshare.25422844.v1, CC BY 4.0)."
     },
     "E12": {
-      "gt_origin": "external-human-verified",
+      "gt_origin": "external-human-unreviewed",
       "publisher": "Chinese Wikisource contributors",
       "url_field": "reference_url",
       "host": "zh.wikisource.org",
@@ -27,35 +29,40 @@
       "publisher": "Minna de Honkoku",
       "url_field": "item_url",
       "host": "github.com",
-      "sha256": "8560eeb94ae6e9a13294539bdb9c243afd6508f3e09636d0ab017c3350fc73a1"
+      "sha256": "8560eeb94ae6e9a13294539bdb9c243afd6508f3e09636d0ab017c3350fc73a1",
+      "review_evidence": "40 openings (canvases 3–42) of UTokyo Earthquake Research Institute MS L000455 paired with completed Minna de Honkoku collaborative transcriptions (status=completed in pinned honkoku-data release, CC BY-SA 4.0)."
     },
     "E15": {
       "gt_origin": "external-human-verified",
       "publisher": "English Wikisource contributors",
       "url_field": "reference_url",
       "host": "en.wikisource.org",
-      "sha256": "1f7ccc17b95724ccfa95af513d0572bda25f750f87d43bbdf9e231d27790b3f4"
+      "sha256": "1f7ccc17b95724ccfa95af513d0572bda25f750f87d43bbdf9e231d27790b3f4",
+      "review_evidence": "40 pinned English Wikisource level 4 (Validated, two-contributor) revisions of Pentagon Papers Part IV.A.1 (NARA 5890488), mechanically verified for <pagequality level=\"4\"> on every leaf."
     },
     "E16": {
       "gt_origin": "external-human-verified",
       "publisher": "HistoriKorpus v2",
       "url_field": "reference_url",
       "host": "github.com",
-      "sha256": "74870f38aa12a864dabcfc41ac5a2c87e73a6cb51df3b5710c303e04747db5f4"
+      "sha256": "74870f38aa12a864dabcfc41ac5a2c87e73a6cb51df3b5710c303e04747db5f4",
+      "review_evidence": "40 full Indonesian newspaper scans (1960–1965) paired with 536 manual article transcriptions from HistoriKorpus v2 by Iis Afriyanti, Nabil Muhammad Azzam and Adila Krisnadhi (DOI 10.17632/b6p3jgdx83.2, CC BY 4.0)."
     },
     "E17": {
-      "gt_origin": "external-human-verified",
+      "gt_origin": "external-human-unreviewed",
       "publisher": "Swahili Wikisource contributors",
       "url_field": "reference_url",
       "host": "wikisource.org",
-      "sha256": "5ccf0d2f5ea50bc5a0314e11c990a1072b3b636bfdd4bf71a602d3068be27366"
+      "sha256": "5ccf0d2f5ea50bc5a0314e11c990a1072b3b636bfdd4bf71a602d3068be27366",
+      "review_evidence": "40 pinned Swahili Wikisource proofread level 3 revisions (reference_quality=3 on all 40 leaves) of Edward Steere’s Swahili Tales (1870). Tier 2 under the 2026-12-17 Hybrid rule (single-proofreader Wikisource)."
     },
     "E18": {
       "gt_origin": "external-human-verified",
       "publisher": "Aozora Bunko",
       "url_field": "reference_url",
       "host": "www.aozora.gr.jp",
-      "sha256": "0d93da721e329cdb542e1eba60d977dddd753d101320d9e7a559be533a9f1bcc"
+      "sha256": "0d93da721e329cdb542e1eba60d977dddd753d101320d9e7a559be533a9f1bcc",
+      "review_evidence": "40 pages (pp. 114–153) of Yosano Hiroshi and Akiko’s Pari yori (1914) paired with the Aozora Bunko edition entered by Hideo Takeda and independently proofread by Masatoshi Matsunaga."
     },
     "E2": {
       "gt_origin": "external-human-verified",
@@ -70,7 +77,8 @@
       "publisher": "Library of Congress By the People",
       "url_field": "item_url",
       "host": "www.loc.gov",
-      "sha256": "2cf1fad5291621e4afa348f5300ca13d17a9ba25e00105868f409470da7843b1"
+      "sha256": "2cf1fad5291621e4afa348f5300ca13d17a9ba25e00105868f409470da7843b1",
+      "review_evidence": "40 Library of Congress By the People completed page transcriptions (11 Lomax Papers, 29 Law Library Legal Reports) released under CC0/public domain; By the People requires independent volunteer review before marking pages completed."
     },
     "E4": {
       "gt_origin": "external-human-verified",
@@ -152,38 +160,43 @@
       "publisher": "Danish National Archives DiEm HTR",
       "url_field": "reference_url",
       "host": "huggingface.co",
-      "sha256": "f4d8a4cb9947a4ddf2cb3ed5c51517e6df60e68a4aa373c2b6be4ad39fa1b486"
+      "sha256": "f4d8a4cb9947a4ddf2cb3ed5c51517e6df60e68a4aa373c2b6be4ad39fa1b486",
+      "review_evidence": "40 complete openings (sequences 5–44 of register 0834247701) from the Danish National Archives (Rigsarkivet) DiEm HTR dataset (CC BY 4.0); published PAGE and ALTO transcriptions agree on all 3,391 nonempty lines."
     },
     "L16": {
       "gt_origin": "external-human-verified",
       "publisher": "CIESAS Amoxcalli",
       "url_field": "reference_url",
       "host": "www.amoxcalli.org.mx",
-      "sha256": "f583b747d36ac4cba263205d047c1a99fab11828c3633bf5463e9bdc66a95440"
+      "sha256": "f583b747d36ac4cba263205d047c1a99fab11828c3633bf5463e9bdc66a95440",
+      "review_evidence": "40 folio sides (24 BnF Mexicain 265, 16 BnF Mexicain 243) paired with named scholarly paleography transcriptions from the CIESAS Amoxcalli digital edition."
     },
     "L17": {
       "gt_origin": "external-human-verified",
       "publisher": "IsiXIT via EMANDULO",
       "url_field": "reference_url",
       "host": "emandulo.apc.uct.ac.za",
-      "sha256": "34f79bf0bb65e54e5ec5fee97df53aac2732a6f42d4ad987af0faf0e24b106d1"
+      "sha256": "34f79bf0bb65e54e5ec5fee97df53aac2732a6f42d4ad987af0faf0e24b106d1",
+      "review_evidence": "40 interior pages of Imvo Zabantsundu (1884–1885) paired with the IsiXhosa Intellectual Traditions Digital Archive edition (Jacques P. de Wet, Amandla Ngwendu and Jonathan Schoots; RAIL 2023 peer-reviewed paper, aclanthology.org/2023.rail-1.7/) curated on EMANDULO."
     },
     "L19": {
       "gt_origin": "external-human-verified",
       "publisher": "Livingstone Online",
       "url_field": "reference_archive_url",
       "host": "livingstoneonline.org",
-      "sha256": "8be0563181b4b70db0e30182885ce3ca6972b1acaa001aa78e74d1caad140489"
+      "sha256": "8be0563181b4b70db0e30182885ce3ca6972b1acaa001aa78e74d1caad140489",
+      "review_evidence": "40 handwritten pages of David Livingstone’s 1870 Field Diary (NLS MS. 10703) paired with the scholarly TEI edition published by the Livingstone Spectral Imaging Project Team on Livingstone Online."
     },
     "L21": {
       "gt_origin": "external-human-verified",
       "publisher": "State Library of New South Wales via FromThePage",
       "url_field": "item_url",
       "host": "fromthepage.com",
-      "sha256": "d03934ac7d1feb05e530255776b3bd04ed981585bf7f4ba3810a0a625f65ce21"
+      "sha256": "d03934ac7d1feb05e530255776b3bd04ed981585bf7f4ba3810a0a625f65ce21",
+      "review_evidence": "40 leaf sides (20 openings) of James Hassall’s letterbook (Mitchell Library, State Library of New South Wales) from reviewed FromThePage transcriptions; openings awaiting review were excluded."
     },
     "L26": {
-      "gt_origin": "external-human-verified",
+      "gt_origin": "external-human-unreviewed",
       "publisher": "Multilingual Wikisource contributors",
       "url_field": "reference_url",
       "host": "wikisource.org",
@@ -191,11 +204,12 @@
       "review_evidence": "21 proofread level 3 multilingual Wikisource revisions (April 2026) of the 1893 Santee Agency Dakota book, matched to pinned Commons PDF leaves 7–19 and 23–30. Verified bit-identical across two independent downloads."
     },
     "L27": {
-      "gt_origin": "external-human-verified",
+      "gt_origin": "external-human-unreviewed",
       "publisher": "Swedish Wikisource contributors",
       "url_field": "reference_url",
       "host": "sv.wikisource.org",
-      "sha256": "db8506a9b6445a6b9c5243cf3b3d188e730a7878bdce510095f9e1d707c47d58"
+      "sha256": "db8506a9b6445a6b9c5243cf3b3d188e730a7878bdce510095f9e1d707c47d58",
+      "review_evidence": "40 pinned Swedish Wikisource proofread level 3 revisions (reference_quality=3 on all 40 leaves) of Carl David Marcus’s Nordiska essayer (1923). Tier 2 under the 2026-12-17 Hybrid rule (single-proofreader Wikisource)."
     },
     "L31": {
       "gt_origin": "external-human-verified",
@@ -225,7 +239,7 @@
       "publisher_work": "https://archival.sl.nsw.gov.au/Details/archive/110367926"
     },
     "L35": {
-      "gt_origin": "external-human-verified",
+      "gt_origin": "external-human-unreviewed",
       "publisher": "Spanish Wikisource contributors",
       "url_field": "reference_url",
       "host": "es.wikisource.org",
@@ -246,38 +260,43 @@
       "publisher": "Center for Language Engineering DUTI",
       "url_field": "reference_url",
       "host": "raw.githubusercontent.com",
-      "sha256": "520e0c868cf75f955ba208136ed98645752c9765cfdfab448667963fa0dff6c5"
+      "sha256": "520e0c868cf75f955ba208136ed98645752c9765cfdfab448667963fa0dff6c5",
+      "review_evidence": "40 nineteenth-century Urdu Nastaliq pages across six publications from the Center for Language Engineering (UET Lahore) Diachronic Urdu Text and Image Corpus (DUTI), with manually typed scholarly ground truth."
     },
     "N11": {
       "gt_origin": "external-human-verified",
       "publisher": "Bengali Wikisource contributors",
       "url_field": "item_url",
       "host": "bn.wikisource.org",
-      "sha256": "3c7d818b2275e1424fb6b4a5a41179637aaaf6be4f58c16a6a7350931fbbc424"
+      "sha256": "3c7d818b2275e1424fb6b4a5a41179637aaaf6be4f58c16a6a7350931fbbc424",
+      "review_evidence": "40 pinned Bengali Wikisource level 4 (Validated, two-contributor) revisions (20 Hitadeep 1887, 20 Katha-chatustay 1894), mechanically verified for <pagequality level=\"4\"> on every leaf."
     },
     "N12": {
       "gt_origin": "external-human-verified",
       "publisher": "Vietnamese Wikisource contributors",
       "url_field": "reference_url",
       "host": "vi.wikisource.org",
-      "sha256": "59201123d1fd79ea2cb33bfc9964743c67f0dddf0abe09e0e670164da990395c"
+      "sha256": "59201123d1fd79ea2cb33bfc9964743c67f0dddf0abe09e0e670164da990395c",
+      "review_evidence": "40 pinned Vietnamese Wikisource level 4 (Validated, two-contributor) revisions (reference_quality=4 on all 40 leaves) of Henri Cucherousset’s Xứ Bắc-kỳ ngày nay (1924)."
     },
     "N14": {
       "gt_origin": "external-human-verified",
       "publisher": "Beta maṣāḥǝft",
       "url_field": "reference_url",
       "host": "github.com",
-      "sha256": "d27c4ede9e004dbae3d8132932513d696502534174ca7ec62d611ac8e7f83ae1"
+      "sha256": "d27c4ede9e004dbae3d8132932513d696502534174ca7ec62d611ac8e7f83ae1",
+      "review_evidence": "40 folio sides of British Library Or 718 (The Acts of Lālibalā) paired with the named scholarly TEI edition in Beta maṣāḥǝft (Nafisa Valieva, Dorothea Reule, Eugenia Sokolinski and Pietro Maria Liuzzo, CC BY-SA 4.0)."
     },
     "N15": {
       "gt_origin": "external-human-verified",
       "publisher": "Yousuf et al., Ajami HTR v2",
       "url_field": "reference_url",
       "host": "zenodo.org",
-      "sha256": "984dfc57413ac4bc8424d6d23e27ac1911642afc65370c8665e3445994766f1f"
+      "sha256": "984dfc57413ac4bc8424d6d23e27ac1911642afc65370c8665e3445994766f1f",
+      "review_evidence": "40 full pages of Aliyu Namangi’s Infiraji 4 from Yousuf et al., Ajami HTR Dataset v2 (Zenodo 20392539, LREC 2026 peer-reviewed paper aclanthology.org/2026.lrec-1.253/, CC BY 4.0; specialist transcription with second-reader review)."
     },
     "N16": {
-      "gt_origin": "external-human-verified",
+      "gt_origin": "external-human-unreviewed",
       "publisher": "Armenian Wikisource contributors",
       "url_field": "item_url",
       "host": "hy.wikisource.org",
@@ -285,7 +304,7 @@
       "review_evidence": "40 proofread or validated leaves. Used the published verse without computed folios."
     },
     "N20": {
-      "gt_origin": "external-human-verified",
+      "gt_origin": "external-human-unreviewed",
       "publisher": "Tamil Wikisource contributors",
       "url_field": "item_url",
       "host": "ta.wikisource.org",
@@ -297,10 +316,11 @@
       "publisher": "Gujarati Wikisource contributors",
       "url_field": "reference_url",
       "host": "gu.wikisource.org",
-      "sha256": "ef062d4d8c3c12b425c3c8937c222eaf5bf0f681abcebec9c94231b0dba98875"
+      "sha256": "ef062d4d8c3c12b425c3c8937c222eaf5bf0f681abcebec9c94231b0dba98875",
+      "review_evidence": "40 Gujarati Wikisource VALIDATED (level 4, two-contributor) pages (20 Ek Dharmayuddha, 20 Bardoli Satyagrahno Itihas) from the pinned indic_wikisource snapshot, mechanically verified for quality==VALIDATED."
     },
     "N23": {
-      "gt_origin": "external-human-verified",
+      "gt_origin": "external-human-unreviewed",
       "publisher": "Thai Wikisource contributors",
       "url_field": "reference_url",
       "host": "th.wikisource.org",
@@ -312,91 +332,104 @@
       "publisher": "Javanese Wikisource contributors",
       "url_field": "reference_url",
       "host": "jv.wikisource.org",
-      "sha256": "41658753a8a6228d402cc893c692e897fc3808f30219bb59af273850765edd5f"
+      "sha256": "41658753a8a6228d402cc893c692e897fc3808f30219bb59af273850765edd5f",
+      "review_evidence": "40 pinned Javanese Wikisumber level 4 (Validated, two-contributor) pages (Dongeng Kucing Setiwelan 1922 and Pamawas Wosing Kawusanan 1927), mechanically verified for quality4 on every leaf."
     },
     "N26": {
       "gt_origin": "external-human-verified",
       "publisher": "Coptic Scriptorium",
       "url_field": "reference_url",
       "host": "github.com",
-      "sha256": "a85433c928de2081a09f1ac0da092dcc128bb714a9b32788a24cc825196e03f1"
+      "sha256": "a85433c928de2081a09f1ac0da092dcc128bb714a9b32788a24cc825196e03f1",
+      "review_evidence": "40 pages of Georgy Sobhy’s 1919 Cairo edition of The Martyrdom of Saint Helias paired with the named scholarly Coptic Scriptorium edition annotated by Lydia Bremer-McCollum and Caroline T. Schroeder (CC BY 4.0)."
     },
     "N29": {
       "gt_origin": "external-human-verified",
       "publisher": "Malayalam Wikisource contributors",
       "url_field": "reference_url",
       "host": "ml.wikisource.org",
-      "sha256": "71de3bd2097424fbbefad9fa64be0240985673cd5b0ae1866f928dbc4ffa6e1a"
+      "sha256": "71de3bd2097424fbbefad9fa64be0240985673cd5b0ae1866f928dbc4ffa6e1a",
+      "review_evidence": "40 Malayalam Wikisource VALIDATED (level 4, two-contributor) pages of Keralolpatti (1868) from the pinned indic_wikisource snapshot, mechanically verified for quality==VALIDATED."
     },
     "N30": {
       "gt_origin": "external-human-verified",
       "publisher": "Odia Wikisource contributors",
       "url_field": "reference_url",
       "host": "or.wikisource.org",
-      "sha256": "b121c121dd8fa668b471dc0ec4163592ae583d8932bd5b6072fc7f356d584348"
+      "sha256": "b121c121dd8fa668b471dc0ec4163592ae583d8932bd5b6072fc7f356d584348",
+      "review_evidence": "40 Odia Wikisource VALIDATED (level 4, two-contributor) pages of Kathalahari (1927) from the pinned indic_wikisource snapshot, mechanically verified for quality==VALIDATED."
     },
     "N31": {
       "gt_origin": "external-human-verified",
       "publisher": "Kannada Wikisource contributors",
       "url_field": "reference_url",
       "host": "kn.wikisource.org",
-      "sha256": "b457d0ea2eec58c65cf79cf10216675ae96470fe0d51afa8dd4741f50f41b76b"
+      "sha256": "b457d0ea2eec58c65cf79cf10216675ae96470fe0d51afa8dd4741f50f41b76b",
+      "review_evidence": "40 Kannada Wikisource VALIDATED (level 4, two-contributor) pages of Karnataka Gatavaibhava (1920) from the pinned indic_wikisource snapshot, mechanically verified for quality==VALIDATED."
     },
     "N32": {
       "gt_origin": "external-human-verified",
       "publisher": "Telugu Wikisource contributors",
       "url_field": "reference_url",
       "host": "te.wikisource.org",
-      "sha256": "fc1c01e6b5dd797d1c8edfeaaa03df4c2b97b1ee824d18479581b3985a30c94b"
+      "sha256": "fc1c01e6b5dd797d1c8edfeaaa03df4c2b97b1ee824d18479581b3985a30c94b",
+      "review_evidence": "40 Telugu Wikisource VALIDATED (level 4, two-contributor) pages of Vruksha Sastramu (1916) from the pinned indic_wikisource snapshot, mechanically verified for quality==VALIDATED."
     },
     "N33": {
       "gt_origin": "external-human-verified",
       "publisher": "Hindustani Wikisource contributors",
       "url_field": "reference_url",
       "host": "pa.wikisource.org",
-      "sha256": "972c3a6e89a1eae22271189ebac6ef321e5a1f2f38c834a2443f3820dd487055"
+      "sha256": "972c3a6e89a1eae22271189ebac6ef321e5a1f2f38c834a2443f3820dd487055",
+      "review_evidence": "40 Punjabi/Gurmukhi Wikisource VALIDATED (level 4, two-contributor) pages of Sabha Shingar (1896) from the pinned indic_wikisource snapshot, mechanically verified for quality==VALIDATED."
     },
     "N34": {
       "gt_origin": "external-human-verified",
       "publisher": "Welsh Wikisource contributors",
       "url_field": "reference_url",
       "host": "cy.wikisource.org",
-      "sha256": "a50a532ff92db3f144a4aeb60cf66d6e877c51b06395ec5bf9d96f2d406fc3bd"
+      "sha256": "a50a532ff92db3f144a4aeb60cf66d6e877c51b06395ec5bf9d96f2d406fc3bd",
+      "review_evidence": "40 pinned Welsh Wikisource level 4 (Validated, two-contributor) revisions of Robert Jones’s Drych yr Amseroedd, mechanically verified for <pagequality level=\"4\"> on every leaf."
     },
     "N35": {
       "gt_origin": "external-human-verified",
       "publisher": "Corpus Cyrillo-Methodianum Helsingiense",
       "url_field": "reference_url",
       "host": "www.kielipankki.fi",
-      "sha256": "5d1481fe701fa9e3a5fde686b3ee79cf8f5d011fe7d919ebd911f8f439b21c07"
+      "sha256": "5d1481fe701fa9e3a5fde686b3ee79cf8f5d011fe7d919ebd911f8f439b21c07",
+      "review_evidence": "40 manuscript sides of Codex Suprasliensis (Ljubljana Cod. Kop. 2) paired with the named scholarly Corpus Cyrillo-Methodianum Helsingiense edition (based on Sergei Severyanov’s edition, University of Helsinki, CC BY 1.0)."
     },
     "N37": {
-      "gt_origin": "external-human-verified",
+      "gt_origin": "external-human-unreviewed",
       "publisher": "Balinese Wikisource contributors",
       "url_field": "reference_url",
       "host": "ban.wikisource.org",
-      "sha256": "6e4286978d51b1bdc2d762d824b9173d04ea70ebbf75b6ea6b67f8ac9e3981c7"
+      "sha256": "6e4286978d51b1bdc2d762d824b9173d04ea70ebbf75b6ea6b67f8ac9e3981c7",
+      "review_evidence": "40 pinned Balinese Wikisource proofread revisions (level 3/4 accepted; not restricted to level 4 Validated) of Gaguritan Balangtamak (DOKBUD G/II/11). Tier 2 under the 2026-12-17 Hybrid rule."
     },
     "N38": {
       "gt_origin": "external-human-verified",
       "publisher": "Dilhara and Jayatilleke Sinhala Acts",
       "url_field": "reference_url",
       "host": "huggingface.co",
-      "sha256": "e578093cdc2bcbc763af7a42aac022de0edbce150a7f4e4e5c0be1fdbe636a00"
+      "sha256": "e578093cdc2bcbc763af7a42aac022de0edbce150a7f4e4e5c0be1fdbe636a00",
+      "review_evidence": "40 pages across 40 Sri Lankan legislative acts (1981–1989) from the Sinhala OCR – Sri Lankan Acts dataset by Avisha Dilhara and Nevidu Jayatilleke (dataset paper arXiv:2606.29378v1, manually corrected UTF-8 transcriptions, CC BY 4.0)."
     },
     "N39": {
-      "gt_origin": "external-human-verified",
+      "gt_origin": "external-human-unreviewed",
       "publisher": "Tagalog Wikisource contributors",
       "url_field": "reference_url",
       "host": "tl.wikisource.org",
-      "sha256": "74226c272bc93b2c0955e7910a971d0cd096f59453ea46363e4fd317b457bfd6"
+      "sha256": "74226c272bc93b2c0955e7910a971d0cd096f59453ea46363e4fd317b457bfd6",
+      "review_evidence": "40 pinned Tagalog Wikisource revisions (35 proofread level 3 and 5 validated level 4) of Sofronio G. Calderón’s Pagkatuklas sa ating lupain (1908). Tier 2 under the 2026-12-17 Hybrid rule (mixed proofread/validated)."
     },
     "N40": {
       "gt_origin": "external-human-verified",
       "publisher": "RASAM",
       "url_field": "reference_url",
       "host": "github.com",
-      "sha256": "eed6a59660610f246654f65a2ce1bb1c0728c009583b78350c83c3e2ec9aa78e"
+      "sha256": "eed6a59660610f246654f65a2ce1bb1c0728c009583b78350c83c3e2ec9aa78e",
+      "review_evidence": "40 folio sides of BULAC MS.ARA.609 (Šarḥ al-Durra al-bayḍāʾ, 1734) paired with expert-checked PAGE XML from the peer-reviewed RASAM dataset (ICDAR 2021, DOI 10.1007/978-3-030-86198-8_19, Apache 2.0)."
     },
     "N42": {
       "gt_origin": "external-human-verified",
@@ -421,14 +454,16 @@
       "publisher": "Yousuf et al., Ajami HTR v2",
       "url_field": "reference_url",
       "host": "zenodo.org",
-      "sha256": "589cccc05a5b07c7e611cace088bb7970155c518d4da8f3f94707a2832aaef18"
+      "sha256": "589cccc05a5b07c7e611cace088bb7970155c518d4da8f3f94707a2832aaef18",
+      "review_evidence": "40 pages of Yeneen mbindum Serigne Mor Kayre (EAP334/14/1) from Yousuf et al., Ajami HTR Dataset v2 (Zenodo 20392539, LREC 2026 peer-reviewed paper aclanthology.org/2026.lrec-1.253/, CC BY 4.0; specialist transcription with second-reader review)."
     },
     "N48": {
       "gt_origin": "external-human-verified",
       "publisher": "Yousuf et al., Ajami HTR v2",
       "url_field": "reference_url",
       "host": "zenodo.org",
-      "sha256": "59ee6f0379046c8d7374d841917126bfa978d12035ca3ba5db502d7c1686532d"
+      "sha256": "59ee6f0379046c8d7374d841917126bfa978d12035ca3ba5db502d7c1686532d",
+      "review_evidence": "40 Wolof Ajami pages across five Touba works from Yousuf et al., Ajami HTR Dataset v2 (Zenodo 20392539, LREC 2026 peer-reviewed paper aclanthology.org/2026.lrec-1.253/, CC BY 4.0; specialist transcription with second-reader review)."
     },
     "N49": {
       "gt_origin": "external-human-verified",
@@ -440,7 +475,7 @@
       "publisher_work": "https://ar.wikisource.org/wiki/%D9%81%D9%87%D8%B1%D8%B3:%D8%AD%D9%8A%D8%A7%D8%A9_%D8%A7%D9%84%D9%84%D8%BA%D8%A9_%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9_-_%D8%A3%D8%AD%D9%85%D8%AF_%D8%A8%D9%8A%D8%B1%D9%85.pdf"
     },
     "N7": {
-      "gt_origin": "external-human-verified",
+      "gt_origin": "external-human-unreviewed",
       "publisher": "Japanese Wikisource contributors",
       "url_field": "item_url",
       "host": "ja.wikisource.org",
@@ -464,7 +499,7 @@
       "review_evidence": "40 validated leaves. Rendered the published body without restored folios or running heads."
     },
     "L24": {
-      "gt_origin": "external-human-verified",
+      "gt_origin": "external-human-unreviewed",
       "publisher": "French Wikisource contributors",
       "url_field": "reference_url",
       "host": "fr.wikisource.org",
@@ -499,7 +534,7 @@
       "publisher_work": "https://doi.org/10.5281/zenodo.15839055"
     },
     "N24": {
-      "gt_origin": "external-human-verified",
+      "gt_origin": "external-human-unreviewed",
       "publisher": "Burmese Wikisource contributors",
       "url_field": "reference_url",
       "host": "my.wikisource.org",
@@ -517,7 +552,7 @@
       "publisher_work": "https://kevindonnelly.org.uk/swahili/jaafari/"
     }
   },
-  "readme_sha256": "26880ddd02e5665b257d73258c7eeac6f4a4fdf9e94b8a09e2e60995486ac3eb",
+  "readme_sha256": "68cac0d78cc2c4b9509593114aeda203ef16a31dcefff0c2c051af49c8ddc12b",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",

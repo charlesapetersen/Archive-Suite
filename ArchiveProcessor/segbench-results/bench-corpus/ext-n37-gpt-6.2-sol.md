@@ -8,6 +8,7 @@ edit similarity (NES) was **0.24%** (95% page-resampling interval
 
 ## Measurement card
 
+- **Ground-truth tier (2026-12-17 Hybrid rule).** **Tier 2** (`external-human-unreviewed`): N37 uses Balinese Wikisource proofread revisions (level 3/4 accepted; not restricted to level-4 Validated).
 - **Truth.** The Documentation Center of the Bali Provincial Culture
   Office holds the photographed copy, dated to about 1991. Balinese
   Wikisource provides proofread native-script text for both sides of

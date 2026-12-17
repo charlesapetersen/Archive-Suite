@@ -7,6 +7,7 @@ page-resampling interval of **99.55%–99.78%**. Mean word F1 was
 
 ## Measurement card
 
+- **Ground-truth tier (2026-12-17 Hybrid rule).** **Tier 2** (`external-human-unreviewed`): all 40 E17 Swahili Wikisource revisions are single-proofreader Proofread (level 3), not Validated (level 4).
 - **Truth.** Forty pinned, proofread Wikisource page revisions supply
   52,406 reference characters. They cover the Swahili body, headings,
   inset verse and riddles, including visible fragments of split words.

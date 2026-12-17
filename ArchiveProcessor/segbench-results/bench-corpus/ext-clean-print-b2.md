@@ -47,6 +47,7 @@ gazette includes eight tables, where reading order can strongly affect NES.
 
 ## Measurement card
 
+- **Ground-truth tier (2026-12-17 Hybrid rule).** E12 (9 validated and 23 proofread Chinese Wikisource leaves) is **Tier 2** (`external-human-unreviewed`); E6, E7, E8, E9, and L10 are **Tier 1** (`external-human-verified`, level-4 validated).
 - **Truth.** Wikisource contributors proofread or validated the pinned
   revisions. No benchmark reader supplied text. Full-page outputs may
   lose points for including material outside the published body.

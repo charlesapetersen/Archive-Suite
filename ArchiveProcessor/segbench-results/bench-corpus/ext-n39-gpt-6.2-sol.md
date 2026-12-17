@@ -8,6 +8,7 @@ Mean normalized edit similarity (NES) was **97.73%** (97.44%–98.03%
 
 ## Measurement card
 
+- **Ground-truth tier (2026-12-17 Hybrid rule).** **Tier 2** (`external-human-unreviewed`): N39 mixes 35 Proofread (level 3) and 5 Validated (level 4) Tagalog Wikisource revisions.
 - **Truth.** Tagalog Wikisource provides 35 proofread and five validated
   references paired to the American Philosophical Society Library scan.
   Scoring includes the body, section headings and inset quotations.

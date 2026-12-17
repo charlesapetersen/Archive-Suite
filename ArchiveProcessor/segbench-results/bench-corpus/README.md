@@ -75,12 +75,21 @@ separate. W43.sweep prices all deferred runs and obtains the owner's approval fi
 
 ## Version 1 extension (W52)
 
-**Admission requires independent, published, human-verified text.** Target 40 full
-pages per stratum, with a minimum of 20. Use only deterministic extraction from a
+**Admission uses a two-tier Hybrid rule for independently published human text (owner, 2026-12-17).**
+- **Tier 1 (`external-human-verified`, default):** peer-reviewed dataset papers, editions with a named
+  scholarly editor, reviewed institutional or two-contributor crowdsourcing portals, or Wikisource
+  **Validated (level 4, two-contributor)** pages.
+- **Tier 2 (`external-human-unreviewed`):** Wikisource single-proofreader **Proofread (level 3)** pages,
+  mixed proofread/validated Wikisource strata, and — for very obscure or under-resourced languages/scripts
+  where no Tier 1 edition exists — independently published, human-edited sources lacking documented review
+  (never raw machine OCR or LLM output), with Tier 2 status disclosed in `gt_review.json`, the measurement
+  card, and `ArchiveOCRBench`.
+
+Target 40 full pages per stratum, with a minimum of 20. Use only deterministic extraction from a
 pinned edition. Do not fill gaps or change readings. Skip a source without that evidence.
 See the [audit and admission procedure](gt-audit.md) and the
 [review record](../../scripts/segbench/corpus/gt_review.json) for each
-`gt_origin`, publisher, reference link field and approved draw digest.
+`gt_origin`, publisher, `review_evidence`, reference link field and approved draw digest.
 
 `manifest-ext-v1.jsonl` records later strata alongside the frozen 895. ArchiveOCRBench counts these pages in
 its extension coverage table by stratum, language, script, period and document type. The accuracy tables

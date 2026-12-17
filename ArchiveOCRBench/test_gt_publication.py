@@ -115,3 +115,33 @@ class PublicationTests(unittest.TestCase):
                 for metric in ('nes', 'word_f1'):
                     self.assertTrue(all(r[metric] == 0 for r in scores if not r['ok']))
                     self.assertAlmostEqual(summary[metric], sum(r[metric] for r in scores) / len(draw))
+
+    def test_hybrid_gt_tiers_and_review_evidence(self):
+        strata = build.gt_integrity.review_record()['strata']
+        # Every reviewed stratum must carry non-empty review_evidence.
+        missing = [sid for sid, entry in strata.items() if not entry.get('review_evidence', '').strip()]
+        self.assertEqual(missing, [])
+        # Single-proofreader level-3 and mixed proofread/validated Wikisource strata are Tier 2.
+        expected_tier2 = {
+            'E12', 'E17', 'L24', 'L26', 'L27', 'L35',
+            'N7', 'N16', 'N20', 'N23', 'N24', 'N37', 'N39',
+        }
+        actual_tier2 = {sid for sid, entry in strata.items() if entry['gt_origin'] == 'external-human-unreviewed'}
+        self.assertTrue(expected_tier2.issubset(actual_tier2), f'missing Tier 2: {sorted(expected_tier2 - actual_tier2)}')
+        # N50 stays Tier 1 under the Hybrid rule (peer-reviewed dataset paper + RTF cross-check).
+        self.assertEqual(strata['N50']['gt_origin'], 'external-human-verified')
+        self.assertIn('peer-reviewed', strata['N50']['review_evidence'])
+        # Built world_era items carry matching gt_origin and gt_tier for every extension stratum.
+        panel = json.loads((build.HERE / 'data/panel-data.json').read_text())['public']
+        for item in panel['world_era']['items']:
+            if item['corpus'] == 'extension':
+                sid = item.get('parent_stratum') or item['id']
+                expected_origin = strata[sid]['gt_origin']
+                self.assertEqual(item['gt_origin'], expected_origin, sid)
+                self.assertEqual(
+                    item['gt_tier'],
+                    'Tier 2' if expected_origin == 'external-human-unreviewed' else 'Tier 1',
+                    sid,
+                )
+                if expected_origin == 'external-human-unreviewed':
+                    self.assertIn('Tier 2', item['note'], sid)

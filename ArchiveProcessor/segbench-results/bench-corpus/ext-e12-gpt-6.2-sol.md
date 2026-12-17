@@ -7,3 +7,4 @@ profile. The image and panel prompt hashes matched for every page.
 
 [Page scores](ext-e12-gpt-6.2-sol.json) · [Method and comparisons](ext-clean-print-b2.md) ·
 [Source and exclusions](gt-audit.md#batch-2-rebuilt-draws)
+**Ground-truth tier (2026-12-17 Hybrid rule):** **Tier 2** (`external-human-unreviewed`) — Chinese Wikisource mixed 9 validated (level 4) and 23 proofread (level 3) leaves.
