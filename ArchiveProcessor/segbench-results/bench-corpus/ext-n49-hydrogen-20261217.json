@@ -1,0 +1,68 @@
+{
+  "report": "bench-corpus/ext-n49-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 22,
+  "selected_manifest_sha256": "1a6e9af57d9ac9cf404f9ab4ae25bebcffc10ed7c805cb2b46840c28dd73dd94",
+  "rows": [
+    {
+      "stratum": "N49",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Printed 1931 Tunis Arabic lecture monograph prompt (reading order, right-then-left hemistich, colophon, 1931 orthography), low effort",
+      "pages": 22,
+      "with_text": 22,
+      "nes": 0.9943346561743929,
+      "nes_answered": 0.9943346561743929,
+      "word_f1": 0.9801287746070696,
+      "cer": 0.005671027848441752,
+      "nes_ci95": [
+        0.9928066011765476,
+        0.995735473409929
+      ],
+      "word_f1_ci95": [
+        0.9751342235850807,
+        0.9847800116633459
+      ],
+      "median_nes": 0.9951335920746556,
+      "chars_read": 27573,
+      "truth_chars": 27654,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 22,
+      "status_counts": {
+        "ok": 22
+      },
+      "report": "bench-corpus/ext-n49-hydrogen-20261217.md"
+    }
+  ],
+  "scoring": {
+    "prompt_sha256": "a7769e5f05970040d9908faa6252593ec867a1f2e1ef392673a04a044faae725",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 22,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 16.438,
+    "sum_successful_request_s": 361.037,
+    "output_tokens": 33572,
+    "quota_checks": 10,
+    "quota_start": {
+      "weekly": 0.8954125046730042,
+      "5h": 0.9372666478157043
+    },
+    "quota_end": {
+      "weekly": 0.8950513005256653,
+      "5h": 0.9358219504356384
+    }
+  }
+}

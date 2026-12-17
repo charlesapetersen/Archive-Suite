@@ -43946,6 +43946,35 @@
     "route": "local"
    },
    {
+    "stratum": "N49",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Printed 1931 Tunis Arabic lecture monograph prompt (reading order, right-then-left hemistich, colophon, 1931 orthography), low effort",
+    "pages": 22,
+    "with_text": 22,
+    "nes": 0.9943346561743929,
+    "nes_answered": 0.9943346561743929,
+    "word_f1": 0.9801287746070696,
+    "cer": 0.005671027848441752,
+    "nes_ci95": [
+     0.9928066011765476,
+     0.995735473409929
+    ],
+    "word_f1_ci95": [
+     0.9751342235850807,
+     0.9847800116633459
+    ],
+    "median_nes": 0.9951335920746556,
+    "chars_read": 27573,
+    "truth_chars": 27654,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 22,
+    "status_counts": {
+     "ok": 22
+    },
+    "report": "bench-corpus/ext-n49-hydrogen-20261217.md"
+   },
+   {
     "stratum": "N7",
     "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
     "setting": "Printed Meiji vertical Japanese book prompt (ky\u016bjitai), low effort",
@@ -78339,7 +78368,7 @@
     {
      "id": "N49",
      "corpus": "extension",
-     "status": "frozen_unscored",
+     "status": "scored",
      "region": "mena",
      "region_label": "Middle East & North Africa",
      "era": "1900_present",
@@ -78361,16 +78390,28 @@
      "lat": 36.81897,
      "x": 504.84,
      "y": 136.62,
-     "best_cloud": null,
+     "best_cloud": {
+      "nes": 99.43,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "best_local": null,
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [],
+      "cloud": [
+       {
+        "nes": 99.43,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
       "local": []
      },
      "parent_stratum": null,
      "cloud_local_gap": null,
-     "verdict": "frozen_unscored",
+     "verdict": "awaiting_local",
      "note": "Twenty-two body pages of Shaykh A\u1e25mad Bayram\u2019s 1931 Tunis lecture on the Arabic language, printed by al-Ma\u1e6dba\u02bfa al-T\u016bnisiyya. The references are Arabic Wikisource pages validated by a second contributor in December 2026.",
      "source_links": [
       {
@@ -78991,7 +79032,7 @@
     "local_ready": 26,
     "cloud_leads": 13,
     "both_struggle": 20,
-    "awaiting_local": 18
+    "awaiting_local": 19
    }
   }
  },
