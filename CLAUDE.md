@@ -14,7 +14,13 @@ or under-resourced languages/scripts where no reviewed edition exists, an indepe
 source lacking documented review (`external-human-unreviewed`, Tier 2 — never raw machine OCR or LLM output) may
 be admitted if it is page-aligned, original-script, non-scripture, and ≥20 pages, and its Tier 2 status is
 disclosed in `gt_review.json`, the measurement card, and `ArchiveOCRBench` methods. If neither tier exists, DO NOT
-freeze the source.
+freeze the source. **Copyrighted / non-reproducible sources & public archival transcriptions (owner, 2026-12-17):**
+`ArchiveOCRBench` never publicly displays, redistributes, or transmits scans or reference text (`publish_image: false`;
+only aggregate scores and pointers to the upstream archive are published), and we do not train models on these pages.
+Copyrighted or reproduction-restricted material is permitted for this scholarly university-library benchmark (keep scans
+and reference text strictly out of public Git repos and websites, and record the actual rights status in `licence`).
+Do not exclude publicly hosted archival transcriptions (such as the Yale Kilpatrick Cherokee manuscripts on
+`Transcribe@Yale`) on cultural-sensitivity grounds — readers are directed to the hosting archive rather than served copies.
 
 Three native macOS apps in one monorepo: **Archive Processor** (capture · OCR · tag),
 **Archive Reader** (find · read · triage), and **Archive Notebook** (provenance‑first note‑taking from
