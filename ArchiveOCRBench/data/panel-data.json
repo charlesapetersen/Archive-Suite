@@ -44832,6 +44832,35 @@
     "terms": 0
    },
    {
+    "stratum": "N39",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "1908 Tagalog printed civic history prompt (matching manifest convention), low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9705158173979578,
+    "nes_answered": 0.9705158173979578,
+    "word_f1": 0.842957389375672,
+    "cer": 0.02954806208857857,
+    "nes_ci95": [
+     0.9683523522405987,
+     0.9726476849598016
+    ],
+    "word_f1_ci95": [
+     0.8323153062284694,
+     0.8539148250032659
+    ],
+    "median_nes": 0.9713748352730949,
+    "chars_read": 44814,
+    "truth_chars": 43800,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    },
+    "report": "bench-corpus/ext-n39-hydrogen-20261217.md"
+   },
+   {
     "stratum": "N40",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Maghrebi Arabic main column prompt, low effort",
@@ -79451,6 +79480,12 @@
        {
         "nes": 97.73,
         "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 97.05,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
         "scope": "stratum",
         "parent_stratum": null
        }
