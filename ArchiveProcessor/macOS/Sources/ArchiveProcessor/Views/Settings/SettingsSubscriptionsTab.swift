@@ -13,6 +13,9 @@ struct SettingsSubscriptionsTab: View {
     @State private var showLocalAgentWizard = false
 
     private var claudeBinary: String? { ClaudeCLIBilling.binaryPath(tool: localAgentTool, override: localAgentBinaryPath) }
+    private var resolvedBinary: String? {
+        LocalAgentClient.resolveBinaryPath(tool: localAgentTool, override: localAgentBinaryPath)
+    }
 
     var body: some View {
         Form {
@@ -39,18 +42,20 @@ struct SettingsSubscriptionsTab: View {
             }
             .accessibilityIdentifier("ap.settings.localAgentToolPicker")
             .id(SettingsSearchDestination.subscriptions)
-            Text(claudeUsage.costHeadline(binary: claudeBinary, tool: localAgentTool))
+            Text(claudeUsage.costHeadline(binary: resolvedBinary, tool: localAgentTool))
                 .font(.caption).foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("ap.settings.localAgentStatus")
             HStack {
-                Button {
-                    runLocalAgentDetectVerify()
-                } label: {
-                    Label(localAgentChecking ? "Checking…" : "Detect & Verify", systemImage: "checkmark.seal")
+                if resolvedBinary != nil {
+                    Button {
+                        runLocalAgentDetectVerify()
+                    } label: {
+                        Label(localAgentChecking ? "Checking…" : "Detect & Verify", systemImage: "checkmark.seal")
+                    }
+                    .disabled(localAgentChecking)
+                    .help("Checks that the CLI is installed and signed in by running one tiny prompt. It sends no document. Claude Code can charge for the prompt if it is signed in with an API key.")
                 }
-                .disabled(localAgentChecking)
-                .help("Checks that the CLI is installed and signed in by running one tiny prompt. It sends no document. Claude Code can charge for the prompt if it is signed in with an API key.")
                 Button { showLocalAgentWizard = true } label: {
                     Label("Set up (guided)…", systemImage: "wand.and.stars")
                 }

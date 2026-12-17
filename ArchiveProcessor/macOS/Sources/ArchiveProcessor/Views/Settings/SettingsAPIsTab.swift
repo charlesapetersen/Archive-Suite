@@ -11,6 +11,7 @@ struct SettingsAPIsTab: View {
     @AppStorage(DefaultsKeys.preOCRedInput) private var preOCRedInput = false
     @AppStorage(DefaultsKeys.batchMode) private var batchMode = false
     @State private var savedKeyAccounts: Set<String> = []
+    @State private var failedKeyAccounts: Set<String> = []
     @State private var keyToEdit: APIKeyAccount?
     @State private var showKeyWizard = false
 
@@ -21,6 +22,14 @@ struct SettingsAPIsTab: View {
     private static let keyAccounts = [
         LLMProvider.gemini, .anthropic, .openai, .mistral, .openrouter
     ].map(\.rawValue).map(APIKeyAccount.init(id:)) + [APIKeyAccount(id: "Gateway")]
+
+    static func configuredAccounts(saved: Set<String>, saveFailed: Set<String>) -> [String] {
+        keyAccounts.map(\.id).filter { saved.contains($0) || saveFailed.contains($0) }
+    }
+
+    static func unconfiguredAccounts(saved: Set<String>, saveFailed: Set<String>) -> [String] {
+        keyAccounts.map(\.id).filter { !saved.contains($0) && !saveFailed.contains($0) }
+    }
 
     var body: some View {
         Form {
@@ -38,22 +47,39 @@ struct SettingsAPIsTab: View {
 
     private func refreshCredentialStatus() {
         savedKeyAccounts = Set(Self.keyAccounts.map(\.id).filter { KeychainHelper.exists(account: $0) })
+        failedKeyAccounts = Set(Self.keyAccounts.map(\.id).filter { UserDefaults.standard.bool(forKey: "keySaveFailed_\($0)") })
     }
 
     // MARK: API keys
 
     @ViewBuilder private var apiKeySection: some View {
+        let configured = Self.configuredAccounts(saved: savedKeyAccounts, saveFailed: failedKeyAccounts).map(APIKeyAccount.init(id:))
+        let unconfigured = Self.unconfiguredAccounts(saved: savedKeyAccounts, saveFailed: failedKeyAccounts).map(APIKeyAccount.init(id:))
         Section {
             Text("Your API keys are encrypted in the macOS Keychain and only accessed by Archive Processor.")
                 .font(.caption)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("ap.settings.keychainNote")
-            Button { showKeyWizard = true } label: {
-                Label("Guided key setup…", systemImage: "wand.and.stars")
+            HStack {
+                Button { showKeyWizard = true } label: {
+                    Label("Guided key setup…", systemImage: "wand.and.stars")
+                }
+                .accessibilityIdentifier("ap.settings.guidedKeySetup")
+                .id(SettingsSearchDestination.keys)
+                if !unconfigured.isEmpty {
+                    Menu {
+                        ForEach(unconfigured) { account in
+                            Button(account.id) { keyToEdit = account }
+                        }
+                    } label: {
+                        Label("Add API Key…", systemImage: "plus")
+                    }
+                    .menuStyle(.borderedButton)
+                    .fixedSize()
+                    .accessibilityIdentifier("ap.settings.addAPIKey")
+                }
             }
-            .accessibilityIdentifier("ap.settings.guidedKeySetup")
-            .id(SettingsSearchDestination.keys)
-            ForEach(Self.keyAccounts) { account in
+            ForEach(configured) { account in
                 let hasKey = savedKeyAccounts.contains(account.id)
                 LabeledContent(account.id) {
                     HStack {
@@ -65,7 +91,7 @@ struct SettingsAPIsTab: View {
                 }
             }
         } header: {
-            HelpLabel("API keys (stored in the macOS Keychain)", help: "Guided key setup walks you through creating and checking a key. To enter a key you already have, choose its provider below. One provider is enough.")
+            HelpLabel("API keys (stored in the macOS Keychain)", help: "Guided key setup walks you through creating and checking a key. To enter a key you already have, choose Add API Key…. One provider is enough.")
         }
     }
 

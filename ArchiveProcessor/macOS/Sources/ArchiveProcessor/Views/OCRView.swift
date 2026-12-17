@@ -147,6 +147,10 @@ struct OCRView: View {
     private var claudeBinary: String? {
         ClaudeCLIBilling.binaryPath(tool: localAgentTool, override: localAgentBinaryPath)
     }
+
+    private var localAgentBinary: String? {
+        LocalAgentClient.resolveBinaryPath(tool: localAgentTool, override: localAgentBinaryPath)
+    }
     // Apple Vision is the no-key, on-device backend selected in Settings.
     @AppStorage(DefaultsKeys.useAppleVision) private var useAppleVision: Bool = false
     @State private var systemReaderAvailable: Bool?
@@ -1003,14 +1007,6 @@ struct OCRView: View {
     private var setupPanel: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                if !hideSetupWizardCard {
-                    SidebarWorkflowCards(output: outputDirectory,
-                                         reader: [setupReaderSummary, additionalLocalReaders].compactMap { $0 }.joined(separator: " · ")) {
-                        collectionInterview = outputDirectory.map { .collection($0) } ?? .general
-                    }
-                    .disabled(processor.isProcessing || isInReviewMode || isReviewWindowOpen || startingMigration)
-                }
-
                 // Pending batch resume
                 if let info = processor.pendingBatchInfo {
                     GroupBox("Pending Batch") {
@@ -1113,12 +1109,11 @@ struct OCRView: View {
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                                 .accessibilityIdentifier("ap.ocr.readerSummary")
+                            if let additionalLocalReaders {
+                                HelpButton(text: additionalLocalReaders)
+                                    .accessibilityIdentifier("ap.ocr.additionalReadersInfo")
+                            }
                             Spacer(minLength: 4)
-                        }
-                        if let additionalLocalReaders {
-                            Text(additionalLocalReaders).font(.caption).foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .accessibilityIdentifier("ap.ocr.additionalReaders")
                         }
                         if !isPDFOnlyReOCR {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -1128,18 +1123,6 @@ struct OCRView: View {
                                     .font(.callout.weight(.medium))
                                     .accessibilityIdentifier("ap.ocr.taggingMode")
                                 Spacer(minLength: 4)
-                                Button("Settings…") { openSettings() }
-                                    .buttonStyle(.bordered)
-                                    .controlSize(.small)
-                                    .accessibilityIdentifier("ap.ocr.openSettings")
-                            }
-                        } else {
-                            HStack {
-                                Spacer()
-                                Button("Settings…") { openSettings() }
-                                    .buttonStyle(.bordered)
-                                    .controlSize(.small)
-                                    .accessibilityIdentifier("ap.ocr.openSettings")
                             }
                         }
                         if !isPDFOnlyReOCR && !isMigrationIntake {
@@ -1161,6 +1144,23 @@ struct OCRView: View {
                                 .font(.caption2).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("ap.ocr.segmentationDisabledReason")
+                        }
+                        HStack(spacing: 8) {
+                            if !hideSetupWizardCard {
+                                Button("Setup Wizard…") {
+                                    collectionInterview = outputDirectory.map { .collection($0) } ?? .general
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                                .disabled(processor.isProcessing || isInReviewMode || isReviewWindowOpen || startingMigration)
+                                .accessibilityIdentifier("ap.ocr.advisor")
+                                .help("\(setupReaderSummary) · \(settingsStore.resolver(at: outputDirectory).advisorSummary)")
+                            }
+                            Spacer(minLength: 4)
+                            Button("Settings…") { openSettings() }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                                .accessibilityIdentifier("ap.ocr.openSettings")
                         }
                     }
                     .padding(4)
@@ -1326,7 +1326,7 @@ struct OCRView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
                         Image(systemName: "terminal").foregroundStyle(.secondary)
-                        Text(claudeUsage.costHeadline(binary: claudeBinary, tool: localAgentTool))
+                        Text(claudeUsage.costHeadline(binary: localAgentBinary, tool: localAgentTool))
                             .fontWeight(.medium)
                             .accessibilityIdentifier("ap.ocr.localAgentCost")
                         Spacer()
@@ -1340,7 +1340,7 @@ struct OCRView: View {
                     .accessibilityIdentifier("ap.ocr.costBreakdownToggle")
                     if showCostBreakdown {
                         Divider()
-                        Text(claudeUsage.costDetail(binary: claudeBinary, tool: localAgentTool))
+                        Text(claudeUsage.costDetail(binary: localAgentBinary, tool: localAgentTool))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                             .accessibilityIdentifier("ap.ocr.localAgentPacing")

@@ -796,12 +796,17 @@ final class ProcessorUITests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 10), "Settings must come up")
         defer { chooseBackend("Direct API", in: settings) }
 
-        let editAnthropic = settings.buttons["ap.settings.editKey.Anthropic"].firstMatch
-        for _ in 0..<12 where !editAnthropic.isHittable {
+        let addKey = settings.popUpButtons["ap.settings.addAPIKey"].firstMatch.exists
+            ? settings.popUpButtons["ap.settings.addAPIKey"].firstMatch
+            : settings.menuButtons["ap.settings.addAPIKey"].firstMatch
+        for _ in 0..<12 where !addKey.isHittable {
             settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -160)
         }
-        XCTAssertTrue(editAnthropic.isHittable)
-        editAnthropic.click()
+        XCTAssertTrue(addKey.waitForExistence(timeout: 5), settings.debugDescription)
+        addKey.click()
+        let anthropicItem = app.menuItems["Anthropic"].firstMatch
+        XCTAssertTrue(anthropicItem.waitForExistence(timeout: 5))
+        anthropicItem.click()
         let editor = settings.sheets.firstMatch
         let anthropicKey = editor.secureTextFields["ap.settings.keyEditor.field"].firstMatch
         XCTAssertTrue(anthropicKey.waitForExistence(timeout: 5), editor.debugDescription)
@@ -1414,7 +1419,7 @@ final class ProcessorUITests: XCTestCase {
         finish.click()
         XCTAssertTrue(finish.waitForNonExistence(timeout: 5))
         XCTAssertTrue(renderedText(of: element("ap.ocr.readerSummary")).contains("Qwen3.5 9B"))
-        XCTAssertTrue(renderedText(of: element("ap.ocr.advisor")).contains("Qwen3.5 9B"))
+        XCTAssertTrue(element("ap.ocr.advisor").exists)
     }
 
     func testWizardRecommendationFollowsDraftBeforeFeatures() {

@@ -77,18 +77,19 @@ enum ReaderChoice: Hashable {
         return staysOnMac
     }
 
-    /// Keep a fresh install local without starting a download or changing an existing reader.
-    @MainActor static func prepareFirstRun(_ d: UserDefaults = .standard) {
+    /// Keep a fresh install local and ready to run without starting a download or changing an existing reader.
+    @MainActor static func prepareFirstRun(_ d: UserDefaults = .standard,
+                                           offered: [ManagedOCRModel] = ManagedOCRModel.offered().filter(\.canBeDefaultReader),
+                                           isInstalled: (ManagedOCRModel) -> Bool = { ManagedLocalOCR.shared.state($0) == .installed }) {
         let keys = [DefaultsKeys.useAppleVision, DefaultsKeys.useLocalAgent, DefaultsKeys.useGateway, DefaultsKeys.selectedProvider]
         guard keys.allSatisfy({ d.object(forKey: $0) == nil }) else { return }
         if d.object(forKey: DefaultsKeys.taggingModeRaw) == nil {
             d.set(TaggingMode.none.rawValue, forKey: DefaultsKeys.taggingModeRaw)
         }
-        let offered = ManagedOCRModel.offered().filter(\.canBeDefaultReader)
-        if let reader = offered.first(where: { ManagedLocalOCR.shared.state($0) == .installed }) ?? offered.first {
+        if let reader = offered.first(where: isInstalled) {
             ReaderChoice.managed(reader).apply(d)
         } else {
-            ReaderChoice.onDevice.apply(d)
+            ReaderChoice.appleVision.apply(d)
         }
     }
 

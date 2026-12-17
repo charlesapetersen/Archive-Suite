@@ -3706,9 +3706,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Settings/SettingsTabs.swift` (~L5–6); `Views/Settings/SettingsSubscriptionsTab.swift` (~L33–66); `OCR/ClaudeCLIUsage.swift` (~L89–95); `Views/Settings/SettingsAPIsTab.swift` (~L21–66); `Views/Settings/SettingsLocalAI.swift` (~L10–17). From `d54613ac4`, `9de4eac19`.
 - **Would confirm it:** read-only count of `SettingsTab.allCases`, plus a VM screenshot of Subscriptions and APIs on a clean defaults suite.
 - **Would clear it:** six tabs or fewer, with unconfigured services behind one "Add…" affordance and no billing claim for a tool that is not installed.
-- **Status:** `open` · verification queued as `W49.proc-s311-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s311-verify` (unconfigured-service chrome and uninstalled CLI billing claims fixed; 8-tab layout retained per 2026-12-15 owner Round 5 call `W50.beta2-proc-r5-settings-reorg`).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s311-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed unconfigured-service chrome and uninstalled-CLI billing claims with failing-first checks on unpatched `693727a32`. Fixed: `ClaudeCLIUsage.costHeadline`/`costDetail` now report `"<tool> is not installed on this Mac."` when the selected tool's binary is absent (and `SettingsSubscriptionsTab`/`SettingsEstimateFooter`/`OCRView` resolve the selected tool's binary, not always Claude); `SettingsSubscriptionsTab` hides `Detect & Verify` when the CLI is not installed; `SettingsAPIsTab` lists only saved or save-failed keys and puts unconfigured providers behind one `Add API Key…` menu (`ap.settings.addAPIKey`). The 8-tab layout (`General, Processing, Output, Capture, Models, Subscriptions, APIs, Advanced`) is preserved as explicitly requested by the owner in Round 5 (`W50.beta2-proc-r5-settings-reorg`, 2026-12-15). Verified in Tart VM (`SettingsTabsUITests/testCleanDefaultsSurfaceBudget`, `ProcessorUITests/testSettingsTextFieldsShowTheirFieldAndPlaceholder`).
 
 ### S-312 · The wizard's time estimate and the Settings/Process Files estimate use different formulas and batch sizes for the same reader
 
@@ -3741,9 +3742,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/Settings/WorkflowCards.swift` (~L47–60); `Views/OCRView.swift` (~L977–982, L1074–1090, L1191–1214); `Views/Settings/SettingsGeneralTab.swift` (~L196–203). From `7f66cb9fc`, `445300b9f`, `9764ed01d`.
 - **Would confirm it:** VM screenshot of Process Files after setup; confirmed if two stacked boxes name the same reader.
 - **Would clear it:** one Setup box (card or GroupBox) with model names in its `?` popover and the wizard reachable from it.
-- **Status:** `open` · covered by `W49.proc-s311-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s311-verify`.
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s311-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed duplicated Setup card and Setup GroupBox in `OCRView.swift`. Fixed: removed the stacked `SidebarWorkflowCards` card above `GroupBox("Setup")`, integrated `Setup Wizard…` (`ap.ocr.advisor`) into the single `GroupBox("Setup")` alongside `Settings…` (honoring `hideSetupWizardCard`), and moved `additionalLocalReaders` model names into a `?` popover (`HelpButton`, `ap.ocr.additionalReadersInfo`) beside the Reader row. Verified in Tart VM (`SettingsTabsUITests/testCleanDefaultsSurfaceBudget`, `ProcessorUITests/testGeneralHidesSetupCardAndAdvancedOpensProcessingOptions`).
 
 ### S-315 · The wizard's Review step shows two parallel reader selectors whose figures disagree
 
@@ -3843,9 +3845,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/Settings/SettingsReaderPicker.swift` `prepareFirstRun` (~L80–92); `ArchiveProcessorApp.swift` (~L68). From `724058387`.
 - **Would confirm it:** a clean defaults suite with no models installed; confirmed if the selected reader is a managed model with state ≠ installed.
 - **Would clear it:** a fresh install selects an installed reader (or none, with the wizard offered), or an owner call keeps the nudge and the warning names the wizard.
-- **Status:** `open` · covered by `W49.proc-s311-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s311-verify`.
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s311-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed `ReaderChoice.prepareFirstRun` fell back to an un-downloaded `offered.first` managed model (or experimental `.onDevice` when no local models are offered). Fixed: `prepareFirstRun` selects an installed offered managed reader if one is already present, otherwise `ReaderChoice.appleVision` (built-in, ready to run, no `"— not downloaded"` warning); updated `ArchiveProcessor/CLAUDE.md` to match. Verified by headless checks in `SettingsTabsTestDriver` and in Tart VM (`SettingsTabsUITests/testCleanDefaultsSurfaceBudget`).
 
 ### S-324 · A paid or API reader chosen in the retry picker skips the monthly-limit pre-check
 

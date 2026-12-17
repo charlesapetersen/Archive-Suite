@@ -199,7 +199,7 @@ struct SettingsGeneralTab: View {
             }
             .accessibilityIdentifier("ap.settings.setupQuestions")
             .id(SettingsSearchDestination.setup)
-            Toggle("Hide the Setup Wizard card in Process Files", isOn: $hideSetupWizardCard)
+            Toggle("Hide Setup Wizard in Process Files", isOn: $hideSetupWizardCard)
                 .accessibilityIdentifier("ap.settings.hideSetupWizardCard")
         }
     }

@@ -87,6 +87,9 @@ final class ClaudeCLIUsage: ObservableObject {
     }
 
     func costHeadline(binary: String?, tool: LocalAgentTool) -> String {
+        guard let binary, !binary.isEmpty else {
+            return "\(tool.displayName) is not installed on this Mac."
+        }
         switch tool == .claude ? billing(for: binary) : .subscription {
         case .subscription: return "Included in your subscription — usage limits apply."
         case .apiKey: return "Claude Code bills its API key."
@@ -95,11 +98,14 @@ final class ClaudeCLIUsage: ObservableObject {
     }
 
     func costDetail(binary: String?, tool: LocalAgentTool) -> String {
+        guard let binary, !binary.isEmpty else {
+            return "Install and sign in to \(tool.displayName) before running with it."
+        }
         switch tool == .claude ? billing(for: binary) : .subscription {
         case .subscription:
             return "The \(tool.displayName) CLI uses your subscription. If you hit its usage limit, the app paces and resumes when it resets."
         case .apiKey:
-            if let usd = binary.flatMap({ apiUSD[$0] }) {
+            if let usd = apiUSD[binary] {
                 return "Claude Code reports \(CostEstimate.money(usd)) in API usage since this app opened. Your Anthropic bill may differ."
             }
             return "Charges depend on the model and tokens used. The app shows the cost Claude Code reports after requests finish."

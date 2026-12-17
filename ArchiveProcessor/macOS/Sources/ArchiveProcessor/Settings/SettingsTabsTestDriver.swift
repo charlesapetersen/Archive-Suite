@@ -66,6 +66,7 @@ enum SettingsTabsTestDriver {
         localHD()
         runConfigRoundTrip()
         datingPreferences()
+        surfaceBudgetChecks()
     }
 
     // 1-3. Tabs in toolbar order and a single home for each setting.
@@ -528,6 +529,39 @@ enum SettingsTabsTestDriver {
                   back.datingEnabled && back.taggingMode == .autoDate && (try? encoder.encode(back)) == data)
         } else {
             check("8 a legacy runtime round trip", false)
+        }
+    }
+
+    // 9. S-311 & S-323: no billing claim for uninstalled CLIs, no unconfigured API rows, fresh install selects an installed reader.
+    private static func surfaceBudgetChecks() {
+        let usage = ClaudeCLIUsage.shared
+        for tool in LocalAgentTool.allCases {
+            let headline = usage.costHeadline(binary: nil, tool: tool)
+            check("9 \(tool.rawValue) uninstalled headline makes no billing claim",
+                  headline.localizedCaseInsensitiveContains("not installed")
+                  && !headline.localizedCaseInsensitiveContains("subscription")
+                  && !headline.localizedCaseInsensitiveContains("billing"),
+                  headline)
+        }
+        check("9 APIs tab shows zero rows when no keys are saved or failed",
+              SettingsAPIsTab.configuredAccounts(saved: [], saveFailed: []).isEmpty
+              && SettingsAPIsTab.unconfiguredAccounts(saved: [], saveFailed: []).count == 6)
+        check("9 APIs tab shows only saved or save-failed accounts",
+              SettingsAPIsTab.configuredAccounts(saved: ["Gemini"], saveFailed: ["OpenAI"]) == ["Gemini", "OpenAI"]
+              && !SettingsAPIsTab.unconfiguredAccounts(saved: ["Gemini"], saveFailed: ["OpenAI"]).contains("Gemini")
+              && !SettingsAPIsTab.unconfiguredAccounts(saved: ["Gemini"], saveFailed: ["OpenAI"]).contains("OpenAI"))
+
+        for (label, offered, installed, expected) in [
+            ("none installed", [ManagedOCRModel.qwen35_9B, .lightOnOCR3_4B], Set<ManagedOCRModel>(), ReaderChoice.appleVision),
+            ("no offered models", [], Set<ManagedOCRModel>(), ReaderChoice.appleVision),
+            ("one installed", [.qwen35_9B, .lightOnOCR3_4B], [.lightOnOCR3_4B], ReaderChoice.managed(.lightOnOCR3_4B)),
+        ] {
+            let suite = ThrowawayDefaults.name("settings-firstrun-\(label.replacingOccurrences(of: " ", with: "-"))")
+            guard let d = UserDefaults(suiteName: suite) else { return check("9 a scratch defaults domain", false) }
+            defer { ThrowawayDefaults.discard(suite) }
+            ReaderChoice.prepareFirstRun(d, offered: offered, isInstalled: { installed.contains($0) })
+            let actual = ReaderChoice.current(d)
+            check("9 fresh install (\(label)) selects \(expected.tag)", actual == expected, actual.tag)
         }
     }
 

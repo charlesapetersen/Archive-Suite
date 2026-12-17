@@ -46,6 +46,9 @@ struct SettingsEstimateFooter: View {
     @State private var showSheet = false
 
     private var claudeBinary: String? { ClaudeCLIBilling.binaryPath(tool: localAgentTool, override: localAgentBinaryPath) }
+    private var localAgentBinary: String? {
+        LocalAgentClient.resolveBinaryPath(tool: localAgentTool, override: localAgentBinaryPath)
+    }
     private var selectedModel: LLMModel { modelStore.model(for: selectedProvider) }
     @AppStorage(DefaultsKeys.datingEnabled) private var savedDatingEnabled: Bool?
     private var datingEnabled: Bool { TaggingMode.datingPreference(savedDatingEnabled, taggingRaw: taggingModeRaw) }
@@ -202,8 +205,8 @@ struct SettingsEstimateFooter: View {
             return "1,000 pages: free — Apple Vision reads on this Mac and sends nothing off it · " + visionTime
         }
         if useLocalAgent {
-            return claudeUsage.costHeadline(binary: claudeBinary, tool: localAgentTool) + " "
-                + claudeUsage.costDetail(binary: claudeBinary, tool: localAgentTool)
+            return claudeUsage.costHeadline(binary: localAgentBinary, tool: localAgentTool) + " "
+                + claudeUsage.costDetail(binary: localAgentBinary, tool: localAgentTool)
                 + " Runs one CLI agent turn per page, at most two pages at a time."
         }
         if !useGateway, selectedProvider == .openrouter, openRouterPricesRead >= 0, OpenRouterRoute.isUnpriced(selectedModel) {

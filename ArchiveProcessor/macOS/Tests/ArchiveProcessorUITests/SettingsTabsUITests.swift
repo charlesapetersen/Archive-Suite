@@ -1098,6 +1098,50 @@ final class SettingsTabsUITests: XCTestCase {
         shoot(settings, "w52-calm-settings-advanced")
     }
 
+    /// S-311, S-314, S-323: clean defaults select an installed reader, keep one unified Setup box in Process Files,
+    /// make no billing claims for uninstalled CLIs on Subscriptions, and tuck unconfigured API keys behind Add API Key….
+    func testCleanDefaultsSurfaceBudget() throws {
+        continueAfterFailure = false
+        let settings = try XCTUnwrap(launch(["-APUITestFreshReader"]))
+        let readerSummary = app.descendants(matching: .any)["ap.ocr.readerSummary"].firstMatch
+        XCTAssertTrue(readerSummary.waitForExistence(timeout: 5))
+        XCTAssertTrue(text(of: readerSummary).contains("Apple Vision"),
+                      "fresh install without downloaded models should default to Apple Vision, got: \(text(of: readerSummary))")
+        XCTAssertTrue(app.buttons["ap.ocr.advisor"].firstMatch.exists)
+        XCTAssertTrue(app.buttons["ap.ocr.openSettings"].firstMatch.exists)
+        let mainWindow = app.windows.matching(NSPredicate(format: "title CONTAINS %@", "Archive Processor")).firstMatch
+        if mainWindow.exists { shoot(mainWindow, "s314-sidebar-setup") }
+
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        let picker = settings.popUpButtons["ap.settings.readerPicker"].firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        XCTAssertFalse(text(of: picker).contains("not downloaded"), "fresh install must not select a not-downloaded reader")
+        XCTAssertFalse(settings.staticTexts["ap.settings.managedOCRHome"].firstMatch.exists)
+
+        XCTAssertTrue(app.showSettingsPanel("Subscriptions"))
+        let status = settings.staticTexts["ap.settings.localAgentStatus"].firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 5))
+        let statusText = text(of: status)
+        XCTAssertTrue(statusText.localizedCaseInsensitiveContains("not installed"),
+                      "uninstalled CLI should state it is not installed, got: \(statusText)")
+        XCTAssertFalse(statusText.localizedCaseInsensitiveContains("subscription"))
+        XCTAssertFalse(statusText.localizedCaseInsensitiveContains("billing"))
+        XCTAssertFalse(settings.buttons["Detect & Verify"].firstMatch.exists,
+                       "Detect & Verify should stay hidden when the CLI is not installed")
+        shoot(settings, "s311-subscriptions-clean")
+
+        XCTAssertTrue(app.showSettingsPanel("APIs"))
+        XCTAssertFalse(settings.staticTexts["Not set"].firstMatch.exists,
+                       "clean APIs tab should show no Not set rows")
+        for provider in ["Gemini", "Anthropic", "OpenAI", "Mistral", "OpenRouter", "Gateway"] {
+            XCTAssertFalse(settings.buttons["ap.settings.editKey.\(provider)"].firstMatch.exists,
+                           "unconfigured \(provider) should be behind Add API Key…")
+        }
+        let addKey = settings.descendants(matching: .any)["ap.settings.addAPIKey"].firstMatch
+        XCTAssertTrue(addKey.waitForExistence(timeout: 5), settings.debugDescription)
+        shoot(settings, "s311-apis-clean")
+    }
+
     /// Scrolls the Settings pane toward `element` until it can be clicked: Scope sits above the date rows, which are
     /// below the first screen, so a fixed direction overshoots one or the other.
     private func bringIntoView(_ element: XCUIElement, in settings: XCUIElement) {
