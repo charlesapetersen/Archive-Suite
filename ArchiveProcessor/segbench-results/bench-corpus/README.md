@@ -1519,6 +1519,24 @@ python3 "$corpus/l17_imvo_newspaper.py" \
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-lang-script-expand.md#l17-qonce-isixhosa-newspaper-freeze--2026-12-14) ·
 [Sol measurement card](ext-l17-gpt-6.2-sol.md).
 
+### L33 — Handwritten colonial Spanish from Trinidad, 1688
+
+Thirty-three full pages from [Archivo General de Indias, Santo Domingo 179, R.1, N.34](https://fromthepage.com/nativeboundunbound/native-bound-unbound-archive-of-indigenous-slavery/agi-santo-domingo-179-r1-n-34): Governor Sebastián de Roteta’s letters from San José de Oruña, the auto declaring some 300 enslaved Indigenous men and women free, the register of the people freed, with their names, ages and origins, and later reports to the king. [Native Bound Unbound: Archive of Indigenous Slavery](https://nativeboundunbound.org/) transcribed the work on FromThePage and publishes the transcriptions under CC BY-NC 4.0. The scans come from the Archivo General de Indias through PARES and are not republished. Credit the Archivo General de Indias, Native Bound Unbound, and the people whose freedom the record documents.
+
+The draw is every page written in Trinidad whose IIIF transcription annotation names two individual contributors besides the project account, less two short fragments. It is 33 pages, below the standard 40. Twenty-four pages are the register, which has names in a left margin and a tally column, and nine are prose letters and reports. The manifest’s `layout` field records which is which, and scores are reported for both. The publisher’s editors expanded abbreviations and modernized capitalization. The reference keeps those readings, so a reader that copies the abbreviations loses points on every page and the stratum’s score is a lower bound. The builder removes the editorial position labels and supplied text in `[*…]`, and keeps the line breaks, hyphens and the transcribers’ `~` mark.
+
+Restore the pairs by passing a scratch directory to the builder. It retrieves each published annotation and scan and verifies the transcription, reference and image hashes.
+
+```sh
+corpus=ArchiveProcessor/scripts/segbench/corpus
+python3 "$corpus/l33_agi_trinidad.py" \
+  ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl "$scratch/pages"
+```
+
+[Source audit](../../../execution-plans/items/W52.bench-expand-slices/20261216-W52.bench-expand-strata-americas-oceania-l33-source-audit.md) ·
+[Review evidence and exposure](../../../execution-plans/items/W52.bench-expand-slices/20261216-W52.bench-expand-strata-americas-oceania-l33-gate-checks.md) ·
+[Freeze](../../../execution-plans/items/W52.bench-expand-slices/20261216-W52.bench-expand-strata-americas-oceania-l33-freeze.md).
+
 ### L34 — Handwritten Wiradjuri vocabulary from Wellington Valley, 1837–1840
 
 Forty full leaf sides from *A collection of Words and Phrases of the Wirradhurrei Dialect Commenced 1837*. The draw takes the first 40 pages with a published transcription table in the range 145–188 of [James Günther’s B 505 manuscript](https://archival.sl.nsw.gov.au/Details/archive/110367926). The catalogue records the manuscript as out of copyright. Credit the Mitchell Library, State Library of New South Wales, the [Rediscovering Indigenous Languages volunteers](https://fromthepage.com/statelibrarynsw/rediscovering-indigenous-languages), and the Wiradjuri speakers whose language the manuscript documents. [FromThePage terms](https://content.fromthepage.com/terms-of-service/) carry the original work’s rights to contributed transcriptions.

@@ -40298,6 +40298,14 @@
     "pages": 40
    },
    {
+    "stratum": "L33",
+    "language": "Spanish",
+    "script": "Latin",
+    "era": "1688",
+    "kind": "Handwritten colonial correspondence and register",
+    "pages": 33
+   },
+   {
     "stratum": "L34",
     "language": "Wiradjuri / English",
     "script": "Latn",
@@ -68089,6 +68097,183 @@
      "sample_image_url": null
     },
     {
+     "id": "L33",
+     "corpus": "extension",
+     "status": "frozen_unscored",
+     "region": "caribbean",
+     "region_label": "Caribbean",
+     "era": "1500_1750",
+     "era_label": "1500\u20131750 (Early Modern)",
+     "period_detail": "1688",
+     "script": "Latin",
+     "languages": "Spanish",
+     "kind": "Handwritten colonial correspondence and register",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 33,
+     "countries": [
+      "TT"
+     ],
+     "place": "St. Joseph (San Jos\u00e9 de Oru\u00f1a), Trinidad and Tobago",
+     "place_precision": "provenance",
+     "place_basis": "Native Bound Unbound\u2019s source description and the governor\u2019s letters place the file\u2019s Trinidad pages at San Jos\u00e9 de Oru\u00f1a, the island\u2019s Spanish capital, now St. Joseph. The pin marks St. Joseph using OpenStreetMap node 477498413.",
+     "lon": -61.413945,
+     "lat": 10.655556,
+     "x": 320.32,
+     "y": 215.77,
+     "best_cloud": null,
+     "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Thirty-three pages from Trinidad: the governor\u2019s letters, the auto freeing some 300 enslaved Indigenous people and the register of their names, with Native Bound Unbound\u2019s transcriptions of the Archivo General de Indias file.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581212"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581213"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581215"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581218"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581225"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581230"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581238"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581239"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581240"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581241"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581242"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581243"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581244"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581246"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581247"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581248"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581251"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581252"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581253"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581254"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581255"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581256"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581257"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581258"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581259"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581260"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581261"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581262"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581263"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581264"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581266"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581269"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://fromthepage.com/display/display_page?page_id=32581284"
+      }
+     ],
+     "licences": [
+      "Transcriptions by Native Bound Unbound: Archive of Indigenous Slavery, CC BY-NC 4.0. Scans of the Archivo General de Indias via PARES (\u00a9 Archivos Estatales, Ministerio de Cultura), not republished. Credit the Archivo General de Indias and Native Bound Unbound."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "L34",
      "corpus": "extension",
      "status": "scored",
@@ -74637,11 +74822,11 @@
     }
    ],
    "summary": {
-    "captured_strata": 71,
-    "captured_pages": 2919,
+    "captured_strata": 72,
+    "captured_pages": 2952,
     "frozen_pages": 895,
-    "extension_pages": 2029,
-    "total_pages": 2924,
+    "extension_pages": 2062,
+    "total_pages": 2957,
     "local_ready": 24,
     "cloud_leads": 12,
     "both_struggle": 19,

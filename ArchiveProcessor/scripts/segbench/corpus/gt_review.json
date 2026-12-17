@@ -189,6 +189,15 @@
       "host": "sv.wikisource.org",
       "sha256": "db8506a9b6445a6b9c5243cf3b3d188e730a7878bdce510095f9e1d707c47d58"
     },
+    "L33": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Native Bound Unbound: Archive of Indigenous Slavery",
+      "url_field": "item_url",
+      "host": "fromthepage.com",
+      "sha256": "62206c4f3c27f78b70655e0e8d421812e7e19cff416ba702bc0c9a8185cba1f0",
+      "review_evidence": "Publisher marks all 90 pages of the work complete with none needing review. Each of the 33 selected pages’ IIIF transcription annotations names two individual contributors besides the project account and points to the matching canvas. The project's published standards require review of every transcription.",
+      "publisher_work": "https://fromthepage.com/nativeboundunbound/native-bound-unbound-archive-of-indigenous-slavery/agi-santo-domingo-179-r1-n-34"
+    },
     "L34": {
       "gt_origin": "external-human-verified",
       "publisher": "State Library of New South Wales, Rediscovering Indigenous Languages",
@@ -394,7 +403,7 @@
       "review_evidence": "23 leaves of the 1905 Kokkaron: 10 validated and 13 proofread. Pinned revisions, used as published without the page-status wrapper."
     }
   },
-  "readme_sha256": "3cb88bf1d634e94e4d7339b20a937afc61db061cbf4c1c08d9f6502fce715476",
+  "readme_sha256": "2331a7b43fe6cd6886f6bf5f0c24e43441ddf9b4558c19bf042111f20055a39d",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -431,6 +440,7 @@
     "l19_livingstone_diary.py": "5bb9c17c976084e22b879889fbede47770134d636375e91d162b7d2f2ef7155f",
     "l21_hassall_letterbook.py": "7d8ea82ed9d2f5ae5650f09b881a359f0d0e3c7549afaa82b6cfa92b905f745a",
     "l27_nordiska_essayer.py": "5118e4bbc5799329e0664522d64b4b63a7ad262d9e288452efb7f4a14946d3f2",
+    "l33_agi_trinidad.py": "ca3ef1cae16313f65b8fd56943b3968e55446fb9d188f76e212c35458587fa0d",
     "l34_gunther_wordlist.py": "89d12cd1f253ea75fada28205844c543803c2f62485b933f34b4f0a37fb9a480",
     "layout_photo_cluster.py": "2e8538aab7e31bd9ffccdfa6ed3e456ba91f8d2f49a63d046462c6d2a642d9e5",
     "logprob_cluster.py": "e59450ebb7c1dc4c4ac8ebcd765399b31551cfc6cf245b448aae0e6b5bcc3062",
