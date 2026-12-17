@@ -42183,6 +42183,29 @@
    },
    {
     "stratum": "N25",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 39,
+    "nes": 0.021958277517560056,
+    "word_f1": 0.0,
+    "chars_read": 6445,
+    "truth_chars": 26196,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.017366509624249144,
+     0.026687356145932067
+    ],
+    "word_f1_ci95": [
+     0.0,
+     0.0
+    ],
+    "report": "bench-corpus/ext-n25-apple-vision-20261216.md",
+    "route": "local"
+   },
+   {
+    "stratum": "N25",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Panel prompt, low effort",
     "pages": 40,
@@ -71498,8 +71521,8 @@
       "parent_stratum": null
      },
      "best_local": {
-      "nes": 0.3,
-      "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
+      "nes": 2.2,
+      "reader": "Apple Vision",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -71521,6 +71544,12 @@
       ],
       "local": [
        {
+        "nes": 2.2,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
         "nes": 0.3,
         "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
         "scope": "stratum",
@@ -71529,7 +71558,7 @@
       ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": 5.59,
+     "cloud_local_gap": 3.69,
      "verdict": "both_struggle",
      "note": "Two colonial-era editions with validated Wikisumber references. GPT-6.2 Sol returned Javanese letters on 7 of 40 pages and marked text illegible on every page.",
      "source_links": [

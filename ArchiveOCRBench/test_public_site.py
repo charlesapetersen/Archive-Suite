@@ -350,7 +350,12 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((gujarati_vision["pages"], gujarati_vision["with_text"]), (40, 40))
         self.assertIn(("Apple Vision", round(100 * gujarati_vision["nes"], 2)),
                       {(row["reader"], row["nes"]) for row in gujarati_era["score_details"]["local"]})
-        bambarre = next(row for row in world_era["items"] if row["id"] == "L19")
+        javanese_era = next(row for row in world_era["items"] if row["id"] == "N25")
+        javanese_vision, = (row for row in scores if row["stratum"] == "N25" and row["reader"] == "Apple Vision")
+        self.assertEqual((javanese_vision["pages"], javanese_vision["with_text"]), (40, 39))
+        self.assertIn(("Apple Vision", round(100 * javanese_vision["nes"], 2)),
+                      {(row["reader"], row["nes"]) for row in javanese_era["score_details"]["local"]})
+        bambarre =next(row for row in world_era["items"] if row["id"] == "L19")
         self.assertEqual((bambarre["pages"], bambarre["region"], bambarre["era"], bambarre["medium"],
                           bambarre["countries"], bambarre["place_precision"]),
                          (40, "central_africa", "1750_1900", "handwriting", ["CD"], "regional_anchor"))
