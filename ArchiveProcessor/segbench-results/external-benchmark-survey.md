@@ -2618,3 +2618,146 @@ Three web-reading subagents fetched and summarized the source pages for this
 pass. Facts marked as second-hand or from a machine summary have not been
 verified against the primary page. No pages were frozen. The pass used no
 Colab compute, no Mac heavy lock, no OCR model calls and $0 in API spend.
+
+## December 16, 2026 · Celtic and Baltic Europe, Romanian, Maltese and Hungarian; Odia, Assamese, Tamil and Bengali
+
+This pass covered languages that no earlier pass had searched: **Irish,
+Scottish Gaelic, Welsh and Breton**; **Lithuanian, Latvian and Estonian**
+(the Baltic half of `L15`, whose frozen pages are Danish); **Romanian,
+Albanian, Maltese and Hungarian**; and **Odia, Assamese, Tamil and Bengali**,
+which the `E16+`/`L17+` rotation names among unrepresented scripts. It also
+rechecked WildHandBench and looked for December 2026 dataset papers. Each
+candidate was screened against the Pre-Freeze Gate: non-canonical exposure
+(Check 1), upstream training overlap (Check 2), duplicate works (Check 3) and
+independently published, human-verified full-page truth with at least 20
+pages (Check 5). No source in this pass is ready for a freeze without a
+further check.
+
+### Irish, Welsh and the other Celtic languages
+
+- **Borrow *An Gaodhal* (Brooklyn, 1881–1898, Irish and English in Cló
+  Gaelach and roman type) as the first lead for a bilingual Irish stratum.**
+  Read on the data paper: 2,290 full newspaper pages in ALTO XML, corrected
+  "via single-person review by a native Irish speaker able to read Cló
+  Gaelach script". No second reviewer is named, so the truth is human but
+  only single-checked. Text is CC BY-SA 4.0; the images, from University of
+  Galway Digital Collections, are CC BY-NC 4.0, so they can be scored locally
+  but not redistributed. Two public Transkribus models (#61350 Irish and
+  #501397 bilingual) were trained on 2,067 pages, with 229 held out for
+  validation. Draw only from those 229 pages, after confirming the split
+  manifest in the repository, and treat both Transkribus models as exposed
+  (Check 2). The method to borrow: lenited consonants (ḃ, ċ, ḋ …) stay as
+  dotted Unicode, not normalised to *bh*, *ch*, *dh*, so dotted letters
+  should be scored separately from base letters. The paper's language split
+  (about 381 mostly Irish, 896 mostly English and 1,019 mixed pages) comes
+  from a search summary and is unverified; it would support reporting mixed
+  pages as their own cell.
+  [Data paper (JOHD)](https://openhumanitiesdata.metajnl.com/articles/10.5334/johd.621) ·
+  [Repository](https://doi.org/10.58153/7s7n3-58a49)
+- **Hold the Dúchas Schools' Collection (1930s Irish and English
+  schoolchildren's handwriting).** Volunteers have transcribed more than
+  450,000 pages under CC BY-NC 4.0, with an XML API (second-hand). A search
+  summary says some volumes were pre-transcribed with the National Folklore
+  Collection's own HTR, so a volunteer page may be a corrected model draft.
+  Before any draw, find volumes transcribed from scratch and confirm bulk
+  terms.
+- **Skip `openai/welsh-texts` as truth.** Its 2,909 rows (1552–1907 Welsh
+  books and letters, CC BY-SA 4.0) were transcribed by GPT-4o, which fails
+  the zero-tolerance truth rule. No open human page truth turned up for
+  Welsh newspapers, Scottish Gaelic or Breton.
+
+### Baltic languages (L15)
+
+- **Hold the Latvian Fraktur books repository
+  (`just-a-book-archivist/latvian-fraktur-books`).** Eight books by Skalbe
+  (1911–12) in the old orthography, one diplomatic text file per page with
+  original line breaks; scans from the Internet Archive and the National
+  Library of Latvia; text CC BY-SA 4.0. A Tesseract `frak2021` draft was
+  proofread twice by humans, word by word against cut-outs and then line by
+  line. The maintainer is anonymous and the page count is not stated. Before
+  a draw, read the commit history for the proofreaders and count the pages.
+  Its anomaly log (`anmerkungen.tsv`) is a pattern worth copying for
+  diplomatic truth.
+  [Repository](https://github.com/just-a-book-archivist/latvian-fraktur-books)
+- **Hold the Estonian DIGAR crowdsourced corrections (Zenodo 13325713,
+  CC BY 4.0, National Library of Estonia).** The release is a 12 MB table of
+  article-level corrections by anonymous registered users. No page images
+  or page alignment were seen, and one search summary mentions an LLM in a
+  related use. Check page alignment and LLM involvement before it counts as
+  truth. [Zenodo 13325713](https://zenodo.org/records/13325713)
+- **Skip ArchXAI (Estonian, Latvian and Russian handwriting, late 19th and
+  early 20th c.) for now.** Archive staff transcribed more than 13,000
+  images, but only the HTR models are published. Record those models as
+  exposed to Baltic archival hands (Check 2).
+- **Lithuanian stays open.** No dataset turned up, and the Lithuanian
+  Wikisource quality category could not be read through the API.
+
+### Romanian, Maltese, Hungarian and Albanian
+
+- **Hold the 19th-century Romanian Transitional Script set (Kaggle
+  `mariuspenteliuc/rts-ocr`).** A search summary gives 156 pages, 1833–1864,
+  from the university libraries of Timișoara, Iași and Cluj, packaged as
+  Tesseract line files. The Kaggle page did not render, so the license, the
+  transcriber and whether full pages are included are unconfirmed. Two
+  Transkribus models with "Romanian Transitional Script" in their names
+  probably trained on it.
+- **Hold Miktub (Maltese manuscripts, LT4HALA 2026).** 35 pages transcribed
+  by specialists, best CER 4.68% (VAN). The paper says the data will be
+  released on acceptance; no repository was found.
+  [Paper](https://aclanthology.org/2026.lt4hala-1.39/)
+- **Skip Hungarian for now.** The Transkribus 19th–20th c. Hungarian
+  handwriting model (1,265 training pages from the József Kiss
+  correspondence, Petőfi Literary Museum) publishes no truth, so it is only
+  an exposure note. Zenodo 18277764 is synthetic. No open Hungarian print
+  truth turned up.
+- **Albanian stays open.** Nothing was found.
+
+### Odia, Assamese, Tamil and Bengali
+
+- **Borrow the ORB-Indic recipe; hold the dataset.** `arXiv:2511.04161`
+  (November 2025) builds about 30 full pages per language for 11 Indic
+  languages, Bengali, Tamil, Odia and Assamese included, from Wikisource
+  level-4 (validated) pages, cleaned by hand. No dataset link was found, and
+  page dates are not given. The recipe matches the one this survey already
+  uses for Cyrillic and Igbo Wikisource.
+  [Paper](https://arxiv.org/abs/2511.04161)
+- **Tamil, Bengali and Assamese Wikisource are leads, pending a per-book
+  date filter.** Category sizes read through the MediaWiki API by a
+  subagent, and not rechecked here, give roughly 80,900 validated Tamil
+  pages, 14,200 Bengali and 45,200 Assamese. The Odia count found (1,116)
+  may be the proofread rather than the validated category. Before a draw:
+  list Index pages of pre-1930 books, keep level-4 pages only, check each
+  scan's Commons terms, screen out scripture and canonical literature
+  (Check 1), and remember that every large model has read Wikisource text.
+  A volunteer may also have started from OCR, so a page's history should
+  show human edits.
+- **Skip THPLMD (Tamil palm-leaf, Mendeley `xz9rx5wfc5.1`, CC BY 4.0).** Its
+  262 leaves have binarisation truth only, no transcription.
+- **Hold the CICT Tirukkural palm-leaf corpus** (1,329 verified line
+  transcriptions, from a search summary). It is line-level, canonical
+  literature (fails Check 1 for a main stratum) and of unknown terms.
+- **Not checked:** Project Madurai, BanglaWriting, Bengali.AI and the
+  IIIT-Hyderabad historical sets.
+
+### December 2026 papers
+
+- **Skip Tanggv Tumen for truth (`arXiv:2612.08137`, December 1).** One
+  million Manchu word images (30,091 forms) from 15 Staatsbibliothek zu
+  Berlin titles, CC BY 4.0. Labels come from unanimous agreement of three
+  recognizers, audited at 99.2%, so they are model-made and fail the truth
+  rule. Its source titles and recognizers are worth noting for the Manchu
+  routing above, and any page from those 15 titles counts as exposed.
+- `arXiv:2612.24718` (Sicilian Greek and Latin inscriptions, 27 models) names
+  no dataset release. The arXiv search did not filter by date, so other
+  December papers may have been missed.
+
+### WildHandBench
+
+Rechecked on 2026-12-16 (`arXiv:2608.22959`): the abstract page still links
+no dataset, code or Hugging Face release. Keep on watch.
+
+Two web-reading subagents fetched and summarized the source pages. The *An
+Gaodhal* data paper and the Tanggv Tumen abstract were reread directly; other
+facts marked as second-hand or from a search summary have not been verified
+against the primary page. No pages were frozen. The pass used no Colab
+compute, no Mac heavy lock, no OCR model calls and $0 in API spend.
