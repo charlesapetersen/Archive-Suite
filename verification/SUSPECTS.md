@@ -3634,9 +3634,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/OCRView.swift` (`isInReviewMode` ~L1569, Clear ~L1653, Cancel gating ~L1669, `performFileAction` ~L2282–2291, `runControls` ~L1486–1496); `OCR/OCRProcessor+Tagging.swift` (~L880). From `33508fddf`, `d58e51ce9`.
 - **Would confirm it:** VM XCUITest on scratch input: reach Manual Tagging, click Clear in the main window; confirmed if the list empties while the review window stays up, or if a retry runs mid-review.
 - **Would clear it:** the main window's mutating controls are disabled while a review window is up, with a visible "Review in progress" state and a way to bring the window forward.
-- **Status:** `open` · verification queued as `W49.proc-s305-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s305-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s305-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed by failing-first VM XCUITest (`testS305MainWindowLockedDuringManualTaggingReview`: Clear was enabled under Manual Tagging Review); fixed by tracking `OCRProcessor.activeReviewWindowTitle` + `ReviewWindowRegistry`, locking main-window mutating controls/actions/shortcuts when any standalone review window is up, showing `"Review in progress: finish “…”"` under Start, keeping `activeRunProgress` (Cancel) visible, and adding a `Show Review Window` button (`ap.ocr.showReviewWindow`). Verified passing in VM XCUITest.
 
 ### S-306 · The “Reading pages” bar restarts for every PDF and drops to a spinner within one stage
 
@@ -3656,9 +3657,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/OCRView.swift` (~L901–903); `Views/ManualSegmentTagView.swift` `sync` (~L768–790); `OCR/OCRProcessor+ReviewFlows.swift` `prepareFullSegmentationReview` (~L1700–1715). From `47997dca5`.
 - **Would confirm it:** VM XCUITest: resize the rotation review window, press Return to continue to segmentation; confirmed if the window's frame or identity changes.
 - **Would clear it:** one window survives the handoff with its frame, and only its title changes.
-- **Status:** `open` · covered by `W49.proc-s305-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s305-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s305-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed by failing-first VM XCUITest (`testS307RotationToSegmentationHandoffKeepsWindowFrameAndState`: thumbnail size reset to 400px on handoff); fixed in `ReviewWindowPresenter` (extracted to `Views/ReviewWindowPresenter.swift`) by reusing the existing `NSWindow` and updating only `title` while `isPresented` remains true, with a shared `autosaveKey: "Document Segmentation Review"` for the rotation/segmentation window. Verified passing in VM XCUITest and `ReviewWindowBehaviorTests`.
 
 ### S-308 · A 2-up PDF spread is split with no Keep Whole proposal, and silently not split on batch, pre-OCRed and resume runs
 
@@ -3679,9 +3681,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/BoxFolderConfirmSheet.swift` (~L134–136); `Views/OCRView+DocumentSegmentReviewSheet.swift` (~L271–304). From `0fb325858`.
 - **Would confirm it:** read-only: the two key maps at origin/main differ for 3 and 4.
 - **Would clear it:** one key map for Box, Folder and Not-a-label across both windows (letters can stay).
-- **Status:** `open` · covered by `W49.proc-s305-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s305-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s305-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed by failing-first VM XCUITest (`testS309BoxFolderConfirmDigitKeysMatchSegmentationReview`: pressing `1` did not mark Not a label); aligned `BoxFolderConfirmSheet` digit keys with `DocumentSegmentReviewSheet` (`3`/B Box, `4`/F Folder, `1`/D/X Not a label/document) and updated caption and `testBoxFolderReviewClassificationAndConfirmationByKeyboard`. Verified passing in VM XCUITest.
 
 ### S-310 · The wizard's Features step starts with tagging, dating and naming all on, whatever the user saved
 
@@ -3858,9 +3861,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/ManualTaggingReviewView.swift` (~L82–86); `Views/TypedDateField.swift` `apply`/`seed`; `OCR/OCRProcessor+Tagging.swift` `persistManualTaggingCursor`. From `33508fddf`.
 - **Would confirm it:** VM XCUITest: type an unreadable date, Back, Next; confirmed if the warning is gone and the stored date differs from the typed text.
 - **Would clear it:** the warning persists until the text is valid or cleared, or Back keeps the typed text.
-- **Status:** `open` · covered by `W49.proc-s305-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s305-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s305-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed by failing-first VM XCUITest (`testS325ManualTaggingBackKeepsUnreadableDateAndWarning`: warning cleared and typed text vanished after Back and Next); fixed by preserving `unreadableDateText` / `unreadableSentWithText` on `ManualTagSegment` / `SegmentTagData` and seeding `TypedDateField` / `SentWithDateSection` from the preserved text while `unreadable` is true, plus gating `Review Collection Names` on all cards having valid dates. Verified passing in VM XCUITest.
 
 ### S-326 · “Set aside. It will be tried with another reader” is shown for every mid-run failure, on routes with no fallback pass
 
@@ -3880,9 +3884,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/OCRView+DocumentSegmentReviewSheet.swift` (~L105, L532–536). From `47997dca5`.
 - **Would confirm it:** VM: rotate a page 90°, leave and re-enter the rotation review; confirmed if the selected radio reads 0°.
 - **Would clear it:** the base is captured once per run (or labels are absolute).
-- **Status:** `open` · covered by `W49.proc-s305-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s305-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s305-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed by failing-first VM XCUITest (`testS327RotationReviewReentryKeepsOriginalBase`: re-entering Review Rotation via Undo from Labels re-zeroed `0°` onto the edited `90°` angle); fixed by storing the starting orientation once per run in `OCRProcessor.rotationReviewBaseDegrees` (`captureRotationReviewBaseIfNeeded()` / `rotationReviewBase(for:)`, reset on run start/Clear), plus `.contentShape(Rectangle())` on `rotationRadio`. Verified passing in VM XCUITest (`testS327RotationReviewReentryKeepsOriginalBase` and `KeyboardNavigationUITests/testRotationReviewDistinguishesPlainAndCommandBrackets`).
 
 ### S-328 · Saved review-window frames are restored without an on-screen clamp
 
@@ -3891,9 +3896,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/ManualSegmentTagView.swift` (~L779–786); `ContentView.swift` `MainWindowSetup`. From `d58e51ce9`.
 - **Would confirm it:** write a frame for `Processor Review Document Segmentation Review` outside the VM screen into the defaults, reach the review; confirmed if the window appears partly off-screen.
 - **Would clear it:** AppKit constrains it, or the presenter clamps to `visibleFrame`.
-- **Status:** `open` · covered by `W49.proc-s305-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s305-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s305-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed via macOS `NSWindow.setFrameUsingName` that partially off-screen saved frames (titlebar on-screen, bottom Confirm/Finish bar below the display) are left unclamped (`contained=false`); fixed by adding `ReviewWindowFrameClamp.clamped(_:to:)` and clamping restored frames in `ReviewWindowPresenter.Coordinator.sync`. Verified passing in `ReviewWindowBehaviorTests` (real `NSWindow` + `UserDefaults.standard`) and VM XCUITest (`testS328SavedReviewWindowFrameClampedOnScreen`).
 
 ### S-329 · Three routes to Improve OCR on a flagged page
 

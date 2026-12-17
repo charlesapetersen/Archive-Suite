@@ -54,7 +54,7 @@ struct BoxFolderConfirmSheet: View {
                         .fontWeight(.semibold)
                     Text("Verify each identification. Choose “Not a label” for anything that is actually a document.")
                         .font(.caption)
-                    Text("↑ ↓ Move · B or 1 Box · F or 2 Folder · D, X or 3 Not a label · Return Confirm")
+                    Text("↑ ↓ Move · B or 3 Box · F or 4 Folder · D, X or 1 Not a label · Return Confirm")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -125,19 +125,28 @@ struct BoxFolderConfirmSheet: View {
             focusedID = focusedID ?? visibleIDs.first
             keysFocused = true
         }
-        // Up/Down move between rows; B, F and D (or 1, 2, 3; X too) set Box, Folder or Not a label (document); Return confirms. The same ergonomics as the segmentation review.
+        // Up/Down move between rows; B/3 Box, F/4 Folder, D/X/1 Not a label (document) — matching the digit map in Document Segmentation Review (S-309); Return confirms.
         .onKeyPress(keys: [.upArrow, .downArrow]) { press in
             guard keysFocused, press.isUnmodifiedNavigationKey else { return .ignored }
             move(press.key == .upArrow ? -1 : 1)
             return .handled
         }
-        .onKeyPress(characters: CharacterSet(charactersIn: "1bB")) { press in classify(.boxLabel, press) }
-        .onKeyPress(characters: CharacterSet(charactersIn: "2fF")) { press in classify(.folderLabel, press) }
-        .onKeyPress(characters: CharacterSet(charactersIn: "3dDxX")) { press in classify(.documentStart, press) }
+        .onKeyPress(characters: CharacterSet(charactersIn: "3bB")) { press in classify(.boxLabel, press) }
+        .onKeyPress(characters: CharacterSet(charactersIn: "4fF")) { press in classify(.folderLabel, press) }
+        .onKeyPress(characters: CharacterSet(charactersIn: "1dDxX")) { press in classify(.documentStart, press) }
         .onKeyPress(.return) {
             guard keysFocused, !TextEditingGuard.isEditingText else { return .ignored }
             processor.confirmBoxFolderReview()
             return .handled
+        }
+    }
+
+    static func classification(forKey key: Character) -> DocumentClassification? {
+        switch key {
+        case "3", "b", "B": return .boxLabel
+        case "4", "f", "F": return .folderLabel
+        case "1", "d", "D", "x", "X": return .documentStart
+        default: return nil
         }
     }
 

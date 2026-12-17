@@ -21,6 +21,19 @@ class OCRProcessor: ObservableObject {
     /// W49.proc-run-queue-verify: what the processor contributes to the queue's advance decision. A run waiting on a
     /// sheet has `isProcessing` false (manual tagging and segmentation set it so, S-080), so each wait holds the queue
     /// as final review does; an interrupted run or pending batch holds it as it holds Start (S-079).
+    /// Title of the currently open standalone review window, if any (S-305).
+    var activeReviewWindowTitle: String? {
+        if awaitingDocumentReview {
+            return reviewRotationOnly ? "Review Rotation" : "Document Segmentation Review"
+        }
+        if awaitingBoxFolderConfirmation { return "Confirm Box & Folder Labels" }
+        if awaitingManualTagging { return "Manual Tagging Review" }
+        if awaitingManualSegTag { return "Segment & Tag" }
+        if awaitingCollectionConfirmation { return "Review Collection Names" }
+        if awaitingFlaggedReview { return "Check Flagged Boundaries" }
+        return nil
+    }
+
     var isWaitingForProcessingReview: Bool {
         awaitingFinalReview || awaitingManualTagging || awaitingManualSegTag || awaitingDocumentReview
             || awaitingFlaggedReview || awaitingRetryDecision || awaitingCollectionConfirmation
@@ -275,6 +288,9 @@ class OCRProcessor: ObservableObject {
     /// rotation control (no classification/box-folder radios). When false it's the segmentation/
     /// tagging review, which shows classification only (rotation is a separate step, applied for display).
     @Published var reviewRotationOnly = false
+    /// Starting rotation per file for the current run's rotation review, captured once so re-entering
+    /// the review keeps "0°" anchored to the original orientation rather than the last edited angle (S-327).
+    @Published var rotationReviewBaseDegrees: [URL: Int] = [:]
     /// Fixed for the pass so turning an uncertain page leaves its row available for further edits and Undo.
     var rotationReviewFileIndices: Set<Int>?
     var documentReviewContinuation: CheckedContinuation<Void, Never>?

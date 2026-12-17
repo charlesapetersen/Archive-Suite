@@ -15,7 +15,6 @@ struct DocumentSegmentReviewSheet: View {
         return processor.earlyPageReview?.history ?? processor.windowBoundaryReview?.history ?? localHistory
     }
     @State private var thumbnailSize: CGFloat = 400
-    @State private var displayedRotation: [DocumentReviewItem.ID: Int] = [:]
     @State private var focusedIndex: Int = 0
     @State private var pagePreview: URL?
     @State private var showsFilter = false
@@ -101,11 +100,6 @@ struct DocumentSegmentReviewSheet: View {
         ))
     }
 
-    /// Keep the initial orientation even as the user turns the photo or replays an edit.
-    private func captureDisplayedRotation() {
-        displayedRotation = Dictionary(uniqueKeysWithValues: processor.documentReviewItems.map { ($0.id, $0.rotationDegrees) })
-    }
-
     private var focusedItem: Binding<DocumentReviewItem> {
         reviewItem(at: focusedIndex)
     }
@@ -185,7 +179,7 @@ struct DocumentSegmentReviewSheet: View {
                                 isFocused: idx == focusedIndex,
                                 showDocumentClasses: showDocClasses,
                                 rotationOnly: rotationOnly,
-                                displayedRotation: displayedRotation[processor.documentReviewItems[idx].id] ?? 0,
+                                displayedRotation: processor.rotationReviewBase(for: processor.documentReviewItems[idx]),
                                 fixedFacingPage: processor.facingPageURLs.contains(processor.documentReviewItems[idx].fileURL),
                                 checked: processor.reviewCheckedFileIndices.contains(
                                     processor.documentReviewItems[idx].fileIndex),
@@ -204,7 +198,7 @@ struct DocumentSegmentReviewSheet: View {
                     .padding()
                 }
                 .onChange(of: rotationOnly) { _, isRotation in
-                    if isRotation { captureDisplayedRotation() }
+                    if isRotation { processor.captureRotationReviewBaseIfNeeded() }
                     focusedIndex = visibleIndices.first ?? 0
                     keysFocused = true
                     scrollProxy.scrollTo(focusedIndex, anchor: .center)
@@ -246,7 +240,7 @@ struct DocumentSegmentReviewSheet: View {
         .onAppear {
             focusedIndex = visibleIndices.first ?? 0
             keysFocused = true
-            if rotationOnly { captureDisplayedRotation() }
+            if rotationOnly { processor.captureRotationReviewBaseIfNeeded() }
             refreshCoverOptions()
         }
         .windowNavigation(navigation, contentFocused: keysFocused, filterFocused: filterFocused)
@@ -544,6 +538,7 @@ struct DocumentReviewRow: View {
                     .font(.caption2)
                     .foregroundStyle(.primary)
             }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])

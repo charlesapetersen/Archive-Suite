@@ -17,6 +17,8 @@ struct TypedDateField: View {
     let label: String
     @Binding var date: ArchiveDate?
     @Binding var unreadable: Bool
+    /// Optional backing storage for unreadable typed text so navigating away and returning keeps the text and warning (S-325).
+    var unreadableText: Binding<String>? = nil
     /// Shown when `date` is nil but the stored strings are not empty (`TypedDateTags.rawText`).
     var fallbackText: String = ""
     var read: (String) -> DateFieldEntry.Reading = DateFieldEntry.archiveDate
@@ -92,9 +94,13 @@ struct TypedDateField: View {
 
     private func seed() {
         written = .some(date)
-        text = date.map {
-            presentation == .displayInField || $0.requiresWholeDateTag ? $0.entryText : $0.wireValue
-        } ?? fallbackText
+        if unreadable, let preserved = unreadableText?.wrappedValue, !preserved.isEmpty {
+            text = preserved
+        } else {
+            text = date.map {
+                presentation == .displayInField || $0.requiresWholeDateTag ? $0.entryText : $0.wireValue
+            } ?? fallbackText
+        }
         apply(text)
     }
 
@@ -102,12 +108,15 @@ struct TypedDateField: View {
         switch read(value) {
         case .empty:
             if unreadable { unreadable = false }
+            if let unreadableText, !unreadableText.wrappedValue.isEmpty { unreadableText.wrappedValue = "" }
             write(nil)
         case .date(let d, _):
             if unreadable { unreadable = false }
+            if let unreadableText, !unreadableText.wrappedValue.isEmpty { unreadableText.wrappedValue = "" }
             write(d)
         case .unreadable:
             if !unreadable { unreadable = true }
+            if let unreadableText, unreadableText.wrappedValue != value { unreadableText.wrappedValue = value }
         }
     }
 
@@ -124,6 +133,7 @@ struct SentWithDateSection<Proposal: View>: View {
     @Binding var sentWith: String
     @Binding var uncertain: Bool
     @Binding var unreadable: Bool
+    var unreadableText: Binding<String>? = nil
     /// What an empty field means here, said under the explanation.
     var emptyMeaning: String = "Leave it empty for an item that was not enclosed with a letter."
     var startsExpanded = false
@@ -156,6 +166,7 @@ struct SentWithDateSection<Proposal: View>: View {
                         .fixedSize(horizontal: false, vertical: true)
                     proposal()
                     TypedDateField(label: "Sent with", date: date, unreadable: $unreadable,
+                                   unreadableText: unreadableText,
                                    fallbackText: date.wrappedValue == nil ? sentWith : "",
                                    read: read, width: 200, accessibilityID: "ap.date.sentWith", onEditFinished: onEditFinished)
                     Toggle("Sent-with date uncertain", isOn: $uncertain)
@@ -170,9 +181,10 @@ struct SentWithDateSection<Proposal: View>: View {
 
 extension SentWithDateSection where Proposal == EmptyView {
     init(sentWith: Binding<String>, uncertain: Binding<Bool>, unreadable: Binding<Bool>,
+         unreadableText: Binding<String>? = nil,
          emptyMeaning: String = "Leave it empty for an item that was not enclosed with a letter.",
          onEditFinished: @escaping () -> Void = {}) {
-        self.init(sentWith: sentWith, uncertain: uncertain, unreadable: unreadable,
+        self.init(sentWith: sentWith, uncertain: uncertain, unreadable: unreadable, unreadableText: unreadableText,
                   emptyMeaning: emptyMeaning, startsExpanded: false, onEditFinished: onEditFinished, proposal: { EmptyView() })
     }
 }

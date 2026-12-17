@@ -3943,6 +3943,7 @@ extension OCRProcessor {
         pdfToImageMap = [:]
         removedSourceURLs = []
         enclosureCoverChoices = [:]
+        rotationReviewBaseDegrees = [:]
         // W47.ct-processor-intake: the pre-OCRed route tags its inputs where they are, so it has no tree.
         outputSubfolders = resumingMixedPDF.map { $0.runtimeConfig.outputSubfolders ?? [:] }
             ?? (preOCRedInput ? [:] : Self.keyedSubfolders(plannedSubfolders))

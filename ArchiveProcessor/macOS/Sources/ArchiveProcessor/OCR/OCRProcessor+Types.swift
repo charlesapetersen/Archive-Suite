@@ -362,6 +362,9 @@ struct SegmentTagData {
     /// W40.processor-date-field — set by the card's typed fields while their text cannot be read as a date.
     var dateTextUnreadable = false
     var sentWithTextUnreadable = false
+    /// S-325 — preserves unreadable typed text across Back/Next card navigation so the warning and text stay intact.
+    var unreadableDateText = ""
+    var unreadableSentWithText = ""
     /// Both dates can be saved as they stand (the card refuses to save otherwise).
     var datesAreValid: Bool { sentWithIsValid && !dateTextUnreadable && !sentWithTextUnreadable }
     /// The own date the Year / Month / Day strings name, for the typed Date field; setting it rewrites all three.
@@ -457,6 +460,9 @@ struct ManualTagSegment: Identifiable {
     /// W40.processor-date-field — set by the sheet's typed fields while their text cannot be read as a date.
     var dateTextUnreadable = false
     var sentWithTextUnreadable = false
+    /// S-325 — preserves unreadable typed text across Back/Next card navigation so the warning and text stay intact.
+    var unreadableDateText = ""
+    var unreadableSentWithText = ""
     /// Both dates can be saved as they stand (the sheet refuses to advance otherwise).
     var datesAreValid: Bool { sentWithIsValid && !dateTextUnreadable && !sentWithTextUnreadable }
     /// The own date the Year / Month / Day strings name, for the typed Date field; setting it rewrites all three.

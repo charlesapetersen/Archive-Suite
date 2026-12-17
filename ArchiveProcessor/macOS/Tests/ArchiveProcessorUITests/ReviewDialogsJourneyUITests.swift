@@ -117,9 +117,9 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [removed], timeout: 5), .completed,
                        "D changes the focused label to a document")
         let firstWasFolder = text(of: footer) == onlyBox
-        press([.downArrow, firstWasFolder ? "f" : "1"], footer, reads: firstWasFolder ? onlyFolder : onlyBox,
+        press([.downArrow, firstWasFolder ? "f" : "3"], footer, reads: firstWasFolder ? onlyFolder : onlyBox,
               "Down changes the other label's classification")
-        press([.upArrow, firstWasFolder ? "1" : "f"], footer, reads: "1 box, 1 folder",
+        press([.upArrow, firstWasFolder ? "3" : "f"], footer, reads: "1 box, 1 folder",
               "Up restores a label on the first row")
         shot("round5-box-folder-keyboard")
         app.typeKey(.return, modifierFlags: [])
@@ -3263,6 +3263,203 @@ final class ReviewDialogsJourneyUITests: XCTestCase {
             }
         }
         return out
+    }
+
+    // MARK: W49.proc-s305-verify (S-305, S-307, S-309, S-325, S-327, S-328)
+
+    /// S-305: while Manual Tagging Review is up, the main window's mutating controls (Clear, Add Files) are disabled,
+    /// Start explains that a review is in progress, Cancel stays visible, and a button brings the review window forward.
+    func testS305MainWindowLockedDuringManualTaggingReview() throws {
+        let fixture = try ReviewFixture(photos: 4, width: 800, height: 1200)
+        defer { fixture.remove() }
+        _ = try launch("s305-manual", [
+            "-taggingModeRaw", "human", "-segmentationApproach", "gemini",
+            "-reviewAllProposedBoundaries", "YES",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO",
+            "-APUITestStandInKey", "Gemini", "-APUITestStandInSegmentation"
+        ], input: fixture.input)
+        clickStart()
+        reviewWindow("Document Segmentation Review", timeout: 90).typeKey(.return, modifierFlags: [])
+        let manual = app.windows["Manual Tagging Review"]
+        XCTAssertTrue(manual.waitForExistence(timeout: 60))
+
+        let main = app.windows.matching(NSPredicate(format: "identifier == 'archive-processor-main'")).firstMatch
+        XCTAssertTrue(main.exists, "main window exists behind Manual Tagging Review")
+
+        let clear = main.buttons["Clear"]
+        XCTAssertFalse(clear.exists && clear.isEnabled, "S-305: Clear must not be enabled during Manual Tagging Review")
+        let addFiles = main.buttons["Add Files…"]
+        XCTAssertFalse(addFiles.exists && addFiles.isEnabled, "S-305: Add Files… must not be enabled during Manual Tagging Review")
+        XCTAssertTrue(main.descendants(matching: .any)["ap.ocr.startBlockedReason"].exists,
+                      "S-305: Start must explain why it is disabled while a review window is up")
+        XCTAssertTrue(main.buttons["ap.ocr.cancelRun"].exists,
+                      "S-305: Cancel must stay visible while a review window is up")
+        XCTAssertTrue(main.buttons["ap.ocr.showReviewWindow"].exists,
+                      "S-305: main window must provide a way to bring the review window forward")
+    }
+
+    /// S-307: handing off from Review Rotation to Document Segmentation Review keeps the same window frame and state
+    /// (thumbnail size slider does not reset to 400px).
+    func testS307RotationToSegmentationHandoffKeepsWindowFrameAndState() throws {
+        let fixture = try ReviewFixture(photos: 4, width: 800, height: 1200)
+        defer { fixture.remove() }
+        _ = try launch("s307-handoff", [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "on", "-reviewRotation", "YES", "-reviewDocumentSegmentation", "YES"
+        ], input: fixture.input)
+        clickStart()
+        let rotation = reviewWindow("Review Rotation", timeout: 90)
+        let slider = rotation.sliders.firstMatch
+        XCTAssertTrue(slider.waitForExistence(timeout: 5))
+        let original = rotation.staticTexts["400px"]
+        XCTAssertTrue(original.exists, "rotation review starts at 400px thumbnails")
+        let left = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5))
+        let thumb = slider.coordinate(withNormalizedOffset: CGVector(dx: (400 - 60) / (800 - 60), dy: 0.5))
+        thumb.click(forDuration: 0.1, thenDragTo: left)
+        XCTAssertTrue(original.waitForNonExistence(timeout: 3), "dragging the slider changes thumbnail size")
+        let preFrame = rotation.frame
+
+        rotation.typeKey(.return, modifierFlags: [])
+        let segmentation = reviewWindow("Document Segmentation Review", timeout: 30)
+        XCTAssertFalse(segmentation.staticTexts["400px"].exists,
+                       "S-307: thumbnail size state must survive the rotation-to-segmentation handoff")
+        XCTAssertEqual(segmentation.frame.origin.x, preFrame.origin.x, accuracy: 2,
+                       "S-307: window X must survive handoff")
+        XCTAssertEqual(segmentation.frame.origin.y, preFrame.origin.y, accuracy: 2,
+                       "S-307: window Y must survive handoff")
+        XCTAssertEqual(segmentation.frame.size.width, preFrame.size.width, accuracy: 2,
+                       "S-307: window width must survive handoff")
+        XCTAssertEqual(segmentation.frame.size.height, preFrame.size.height, accuracy: 2,
+                       "S-307: window height must survive handoff")
+    }
+
+    /// S-309: Confirm Box & Folder Labels uses the same digit map as Document Segmentation Review (3=Box, 4=Folder, 1=Not a label).
+    func testS309BoxFolderConfirmDigitKeysMatchSegmentationReview() throws {
+        let fixture = try ReviewFixture(photos: 6, width: 800, height: 1200)
+        defer { fixture.remove() }
+        _ = try launch("s309-keys", [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "NO"
+        ], collectionID: true, classificationCycle: true, input: fixture.input)
+        clickStart()
+        let labels = app.windows["Confirm Box & Folder Labels"]
+        XCTAssertTrue(labels.staticTexts["1 box, 1 folder"].waitForExistence(timeout: 90))
+        let footer = labels.staticTexts.matching(NSPredicate(format: "label MATCHES %@ OR value MATCHES %@",
+            #"\d+ box(?:es)?, \d+ folders?"#, #"\d+ box(?:es)?, \d+ folders?"#)).firstMatch
+        // Pressing 1 sets the focused label to Not a label (document), matching 1=New Doc in Segmentation Review.
+        app.typeKey("1", modifierFlags: [])
+        let onlyBox = "1 box, 0 folders"
+        let onlyFolder = "0 boxes, 1 folder"
+        let cleared = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            [onlyBox, onlyFolder].contains(self.text(of: footer))
+        }, object: footer)
+        XCTAssertEqual(XCTWaiter.wait(for: [cleared], timeout: 5), .completed,
+                       "S-309: pressing 1 must mark the focused label as Not a label (document)")
+        let firstWasFolder = text(of: footer) == onlyBox
+        // Pressing 3 sets Box; pressing 4 sets Folder — matching 3=Box, 4=Folder in Segmentation Review.
+        press(["3"], footer, reads: firstWasFolder ? "2 boxes, 0 folders" : "1 box, 1 folder",
+              "S-309: pressing 3 must mark the focused row as Box")
+        press(["4"], footer, reads: firstWasFolder ? "1 box, 1 folder" : "0 boxes, 2 folders",
+              "S-309: pressing 4 must mark the focused row as Folder")
+    }
+
+    /// S-325: typing an unreadable date in Manual Tagging, clicking Back, then Next keeps the typed text and warning.
+    func testS325ManualTaggingBackKeepsUnreadableDateAndWarning() throws {
+        let fixture = try ReviewFixture(photos: 4, width: 800, height: 1200)
+        defer { fixture.remove() }
+        _ = try launch("s325-date", [
+            "-taggingModeRaw", "human", "-segmentationApproach", "gemini",
+            "-reviewAllProposedBoundaries", "YES",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO",
+            "-APUITestStandInKey", "Gemini", "-APUITestStandInSegmentation"
+        ], input: fixture.input)
+        clickStart()
+        reviewWindow("Document Segmentation Review", timeout: 90).typeKey(.return, modifierFlags: [])
+        let manual = app.windows["Manual Tagging Review"]
+        XCTAssertTrue(manual.waitForExistence(timeout: 60))
+        XCTAssertTrue(manual.buttons["Next"].waitForExistence(timeout: 5))
+        manual.buttons["Next"].click()
+        XCTAssertTrue(manual.staticTexts["Segment 2 of 4"].waitForExistence(timeout: 5))
+
+        let dateField = manual.textFields["ap.date.own"]
+        XCTAssertTrue(dateField.waitForExistence(timeout: 5))
+        dateField.click()
+        dateField.typeText("not a date")
+        let warning = manual.descendants(matching: .any)["ap.date.own.unreadable"].firstMatch
+        XCTAssertTrue(warning.waitForExistence(timeout: 5), "unreadable date shows warning")
+        XCTAssertFalse(manual.buttons["Next"].isEnabled, "Next is disabled while date is unreadable")
+
+        manual.buttons["Back"].click()
+        XCTAssertTrue(manual.staticTexts["Segment 1 of 4"].waitForExistence(timeout: 5))
+        manual.buttons["Next"].click()
+        XCTAssertTrue(manual.staticTexts["Segment 2 of 4"].waitForExistence(timeout: 5))
+
+        XCTAssertTrue(warning.waitForExistence(timeout: 5),
+                      "S-325: unreadable date warning must persist after Back and Next")
+        XCTAssertEqual(dateField.value as? String, "not a date",
+                       "S-325: unreadable typed text must persist after Back and Next")
+        XCTAssertFalse(manual.buttons["Next"].isEnabled,
+                       "S-325: Next must stay disabled until the unreadable date is fixed or cleared")
+    }
+
+    /// S-327: rotating two pages in Review Rotation, advancing to Labels, then undoing one turn re-enters Review Rotation
+    /// with page 1 still rotated 90° — its 0° radio must stay anchored to the original orientation, not the edited 90°.
+    func testS327RotationReviewReentryKeepsOriginalBase() throws {
+        let fixture = try ReviewFixture(photos: 6, width: 800, height: 1200)
+        defer { fixture.remove() }
+        _ = try launch("s327-rotbase", [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "gemini",
+            "-rotationModeRaw", "localVision", "-reviewRotation", "allPages",
+            "-reviewAllProposedBoundaries", "NO",
+            "-APUITestStandInKey", "Gemini", "-APUITestStandInSegmentation"
+        ], collectionID: true, classificationCycle: true, input: fixture.input)
+        clickStart()
+        let rotation = reviewWindow("Review Rotation", timeout: 90)
+        let first = rotation.descendants(matching: .any)["ap.segmentReview.page.1"].firstMatch
+        let second = rotation.descendants(matching: .any)["ap.segmentReview.page.2"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(first.buttons["0°"].isSelected, "starts at 0°")
+        first.buttons["90°"].click()
+        XCTAssertTrue(first.buttons["90°"].wait(for: \.isSelected, toEqual: true, timeout: 5))
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey("]", modifierFlags: [])
+        XCTAssertTrue(second.buttons["90°"].wait(for: \.isSelected, toEqual: true, timeout: 5))
+
+        rotation.typeKey(.return, modifierFlags: [])
+        let labels = app.windows["Confirm Box & Folder Labels"]
+        XCTAssertTrue(labels.waitForExistence(timeout: 60), "advances to Confirm Box & Folder Labels")
+        labels.buttons["ap.review.undo"].click()
+
+        let rotationAgain = reviewWindow("Review Rotation", timeout: 30)
+        let firstAgain = rotationAgain.descendants(matching: .any)["ap.segmentReview.page.1"].firstMatch
+        XCTAssertTrue(firstAgain.waitForExistence(timeout: 5))
+        XCTAssertTrue(firstAgain.buttons["90°"].isSelected,
+                      "S-327: re-entering rotation review must keep page 1's 90° radio selected rather than re-zeroing 0°")
+        XCTAssertFalse(firstAgain.buttons["0°"].isSelected,
+                       "S-327: 0° must remain anchored to the original orientation")
+    }
+
+    /// S-328: a saved review-window frame that hangs off the bottom/right edge of the current display
+    /// (titlebar still on-screen, Confirm bar off-screen) is clamped onto the visible screen.
+    func testS328SavedReviewWindowFrameClampedOnScreen() throws {
+        let fixture = try ReviewFixture(photos: 4, width: 800, height: 1200)
+        defer { fixture.remove() }
+        _ = try launch("s328-clamp", [
+            "-taggingModeRaw", "automatic", "-segmentationApproach", "manual",
+            "-rotationModeRaw", "off", "-reviewRotation", "NO", "-reviewDocumentSegmentation", "YES",
+            "-NSWindow Frame Processor Review Document Segmentation Review",
+            "1200 -300 900 800 0 0 1920 1200 "
+        ], input: fixture.input)
+        clickStart()
+        let review = reviewWindow("Document Segmentation Review", timeout: 90)
+        let confirm = review.buttons["Confirm"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        // The VM display is 1920x1200 (XCUITest uses top-left origin). An unclamped AppKit y=-300 puts maxY=1500.
+        XCTAssertLessThanOrEqual(review.frame.maxX, 1920,
+                                 "S-328: saved review window right edge must be clamped onto the display")
+        XCTAssertLessThanOrEqual(review.frame.maxY, 1200,
+                                 "S-328: saved review window bottom edge (Confirm bar) must be clamped onto the display")
+        XCTAssertTrue(confirm.isHittable, "S-328: Confirm bar must be on-screen and hittable")
     }
 
     // MARK: Evidence

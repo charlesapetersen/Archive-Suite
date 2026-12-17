@@ -809,12 +809,13 @@ struct OCRView: View {
         // The two panels take no keystroke from a field, so only Stop stands down while one is edited (there
         // ⌘. ends the editing).
         .onReceive(NotificationCenter.default.publisher(for: .stopProcessingRequested)) { _ in
-            guard isActive, !TextEditingGuard.isEditingText, !SheetGuard.sheetIsUp, processor.isProcessing || isInReviewMode
+            guard isActive, !TextEditingGuard.isEditingText, !SheetGuard.sheetIsUp,
+                  processor.isProcessing || isInReviewMode || isReviewWindowOpen
             else { return }
             processor.requestStop()   // W49.proc-stop-saves-inflight: waits for the pages being read, as the button does
         }
         .onReceive(NotificationCenter.default.publisher(for: .addFilesRequested)) { _ in
-            guard isActive, !SheetGuard.sheetIsUp, !isInReviewMode, !processor.isProcessing else { return }
+            guard isActive, !SheetGuard.sheetIsUp, !isInReviewMode, !isReviewWindowOpen, !processor.isProcessing else { return }
             selectFiles()
         }
         .onReceive(NotificationCenter.default.publisher(for: .chooseOutputFolderRequested)) { _ in
@@ -822,7 +823,7 @@ struct OCRView: View {
             chooseOutputDirectory()
         }
         .modifier(ImproveOCRHooks(selection: $improveOCR, message: $improveOCRMessage, files: droppedFiles,
-                                  canOpen: { isActive && !isInReviewMode && !processor.isProcessing },
+                                  canOpen: { isActive && !isInReviewMode && !isReviewWindowOpen && !processor.isProcessing },
                                   openShortcutFiles: admitShortcutURLs,
                                   openMigrationIntake: admitMigrationIntakeFolders))
         .onChange(of: scenePhase) { _, phase in
@@ -899,7 +900,8 @@ struct OCRView: View {
         // Rotation/segmentation review + Segment & Tag open as real, movable, resizable windows filling
         // the screen (not sheets — sheets are anchored/centered and can't be moved).
         .reviewWindow(isPresented: $processor.awaitingDocumentReview,
-                      title: processor.reviewRotationOnly ? "Review Rotation" : "Document Segmentation Review") {
+                      title: processor.reviewRotationOnly ? "Review Rotation" : "Document Segmentation Review",
+                      autosaveKey: "Document Segmentation Review") {
             DocumentSegmentReviewSheet(processor: processor)
         }
         .reviewWindow(isPresented: $processor.awaitingBoxFolderConfirmation, title: "Confirm Box & Folder Labels") {
@@ -981,7 +983,7 @@ struct OCRView: View {
                                          reader: [setupReaderSummary, additionalLocalReaders].compactMap { $0 }.joined(separator: " · ")) {
                         collectionInterview = outputDirectory.map { .collection($0) } ?? .general
                     }
-                    .disabled(processor.isProcessing || isInReviewMode || startingMigration)
+                    .disabled(processor.isProcessing || isInReviewMode || isReviewWindowOpen || startingMigration)
                 }
 
                 // Pending batch resume
@@ -1572,9 +1574,14 @@ struct OCRView: View {
         processor.awaitingFinalReview
     }
 
+    /// Whether a standalone review window is open over the main window (S-305).
+    private var isReviewWindowOpen: Bool {
+        processor.activeReviewWindowTitle != nil
+    }
+
     /// Both Start and ⌘R use the same checks and the same explanation.
     private var canStartProcessing: Bool {
-        !processor.isProcessing && !isInReviewMode && processor.canScheduleProcessing
+        !processor.isProcessing && !isInReviewMode && !isReviewWindowOpen && processor.canScheduleProcessing
             && collectionInterview == nil && startBlockedReason == nil
     }
 
@@ -1582,6 +1589,9 @@ struct OCRView: View {
     private var startBlockedReason: String? {
         guard !processor.isProcessing else { return nil }
         if isInReviewMode { return "Finish the review on the right before starting another run." }
+        if let title = processor.activeReviewWindowTitle {
+            return "Review in progress: finish “\(title)” before starting another run."
+        }
         if processor.pendingBatchInfo != nil { return "Resume or dismiss the pending batch above first." }
         if processor.pendingRunInfo != nil { return "Resume or dismiss the interrupted run above first." }
         if processor.pendingMixedPDFInfo != nil { return "Resume or dismiss the interrupted PDF run above first." }
@@ -1628,7 +1638,7 @@ struct OCRView: View {
     }
 
     private var canAddFiles: Bool {
-        !isInReviewMode && !checkingInputLocation && (!startingMigration || processor.isProcessing) && treeQuestion == nil
+        !isInReviewMode && !isReviewWindowOpen && !checkingInputLocation && (!startingMigration || processor.isProcessing) && treeQuestion == nil
     }
 
     private var filePanel: some View {
@@ -1650,9 +1660,12 @@ struct OCRView: View {
                     .buttonStyle(.bordered)
                     .disabled(!canAddFiles)
                     if !droppedFiles.isEmpty || !foldersBeyondDepth.isEmpty || !processor.treeIntakeWarnings.isEmpty {
-                        Button("Clear") { replaceFiles(with: []); processor.jobs = []; processor.segments = []; processor.collectionSegments = []; processor.progress = 0; processor.statusMessage = ""; processor.failedFiles = [:] }
+                        Button("Clear") {
+                            guard !processor.isProcessing, !isReviewWindowOpen else { return }
+                            replaceFiles(with: []); processor.jobs = []; processor.segments = []; processor.collectionSegments = []; processor.rotationReviewBaseDegrees = [:]; processor.progress = 0; processor.statusMessage = ""; processor.failedFiles = [:]
+                        }
                             .buttonStyle(.bordered)
-                            .disabled(processor.isProcessing || startingMigration)
+                            .disabled(processor.isProcessing || isReviewWindowOpen || startingMigration)
                     }
                 }
             }
@@ -1668,7 +1681,7 @@ struct OCRView: View {
                     .font(.caption).foregroundStyle(.secondary)
                     .accessibilityIdentifier("ap.files.repeatNote")
             }
-            if processor.isProcessing || isInReviewMode {
+            if processor.isProcessing || isInReviewMode || isReviewWindowOpen {
                 activeRunProgress
                     .layoutPriority(1)
             }
@@ -1793,7 +1806,7 @@ struct OCRView: View {
 
     private var runSummary: some View {
         let warnings = showingPendingIntake ? treeIntakeWarnings : processor.treeIntakeWarnings
-        let showStatus = !processor.isProcessing && !processor.statusMessage.isEmpty && !isInReviewMode
+        let showStatus = !processor.isProcessing && !processor.statusMessage.isEmpty && !isInReviewMode && !isReviewWindowOpen
         return Group {
             if showStatus || !warnings.isEmpty {
                 Divider()
@@ -1831,6 +1844,14 @@ struct OCRView: View {
                         .fixedSize()
                         .disabled(processor.skipActiveStageRequested)
                         .accessibilityIdentifier("ap.ocr.skipStage")
+                }
+                if let reviewTitle = processor.activeReviewWindowTitle {
+                    Button("Show Review Window") {
+                        ReviewWindowRegistry.shared.bringToFront(matching: reviewTitle)
+                    }
+                    .buttonStyle(.bordered)
+                    .fixedSize()
+                    .accessibilityIdentifier("ap.ocr.showReviewWindow")
                 }
                 Button(processor.drainingPages ? "Stop Now" : "Cancel") { processor.requestStop() }
                     .buttonStyle(.bordered)
@@ -2023,7 +2044,7 @@ struct OCRView: View {
                             showTags: tags != nil || processor.awaitingFinalReview,
                             isFocused: isInReviewMode ? index == reviewFocusedIndex : fileSelection.contains(url),
                             isReOCRSource: processor.reOCRSourceURLs.contains(url) || !pair.isEmpty,
-                            isReadingFiles: processor.isProcessing && !isInReviewMode,
+                            isReadingFiles: (processor.isProcessing || isReviewWindowOpen) && !isInReviewMode,
                             actions: ItemActionHandler { action, id in performFileAction(action, on: id) },
                             isExpanded: expandedFileID == itemID,
                             presetClassification: capturePreGroupedClassification(at: index)
@@ -2281,7 +2302,7 @@ struct OCRView: View {
         }
         switch action {
         case .retry:
-            guard !processor.isProcessing || isInReviewMode else { return }
+            guard !isReviewWindowOpen, !processor.isProcessing || isInReviewMode else { return }
             guard let outDir = outputDirectory else { return }
             // Prevent re-entrant retries while this job is already being OCR'd.
             guard processor.jobs[jobIndex].status != .processing else { return }
@@ -2290,11 +2311,12 @@ struct OCRView: View {
                     index: jobIndex, outputDirectory: outDir)
             }
         case .changeRotation:
-            guard !processor.isProcessing || isInReviewMode else { return }
+            guard !isReviewWindowOpen, !processor.isProcessing || isInReviewMode else { return }
             fileRotationRetryTarget = FileRotationRetryTarget(jobIndex: jobIndex)
         case .viewText:
             fileTextViewerTarget = FileTextViewerTarget(id: processor.jobs[jobIndex].id)
         case .reclassify:
+            guard !isReviewWindowOpen else { return }
             editingFileIndex = jobIndex
         case .revealFiles:
             break
@@ -2361,7 +2383,7 @@ struct OCRView: View {
 
     private func admitShortcutURLs(_ urls: [URL]) async -> ProcessorShortcutBridge.Admission {
         guard let check = admit(urls, sortAll: true) else {
-            return .refused(isInReviewMode ? "Finish the current review and try again."
+            return .refused((isInReviewMode || isReviewWindowOpen) ? "Finish the current review and try again."
                             : "Finish the current file selection and try again.")
         }
         return await check.value
@@ -2372,7 +2394,7 @@ struct OCRView: View {
     private func admitMigrationIntakeFolders(_ folders: [URL]) async -> ProcessorShortcutBridge.Admission {
         guard !folders.isEmpty else { return .refused("No staged folders were provided.") }
         guard canAddFiles else {
-            return .refused(isInReviewMode ? "Finish the current review and try again."
+            return .refused((isInReviewMode || isReviewWindowOpen) ? "Finish the current review and try again."
                             : "Finish the current file selection and try again.")
         }
         let generation = intakeGeneration
@@ -2419,7 +2441,7 @@ struct OCRView: View {
                 return .refused("The file selection was cancelled.")
             }
             guard approved else { return .refused("The location was not approved.") }
-            guard !isInReviewMode else { return .refused("Finish the current review and try again.") }
+            guard !isInReviewMode, !isReviewWindowOpen else { return .refused("Finish the current review and try again.") }
 
             // 3. Give the staged images their own batch. Active or held runs already have a separate queue.
             let conditions = processor.runQueueConditions
@@ -2448,7 +2470,7 @@ struct OCRView: View {
                 return .refused("The file selection was cancelled.")
             }
             guard approved else { return .refused("The location was not approved.") }
-            guard !isInReviewMode else { return .refused("Finish the current review and try again.") }
+            guard !isInReviewMode, !isReviewWindowOpen else { return .refused("Finish the current review and try again.") }
             // W49.proc-run-queue: files dropped or added while a run is active are queued, by `add`, once their folders
             // are read the way the idle intake reads them (S-083).
             return admitCheckedURLs(urls, sortAll: sortAll)

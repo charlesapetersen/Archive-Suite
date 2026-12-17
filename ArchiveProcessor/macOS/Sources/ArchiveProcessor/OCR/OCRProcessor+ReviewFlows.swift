@@ -1626,7 +1626,21 @@ extension OCRProcessor {
         })
     }
 
+    func captureRotationReviewBaseIfNeeded() {
+        for item in documentReviewItems {
+            let key = item.fileURL.standardizedFileURL
+            if rotationReviewBaseDegrees[key] == nil {
+                rotationReviewBaseDegrees[key] = item.rotationDegrees
+            }
+        }
+    }
+
+    func rotationReviewBase(for item: DocumentReviewItem) -> Int {
+        rotationReviewBaseDegrees[item.fileURL.standardizedFileURL] ?? item.rotationDegrees
+    }
+
     private func prepareRotationReview() {
+        captureRotationReviewBaseIfNeeded()
         reviewRotationOnly = true
         reviewShowsDocumentClasses = false
         currentReviewCollectionName = "All Files"

@@ -101,7 +101,7 @@ struct ManualTaggingReviewView: View {
                         history.finishFieldEdit()
                         processor.finishManualTagging()
                     }
-                    .disabled(!currentDatesValid)
+                    .disabled(!currentDatesValid || !processor.manualTagSegments.allSatisfy(\.datesAreValid))
                 }
             }
             .padding()
@@ -365,6 +365,7 @@ struct ManualTagSegmentView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         TypedDateField(label: "Date", date: ownDate,
                                        unreadable: $segment.dateTextUnreadable,
+                                       unreadableText: $segment.unreadableDateText,
                                        fallbackText: TypedDateTags.rawText(segment.dateComponents),
                                        read: readDate,
                                        yearOnlyHint: ManualTaggingDateEntry.yearOnlyHint(for: segment.datingFill?.decision),
@@ -380,6 +381,7 @@ struct ManualTagSegmentView: View {
                             sentWith: sentWith,
                             uncertain: history.tracking($segment.sentWithUncertain, draftScope: draft, onReplay: onReplay),
                             unreadable: $segment.sentWithTextUnreadable,
+                            unreadableText: $segment.unreadableSentWithText,
                             emptyMeaning: segment.enclosureOfSegmentIndex != nil
                                 ? "Empty: the covering letter's own date is used (none if it is undated)."
                                 : "Leave it empty for an item that was not enclosed with a letter.",
