@@ -1,0 +1,122 @@
+{
+  "report": "bench-corpus/ext-n35-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 40,
+  "selected_manifest_sha256": "6a4ed79fa06ffa7f4e0a7132cc8d96a7d137d54db11270bffbb8b52615a14157",
+  "rows": [
+    {
+      "stratum": "N35",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Old Church Slavonic main column prompt (prompt-matched with GPT-6.2 Sol), low effort",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.8804860284670587,
+      "nes_answered": 0.8804860284670587,
+      "word_f1": 0.6235328710384368,
+      "cer": 0.12068375256279551,
+      "nes_ci95": [
+        0.8661276581254735,
+        0.8936844627133701
+      ],
+      "word_f1_ci95": [
+        0.5978239092095151,
+        0.649822546002525
+      ],
+      "median_nes": 0.885977233501974,
+      "chars_read": 34008,
+      "truth_chars": 33851,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 40,
+      "status_counts": {
+        "ok": 40
+      },
+      "report": "bench-corpus/ext-n35-hydrogen-20261217.md"
+    }
+  ],
+  "paired_vs_gpt_6_2_sol_prompt_matched": {
+    "comparator_report": "bench-corpus/ext-n35-gpt-6.2-sol.md",
+    "prompt_matched": true,
+    "pages": 40,
+    "nes": {
+      "mean_diff": 0.1180639601009987,
+      "ci95": [
+        0.09934790661541361,
+        0.13993447350690674
+      ],
+      "p_two_sided": 0.0,
+      "hydrogen_higher": 40,
+      "hydrogen_lower": 0,
+      "tied": 0
+    },
+    "word_f1": {
+      "mean_diff": 0.147255746915471,
+      "ci95": [
+        0.12457830564836804,
+        0.17036702621017766
+      ],
+      "p_two_sided": 0.0,
+      "hydrogen_higher": 38,
+      "hydrogen_lower": 2,
+      "tied": 0
+    }
+  },
+  "diagnostics": {
+    "answered_pages": 40,
+    "answered_nes": 0.8804860284670588,
+    "answered_word_f1": 0.6235328710384368,
+    "answered_cer": 0.12068375256279551,
+    "copyright_refusal_pages": [],
+    "case_folded_nes": 0.8804860284670588,
+    "diacritic_stripped_nes": 0.8806464393036313,
+    "whitespace_ignored_nes": 0.88040690501678,
+    "variant_folded_nes": 0.8870398410930541,
+    "illegible_markers_total": 1,
+    "illegible_pages": 1,
+    "pages_ge_95_nes": 0,
+    "pages_ge_90_nes": 15,
+    "pages_ge_85_nes": 30,
+    "pages_ge_80_nes": 39,
+    "pages_lt_80_nes": 1,
+    "pages_ge_85_word_f1": 0,
+    "pages_ge_80_word_f1": 0,
+    "pages_ge_75_word_f1": 3,
+    "median_word_f1": 0.6230373230373231,
+    "min_word_f1": 0.4648318042813456,
+    "max_word_f1": 0.7561643835616438,
+    "min_nes": 0.6998972250770812,
+    "max_nes": 0.9399141630901288,
+    "exact_100_pages": 0
+  },
+  "scoring": {
+    "prompt_sha256": "c6277eb0c546b30703bfc3f41d2455f0d2e030f3c2a64fa89ec59ccc3a83b4dc",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 40,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 19.53,
+    "sum_successful_request_s": 793.049,
+    "output_tokens": 90440,
+    "quota_checks": 16,
+    "quota_start": {
+      "weekly": 0.8329965472221375,
+      "5h": 0.9254705905914307
+    },
+    "quota_end": {
+      "weekly": 0.8322363495826721,
+      "5h": 0.9224297404289246
+    }
+  }
+}

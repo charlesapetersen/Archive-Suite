@@ -607,7 +607,10 @@ class PublicPageTests(unittest.TestCase):
                             if row["stratum"] == "N35" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual((slavonic_sol["pages"], slavonic_sol["setting"]),
                          (40, "Old Church Slavonic main column prompt, low effort"))
-        self.assertEqual(slavonic["best_cloud"]["nes"], round(100 * slavonic_sol["nes"], 2))
+        # Gemini 4 Hydrogen now outscores GPT-6.2 Sol on N35, so check the rule, not a name.
+        slavonic_cloud = {(row["reader"], row["nes"]) for row in slavonic["score_details"]["cloud"]}
+        self.assertIn(round(100 * slavonic_sol["nes"], 2), {nes for _, nes in slavonic_cloud})
+        self.assertEqual(slavonic["best_cloud"]["nes"], max(nes for _, nes in slavonic_cloud))
         balinese = next(row for row in world_era["items"] if row["id"] == "N37")
         self.assertEqual((balinese["pages"], balinese["region"], balinese["era"], balinese["medium"],
                           balinese["countries"], balinese["place"], balinese["place_precision"]),
