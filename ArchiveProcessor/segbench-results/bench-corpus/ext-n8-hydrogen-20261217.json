@@ -1,0 +1,68 @@
+{
+  "report": "bench-corpus/ext-n8-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 37,
+  "selected_manifest_sha256": "a470910924c1968223630f355c700add8d3a5853df920b6b5cf8919a7ab89895",
+  "rows": [
+    {
+      "stratum": "N8",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Qajar Persian historical document prompt (lithographed periodicals, letterpress pamphlet, Shikasta Nastaliq firman; RTL reading order including headings, preserve Perso-Arabic spelling and punctuation), low effort",
+      "pages": 37,
+      "with_text": 37,
+      "nes": 0.933910711909936,
+      "nes_answered": 0.933910711909936,
+      "word_f1": 0.8351386078423861,
+      "cer": 0.0663274106036468,
+      "nes_ci95": [
+        0.8976560557706852,
+        0.9572229235594214
+      ],
+      "word_f1_ci95": [
+        0.7929039619826166,
+        0.8726488341634582
+      ],
+      "median_nes": 0.9490606936416185,
+      "chars_read": 46125,
+      "truth_chars": 47493,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 37,
+      "status_counts": {
+        "ok": 37
+      },
+      "report": "bench-corpus/ext-n8-hydrogen-20261217.md"
+    }
+  ],
+  "scoring": {
+    "prompt_sha256": "099d0924e1df58c37d83bf97c34ac83c728545008d3116ab06aa088fd8b0a106",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 37,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 14.551,
+    "sum_successful_request_s": 570.738,
+    "output_tokens": 55305,
+    "quota_checks": 15,
+    "quota_start": {
+      "weekly": 0.8925908803939819,
+      "5h": 0.9259801506996155
+    },
+    "quota_end": {
+      "weekly": 0.8993774652481079,
+      "5h": 0.9235721826553345
+    }
+  }
+}
