@@ -41954,6 +41954,174 @@ true,
 "report":"bench-corpus/ext-b1b-churro-3b-20261216.md"
 },
 {
+"stratum":"E11",
+"reader":"LightOnOCR-3-4B (Colab L4)",
+"setting":"Whole page, no prompt, greedy (8,192 tok cap)",
+"pages":40,
+"with_text":40,
+"nes":0.6000776156594662,
+"word_f1":0.19175771603456,
+"chars_read":72841,
+"truth_chars":50133,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.5377381544608053,
+0.6531127262383184
+],
+"word_f1_ci95":[
+0.16691126267627204,
+0.2140263082064021
+],
+"median_nes":0.6679561573178594,
+"cap_pages":3,
+"error_pages":0,
+"non_cap_nes":0.6435664653730145,
+"non_cap_word_f1":0.20032355774739574,
+"wall_seconds":681.53,
+"report":"bench-corpus/ext-b1b-lo-20261216.md"
+},
+{
+"stratum":"L15",
+"reader":"LightOnOCR-3-4B (Colab L4)",
+"setting":"Whole page, no prompt, greedy (8,192 tok cap)",
+"pages":40,
+"with_text":40,
+"nes":0.1863265726253965,
+"word_f1":0.10694195255566263,
+"chars_read":321485,
+"truth_chars":100053,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.12574850378768276,
+0.2544490539614751
+],
+"word_f1_ci95":[
+0.06840815582510576,
+0.14980453312305686
+],
+"median_nes":0.09937073938122709,
+"cap_pages":26,
+"error_pages":0,
+"non_cap_nes":0.404525459951974,
+"non_cap_word_f1":0.2653861883422149,
+"wall_seconds":1154.51,
+"report":"bench-corpus/ext-b1b-lo-20261216.md"
+},
+{
+"stratum":"L34",
+"reader":"LightOnOCR-3-4B (Colab L4)",
+"setting":"Whole page, no prompt, greedy (8,192 tok cap)",
+"pages":40,
+"with_text":40,
+"nes":0.30830098993487426,
+"word_f1":0.5673770971537838,
+"chars_read":30457,
+"truth_chars":33656,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.2942607383851571,
+0.322456132691601
+],
+"word_f1_ci95":[
+0.5350298798700932,
+0.5964425109170829
+],
+"median_nes":0.30681818181818177,
+"cap_pages":0,
+"error_pages":0,
+"non_cap_nes":0.30830098993487426,
+"non_cap_word_f1":0.5673770971537838,
+"wall_seconds":531.88,
+"report":"bench-corpus/ext-b1b-lo-20261216.md"
+},
+{
+"stratum":"N22",
+"reader":"LightOnOCR-3-4B (Colab L4)",
+"setting":"Whole page, no prompt, greedy (8,192 tok cap)",
+"pages":40,
+"with_text":40,
+"nes":0.6820622647057282,
+"word_f1":0.48871964136045554,
+"chars_read":46144,
+"truth_chars":43754,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.6140598132607362,
+0.7431477021020199
+],
+"word_f1_ci95":[
+0.4081052235293764,
+0.5616596773064066
+],
+"median_nes":0.7885662431941924,
+"cap_pages":0,
+"error_pages":0,
+"non_cap_nes":0.6820622647057282,
+"non_cap_word_f1":0.48871964136045554,
+"wall_seconds":285.41,
+"report":"bench-corpus/ext-b1b-lo-20261216.md"
+},
+{
+"stratum":"N48",
+"reader":"LightOnOCR-3-4B (Colab L4)",
+"setting":"Whole page, no prompt, greedy (8,192 tok cap)",
+"pages":40,
+"with_text":40,
+"nes":0.18276081602340005,
+"word_f1":0.003956047720803211,
+"chars_read":39039,
+"truth_chars":52483,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.1621965011352703,
+0.20429986166205927
+],
+"word_f1_ci95":[
+0.0017406619210598964,
+0.0067209785653432165
+],
+"median_nes":0.15600000000000003,
+"cap_pages":1,
+"error_pages":0,
+"non_cap_nes":0.1870930406469523,
+"non_cap_word_f1":0.004008991176334505,
+"wall_seconds":233.02,
+"report":"bench-corpus/ext-b1b-lo-20261216.md"
+},
+{
+"stratum":"N8",
+"reader":"LightOnOCR-3-4B (Colab L4)",
+"setting":"Whole page, no prompt, greedy (8,192 tok cap)",
+"pages":37,
+"with_text":37,
+"nes":0.6825690162660532,
+"word_f1":0.5047858583585928,
+"chars_read":70125,
+"truth_chars":47493,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.5957373479748103,
+0.7627261032513099
+],
+"word_f1_ci95":[
+0.42247097265803735,
+0.5857283833509542
+],
+"median_nes":0.6804086099963518,
+"cap_pages":3,
+"error_pages":0,
+"non_cap_nes":0.7347830451322402,
+"non_cap_word_f1":0.5450510190000357,
+"wall_seconds":803.24,
+"report":"bench-corpus/ext-b1b-lo-20261216.md"
+},
+{
 "stratum":"E3",
 "reader":"CHURRO-3B (Colab T4)",
 "setting":"Whole page, CHURRO prompt, greedy (8,192 tok cap)",
@@ -43016,6 +43184,146 @@ true,
 "non_cap_word_f1":0.5690340096121195,
 "wall_seconds":278.34,
 "report":"bench-corpus/ext-b7-paddle-20261217.md"
+},
+{
+"stratum":"L26",
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"setting":"vLLM greedy, 8192 tok, float16",
+"pages":21,
+"with_text":21,
+"nes":0.9170162496596008,
+"word_f1":0.8091210691642396,
+"chars_read":13863,
+"truth_chars":15835,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.9032850658794557,
+0.9269237468771245
+],
+"word_f1_ci95":[
+0.7936119503685668,
+0.8249677644030765
+],
+"median_nes":0.9225092250922509,
+"cap_pages":0,
+"error_pages":0,
+"non_cap_nes":0.9170162496596008,
+"non_cap_word_f1":0.8091210691642396,
+"wall_seconds":32.86,
+"report":"bench-corpus/ext-b7b-paddle-20261217.md"
+},
+{
+"stratum":"L35",
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"setting":"vLLM greedy, 8192 tok, float16",
+"pages":40,
+"with_text":40,
+"nes":0.8358263488868305,
+"word_f1":0.8200840751524368,
+"chars_read":75786,
+"truth_chars":93232,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.782979320766976,
+0.8845139387851353
+],
+"word_f1_ci95":[
+0.7954531760141567,
+0.8409675393615226
+],
+"median_nes":0.9336936936936937,
+"cap_pages":0,
+"error_pages":0,
+"non_cap_nes":0.8358263488868305,
+"non_cap_word_f1":0.8200840751524368,
+"wall_seconds":81.11,
+"report":"bench-corpus/ext-b7b-paddle-20261217.md"
+},
+{
+"stratum":"L36",
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"setting":"vLLM greedy, 8192 tok, float16",
+"pages":24,
+"with_text":24,
+"nes":0.9801570881528224,
+"word_f1":0.9184942607805974,
+"chars_read":53210,
+"truth_chars":61228,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.9760002992034659,
+0.98388638424882
+],
+"word_f1_ci95":[
+0.9068073101641062,
+0.929306300203116
+],
+"median_nes":0.9834653806407165,
+"cap_pages":0,
+"error_pages":0,
+"non_cap_nes":0.9801570881528224,
+"non_cap_word_f1":0.9184942607805974,
+"wall_seconds":61.88,
+"report":"bench-corpus/ext-b7b-paddle-20261217.md"
+},
+{
+"stratum":"N44",
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"setting":"vLLM greedy, 8192 tok, float16",
+"pages":40,
+"with_text":40,
+"nes":0.6692184710138248,
+"word_f1":0.668737346074721,
+"chars_read":31650,
+"truth_chars":28361,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.5985542319594425,
+0.7369767039785656
+],
+"word_f1_ci95":[
+0.6173594874000151,
+0.711907840406837
+],
+"median_nes":0.7542430414120842,
+"cap_pages":1,
+"error_pages":0,
+"non_cap_nes":0.6850711293476788,
+"non_cap_word_f1":0.6858844575125344,
+"wall_seconds":95.32,
+"report":"bench-corpus/ext-b7b-paddle-20261217.md"
+},
+{
+"stratum":"N7",
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"setting":"vLLM greedy, 8192 tok, float16",
+"pages":23,
+"with_text":23,
+"nes":0.9536356173549642,
+"word_f1":0.9749162413314166,
+"chars_read":5601,
+"truth_chars":5659,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.9443349114718116,
+0.9620397125250553
+],
+"word_f1_ci95":[
+0.9706035495467921,
+0.9787701197634229
+],
+"median_nes":0.9539748953974896,
+"cap_pages":0,
+"error_pages":0,
+"non_cap_nes":0.9536356173549642,
+"non_cap_word_f1":0.9749162413314166,
+"wall_seconds":28.96,
+"report":"bench-corpus/ext-b7b-paddle-20261217.md"
 },
 {
 "stratum":"L16",
@@ -67156,8 +67464,8 @@ true,
 "parent_stratum":null
 },
 "best_local":{
-"nes":53.9,
-"reader":"CHURRO-3B (Colab L4)",
+"nes":60.01,
+"reader":"LightOnOCR-3-4B (Colab L4)",
 "scope":"stratum",
 "parent_stratum":null
 },
@@ -67185,6 +67493,12 @@ true,
 "parent_stratum":null
 },
 {
+"nes":60.01,
+"reader":"LightOnOCR-3-4B (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
 "nes":4.1,
 "reader":"PaddleOCR-VL-1.6 (Colab T4)",
 "scope":"stratum",
@@ -67205,7 +67519,7 @@ true,
 ]
 },
 "parent_stratum":null,
-"cloud_local_gap":37.05,
+"cloud_local_gap":30.94,
 "verdict":"cloud_leads",
 "note":"Forty pages of the Amsterdam Ashkenazi community\u2019s regulations. The YidTakNL reference retains running titles, folio numbers, enlarged section markers and catchwords.",
 "source_links":[
@@ -69912,6 +70226,12 @@ true,
 "parent_stratum":null
 },
 {
+"nes":18.63,
+"reader":"LightOnOCR-3-4B (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
 "nes":14.7,
 "reader":"Apple Vision",
 "scope":"stratum",
@@ -71158,7 +71478,12 @@ true,
 "scope":"stratum",
 "parent_stratum":null
 },
-"best_local":null,
+"best_local":{
+"nes":91.7,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "score_scope":"stratum",
 "score_details":{
 "cloud":[
@@ -71169,11 +71494,18 @@ true,
 "parent_stratum":null
 }
 ],
-"local":[]
+"local":[
+{
+"nes":91.7,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"awaiting_local",
+"cloud_local_gap":7.47,
+"verdict":"local_ready",
 "note":"Twenty-one pages of Abraham Lincoln toni kin, qa Aesop tawoyake kin, printed in Dakota (Riggs orthography) by students at the Santee Normal Training School, Santee Agency, Nebraska, in 1893. The references are proofread multilingual Wikisource page revisions.",
 "source_links":[
 {
@@ -71614,6 +71946,12 @@ true,
 "parent_stratum":null
 },
 {
+"nes":30.83,
+"reader":"LightOnOCR-3-4B (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
 "nes":29.68,
 "reader":"PaddleOCR-VL-1.6 (Colab T4)",
 "scope":"stratum",
@@ -71843,7 +72181,12 @@ true,
 "scope":"stratum",
 "parent_stratum":null
 },
-"best_local":null,
+"best_local":{
+"nes":83.58,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "score_scope":"stratum",
 "score_details":{
 "cloud":[
@@ -71854,11 +72197,18 @@ true,
 "parent_stratum":null
 }
 ],
-"local":[]
+"local":[
+{
+"nes":83.58,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"awaiting_local",
+"cloud_local_gap":15.86,
+"verdict":"cloud_leads",
 "note":"Forty parallel-column Mapudungun and Spanish pages from Manuel Manquilef\u2019s Comentarios del Pueblo Araucano II: La Jimnasia Nacional, printed in Santiago de Chile in 1914 (Memoria Chilena 8193). The references are proofread Spanish Wikisource page revisions with diplomatic 1914 orthography preserved.",
 "source_links":[
 {
@@ -72220,7 +72570,12 @@ true,
 "scope":"stratum",
 "parent_stratum":null
 },
-"best_local":null,
+"best_local":{
+"nes":98.02,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "score_scope":"stratum",
 "score_details":{
 "cloud":[
@@ -72231,11 +72586,18 @@ true,
 "parent_stratum":null
 }
 ],
-"local":[]
+"local":[
+{
+"nes":98.02,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"awaiting_local",
+"cloud_local_gap":1.25,
+"verdict":"local_ready",
 "note":"Twenty-four pages of the Republican People\u2019s Party yearbook for the Turkish Republic\u2019s fifteenth anniversary, in 1930s Latin-script Turkish with circumflexes. The references are Turkish Wikisource pages validated by a second contributor. The map pin anchors the party\u2019s seat in Ankara.",
 "source_links":[
 {
@@ -73212,8 +73574,8 @@ true,
 "parent_stratum":null
 },
 "best_local":{
-"nes":91.84,
-"reader":"CHURRO-3B (Colab T4)",
+"nes":95.36,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
 "scope":"stratum",
 "parent_stratum":null
 },
@@ -73233,11 +73595,17 @@ true,
 "reader":"CHURRO-3B (Colab T4)",
 "scope":"stratum",
 "parent_stratum":null
+},
+{
+"nes":95.36,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
 }
 ]
 },
 "parent_stratum":null,
-"cloud_local_gap":3.38,
+"cloud_local_gap":-0.14,
 "verdict":"local_ready",
 "note":"Twenty-three pages of End\u014d Ry\u016bkichi\u2019s Kokkaron, a 1905 Tokyo treatise on the state. The references are proofread or validated Japanese Wikisource page revisions.",
 "source_links":[
@@ -73373,8 +73741,8 @@ true,
 "parent_stratum":null
 },
 "best_local":{
-"nes":55.06,
-"reader":"Apple Vision",
+"nes":68.26,
+"reader":"LightOnOCR-3-4B (Colab L4)",
 "scope":"stratum",
 "parent_stratum":null
 },
@@ -73398,6 +73766,12 @@ true,
 {
 "nes":50.05,
 "reader":"CHURRO-3B (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
+"nes":68.26,
+"reader":"LightOnOCR-3-4B (Colab L4)",
 "scope":"stratum",
 "parent_stratum":null
 },
@@ -73428,7 +73802,7 @@ true,
 ]
 },
 "parent_stratum":null,
-"cloud_local_gap":38.33,
+"cloud_local_gap":25.13,
 "verdict":"cloud_leads",
 "note":"Thirty-seven pages from four Qajar sources. The validated Persian Wikisource references retain headings present in the published editions.",
 "source_links":[
@@ -75548,6 +75922,12 @@ true,
 {
 "nes":26.21,
 "reader":"CHURRO-3B (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
+"nes":68.21,
+"reader":"LightOnOCR-3-4B (Colab L4)",
 "scope":"stratum",
 "parent_stratum":null
 },
@@ -79038,8 +79418,8 @@ true,
 "parent_stratum":null
 },
 "best_local":{
-"nes":35.9,
-"reader":"Qari-OCR-v0.3-VL-2B (Colab T4)",
+"nes":66.92,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
 "scope":"stratum",
 "parent_stratum":null
 },
@@ -79059,11 +79439,17 @@ true,
 "reader":"Qari-OCR-v0.3-VL-2B (Colab T4)",
 "scope":"stratum",
 "parent_stratum":null
+},
+{
+"nes":66.92,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
 }
 ]
 },
 "parent_stratum":null,
-"cloud_local_gap":49.71,
+"cloud_local_gap":18.69,
 "verdict":"cloud_leads",
 "note":"Forty pages of the 1962 Benghazi edition of A\u1e25mad Raf\u012bq al-Mahdaw\u012b\u2019s poems from his years in Turkey, 1925\u20131946, with their printed footnotes. The references are Arabic Wikisource pages validated by a second contributor.",
 "source_links":[
@@ -79990,6 +80376,12 @@ true,
 "parent_stratum":null
 },
 {
+"nes":18.28,
+"reader":"LightOnOCR-3-4B (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
 "nes":16.34,
 "reader":"PaddleOCR-VL-1.6 (Colab T4)",
 "scope":"stratum",
@@ -80059,10 +80451,10 @@ true,
 "frozen_pages":895,
 "extension_pages":2329,
 "total_pages":3224,
-"local_ready":26,
-"cloud_leads":13,
+"local_ready":28,
+"cloud_leads":14,
 "both_struggle":20,
-"awaiting_local":20
+"awaiting_local":17
 }
 }
 },
