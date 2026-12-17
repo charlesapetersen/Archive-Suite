@@ -65,4 +65,12 @@ with tempfile.TemporaryDirectory(prefix='root-marker-policy-') as tmp:
     run(1, 'missing source threshold instruction fails', 'benchmark-source-threshold')
     expansion_plan.write_text(original)
     run(0, 'restoring the benchmark rules restores green')
+
+    testing_guide = repo / 'ArchiveProcessor/TESTING.md'
+    original = testing_guide.read_text()
+    testing_guide.write_text(original.replace('Combined in-app check gate (mandatory before every build',
+                                              'omitted combined in-app check gate'))
+    run(1, 'missing combined in-app check gate fails', 'dogfood-combined-in-app-check')
+    testing_guide.write_text(original)
+    run(0, 'restoring the combined in-app check gate restores green')
 PY

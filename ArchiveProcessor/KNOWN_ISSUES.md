@@ -18,9 +18,9 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
   six-photo failure reproduced twice at `baaa7fae7`. (accepted: fixed by W50.beta2-proc-r5-skip-tagging-review-save)
   [Round 5 VM evidence](../verification/evidence/processor/round5-vm-2026-12-16.md#skip-tagging-and-dating).
 
-## OPEN (2026-12-16) — Setup Wizard time-limit slider fails the 72-hour UI check
+## FIXED (2026-12-16) — Setup Wizard time-limit slider fails the 72-hour UI check
 
-- On the Limits page, the first-time copy audit at `7d0328038` twice attempted to move the time slider to its maximum and failed to read 72 in the hour field. The test stops there, so the rest of the audit is unverified. Check whether a pointer drag shows the same result before changing the app or test. (queued: W50.beta2-proc-wizard-time-slider-max)
+- The app slider (`ap.advisor.hoursSlider`, `1...72`, `step: 1`) reaches both bounds on real pointer clicks (`72` at the right end, `1` at the left end); XCUITest's `adjust(toNormalizedSliderPosition: 1)` stopped at `70` on macOS 27's slider thumb geometry. `InteractiveCopyAuditUITests` now clicks the slider track directly and scrolls wizard controls fully inside `scrollView.frame` so the fixed footer does not intercept clicks; `testFirstTimeUserInteractiveCopyAndStateTransitions` passed 1/1 in the off-screen Tart VM (26/26 screenshots verified). (accepted: fixed by W50.beta2-proc-wizard-time-slider-max)
 
 ## FIXED (2026-12-16) — Setup Wizard used OCR-only batch times
 

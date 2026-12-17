@@ -46,7 +46,7 @@ green(){ printf '\033[32m%s\033[0m' "$*"; }
 # load-bearing prose file in the repo and the only one no commit hook can ever see.
 TARGETS=(
   AGENTS.md CLAUDE.md REVIEW.md OWNER_AUTHORIZATIONS.md SUITE_TODO.md
-  ArchiveProcessor/CLAUDE.md ArchiveProcessor/AGENTS.md ArchiveProcessor/KNOWN_ISSUES.md
+  ArchiveProcessor/CLAUDE.md ArchiveProcessor/AGENTS.md ArchiveProcessor/KNOWN_ISSUES.md ArchiveProcessor/TESTING.md
   ArchiveReader/CLAUDE.md ArchiveReader/AGENTS.md ArchiveReader/KNOWN_ISSUES.md
   ArchiveNotes/CLAUDE.md ArchiveNotes/AGENTS.md ArchiveNotes/KNOWN_ISSUES.md
   ops/autonomous/README.md ops/autonomous/resume-prompt.txt ops/autonomous/CODEX_RUNBOOK.md ops/autonomous/codex-preamble.txt
