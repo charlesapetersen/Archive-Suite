@@ -2084,3 +2084,138 @@ page images and human-verified reference annotations. Keep on watch.
 This pass searched public documentation directly with no subagents. It froze
 zero pages and used no Colab compute, no Mac heavy lock, no OCR model calls
 and $0 API spend.
+
+---
+
+## December 16, 2026 · Central/Eastern European Latin (L10), Pre-Reform & Modern Cyrillic (E7) and Polytonic/Modern Greek (E8)
+
+This pass surveyed the three open European replacement strata that had not yet
+received a dedicated source sweep — **Central and Eastern European Latin
+(`L10`)**, **19th–20th-century Pre-Reform and Modern Cyrillic (`E7`)**, and
+**19th–20th-century Polytonic and Modern Greek (`E8`)** — alongside the
+standing **WildHandBench** watch. Each candidate was checked against the
+Pre-Freeze Gate (Check 1 non-canonical source exposure, Check 2 upstream
+training overlap and model exclusions, Check 3 duplicate-work checks, and
+Check 5 human-verified full-page ground truth).
+
+### Central and Eastern European Latin (L10)
+
+- **Borrow `kgeorgii/wikisource-slavic-ocr` (CC BY-SA 4.0) `test` split as a
+  primary intake-ready lead for `L10`.** The dataset pairs Wikisource
+  *ProofreadPage* scans with volunteer-validated transcriptions across Slavic
+  languages (`pl`, `cs`, `sk`, `hr`, `sl`, plus Cyrillic languages below),
+  with book-level separation between `sft` (1,984 train / 114 validation) and
+  `test` (326 pages; up to 30 per language, with Slovak `sk` and Macedonian
+  `mk` test-only). For a 40-page `L10` draw (e.g. Polish + Czech or Slovak),
+  filter out heavily mirrored literary/biblical classics (Check 1), verify
+  individual Wikimedia Commons scan terms via `source_url`, and mark Halo /
+  Mistral-OCR LoRA models trained on `sft` as excluded (Check 2).
+  [Hugging Face dataset](https://huggingface.co/datasets/kgeorgii/wikisource-slavic-ocr)
+- **Borrow `BUT-FIT/pero-ocr-eu-cz-print-newspapers` (BSD 3-Clause) and
+  `valira-ai/slo-ocr-benchmark` (`slOCR`) as compact specialist and directional
+  ranking leads.** Brno University of Technology's PERO OCR publishes compact
+  open-license models for degraded Czech and Central European historical
+  newspapers; `valira-ai/slo-ocr-benchmark` tracks CER/WER across modern and
+  historical Slovenian print (skip bulk image import from `slOCR`, since
+  underlying archive rights remain per-source).
+  [PERO Czech newspapers](https://huggingface.co/BUT-FIT/pero-ocr-eu-cz-print-newspapers) ·
+  [slOCR benchmark space](https://huggingface.co/spaces/valira-ai/slo-ocr-benchmark)
+- **Hold `AnnoPage` (`10.5281/zenodo.12788419`, CC BY 4.0, 7,550 Czech/German
+  pages, 1485–early 20th c.) and `TextBite` (Zenodo, CC BY 4.0, 8,449 Czech
+  pages, 18th–20th c.) for layout/segmentation evaluation only; skip for `L10`
+  OCR text ground truth.** Both provide librarian-annotated layout and logical
+  segmentation, but their PAGE-XML text layers are PERO-OCR output rather than
+  human-verified transcriptions (excluded as OCR ground truth by Check 5).
+  [AnnoPage, DOI 10.5281/zenodo.12788419](https://doi.org/10.5281/zenodo.12788419)
+- **Skip `Reading Order Article Coherence Dataset`
+  (`10.5281/zenodo.20265989`, 501 ZEFYS newspaper pages, 1746–1944, including
+  Polish and Russian), `Padeřov-Bible-handwriting-ground-truth`, and
+  `AlhitawiMohammed22/lines_hu_*` for `L10` OCR intake.** The Reading Order
+  dataset's PAGE-XML text is Eynollah/PERO OCR output (usable only as a
+  multi-page article-continuation layout reference, not Check 5 OCR ground
+  truth); *Padeřov Bible* (1432–1435) is scripture (excluded by Check 1); and
+  `AlhitawiMohammed22/lines_hu_*` is synthetic rendered text (excluded by the
+  real-documents rule). **Hungarian (`hu`) and Baltic (`lt`, `lv`, `et`)
+  full-page human-verified historical print/manuscript draws remain open gaps.**
+  [Reading Order dataset, DOI 10.5281/zenodo.20265989](https://doi.org/10.5281/zenodo.20265989)
+
+### Pre-Reform and Modern Cyrillic (E7)
+
+- **Borrow `bicolino34/uk-wikisource-OCR-full` (CC BY-SA 4.0) and the Cyrillic
+  `test` slices (`ru-old`, `ru`, `uk`, `be`, `sr`, `mk`) of
+  `kgeorgii/wikisource-slavic-ocr` (CC BY-SA 4.0) as primary intake-ready leads
+  for `E7`.** Both pair digitized full-page scans with human-proofread
+  Wikisource transcriptions, including pre-1918 Russian orthography (`ru-old`:
+  *ѣ, і, ѳ*, word-final *ъ*) and historical Ukrainian orthographies. Before
+  freezing a 40-page `E7` replacement, screen out canonical classics and
+  scripture (Check 1), verify Commons scan terms, deduplicate against `S4`
+  (*Nova Rada* 1918), `N2` and `N35` (Check 3), and exclude models trained on
+  the `sft` split.
+  [Ukrainian Wikisource OCR](https://huggingface.co/datasets/bicolino34/uk-wikisource-OCR-full) ·
+  [Slavic Wikisource OCR](https://huggingface.co/datasets/kgeorgii/wikisource-slavic-ocr)
+- **Borrow compact Cyrillic HTR specialist models from MultiHTR / University of
+  Freiburg (`cyrillic-trocr/trocr-ukrainian-handwritten`, MIT;
+  `achimrabus/crnn-ctc-russian`, `achimrabus/crnn-ctc-ukrainian`, and
+  `achimrabus/polyscriptor`, MIT); hold MultiHTR dataset intake.** The Russian
+  CRNN covers ~202,000+ 18th–20th c. lines including pre-reform *ѣ, і, ѳ, ъ*
+  across diaries, parish registers and typescripts, and the Ukrainian TrOCR
+  covers ~24,705 19th–20th c. lines across 773 pages (Vernadskyi, Holodomor
+  Museum, Prozhito). Hold dataset intake until full-page vs. line-crop
+  packaging and underlying archive scan-redistribution terms are confirmed.
+  [Ukrainian TrOCR](https://huggingface.co/cyrillic-trocr/trocr-ukrainian-handwritten) ·
+  [Russian CRNN](https://huggingface.co/achimrabus/crnn-ctc-russian) ·
+  [Polyscriptor](https://github.com/achimrabus/polyscriptor)
+- **Skip `AntiplagiatCompany/HWR200` (Apache-2.0), `Digital Peter` /
+  `ai-forever/htr_datasets`, SHIFT Lab Kaggle crops, `PleIAs/Serbian-PD`, and
+  `Sagicc/postocr-sr` for `E7` full-page intake.** `HWR200` (30,000+ crops,
+  200 writers) is contemporary handwriting crops; `Digital Peter` (1709–1713,
+  ~9,600–10,000 line crops) is 18th-century line-segmented material overlapping
+  `N2`'s era; SHIFT Lab is web line crops; `PleIAs/Serbian-PD` is an OCR text
+  corpus; and `Sagicc/postocr-sr` (SrpELTeC 1840–1920) pairs raw OCR with TEI
+  text rather than page scans. **Bulgarian (`bg`) 19th–20th c. full-page
+  human-verified ground truth remains an open gap.**
+  [HWR200](https://huggingface.co/datasets/AntiplagiatCompany/HWR200) ·
+  [Serbian-PD](https://huggingface.co/datasets/PleIAs/Serbian-PD) ·
+  [SrpELTeC post-OCR](https://huggingface.co/datasets/Sagicc/postocr-sr)
+
+### 19th–20th c. Polytonic and Modern Greek (E8)
+
+- **Borrow the `CLLG` (*Corpus Liberatum Linguae Graecae*) Polytonic Greek OCR
+  Benchmark (Zenodo, CC BY 4.0) editorial-complexity taxonomy and specialist
+  model; hold dataset intake pending Check 1 canonical-text and copyright
+  filtering.** CLLG annotates **450 pages** across 30 author–work pairs
+  (1844–2017 scholarly printings across *Sources Chrétiennes*, Clarendon, Les
+  Belles Lettres, *Patrologia Graeca*, GCS), quantifying critical-edition
+  density (83.0% reference markers, 32.3% marginal notes, 30.7%
+  titles/subtitles) and Unicode NFKD polytonic/ligature normalization. Hold
+  for `E8` dataset intake because the 30 works span heavily mirrored ancient
+  and patristic authors (Hippocrates through Cabasilas) and post-1928
+  editions may remain in copyright; use CLLG as a diacritic/layout benchmark
+  reference unless pre-1928 public-domain, non-canonical pages are isolated.
+- **Borrow `fffoivos/greek-ocr` (`greek-ocr-toolkit`) as a compact
+  monotonic/polytonic Greek specialist lead; hold `GT4HistComment`
+  (`10.5281/zenodo.5526670`, CC BY 4.0) and `Pogretra`
+  (`10.5281/zenodo.4774201`, ODbL v1.0) as line-level polytonic references
+  rather than full-page `E8` intake.** `GT4HistComment` (five 19th-century
+  classical commentaries on Sophocles' *Ajax* mixing polytonic Greek, Latin,
+  German and English) and `Pogretra` distribute line-level ground truth.
+  **Skip** `PleIAs/Greek-PD` (public-domain OCR text corpus without
+  human-verified page ground truth) and `ilsp/greek-modern-history-qa`
+  (downstream QA, no page scans). **A non-canonical 19th–20th c. Modern or
+  Polytonic Greek newspaper or parliamentary full-page human-verified draw
+  remains open for `E8`.**
+  [greek-ocr](https://huggingface.co/fffoivos/greek-ocr) ·
+  [GT4HistComment, DOI 10.5281/zenodo.5526670](https://doi.org/10.5281/zenodo.5526670) ·
+  [Pogretra, DOI 10.5281/zenodo.4774201](https://doi.org/10.5281/zenodo.4774201) ·
+  [Greek-PD](https://huggingface.co/datasets/PleIAs/Greek-PD)
+
+### WildHandBench
+
+Rechecked on 2026-12-16 (`PaddlePaddle/PaddleOCR`, Hugging Face Papers
+`2608.22959`, `clh124/Awesome-Hard-OCR-LMM`): still no public dataset release
+with paired page images and human-verified reference annotations. Keep on watch.
+[Paper](https://arxiv.org/abs/2608.22959)
+
+This pass searched public documentation directly with no subagents. It froze
+zero pages and used no Colab compute, no Mac heavy lock, no OCR model calls
+and $0 API spend.
