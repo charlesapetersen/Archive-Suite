@@ -237,59 +237,42 @@ def cmd_select(args: argparse.Namespace) -> int:
 
 
 def cmd_ocr(args: argparse.Namespace) -> int:
-    """Run Apple Vision OCR (ocr.swift) only for unread vision-mode pages not already in W47_VISION."""
+    """Run Apple Vision OCR (ocr.swift via vision_guard) only for unread vision-mode pages not already in W47_VISION."""
+    import data
+    import vision_guard
+
     rows = sk.read_rows(args.selection / "selected.jsonl")
     args.vision_out.mkdir(parents=True, exist_ok=True)
-    todo: dict[str, Path] = {}
-    root = Path(corpus.JPEGS)
+    pages: dict[str, str] = {}
     for r in rows:
         if r["text"] != "vision":
             continue
         for p in r["pages"]:
-            d = p["sha256"]
-            if (W47_VISION / f"{d}.txt").is_file() or (args.vision_out / f"{d}.txt").is_file():
-                continue
-            todo.setdefault(d, root / p["jpeg"])
-    print(f"Unread Vision pages to OCR: {len(todo)}", flush=True)
+            pages.setdefault(p["sha256"], p["jpeg"])
+    todo = sorted(
+        d for d in pages
+        if not (W47_VISION / f"{d}.txt").is_file() and not (args.vision_out / f"{d}.txt").is_file()
+    )
+    print(f"Total vision pages: {len(pages)}, cached: {len(pages) - len(todo)}, unread: {len(todo)}", flush=True)
     if not todo:
         return 0
 
-    ocr_bin = SEGBENCH / "ocr"
-    if not ocr_bin.is_file():
-        subprocess.check_call(["swiftc", "-O", str(SEGBENCH / "ocr.swift"), "-o", str(ocr_bin)])
-
-    items = sorted(todo.items())
-    batch_size = args.batch_size
-    done = 0
-    for i in range(0, len(items), batch_size):
-        batch = items[i : i + batch_size]
-        paths = [str(p) for _, p in batch]
-        proc = subprocess.run(
-            [str(ocr_bin), *paths],
-            capture_output=True,
-            text=True,
-            check=False,
+    tool = data.build_ocr_tool()
+    if tool is None:
+        raise SystemExit("ocr.swift did not compile")
+    root = Path(corpus.JPEGS)
+    jobs = args.vision_out.parent / "ocr-jobs.tsv"
+    for start in range(0, len(todo), args.batch_size):
+        batch = todo[start : start + args.batch_size]
+        for d in batch:
+            if sk.sha256(root / pages[d]) != d:
+                raise ValueError(f"Source JPEG SHA-256 changed: {pages[d]}")
+        jobs.write_text(
+            "".join(f"{root / pages[d]}\t{args.vision_out / (d + '.txt')}\n" for d in batch),
+            encoding="utf-8",
         )
-        if proc.returncode != 0:
-            raise RuntimeError(f"ocr.swift failed on batch {i}: {proc.stderr[:400]}")
-        out_lines = proc.stdout.splitlines()
-        if len(out_lines) != len(batch):
-            # Fall back to one-by-one if ocr.swift output is JSONL or multi-line
-            for d, img_p in batch:
-                p1 = subprocess.run([str(ocr_bin), str(img_p)], capture_output=True, text=True, check=True)
-                (args.vision_out / f"{d}.txt").write_text(p1.stdout, encoding="utf-8")
-                done += 1
-        else:
-            for (d, _), line in zip(batch, out_lines):
-                try:
-                    obj = json.loads(line)
-                    txt = obj.get("text", "") if isinstance(obj, dict) else str(obj)
-                except json.JSONDecodeError:
-                    txt = line
-                (args.vision_out / f"{d}.txt").write_text(txt, encoding="utf-8")
-                done += 1
-        if done % 300 == 0 or done == len(items):
-            print(f"[2c2-ocr] {done}/{len(items)} pages done", flush=True)
+        vision_guard.run(tool, jobs)
+        print(f"[2c2-ocr] {min(start + args.batch_size, len(todo))}/{len(todo)} pages done", flush=True)
     return 0
 
 
