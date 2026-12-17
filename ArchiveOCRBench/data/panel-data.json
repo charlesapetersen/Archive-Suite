@@ -40883,6 +40883,118 @@
   ],
   "extension_scores": [
    {
+    "stratum": "N10",
+    "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+    "setting": "vLLM greedy, 8192 tok, float16",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.28411742394984035,
+    "word_f1": 0.11054676522315843,
+    "chars_read": 229903,
+    "truth_chars": 65942,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.21847834758427567,
+     0.34970067041930664
+    ],
+    "word_f1_ci95": [
+     0.07376089335843279,
+     0.14872333684280722
+    ],
+    "median_nes": 0.3760162601626016,
+    "cap_pages": 18,
+    "error_pages": 0,
+    "non_cap_nes": 0.45035029624474193,
+    "non_cap_word_f1": 0.1915140354795929,
+    "wall_seconds": 485.7,
+    "report": "bench-corpus/ext-b10-paddle-20261217.md"
+   },
+   {
+    "stratum": "N12",
+    "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+    "setting": "vLLM greedy, 8192 tok, float16",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.778607111324828,
+    "word_f1": 0.7993561958027795,
+    "chars_read": 50574,
+    "truth_chars": 64116,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.7171857057379868,
+     0.8369895342610594
+    ],
+    "word_f1_ci95": [
+     0.7798117102877511,
+     0.8173079346596903
+    ],
+    "median_nes": 0.9205662603224538,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.778607111324828,
+    "non_cap_word_f1": 0.7993561958027795,
+    "wall_seconds": 130.07,
+    "report": "bench-corpus/ext-b10-paddle-20261217.md"
+   },
+   {
+    "stratum": "N37",
+    "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+    "setting": "vLLM greedy, 8192 tok, float16",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.0023615940852891953,
+    "word_f1": 0.0,
+    "chars_read": 3166,
+    "truth_chars": 35477,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.002339998783103661,
+     0.002382260687730903
+    ],
+    "word_f1_ci95": [
+     0.0,
+     0.0
+    ],
+    "median_nes": 0.002358490566037763,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.0023615940852891953,
+    "non_cap_word_f1": 0.0,
+    "wall_seconds": 51.45,
+    "report": "bench-corpus/ext-b10-paddle-20261217.md"
+   },
+   {
+    "stratum": "N39",
+    "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+    "setting": "vLLM greedy, 8192 tok, float16",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9252539627544769,
+    "word_f1": 0.9019288833594274,
+    "chars_read": 47522,
+    "truth_chars": 52525,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.8645687538263184,
+     0.9724401791188889
+    ],
+    "word_f1_ci95": [
+     0.8569366155286955,
+     0.9361845289641325
+    ],
+    "median_nes": 0.980733374766936,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.9252539627544769,
+    "non_cap_word_f1": 0.9019288833594274,
+    "wall_seconds": 58.36,
+    "report": "bench-corpus/ext-b10-paddle-20261217.md"
+   },
+   {
     "stratum": "E11",
     "reader": "CHURRO-3B (Colab L4)",
     "setting": "Whole page, CHURRO prompt, greedy (8,192 tok cap)",
@@ -41217,6 +41329,34 @@
     "non_cap_word_f1": 0.5450510190000357,
     "wall_seconds": 803.24,
     "report": "bench-corpus/ext-b1b-lo-20261216.md"
+   },
+   {
+    "stratum": "N48",
+    "reader": "OvisOCR3 (Colab T4)",
+    "setting": "vLLM greedy, 8192 tok, float16",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.1842921843417329,
+    "word_f1": 0.004891923762282411,
+    "chars_read": 64337,
+    "truth_chars": 52483,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.15809661271625605,
+     0.20913564285642025
+    ],
+    "word_f1_ci95": [
+     0.002273883386783532,
+     0.008114423497488062
+    ],
+    "median_nes": 0.180327868852459,
+    "cap_pages": 5,
+    "error_pages": 0,
+    "non_cap_nes": 0.2084781576867809,
+    "non_cap_word_f1": 0.005590770014037041,
+    "wall_seconds": 456.94,
+    "report": "bench-corpus/ext-b1b-ov-20261217.md"
    },
    {
     "stratum": "E3",
@@ -73616,6 +73756,12 @@
       ],
       "local": [
        {
+        "nes": 28.41,
+        "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
         "nes": 46.4,
         "reader": "Apple Vision",
         "scope": "stratum",
@@ -74249,7 +74395,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
-     "best_local": null,
+     "best_local": {
+      "nes": 77.86,
+      "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -74260,11 +74411,18 @@
         "parent_stratum": null
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 77.86,
+        "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "cloud_local_gap": 21.68,
+     "verdict": "cloud_leads",
      "note": "Forty pages on public health, infrastructure, trade and local administration from a Hanoi imprint. Validated Vietnamese Wikisource references. The VietAge-OCR check found zero matches.",
      "source_links": [
       {
@@ -78071,7 +78229,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
-     "best_local": null,
+     "best_local": {
+      "nes": 0.24,
+      "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -78082,10 +78245,17 @@
         "parent_stratum": null
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 0.24,
+        "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
+     "cloud_local_gap": 0.0,
      "verdict": "both_struggle",
      "note": "Forty photographs from Gaguritan Balangtamak, each showing two palm-leaf sides. GPT-6.2 Sol Low marked text illegible on every photograph and returned zero Balinese letters. The map pin anchors the Buleleng region at Singaraja.",
      "source_links": [
@@ -78509,7 +78679,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
-     "best_local": null,
+     "best_local": {
+      "nes": 92.53,
+      "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -78520,11 +78695,18 @@
         "parent_stratum": null
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 92.53,
+        "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "cloud_local_gap": 5.2,
+     "verdict": "local_ready",
      "note": "Forty pages of historical Tagalog prose on geography, voyages, and early encounters in the Philippines from Sofronio G. Calder\u00f3n\u2019s Pagkatuklas sa ating lupain, printed in Manila. The proofread references keep historical spelling and diacritics.",
      "source_links": [
       {
@@ -80038,6 +80220,12 @@
         "parent_stratum": null
        },
        {
+        "nes": 18.43,
+        "reader": "OvisOCR3 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
         "nes": 16.34,
         "reader": "PaddleOCR-VL-1.6 (Colab T4)",
         "scope": "stratum",
@@ -80107,10 +80295,10 @@
     "frozen_pages": 895,
     "extension_pages": 2375,
     "total_pages": 3270,
-    "local_ready": 29,
-    "cloud_leads": 15,
+    "local_ready": 30,
+    "cloud_leads": 16,
     "both_struggle": 20,
-    "awaiting_local": 16
+    "awaiting_local": 14
    }
   }
  },
