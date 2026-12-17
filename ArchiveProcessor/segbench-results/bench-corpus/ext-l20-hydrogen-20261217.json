@@ -1,0 +1,104 @@
+{
+  "report": "bench-corpus/ext-l20-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 20,
+  "selected_manifest_sha256": "4ff9183cb936049c37d1e97ffc66bfd35e479ee745656e038ae4a399119a83ec",
+  "rows": [
+    {
+      "stratum": "L20",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Mauritian Creole + French footnote print prompt (matching manifest convention), low effort",
+      "pages": 20,
+      "with_text": 18,
+      "nes": 0.8979387921200115,
+      "nes_answered": 0.997709769022235,
+      "word_f1": 0.8948332053722474,
+      "cer": 0.10206127490133221,
+      "nes_ci95": [
+        0.7482107470530617,
+        0.9982177767547616
+      ],
+      "word_f1_ci95": [
+        0.7455714913143705,
+        0.9958238873051135
+      ],
+      "median_nes": 0.9978807153614779,
+      "chars_read": 9417,
+      "truth_chars": 11174,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 18,
+      "status_counts": {
+        "copyright_refusal": 2,
+        "ok": 18
+      },
+      "report": "bench-corpus/ext-l20-hydrogen-20261217.md"
+    }
+  ],
+  "diagnostics": {
+    "answered_pages": 18,
+    "answered_nes": 0.997709769022235,
+    "answered_word_f1": 0.994259117080275,
+    "answered_cer": 0.002290305445924671,
+    "copyright_refusal_pages": [
+      "p035",
+      "p037"
+    ],
+    "full_creole_5_nes": 0.5965425268108123,
+    "full_creole_5_word_f1": 0.5914362505062406,
+    "full_creole_answered_3_nes": 0.9942375446846872,
+    "full_creole_answered_3_word_f1": 0.9857270841770676,
+    "footnote_15_nes": 0.9984042138897444,
+    "footnote_15_word_f1": 0.9959655236609165,
+    "case_folded_nes": 0.8979387921200114,
+    "diacritic_stripped_nes": 0.8985720380253359,
+    "header_leak_pages": 0,
+    "illegible_markers_total": 0,
+    "corr_literal_preserved": {
+      "p043:taeé": false,
+      "p191:couteur": true,
+      "p191:recréaut": true,
+      "p245:tonrnoi": true
+    },
+    "pages_ge_99_nes": 18,
+    "pages_ge_95_nes": 18,
+    "pages_ge_90_nes": 18,
+    "pages_ge_80_nes": 18,
+    "pages_lt_80_nes": 2,
+    "min_answered_nes": 0.9919517102615694,
+    "min_nes": 0.0,
+    "max_nes": 1.0,
+    "exact_100_pages": 8
+  },
+  "scoring": {
+    "prompt_sha256": "838b95208ad1db9cd27a6f6e56301404cd3c3b472f87dd81d91bc6deefe6cdf3",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 20,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 15.199,
+    "sum_successful_request_s": 367.74,
+    "output_tokens": 15466,
+    "quota_checks": 10,
+    "quota_start": {
+      "weekly": 0.8423130512237549,
+      "5h": 0.9694535732269287
+    },
+    "quota_end": {
+      "weekly": 0.8411144614219666,
+      "5h": 0.966718316078186
+    }
+  }
+}

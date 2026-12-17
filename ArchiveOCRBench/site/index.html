@@ -45352,6 +45352,36 @@ true,
 "terms":0
 },
 {
+"stratum":"L20",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Mauritian Creole + French footnote print prompt (matching manifest convention), low effort",
+"pages":20,
+"with_text":18,
+"nes":0.8979387921200115,
+"nes_answered":0.997709769022235,
+"word_f1":0.8948332053722474,
+"cer":0.10206127490133221,
+"nes_ci95":[
+0.7482107470530617,
+0.9982177767547616
+],
+"word_f1_ci95":[
+0.7455714913143705,
+0.9958238873051135
+],
+"median_nes":0.9978807153614779,
+"chars_read":9417,
+"truth_chars":11174,
+"terms_found":0,
+"terms":0,
+"target_script_pages":18,
+"status_counts":{
+"copyright_refusal":2,
+"ok":18
+},
+"report":"bench-corpus/ext-l20-hydrogen-20261217.md"
+},
+{
 "stratum":"L21",
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "setting":"Australian handwritten letterbook prompt, low effort",
@@ -72439,7 +72469,7 @@ true,
 "corpus":"extension",
 "gt_origin":"external-human-verified",
 "gt_tier":"Tier 1",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"east_africa",
 "region_label":"East Africa",
 "era":"1750_1900",
@@ -72461,17 +72491,29 @@ true,
 "lat":-20.16194,
 "x":627.44,
 "y":309.04,
-"best_cloud":null,
+"best_cloud":{
+"nes":89.79,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "best_local":null,
 "best_app_local":null,
 "score_scope":"stratum",
 "score_details":{
-"cloud":[],
+"cloud":[
+{
+"nes":89.79,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+}
+],
 "local":[]
 },
 "parent_stratum":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"awaiting_local",
 "note":"Twenty validated Mauritian Creole recto pages from Charles Baissac\u2019s Le Folk-lore de l\u2019\u00cele-Maurice (preface signed Port-Louis, October 1887; published Paris, 1888). Tier 1 reference (two-contributor level-4 French Wikisource revisions, retaining 1888 orthography and printed-form {{corr}} readings; fifteen end-of-tale pages also include a continued French editorial footnote below the rule, 22.1% of characters).",
 "source_links":[
 {
@@ -83628,7 +83670,7 @@ true,
 "open_ready":11,
 "cloud_leads":18,
 "both_struggle":23,
-"awaiting_local":14,
+"awaiting_local":15,
 "awaiting_cloud":0
 }
 }

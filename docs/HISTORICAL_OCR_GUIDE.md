@@ -226,6 +226,9 @@ for a usable draft on clear 20th-century Amharic manuscripts, provided search
 and indexing treat `፡` as a word boundary.
 [Hydrogen N41 card](../ArchiveProcessor/segbench-results/bench-corpus/ext-n41-hydrogen-20261217.md).
 
+**Mauritian Creole printed folklore (and false recitation blocks on public-domain print).** On 20 validated 1888 recto pages of Charles Baissac’s *Le Folk-lore de l’Île-Maurice* (Port Louis, Mauritius, `L20`; 5 full-page Creole rectos and 15 end-of-tale Creole pages with French editorial footnotes), Gemini 4 Hydrogen Low (first measured reader on `L20`) read all **18/20** answered pages at near-verbatim fidelity — **99.77% answered NES** (**99.43% answered word F1**, **0.23% answered CER**, **18/18 ≥ 99.20%**, **8/18** exact **100.00%** matches, **0** header leaks, and **3/4** literal 1888 typographical errors preserved). However, on the **2/20** densest full-page Creole rectos (`p035` and `p037`), Gemini’s content safety filter falsely blocked the 1888 public-domain book as “resembling existing copyrighted material,” pulling the 20-page strict average down to **89.79% NES** (**89.48% word F1**, **10.21% CER**). As with the Pentagon Papers (`E15`), historians batch-running Gemini on public-domain printed editions that also exist as online digital texts should detect refusal responses automatically and fall back to a local or open-weight reader for any refused page.
+[Hydrogen L20 card](../ArchiveProcessor/segbench-results/bench-corpus/ext-l20-hydrogen-20261217.md).
+
 ---
 
 ## A 4-step verification workflow for historians
