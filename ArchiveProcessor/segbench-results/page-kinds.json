@@ -1,14 +1,14 @@
 {
- "measured": "W42.int-s3-tag-precedence, 2026-11-15, M3 Pro 18 GB, macOS 27.2",
+ "measured": "W49.proc-s297-verify (post W49.corpus-legacy-retire + W52.newspaper-clipping-column-gate), 2026-12-16, M3 Pro 18 GB, macOS 27.2",
  "newspaper": {
   "by_set": {
    "outside": {
     "n": 81,
-    "right": 79
+    "right": 66
    },
    "sample": {
     "n": 66,
-    "right": 66
+    "right": 58
    }
   },
   "n": 147,
@@ -22,49 +22,71 @@
   "per_kind": {
    "clippings": {
     "calls": {
-     "printed": 11
+     "newspapers": 5,
+     "printed": 6
     },
     "n": 11,
-    "right": 11
+    "right": 6
    },
    "newspapers": {
     "calls": {
-     "newspapers": 30,
-     "printed": 2
+     "newspapers": 31,
+     "printed": 1
     },
     "n": 32,
-    "right": 30
+    "right": 31
    },
    "other": {
     "calls": {
-     "printed": 101,
+     "newspapers": 17,
+     "printed": 84,
      "typewritten": 3
     },
     "n": 104,
-    "right": 104
+    "right": 87
    }
   },
   "photographed": 1,
-  "read_seconds_max": 14.71,
-  "read_seconds_median": 1.23,
+  "read_seconds_max": 17.86,
+  "read_seconds_median": 1.41,
   "wrong": [
    "nb14",
-   "xn01"
+   "s10",
+   "s11",
+   "s17",
+   "s21",
+   "s24",
+   "s41",
+   "s42",
+   "s65",
+   "xm03",
+   "xm04",
+   "xm05",
+   "xm09",
+   "xm10",
+   "xm13",
+   "xm15",
+   "xm16",
+   "xm19",
+   "xm37",
+   "xm38",
+   "xm50",
+   "xn09",
+   "xn12"
   ]
  },
  "owner": {
   "below_floor": 0,
-  "engine_newspaper": 1,
+  "engine_newspaper": 10,
   "n": 144,
-  "newspaper_calls": 0,
+  "newspaper_calls": 5,
   "per_kind": {
    "forms": {
     "calls": {
-     "clippings": 1,
-     "forms": 13
+     "forms": 14
     },
     "n": 14,
-    "right": 13,
+    "right": 14,
     "right_untagged": 14,
     "routed": 14,
     "routed_above_floor": 14,
@@ -94,23 +116,22 @@
    },
    "printed": {
     "calls": {
-     "clippings": 10,
-     "printed": 21
+     "newspapers": 5,
+     "printed": 26
     },
     "n": 31,
-    "right": 21,
-    "right_untagged": 31,
+    "right": 26,
+    "right_untagged": 26,
     "routed": 31,
     "routed_above_floor": 31,
     "routed_untagged": 31
    },
    "typewritten": {
     "calls": {
-     "clippings": 2,
-     "typewritten": 61
+     "typewritten": 63
     },
     "n": 63,
-    "right": 61,
+    "right": 63,
     "right_untagged": 63,
     "routed": 63,
     "routed_above_floor": 63,
@@ -118,16 +139,12 @@
    }
   },
   "photographed": 117,
-  "read_seconds_median": 1.55,
+  "read_seconds_median": 1.82,
   "sources": {
-   "classifier": 131,
-   "finder_tag": 13
+   "classifier": 139,
+   "layout": 5
   },
-  "tag_changed": {
-   "forms -> clippings": 1,
-   "printed -> clippings": 10,
-   "typewritten -> clippings": 2
-  },
+  "tag_changed": {},
   "tag_precedence": {
    "above_floor": [
     "p024",

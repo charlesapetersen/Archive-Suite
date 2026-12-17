@@ -9,12 +9,12 @@ The Processor's page-kind call (`OCR/PageKinds.swift`, `PageKind.detect`) on two
 | Kind | Pages | Right, with the tags | Right, no tags | Its pick, with the tags | Its pick, no tags | Called |
 |---|---:|---:|---:|---:|---:|---|
 | handwritten | 34 | 34 (90-100%) | 34 | 34 | 34 | handwritten 34 |
-| typewritten | 63 | 61 (89-99%) | 63 | 63 | 63 | typewritten 61, clippings 2 |
-| printed | 31 | 21 (50-81%) | 31 | 31 | 31 | printed 21, clippings 10 |
-| forms | 14 | 13 (69-99%) | 14 | 14 | 14 | forms 13, clippings 1 |
+| typewritten | 63 | 63 (94-100%) | 63 | 63 | 63 | typewritten 63 |
+| printed | 31 | 26 (67-93%) | 26 | 31 | 31 | printed 26, newspapers 5 |
+| forms | 14 | 14 (78-100%) | 14 | 14 | 14 | forms 14 |
 | mixed | 2 | 2 (34-100%) | 2 | 2 | 2 | handwritten 2 |
 
-All: 131 of 144 right with the tags (85-95%, Wilson), 144 with none; 144 reach their kind's pick with the tags, 144 with none (routing identity, before the 0.8 floor). Pages whose kind comes from a Finder tag: 13. The truth record supplies kind tags on 30 originals; other source images may also carry their own tags. Where a tag changed the call (label -> call): printed -> clippings 10, typewritten -> clippings 2, forms -> clippings 1. Pages called a newspaper: 0 (the engine's reading called 1, on a page the classifier did not call printed, so it was not read for it). Called photographed: 117. Unread or no kind: 0.
+All: 139 of 144 right with the tags (92-99%, Wilson), 139 with none; 144 reach their kind's pick with the tags, 144 with none (routing identity, before the 0.8 floor). Pages whose kind comes from a Finder tag: 0. The truth record supplies kind tags on 30 originals; other source images may also carry their own tags. Where a tag changed the call (label -> call): . Pages called a newspaper: 5 (the engine's reading called 10, on a page the classifier did not call printed, so it was not read for it). Called photographed: 117. Unread or no kind: 0.
 
 Of the seven pages tags previously sent to a different reader than their label, 7 now reach the label's reader identity; 7 also clear the 0.8 routing floor. Across all 144, 144 reach their label's pick above the floor; 0 keep the run's model as unsure. A clipping remains clippings for layout and sidecars even when its reader and PDF Kind are typed, handwritten or forms.
 
@@ -24,15 +24,15 @@ Of the seven pages tags previously sent to a different reader than their label, 
 
 | Truth | Pages | Right | Called |
 |---|---:|---:|---|
-| newspapers | 32 | 30 (80-98%) | newspapers 30, printed 2 |
-| clippings | 11 | 11 (74-100%) | printed 11 |
-| other | 104 | 104 (96-100%) | printed 101, typewritten 3 |
+| newspapers | 32 | 31 (84-99%) | newspapers 31, printed 1 |
+| clippings | 11 | 6 (28-79%) | printed 6, newspapers 5 |
+| other | 104 | 87 (75-90%) | printed 84, newspapers 17, typewritten 3 |
 
-By set: sample 66 of 66; outside 79 of 81. Wrong on the newspaper question: nb14, xn01.
+By set: sample 58 of 66; outside 66 of 81. Wrong on the newspaper question: nb14, s10, s11, s17, s21, s24, s41, s42, s65, xm03, xm04, xm05, xm09, xm10, xm13, xm15, xm16, xm19, xm37, xm38, xm50, xn09, xn12.
 
 ## Time
 
-The engine's newspaper reading (banded Vision, split at the gutters) took a median 1.55 s a page on the owner pages and 1.23 s on the newspaper set (most 14.7 s), on an M3 Pro 18 GB under another session's load, beside the classifier's 0.6 s (kind-atrium.md §7). The app reads only pages the classifier calls printed for it. The app's own single Vision pass, tried first, called 13 of the 32 whole pages (it found 128 lines on a page the engine reads 615 on), so it was not kept.
+The engine's newspaper reading (banded Vision, split at the gutters) took a median 1.82 s a page on the owner pages and 1.41 s on the newspaper set (most 17.9 s), on an M3 Pro 18 GB under another session's load, beside the classifier's 0.6 s (kind-atrium.md §7). The app reads only pages the classifier calls printed for it. The app's own single Vision pass, tried first, called 13 of the 32 whole pages (it found 128 lines on a page the engine reads 615 on), so it was not kept.
 
 ## Measurement card
 

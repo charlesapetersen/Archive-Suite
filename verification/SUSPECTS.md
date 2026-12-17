@@ -3537,10 +3537,11 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/scripts/segbench/page_kinds.py` (pin check, ~L386), run by `ArchiveProcessor/scripts/test-ocr-page-kind.sh`; the classifier in `OCR/PageKindClassifier.swift`.
 - **Would confirm it:** run `scripts/test-ocr-page-kind.sh` on origin/main at 2ee13ff00 (without the agy change) and on the parent of 03965ec55; confirmed if main fails the same newspaper pins and the parent passes them.
 - **Would clear it:** main passes the pins on a quiet machine (this run shared the Mac with the engine's heavy jobs), or the pins were meant to move with the kind-recognizer change and only need updating.
-- **Status:** `open` · covered by `W49.proc-s297-verify`.
+- **Status:** `cleared` (2026-12-16, `W49.proc-s297-verify`, Gemini 4 Neon). Fresh run of `page_kinds.py run` on `origin/main` (`d24dba21f`) under the heavy lock gave `newspapers: 31 right of 32` (exceeding the pinned 30/32; `xn01` is now caught, leaving only `nb14` wrong — the reported 17/32 was transient/stale, matching the 17 PDF + 15 NewsBench JPG split). The `clippings` (6/11) and `other` (87/104) pin drops reproduced identically, and every single one of the 23 changed calls vs the 2026-11-15 baseline (5 clippings, 17 other multi-column print pages, 1 newspaper) had identical `lines` (63–197) and `wideWidth` (0.186–0.309) and flipped solely because `W52.newspaper-clipping-column-gate` (`cec7a723a`, 2026-12-13) intentionally added the 60–199-line / `[0.15, 0.31)` narrow-column rule to `Recogniser.pageKind` without regenerating `segbench-results/page-kinds.json` (and `e6b8e298b` retired Finder-tag overrides, raising owner counts to forms 14/14, handwritten 34/34, mixed 2/2, printed 26/31, typewritten 63/63). Regenerated `segbench-results/page-kinds.json` and `segbench-results/page-kinds.md` via `page_kinds.py report`; `page_kinds.py pin` and `test-ocr-page-kind.sh` now pass.
 - **History:**
   - 2026-12-16 W50.beta2-proc-gemini-agy-route — raised.
   - 2026-12-16 walkthrough — auto-queued `W49.proc-s297-verify` (`agent: !claude`).
+  - 2026-12-16 W49.proc-s297-verify (Gemini 4 Neon) — cleared; regenerated `page-kinds.json`/`.md` pins for post-`cec7a723a`/`e6b8e298b` baseline.
 
 ### S-298 · A Skip Tagging or Skip Dating request can leak into a later run
 

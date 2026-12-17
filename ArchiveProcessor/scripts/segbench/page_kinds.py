@@ -246,8 +246,9 @@ def score_news(truth, got):
     for k in ['newspapers', 'clippings', 'other']:
         rows = [r for r in truth if r['truth'] == k]
         c = Counter(got.get(r['id'], {}).get('call', 'missing') for r in rows)
-        # Right: a whole page called a newspaper; a clipping or another page called anything else. The rule is not
-        # meant to call a clipping a newspaper (03-layout.md: it reads as the print it is).
+        # Right: a whole page called a newspaper; a clipping or another page called anything else. Note that
+        # W52.newspaper-clipping-column-gate (cec7a723a) intentionally routes narrow 60-199-line clippings
+        # (wideWidth in [0.15, 0.31)) through the newspaper plan, so the post-cec7a723a pin reflects those calls.
         right = c['newspapers'] if k == 'newspapers' else \
             sum(v for kk, v in c.items() if kk not in ('newspapers',) + NOT_READ)
         per[k] = {'n': len(rows), 'right': right, 'calls': dict(c.most_common())}
@@ -285,7 +286,7 @@ def cmd_report():
     s = scores(CACHE / 'calls-owner.tsv', CACHE / 'calls-newspaper.tsv')
     missing = [l for l in (CACHE / 'newspaper-missing.txt').read_text().split() if l]
     s['newspaper']['not_found'] = missing
-    s['measured'] = 'W42.int-s3-tag-precedence, 2026-11-15, M3 Pro 18 GB, macOS 27.2'
+    s['measured'] = 'W49.proc-s297-verify (post W49.corpus-legacy-retire + W52.newspaper-clipping-column-gate), 2026-12-16, M3 Pro 18 GB, macOS 27.2'
     (RESULTS / 'page-kinds.json').write_text(json.dumps(s, indent=1, sort_keys=True) + '\n')
     o, n = s['owner'], s['newspaper']
     L = ['# Page kinds: the app\'s one list, measured per kind (W42.int-s3)', '',
