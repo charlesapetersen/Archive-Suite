@@ -214,7 +214,7 @@ class PublicPageTests(unittest.TestCase):
         world_era = self.global_public["public_corpus"]["world_era"]
         self.assertIsNotNone(world_era)
         self.assertGreaterEqual(len(world_era["regions"]), 5)
-        self.assertEqual([e["id"] for e in world_era["eras"]], ["pre1500", "1500_1750", "1750_1900", "1900_present"])
+        self.assertEqual([e["id"] for e in world_era["eras"]], ["pre0", "0_1000", "1000_1500", "1500_1750", "1750_1900", "1900_present"])
         self.assertGreaterEqual(len(world_era["media"]), 5)
         self.assertEqual(world_era["summary"]["frozen_pages"], 895)
         self.assertGreaterEqual(world_era["summary"]["extension_pages"], 1_400)
@@ -587,7 +587,7 @@ class PublicPageTests(unittest.TestCase):
         slavonic = next(row for row in world_era["items"] if row["id"] == "N35")
         self.assertEqual((slavonic["pages"], slavonic["region"], slavonic["era"], slavonic["medium"],
                           slavonic["countries"], slavonic["place"], slavonic["place_precision"]),
-                         (40, "central_eastern_europe", "pre1500", "handwriting", ["BG"],
+                         (40, "central_eastern_europe", "1000_1500", "handwriting", ["BG"],
                           "Veliki Preslav, Bulgaria", "regional_anchor"))
         slavonic_coverage = next(row for row in self.global_public["public_corpus"]["extension_coverage"]
                                  if row["stratum"] == "N35")

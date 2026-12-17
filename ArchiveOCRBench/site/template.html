@@ -679,7 +679,7 @@ footer p { font-size: 13px; }
     <div class="head"><h2>Global scripts &amp; eras coverage and performance</h2><span class="meta" id="pub-world-era-meta"></span></div>
     <p class="note">Organizes the frozen 895 and extension strata (<code>manifest-ext-v1.jsonl</code>) by world region, script, and historical era, comparing best cloud/frontier against best local/open-weight performance and highlighting open corpus gaps. Slide the time period or click any shaded country to filter the table.</p>
     <div class="we-bar">
-      <label>Era slider <input id="pub-we-slider" class="we-slider" type="range" min="0" max="4" step="1" value="0"> <strong id="pub-we-era-readout">All eras</strong></label>
+      <label>Era slider <input id="pub-we-slider" class="we-slider" type="range" min="0" max="6" step="1" value="0"> <strong id="pub-we-era-readout">All eras</strong></label>
       <label>Map shading <select id="pub-we-metric">
         <option value="cloud">Best cloud / frontier</option>
         <option value="local">Best local / open</option>
@@ -2583,7 +2583,7 @@ if (PB?.world_era?.items?.length) {
   for (const r of WE.regions || []) { const o = document.createElement('option'); o.value = r.id; o.textContent = r.label; regSel.append(o); }
   for (const e of WE.eras || []) { const o = document.createElement('option'); o.value = e.id; o.textContent = e.label; eraSel.append(o); }
   const verdictNames = { local_ready: 'Local ready', cloud_leads: 'Cloud leads', awaiting_local: 'Awaiting local', both_struggle: 'Best measured below 75%', frozen_unscored: 'Frozen' };
-  const eraStops = [['all', 'All eras'], ['pre1500', 'Pre-1500'], ['1500_1750', '1500–1750'], ['1750_1900', '1750–1900'], ['1900_present', '1900–Present']];
+  const eraStops = [['all', 'All eras'], ['pre0', 'Pre-0 BCE'], ['0_1000', '0–1000 CE'], ['1000_1500', '1000–1500 CE'], ['1500_1750', '1500–1750'], ['1750_1900', '1750–1900'], ['1900_present', '1900–Present']];
   const sliderEl = document.getElementById('pub-we-slider');
   const readoutEl = document.getElementById('pub-we-era-readout');
   const metricSel = document.getElementById('pub-we-metric');

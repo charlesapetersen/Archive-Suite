@@ -412,7 +412,7 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
             <strong>Historical period</strong>
             <span id="we-era-readout">All eras (Medieval – Present)</span>
           </div>
-          <input id="we-era-slider" class="we-slider" type="range" min="0" max="4" step="1" value="0" aria-label="Filter map by historical era">
+          <input id="we-era-slider" class="we-slider" type="range" min="0" max="6" step="1" value="0" aria-label="Filter map by historical era">
           <div class="we-slider-ticks" id="we-slider-ticks" role="group" aria-label="Historical era stops"></div>
         </div>
         <div class="we-control-row" id="we-medium-pills" role="group" aria-label="Filter by document medium">
@@ -800,8 +800,10 @@ let weRegion = "all", weEra = "all", weMedium = "all", weStatus = "all", weSelec
 let weMetric = "cloud";
 let weSort = {key: "id", direction: "ascending"};
 const weEraStops = [
-  {id: "all", label: "All eras", full: "All eras (Medieval – Present)"},
-  {id: "pre1500", label: "Pre-1500", full: "Pre-1500 (Medieval)"},
+  {id: "all", label: "All eras", full: "All eras (Antiquity – Present)"},
+  {id: "pre0", label: "Pre-0 BCE", full: "Pre-0 BCE (Antiquity)"},
+  {id: "0_1000", label: "0–1000 CE", full: "0–1000 CE (1st Millennium)"},
+  {id: "1000_1500", label: "1000–1500 CE", full: "1000–1500 CE (High & Late Medieval)"},
   {id: "1500_1750", label: "1500–1750", full: "1500–1750 (Early Modern)"},
   {id: "1750_1900", label: "1750–1900", full: "1750–1900 (18th–19th c.)"},
   {id: "1900_present", label: "1900–Present", full: "1900–Present (20th–21st c.)"},
@@ -1402,17 +1404,23 @@ function renderWorldMap() {
   if (get("we-era-slider")) get("we-era-slider").value = String(weEraStops.indexOf(eraStop));
   const eraBorderCaption = {
     all: "Basemap: Natural Earth 50m coastlines and contemporary polity boundaries (Public Domain; all eras combined).",
-    pre1500: "Representative historical polities: c. 1400 (materials span pre-1500; aourednik/historical-basemaps, GPLv3).",
+    pre0: "Basemap: Natural Earth 50m physical coastlines (Public Domain; materials span pre-0 BCE).",
+    "0_1000": "Basemap: Natural Earth 50m physical coastlines (Public Domain; materials span 0–1000 CE).",
+    "1000_1500": "Representative historical polities: c. 1400 (materials span 1000–1500 CE; aourednik/historical-basemaps, GPLv3).",
     "1500_1750": "Representative historical polities: c. 1650 (materials span 1500–1750; aourednik/historical-basemaps, GPLv3).",
     "1750_1900": "Representative historical polities: c. 1880 (materials span 1750–1900; aourednik/historical-basemaps, GPLv3).",
     "1900_present": "Representative historical polities: c. 1960 (materials span 1900–present; aourednik/historical-basemaps, GPLv3).",
   };
   if (get("we-basemap-caption")) get("we-basemap-caption").textContent = eraBorderCaption[weEra] || eraBorderCaption.all;
-  const landPath = svg.querySelector(".we-land-path");
-  if (landPath) landPath.classList.toggle("is-backdrop", weEra !== "all");
+  const histLayerEra = (weEra === "1000_1500") ? "pre1500" : weEra;
+  let hasHistLayer = false;
   for (const layer of svg.querySelectorAll("g.we-hist-layer")) {
-    layer.style.display = (layer.dataset.era === weEra) ? "" : "none";
+    const show = (layer.dataset.era === histLayerEra);
+    layer.style.display = show ? "" : "none";
+    if (show && weEra !== "all") hasHistLayer = true;
   }
+  const landPath = svg.querySelector(".we-land-path");
+  if (landPath) landPath.classList.toggle("is-backdrop", hasHistLayer);
 
   const ticksHost = get("we-slider-ticks");
   if (ticksHost && !ticksHost.childElementCount) {
