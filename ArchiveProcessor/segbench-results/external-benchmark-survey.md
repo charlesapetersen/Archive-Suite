@@ -1691,3 +1691,131 @@ Not rechecked in this pass.
 This pass read public records directly, with no subagents. It froze zero
 pages and used no Colab compute, no Mac heavy lock, no OCR model calls
 and $0 API spend.
+
+## December 16, 2026 · Oceania and Central Asia (L14, L22, N19, N43)
+
+This pass surveyed external historical OCR/HTR benchmarks and open-license
+sources for two untouched or lightly covered Wave 5A regions: **Oceania**
+(`L14` Polynesia: Hawaiian *Nūpepa*, Māori *Niupepa*, Samoan, Tongan; `L22`
+Melanesia & Micronesia: Fijian, Tok Pisin, non-scripture Chamorro) and
+**Central Asia** (`N19` West & South: Chagatai, Uzbek, Kazakh, Tajik; `N43`
+Mongolia & Eastern Steppe: Traditional vertical Mongolian, Cyrillic
+Mongolian, Kyrgyz, Uyghur, Manchu). No region gained an intake-ready
+full-page historical dataset clearing the human-truth and open-license bar,
+but three benchmark results and metric ideas are directly borrowable.
+
+### Oceania (L14, L22)
+
+- **Hold NZETC (New Zealand Electronic Text Collection, now web-archived by
+  the National Library of New Zealand) for `L14` and `L22`.** Out-of-copyright
+  historical works were encoded in TEI-XML paired with page scans and
+  generally distributed under CC BY-SA 3.0 NZ, spanning Māori texts (*Te
+  Karere*, *niupepa*, non-scripture literature) and Pacific collections
+  (Samoa, Fiji, Tonga). Item-level rights vary (third-party volumes such as
+  Bishop Museum bulletins carry separate terms), and the live site moved to a
+  static NLNZ web archive. Before use: pick one non-scripture,
+  out-of-copyright work, confirm both the TEI-XML and page scans are archived
+  under CC BY-SA, and verify the TEI was human-keyed rather than uncorrected
+  OCR.
+- **Hold the NZDL / Papers Past Māori *Niupepa* Collection (1842–1932) for
+  `L14`.** Roughly 17,000–21,000 pages across 34–42 periodicals (~70% te reo
+  Māori, 27% bilingual). The NZDL/University of Waikato layer started as
+  FineReader OCR with a te reo Māori dictionary and received manual
+  proofreading by fluent speakers; Papers Past adds crowdsourced corrections
+  and METS/ALTO Open Data. Two holds block immediate freezing: mixed
+  OCR/human provenance (only fully human-proofread pages qualify) and Crown
+  Copyright / CC BY-NC non-commercial terms alongside Māori cultural
+  stewardship protocols.
+- **Skip Papakilo Database / Ulukau / Nupepa.org (Hawaiian *Nūpepa*,
+  1834–1948) as an automated dataset intake.** Despite pairing historical
+  microfilm scans with community-corrected ʻŌlelo Hawaiʻi lines, their terms
+  explicitly prohibit commercial use, mass downloading/scraping, and
+  mirroring without written permission.
+- **Skip `L22` public ML repositories (none found).** No open-license
+  historical OCR/HTR dataset with paired page images and human-verified
+  non-scripture transcriptions was found on Hugging Face, Zenodo or GitHub
+  for Fijian, Samoan, Tongan, Chamorro, Tok Pisin or Tahitian. Trove and the
+  Internet Archive host historical Pacific gazettes and grammars, but only
+  with uncorrected OCR.
+- **Not checked via API:** per-language Wikisource Proofread Page counts for
+  Hawaiian, Māori, Samoan, Fijian, Tongan and Chamorro (`curl` is denied in
+  this sandbox; English-language `Index:` pages about Hawaiʻi/Aotearoa on
+  `wikisource.org` do not satisfy the non-European-language rule).
+
+### Central Asia (N19, N43)
+
+- **Borrow the minority-codepoint survival metric from
+  `altairzhambyl/kazakh-ocr` (Apache-2.0 code).** Standard and Russian-tuned
+  Cyrillic OCR models silently substitute Kazakh-specific letters (*ә, ғ, қ,
+  ң, ө, ұ, ү, һ, і*) with visually similar Russian Cyrillic codepoints while
+  keeping aggregate CER deceptively low. Borrow tracking a dedicated
+  language-specific character survival rate alongside NES/CER on Cyrillic,
+  Perso-Arabic and diacritic-heavy Latin strata (`N19`, `N43`, `L10`, `N8`,
+  `N10`, `N12`). **Skip** its FinePDFs-based corpus as historical ground
+  truth (modern PDFs under ODC-BY 1.0 database terms, distributed as fetch
+  scripts only). [Repository](https://github.com/altairzhambyl/kazakh-ocr)
+- **Borrow published figures from CMLOCRBench (PaddleOCR-VL-1.8, 2,088 full
+  pages across 8 minority languages, 6 scripts and 3 writing directions).**
+  PaddleOCR-VL-1.8 reports **0.868 macro 1−CER** overall (vs. 0.703 prior
+  strongest baseline), **0.916** on Tibetan, **0.809** on Liangshan Standard
+  Yi (vs. 0.047 baseline), and **0.661** on Traditional Mongolian vertical
+  script (vs. 0.175 baseline). Flag PaddleOCR-VL-1.8 as a priority candidate
+  model for `N21` (Tibetan) and `N43` (Traditional Mongolian/Uyghur) once
+  frozen. **Skip** dataset import: CMLOCRBench is an in-house PaddlePaddle
+  evaluation suite with no verified public paired-image download.
+  [Model card](https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8) ·
+  [Repository](https://github.com/PaddlePaddle/PaddleOCR)
+- **Borrow the synthetic-to-real and multi-expert routing finding from the
+  Manchu historical OCR series (`arXiv:2507.06761`, `arXiv:2607.14041`,
+  `arXiv:2609.11495`, `ManchuAI-OCR`, CC BY 4.0 / Apache-2.0).** Fine-tuning
+  compact open VLMs (Qwen2.5-VL, Llama-3.2-Vision) with synthetic-to-real
+  transfer and routing across script hands (regular, running, chancery
+  memorials) handles vertical Manchu hands. **Skip**
+  `mic7ch/manchu-2025-0033` / `mic7ch/manchu_ocr_Sub2_test` and the National
+  Library of China Science Data Bank release (24,000+ patches) as
+  `ArchiveOCRBench` strata: they are word-level patches (plus 60,000
+  synthetic training words), not full-page historical documents.
+  [2025 paper](https://arxiv.org/abs/2507.06761) ·
+  [Multi-expert paper](https://arxiv.org/abs/2607.14041) ·
+  [Synthetic+real paper](https://arxiv.org/abs/2609.11495) ·
+  [Code](https://github.com/mic7ch1/ManchuAI-OCR)
+- **Hold `HKBUproject/historical-uyghur-chinese-corpus` (CC BY-SA 4.0,
+  GitHub/Zenodo) as a provenance lead only — skip as an OCR source.** It
+  contains 200+ late-Qing through PRC Uyghur–Chinese bilingual official
+  documents (laws, proclamations, journals) with OCR plus manual cleanup,
+  but distributes extracted text and alignments rather than paired page
+  scans. [Repository](https://github.com/HKBUproject/historical-uyghur-chinese-corpus)
+- **Keep `chagatai-htr/Chagatai-HTR-Snippets-v1.0` (CC BY-SA 4.0, Lund
+  Jarring Collection) on hold** (line snippets, not full pages; already
+  noted earlier). Also **hold `Darkhan04/chagatai-ner`** (*Shajara-i Turk*)
+  to check whether it distributes full page scans with human-verified
+  transcriptions rather than OCR text alone.
+  [Chagatai snippets](https://huggingface.co/datasets/chagatai-htr/Chagatai-HTR-Snippets-v1.0) ·
+  [Chagatai NER](https://huggingface.co/datasets/Darkhan04/chagatai-ner)
+- **Skip modern, synthetic, canonical or NC Central Asian sets:**
+  `henrygagnier/kazakh-ocr` (7,200+ synthetic multi-script samples),
+  `issai/OCRBench-Kazakh` (441 modern digital/handwritten/chart QA pairs;
+  [Card](https://huggingface.co/datasets/issai/OCRBench-Kazakh)),
+  `KOHTD` (3,000 modern handwritten student exam papers, 140,335 line/word
+  crops, non-commercial research by application;
+  [Repository](https://github.com/abdoelsayed2016/KOHTD)),
+  `Oyussi/mongolian_ocr_texts` and `tugstugi/mongolian-nlp` synthetic
+  Mongolian generators, and the Old Uyghur *Altun Yaruk Sudur* LoRA
+  benchmark (~5.46% CER with Llama-3.2-Vision: canonical Buddhist scripture,
+  no verified public paired-page deposit).
+- **Not checked via API:** per-index Wikisource Proofread Page counts for
+  Uzbek, Kazakh, Kyrgyz, Tajik and Mongolian (`mn.wikisource.org` exists;
+  `sah.wikisource.org` for Sakha uses ProofreadPage but is Siberian rather
+  than Central Asian).
+
+### WildHandBench
+
+Rechecked on 2026-12-16: still no public release with paired page images and
+human-verified reference annotations on GitHub or Hugging Face
+(`arXiv:2608.22959` and its Prior-Driven Error metric remain referenced on
+Hugging Face Daily Papers and awesome-lists only). Keep on watch.
+[Paper](https://arxiv.org/abs/2608.22959)
+
+This pass searched public documentation directly with no subagents. It froze
+zero pages and used no Colab compute, no Mac heavy lock, no OCR model calls
+and $0 API spend.
