@@ -2761,3 +2761,131 @@ Gaodhal* data paper and the Tanggv Tumen abstract were reread directly; other
 facts marked as second-hand or from a search summary have not been verified
 against the primary page. No pages were frozen. The pass used no Colab
 compute, no Mac heavy lock, no OCR model calls and $0 in API spend.
+
+## December 16, 2026 · The Himalaya and the Indo-Iranian borderlands; Volga and Caucasus Turkic; the Genizah; shorthand
+
+This pass covered sources no earlier pass had searched: **Nepali, Newar
+(Pracalit, Ranjana) and Sanskrit manuscripts**, with Dzongkha, Lepcha and
+Santali; **Pashto, Sindhi, Kurdish and Balochi**; **Tatar, Azerbaijani,
+Crimean Tatar, Bashkir and Kumyk** in their Arabic, Latin and Cyrillic
+alphabets; **Judeo-Arabic and the Cairo Genizah**, with Judeo-Persian,
+Samaritan and Mandaic; and **historical shorthand**. Candidates were
+screened against the same Pre-Freeze Gate checks as the previous pass.
+No source here is ready for a freeze.
+
+### Nepal, Newar and Sanskrit
+
+- **Skip O'Neill's Pracalit ground truth (Zenodo 6967421) as an independent
+  source.** Read on the record: CC BY 4.0, 2022, 441 training and 242
+  validation pages from four Nepalese manuscripts (Berlin Hitopadeśa 1561 and
+  Vetālapañcaviṃśati 1675, Cambridge Avalokiteśvaraguṇakāraṇḍavyūha 18th c.,
+  RAS Madhyamasvayaṃbhūpurāṇa c. 1800). O'Neill transcribed it, drawing on
+  Felix Otter's unpublished materials and published editions. CHURRO-DS
+  already has a `pracalit` collection: the earlier CHURRO overlap audit in
+  the [extension ledger](../../execution-plans/items/W52.bench-lang-script-expand.md)
+  found a training example `pracalit/MS B Vetala 6414-0182`, the Berlin
+  Vetāla manuscript (Check 2). The Hitopadeśa is also a famous text
+  (Check 1). It remains a useful specialist figure: the paper reports
+  PyLaia validation CER of 0.1%, which reflects same-manuscript splits and
+  not new hands. [Record](https://zenodo.org/records/6967421) ·
+  [Paper](https://openhumanitiesdata.metajnl.com/articles/10.5334/johd.90)
+- **Sanskrit Wikisource is a large lead with a canon problem.** Read through
+  the MediaWiki API: the validated (level 4) category `वर्ग:पुष्टितम्` has
+  **13,795** pages and the proofread (level 3) category `वर्ग:परिष्कृतम्`
+  has 31,947; the category names were confirmed from the
+  `proofreadpage_quality*_category` messages. Much of it is Vedic, epic and
+  Puranic text, which fails Check 1. A draw would have to start from
+  non-canonical printed books (commentaries, grammars, periodicals), keep
+  only level-4 pages and check each scan's Commons terms.
+- **Hold Heidelberg FID4SA ground truth** (heiDATA dataverse `FID4SA-GT`).
+  The subagent's fetch was blocked by a bot filter. N6 already uses
+  heiDATA Naval Kishore Press material, so any new FID4SA deposit needs the
+  duplicate-work check (Check 3) against N6.
+- **Skip nepOCR (ACL 2026, `arXiv:2512.17111`).** About 155 pages of old
+  Nepali manuscripts, best CER 4.9% (second-hand), but the repository README
+  marks the manuscript data "Restricted / Not Publicly Available".
+- Nepali, Pashto, Sindhi and Sorani Kurdish Wikisource redirect to the
+  multilingual portal, so there is no per-language validated category to
+  count. Nothing page-level turned up for Dzongkha, Lepcha, Santali or
+  Balochi; the Ranjana and Prachalit Newa character sets are skipped as
+  character-level, and the LREC 2026 Nepal-script inscription paper could
+  not be read.
+
+### Kurdish, Pashto and Sindhi
+
+- **Hold the old Sorani print lines (Yaseen and Hassani, `arXiv:2404.06101`,
+  `KurdishBLARK/OCR4OldTextsInSorani`).** 1,233 manually transcribed line
+  images from five pre-1950 publications (1936–1947, Zheen Center,
+  Sulaymaniyah); Tesseract fine-tuning reached 0.755% CER. Line-level, not
+  page-level, and the licence is unclear: the abstract says CC BY-NC-ND 4.0,
+  while the subagent read CC BY-NC-SA 4.0 and "partially public" on the
+  repository. Usable only as a line-crop specialist reference.
+- **Check the KAI Lab Kurdish index before any Kurdish draw.** It lists 53
+  datasets, some described as historical OCR ground truth, under licences from
+  CC BY to CC BY-NC-ND. A claimed 15,000 transcribed Kurdish manuscript images
+  came only from a search summary and is unverified.
+  [Index](https://kailab.org/datasets/)
+- **Skip** the Pashto PsOCR set (one million synthetic images), a 300-line
+  Pashto "gold" set (tiny, line-level, terms unknown), the Sindhi printed-text
+  database (font-rendered) and Vettedlance's South Asian pages (paid vendor
+  data; its blind-typing claim is unverified).
+
+### Volga and Caucasus Turkic
+
+- **Hold Old-tatar-OCR (`Shamighoul/Old-tatar-OCR`).** Read on the
+  repository: 45 pages from three books, 1915–1927, in İske imla and Yaña
+  imla; Commons images (public domain); text from pinned Wikisource
+  revisions, labelled "silver_proofread" after a machine pre-annotation →
+  human correction cycle. That cycle needs checking before the text counts
+  as independent human truth, and 45 pages split over two orthographies may
+  leave one below the 20-page minimum. Its early results are incomplete.
+  The pinned-revision recipe is a lead for a Tatar Arabic-script stratum,
+  drawn from the same Wikisource books but checked page by page for
+  validated status.
+- **Skip** the Tatar Yanalif Tesseract model's training data (8,184
+  pseudo-labelled lines) and AzOCR-V2 (modern Latin Azerbaijani). Azerbaijani
+  Wikisource carries 1920s Arabic- and Latin-script periodicals such as
+  *Molla Nəsrəddin* (second-hand); its validated pages were not counted.
+  Nothing turned up for Bashkir or Kumyk, and only modern text for Crimean
+  Tatar.
+
+### Judeo-Arabic, the Genizah and related scripts
+
+- **Skip the MiDRASH Cairo Geniza transcriptions (Zenodo 17734473, CC BY
+  4.0) as truth.** About 400,000 fragments read by kraken, which the record
+  calls "very preliminary and imperfect". Record the MiDRASH Geniza HTR
+  model (CC BY-NC-SA 4.0) as exposed to Genizah hands (Check 2); its
+  scholar-made training transcriptions are not released, and a paper is in
+  preparation. Watch for that release.
+- **Hold the Princeton Geniza Project** (about 28,000 scholar-written
+  entries; second-hand). It is mostly document-level metadata. Its
+  *Cultural Analytics* dataset paper is where to check licence and image
+  alignment. Tikkoun Sofrim's crowd-corrected Hebrew manuscript text has no
+  release that was found.
+- No open Judeo-Persian, Samaritan or Mandaic page truth turned up.
+
+### Shorthand
+
+- **Note LION (Melin shorthand, Astrid Lindgren's manuscripts;
+  `arXiv:2308.07799`, *IJDAR* 2024)** as the only shorthand HTR benchmark
+  found. It is line-level; trained recognizers reach 24.5–26% CER at best
+  (29.81% baseline). Licence, size and transcriber were not confirmed.
+  No published VLM evaluation on Gabelsberger, Pitman or Gregg turned up,
+  so shorthand stays out of the intake routing until one exists. Gregg-1916
+  is word images only.
+
+### WildHandBench
+
+Rechecked on 2026-12-16 (`arXiv:2608.22959`, v1 of August 24): the abstract
+page links no code, dataset, Hugging Face or project page. A subagent's
+reading of the paper found no release commitment, a model pre-annotation
+step corrected by two humans, and only 17 historical-archive samples among
+500 documents. Keep on watch.
+
+Two web-reading subagents fetched and summarized the source pages. The
+Pracalit Zenodo record, the Old-tatar-OCR repository, the Sanskrit
+Wikisource category counts, the Kurdish abstract and the WildHandBench
+abstract were reread directly; the CHURRO overlap comes from this
+repository's own audit. Other facts marked second-hand have not been
+verified against the primary page. No pages were frozen. The pass used no
+Colab compute, no Mac heavy lock, no OCR model calls and $0 in API spend.
