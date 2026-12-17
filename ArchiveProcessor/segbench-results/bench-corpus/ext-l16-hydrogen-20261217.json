@@ -1,0 +1,145 @@
+{
+  "report": "bench-corpus/ext-l16-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 40,
+  "selected_manifest_sha256": "d1799505b35ae07ad93d0ea64685edd14c594803f276d02c93ed5feb891ccdfc",
+  "rows": [
+    {
+      "stratum": "L16",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Nahuatl census and land records prompt (prompt-matched with GPT-6.2 Sol), low effort",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.9060323620612903,
+      "nes_answered": 0.9060323620612903,
+      "word_f1": 0.7105417947791386,
+      "cer": 0.0947976623734639,
+      "nes_ci95": [
+        0.8911203189895885,
+        0.9204540914326677
+      ],
+      "word_f1_ci95": [
+        0.656925293168123,
+        0.7628977139406196
+      ],
+      "median_nes": 0.9021485725575422,
+      "chars_read": 32680,
+      "truth_chars": 32961,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 40,
+      "status_counts": {
+        "ok": 40
+      },
+      "report": "bench-corpus/ext-l16-hydrogen-20261217.md"
+    }
+  ],
+  "paired_vs_gpt_6_2_sol_prompt_matched": {
+    "comparator_report": "bench-corpus/ext-breadth-gpt-6.2-sol-20261214.md",
+    "prompt_matched": true,
+    "pages": 40,
+    "nes": {
+      "mean_diff": 0.030050455159039032,
+      "ci95": [
+        0.01799514373549403,
+        0.042866910104368515
+      ],
+      "p_two_sided": 0.0,
+      "hydrogen_higher": 31,
+      "hydrogen_lower": 9,
+      "tied": 0
+    },
+    "word_f1": {
+      "mean_diff": 0.005840172009835086,
+      "ci95": [
+        -0.012633453934184196,
+        0.022984038768935077
+      ],
+      "p_two_sided": 0.5172,
+      "hydrogen_higher": 24,
+      "hydrogen_lower": 15,
+      "tied": 1
+    }
+  },
+  "diagnostics": {
+    "answered_pages": 40,
+    "answered_nes": 0.9060323620612905,
+    "answered_word_f1": 0.7105417947791386,
+    "answered_cer": 0.0947976623734639,
+    "copyright_refusal_pages": [],
+    "by_source": {
+      "bnf-mexicain-243": {
+        "collection": "Tratado del principado y nobleza de San Juan Teotihuacan, BnF Mexicain 243",
+        "pages": 16,
+        "nes": 0.8681028810212585,
+        "word_f1": 0.5188253235220778,
+        "cer": 0.13378134284383747,
+        "sol_nes": 0.8574526669316642,
+        "sol_word_f1": 0.5329981698918198,
+        "nes_diff_vs_sol": 0.010650214089594295,
+        "word_f1_diff_vs_sol": -0.014172846369742035
+      },
+      "bnf-mexicain-265": {
+        "collection": "Padrón de Nobles de Ocotelolco, BnF Mexicain 265",
+        "pages": 24,
+        "nes": 0.931318682754645,
+        "word_f1": 0.8383527756171791,
+        "cer": 0.06880854205988153,
+        "sol_nes": 0.8883347335493095,
+        "sol_word_f1": 0.8191705913542926,
+        "nes_diff_vs_sol": 0.04298394920533553,
+        "word_f1_diff_vs_sol": 0.0191821842628865
+      }
+    },
+    "case_folded_nes": 0.9206139358231601,
+    "diacritic_stripped_nes": 0.9073873410356689,
+    "whitespace_ignored_nes": 0.9152531128239034,
+    "illegible_markers_total": 22,
+    "illegible_pages": 5,
+    "pages_ge_95_nes": 8,
+    "pages_ge_90_nes": 21,
+    "pages_ge_85_nes": 36,
+    "pages_ge_80_nes": 39,
+    "pages_lt_80_nes": 1,
+    "pages_ge_85_word_f1": 13,
+    "pages_ge_80_word_f1": 17,
+    "pages_ge_75_word_f1": 20,
+    "median_word_f1": 0.7501007194244604,
+    "min_word_f1": 0.3917525773195876,
+    "max_word_f1": 0.9452054794520548,
+    "min_nes": 0.768779968034097,
+    "max_nes": 0.9755555555555555,
+    "exact_100_pages": 0
+  },
+  "scoring": {
+    "prompt_sha256": "14b41f47e2a57c7811b00a1d8686a753938e4eace9f5e49139931e900377229b",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 40,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 15.131,
+    "sum_successful_request_s": 598.595,
+    "output_tokens": 52786,
+    "quota_checks": 16,
+    "quota_start": {
+      "weekly": 0.8350459933280945,
+      "5h": 0.9316607117652893
+    },
+    "quota_end": {
+      "weekly": 0.828515887260437,
+      "5h": 0.9327513575553894
+    }
+  }
+}
