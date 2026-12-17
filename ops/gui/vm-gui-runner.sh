@@ -691,9 +691,11 @@ run_tests() {
   t0="$(date +%s)"
   TART_TEST_SUMMARIES="$bundles" tart_run_test "$VM" "$glog" "
     rm -rf '$GUEST_DD/$bundle.xcresult'
+    spm_flags=''
+    [ -f '$GUEST_DD/SourcePackages/workspace-state.json' ] && spm_flags='-skipPackageUpdates'
     $TEST_ENV xcodebuild $action \
       -project '$GUEST_REPO/$PROJ_REL' -scheme '$SCHEME' \
-      $args -destination 'platform=macOS' $COVERAGE_FLAG \
+      $args -destination 'platform=macOS' $COVERAGE_FLAG \$spm_flags \
       -derivedDataPath '$GUEST_DD' -resultBundlePath '$GUEST_DD/$bundle.xcresult' \
       CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO
   " || true
