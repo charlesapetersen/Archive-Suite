@@ -99,8 +99,12 @@ final class InteractiveCopyAuditUITests: XCTestCase {
         edit("ap.advisor.budget", "12")
         let timeSlider = app.sliders["ap.advisor.hoursSlider"]
         XCTAssertTrue(timeSlider.exists)
-        timeSlider.adjust(toNormalizedSliderPosition: 1)
-        XCTAssertTrue(renderedText(of: element("ap.advisor.hours")).contains("72"))
+        scrollUntilHittable(timeSlider, in: sheet)
+        // Click the right end of the track rather than `adjust(toNormalizedSliderPosition: 1)`:
+        // on macOS 27's 71-step slider, XCUITest's normalized adjustment stops at 70 instead of 72.
+        timeSlider.coordinate(withNormalizedOffset: CGVector(dx: 0.99, dy: 0.5)).click()
+        XCTAssertTrue(waitUntil { self.renderedText(of: self.element("ap.advisor.hours")).contains("72") },
+                      "expected 72, got \(renderedText(of: element("ap.advisor.hours")))")
         edit("ap.advisor.hours", "6")
         click("ap.advisor.next")
         step("ap.advisor.summary", "audit-06-recommended")
@@ -256,10 +260,25 @@ final class InteractiveCopyAuditUITests: XCTestCase {
     private func scrollUntilHittable(_ target: XCUIElement, in container: XCUIElement) {
         let scrollView = container.scrollViews.firstMatch
         guard scrollView.exists else { return }
-        for _ in 0..<16 where !target.isHittable {
+        let id = target.identifier
+        // Accessibility can report a scrolled control as hittable even when the fixed footer covers its center;
+        // only scroll controls that live inside the scroll view (leaving fixed header/footer buttons untouched).
+        if !id.isEmpty {
+            guard scrollView.descendants(matching: .any)[id].exists else { return }
+            for _ in 0..<16 {
+                let scrollFrame = scrollView.frame
+                let targetFrame = target.frame
+                if target.isHittable && scrollFrame.contains(targetFrame) { return }
+                scrollView.scroll(byDeltaX: 0, deltaY: targetFrame.minY < scrollFrame.minY ? 140 : -140)
+            }
+            return
+        }
+        for _ in 0..<16 {
+            if target.isHittable { return }
             scrollView.scroll(byDeltaX: 0, deltaY: -120)
         }
-        for _ in 0..<16 where !target.isHittable {
+        for _ in 0..<16 {
+            if target.isHittable { return }
             scrollView.scroll(byDeltaX: 0, deltaY: 160)
         }
     }
