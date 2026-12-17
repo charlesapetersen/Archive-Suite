@@ -456,6 +456,13 @@
       "precision": "regional_anchor",
       "basis": "The RASAM study places al-Akhḍarī’s birth near Biskra. GeoNames 2503826 anchors that scholarly region. The BULAC catalogue dates manuscript MS.ARA.609 to 1734 and names the copyist without locating the copy."
     },
+    "N44": {
+      "lon": 20.06859,
+      "lat": 32.11486,
+      "place": "Benghazi, Libya",
+      "precision": "provenance",
+      "basis": "The Arabic Wikisource index records the edition as printed in Benghazi in 1962; its foreword is signed by Libya’s Minister of Labour and Social Affairs, whose ministry published it. GeoNames 88319 supplies the city coordinates."
+    },
     "N45": {
       "lon": -15.87532,
       "lat": 14.86229,

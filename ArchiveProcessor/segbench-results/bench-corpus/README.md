@@ -1692,6 +1692,45 @@ GPT-6.2 Sol scoring is pending. The signed-in subscription reached the
 standing 75% weekly cutoff before any image was sent.
 [Pre-freeze audit and scoring checkpoint](../../../execution-plans/items/W52.bench-lang-script-expand.md#n48-touba-wolof-ajami-freeze--2026-12-14).
 
+### N44 — Arabic poetry printed in Benghazi (1962)
+
+Forty pages from the third volume of *Dīwān shāʿir al-waṭan al-kabīr*,
+the poems Aḥmad Rafīq al-Mahdawī wrote between his arrival in Turkey in
+1925 and his return to Benghazi in 1946. Libya’s Ministry of Labour and
+Social Affairs published the edition in Benghazi in 1962. The pages carry
+naskh verse set as hemistich pairs, prose headnotes and printed footnotes.
+The World/Eras entry uses the GeoNames city anchor.
+[Commons facsimile](https://commons.wikimedia.org/wiki/File:%D8%AF%D9%8A%D9%88%D8%A7%D9%86_%D8%B4%D8%A7%D8%B9%D8%B1_%D8%A7%D9%84%D9%88%D8%B7%D9%86_%D8%A7%D9%84%D9%83%D8%A8%D9%8A%D8%B1-_%D8%A7%D9%84%D9%81%D8%AA%D8%B1%D8%A9_%D8%A7%D9%84%D8%AB%D8%A7%D9%84%D8%AB%D8%A9.pdf) ·
+[Arabic Wikisource index](https://ar.wikisource.org/wiki/%D9%81%D9%87%D8%B1%D8%B3:%D8%AF%D9%8A%D9%88%D8%A7%D9%86_%D8%B4%D8%A7%D8%B9%D8%B1_%D8%A7%D9%84%D9%88%D8%B7%D9%86_%D8%A7%D9%84%D9%83%D8%A8%D9%8A%D8%B1-_%D8%A7%D9%84%D9%81%D8%AA%D8%B1%D8%A9_%D8%A7%D9%84%D8%AB%D8%A7%D9%84%D8%AB%D8%A9.pdf) ·
+[GeoNames](https://www.geonames.org/88319/benghazi.html).
+
+Each reference is the pinned Arabic Wikisource revision of its page.
+Only pages whose current revision is validated (level 4) by a contributor
+other than every contributor who marked it proofread (level 3) are
+eligible. The builder renders the published markup mechanically: verse
+lines with the right hemistich first, centred headings and dates, line
+and paragraph breaks, then footnotes in page order. It omits footnote numbers, folios, rules and
+ornaments, and keeps printed vowel marks and tatweel. Pages with
+markup outside that set, a named footnote, Latin letters or fewer than
+200 characters are excluded, never amended. Of the 217 leaves from the
+introduction onward, 86 have that second validation and 77 qualify; the
+draw takes forty evenly spaced positions. The JPEG embedded in each PDF page is copied byte for byte.
+
+The edition writes final yāʾ without dots in the Egyptian manner.
+Contributors usually keep the undotted form but sometimes write the dotted
+one, and the score does not fold the two. The facsimile is marked public
+domain on Commons; images are not published. Arabic Wikisource text is
+CC BY-SA 4.0.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n44_mahdawi_diwan.py fetch /tmp/n44-api.json
+python3 ArchiveProcessor/scripts/segbench/corpus/n44_mahdawi_diwan.py freeze \
+  /path/to/mahdawi.pdf /tmp/n44-api.json /tmp/w52-n44-stage
+```
+
+The fetch saves each page's current revision history; the manifest
+records the revision used. [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261216-W52.bench-expand-strata-africa-n44-freeze.md).
+
 ### E18 — Paris Japanese dispatches (1912)
 
 Forty pages of Japanese newspaper dispatches written by Yosano Hiroshi

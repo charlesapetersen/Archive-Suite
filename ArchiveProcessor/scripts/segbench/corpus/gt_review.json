@@ -380,6 +380,15 @@
       "host": "github.com",
       "sha256": "eed6a59660610f246654f65a2ce1bb1c0728c009583b78350c83c3e2ec9aa78e"
     },
+    "N44": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Arabic Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "ar.wikisource.org",
+      "sha256": "1790e311898c381f22ab3de5281d50c082719efc5a20c805fc07f9d714b0fdc2",
+      "review_evidence": "40 pinned level 4 revisions, each validated by a contributor other than every contributor who marked the page proofread. Rendered the published verse, headings and footnotes mechanically; pages with Latin letters or unreviewed markup were excluded, not amended.",
+      "publisher_work": "https://ar.wikisource.org/wiki/%D9%81%D9%87%D8%B1%D8%B3:%D8%AF%D9%8A%D9%88%D8%A7%D9%86_%D8%B4%D8%A7%D8%B9%D8%B1_%D8%A7%D9%84%D9%88%D8%B7%D9%86_%D8%A7%D9%84%D9%83%D8%A8%D9%8A%D8%B1-_%D8%A7%D9%84%D9%81%D8%AA%D8%B1%D8%A9_%D8%A7%D9%84%D8%AB%D8%A7%D9%84%D8%AB%D8%A9.pdf"
+    },
     "N45": {
       "gt_origin": "external-human-verified",
       "publisher": "Yousuf et al., Ajami HTR v2",
@@ -403,7 +412,7 @@
       "review_evidence": "23 leaves of the 1905 Kokkaron: 10 validated and 13 proofread. Pinned revisions, used as published without the page-status wrapper."
     }
   },
-  "readme_sha256": "2331a7b43fe6cd6886f6bf5f0c24e43441ddf9b4558c19bf042111f20055a39d",
+  "readme_sha256": "637111700c342a2146e85ba16e504014e98ed9ebc85e81168c3211b6157dc456",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -470,6 +479,7 @@
     "n38_sinhala_acts.py": "2afe3d730f028f9c6b3853ac594b3d87224e4b57da09f878660eed6bcc3c0f02",
     "n39_tagalog_print.py": "1ff94791171b64502895f5677e1689bd4a4062fdc67c1386cdaad081abdcd7a3",
     "n40_rasam.py": "a3c8032e8727fd260c68fe4d245a97f39b4ef6fa22da25e23be9aecb2e97abcb",
+    "n44_mahdawi_diwan.py": "1dfdc4c74e118249ff41cb45b15bc48b7dd23b9704556f30816227238cf59c13",
     "n45_wolof_ajami.py": "e7caa37e0b2dd9c53b7e6157dea404bc89d3bdccd5f7b7287f7d5881062cbab6",
     "n48_wolof_touba.py": "2be71015f55b0e83b9d3b826650c0013eb9dd6f2287bb85813e2d9b3caa70163",
     "n7_kokkaron.py": "1529ea50a96c83700927833c127f7c7082d041f4d203fcd7156bb41069524cc6",

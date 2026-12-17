@@ -40546,6 +40546,14 @@
     "pages": 40
    },
    {
+    "stratum": "N44",
+    "language": "Arabic",
+    "script": "Arab",
+    "era": "20th century (1962 edition)",
+    "kind": "Printed poetry book",
+    "pages": 40
+   },
+   {
     "stratum": "N45",
     "language": "Wolof",
     "script": "Arab",
@@ -74586,6 +74594,371 @@
      "sample_image_url": null
     },
     {
+     "id": "N44",
+     "corpus": "extension",
+     "status": "frozen_unscored",
+     "region": "mena",
+     "region_label": "Middle East & North Africa",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1962",
+     "script": "Arabic (naskh print)",
+     "languages": "Arabic",
+     "kind": "Printed poetry book",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "LY"
+     ],
+     "place": "Benghazi, Libya",
+     "place_precision": "provenance",
+     "place_basis": "The Arabic Wikisource index records the edition as printed in Benghazi in 1962; its foreword is signed by Libya\u2019s Minister of Labour and Social Affairs, whose ministry published it. GeoNames 88319 supplies the city coordinates.",
+     "lon": 20.06859,
+     "lat": 32.11486,
+     "x": 529.88,
+     "y": 150.78,
+     "best_cloud": null,
+     "best_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Forty pages of the 1962 Benghazi edition of A\u1e25mad Raf\u012bq al-Mahdaw\u012b\u2019s poems from his years in Turkey, 1925\u20131946, with their printed footnotes. The references are Arabic Wikisource pages validated by a second contributor.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=12"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/601960"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=15"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/603809"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=21"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602184"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=23"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/601827"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=25"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/600189"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=27"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/600776"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=30"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602479"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=32"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602577"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=34"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602437"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=36"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602439"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=41"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602443"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=43"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/600912"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=46"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602447"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=47"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602579"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=50"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602451"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=52"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/600986"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=54"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602453"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=58"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602455"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=60"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602614"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=62"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602582"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=64"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602583"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=66"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602499"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=68"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602501"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=70"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602609"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=75"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602756"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=77"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602758"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=80"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602599"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=81"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602601"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=83"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602763"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=87"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/603041"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=90"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/603046"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=100"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602522"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=104"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602525"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=106"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602526"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=109"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602528"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=113"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602576"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=144"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/601832"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=146"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/601194"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=166"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/602793"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:\u062f\u064a\u0648\u0627\u0646_\u0634\u0627\u0639\u0631_\u0627\u0644\u0648\u0637\u0646_\u0627\u0644\u0643\u0628\u064a\u0631-_\u0627\u0644\u0641\u062a\u0631\u0629_\u0627\u0644\u062b\u0627\u0644\u062b\u0629.pdf?page=188"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ar.wikisource.org/wiki/Special:PermanentLink/600316"
+      }
+     ],
+     "licences": [
+      "Commons facsimile marked public domain. Arabic Wikisource contributors, pinned revision under CC BY-SA 4.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "N40",
      "corpus": "extension",
      "status": "scored",
@@ -74822,11 +75195,11 @@
     }
    ],
    "summary": {
-    "captured_strata": 72,
-    "captured_pages": 2952,
+    "captured_strata": 73,
+    "captured_pages": 2992,
     "frozen_pages": 895,
-    "extension_pages": 2062,
-    "total_pages": 2957,
+    "extension_pages": 2102,
+    "total_pages": 2997,
     "local_ready": 24,
     "cloud_leads": 12,
     "both_struggle": 19,

@@ -1,0 +1,38 @@
+{
+  "stratum": "N44",
+  "draw_sha256": "1790e311898c381f22ab3de5281d50c082719efc5a20c805fc07f9d714b0fdc2",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "arabic_script_records": 3166,
+  "arabic_language_records": 2367,
+  "anchors": 2385,
+  "identifier_hits": [],
+  "passage_hits": [],
+  "unique_image_hashes": 99177,
+  "exact_image_matches": [],
+  "exact_pairs": 3967080,
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 93600,
+  "heldout_matches": [],
+  "heldout_loose": [
+    [
+      "dev-00000-of-00003.parquet",
+      146,
+      "leaf113",
+      0.20799190337085266
+    ]
+  ],
+  "intradraw_pairs": 780,
+  "intradraw_matches": [],
+  "intradraw_loose": [],
+  "passage_length": 64,
+  "passage_step": 8
+}
