@@ -40353,6 +40353,14 @@
     "pages": 40
    },
    {
+    "stratum": "L20",
+    "language": "Mauritian Creole (with French editorial footnotes)",
+    "script": "Latn",
+    "era": "19th century (1888)",
+    "kind": "Printed folklore with editorial footnotes",
+    "pages": 20
+   },
+   {
     "stratum": "L21",
     "language": "English",
     "script": "Latin",
@@ -71319,6 +71327,214 @@
      "sample_image_url": null
     },
     {
+     "id": "L20",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "frozen_unscored",
+     "region": "east_africa",
+     "region_label": "East Africa",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1888",
+     "script": "Latin",
+     "languages": "Mauritian Creole / French",
+     "kind": "Printed folklore with editorial footnotes",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 20,
+     "countries": [
+      "MU"
+     ],
+     "place": "Port Louis, Mauritius",
+     "place_precision": "regional_anchor",
+     "place_basis": "Twenty validated Mauritian Creole recto pages from Charles Baissac\u2019s Le Folk-lore de l\u2019\u00cele-Maurice (1888). Baissac (1831\u20131892) was born in Mauritius and signed the preface \u201cPort-Louis, \u00eele Maurice, ancienne \u00eele de France, octobre 1887\u201d (leaf 29, p. XIX); the volume was published in Paris by Maisonneuve et Ch. Leclerc in 1888. Following L24 (Atipa) and E18, the pin anchors composition and the Mauritian Creole community at Port Louis using GeoNames 934154 coordinates.",
+     "lon": 57.49889,
+     "lat": -20.16194,
+     "x": 627.44,
+     "y": 309.04,
+     "best_cloud": null,
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Twenty validated Mauritian Creole recto pages from Charles Baissac\u2019s Le Folk-lore de l\u2019\u00cele-Maurice (preface signed Port-Louis, October 1887; published Paris, 1888). Tier 1 reference (two-contributor level-4 French Wikisource revisions, retaining 1888 orthography and printed-form {{corr}} readings; fifteen end-of-tale pages also include a continued French editorial footnote below the rule, 22.1% of characters).",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=35"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13212328"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=37"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13359972"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=39"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13195023"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=41"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13335598"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=43"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13348366"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=45"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13959220"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=63"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13389659"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=73"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13648127"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=87"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13642557"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=105"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13635809"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=159"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13394108"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=191"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13142519"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=209"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/12826730"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=245"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13426948"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=253"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13413439"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=361"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13406650"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=367"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13491132"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=375"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13308760"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=387"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13276221"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu?page=419"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13400926"
+      }
+     ],
+     "licences": [
+      "Public Domain (1888 imprint; author Charles Baissac died 1892; Robarts Library, University of Toronto scan via Internet Archive lefolkloredell00baisuoft, Wikimedia Commons). French Wikisource contributors, pinned validated revision under CC BY-SA 4.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "L21",
      "corpus": "extension",
      "gt_origin": "external-human-verified",
@@ -82272,11 +82488,11 @@
     }
    ],
    "summary": {
-    "captured_strata": 86,
-    "captured_pages": 3407,
+    "captured_strata": 87,
+    "captured_pages": 3427,
     "frozen_pages": 895,
-    "extension_pages": 2517,
-    "total_pages": 3412,
+    "extension_pages": 2537,
+    "total_pages": 3432,
     "local_ready": 18,
     "open_ready": 12,
     "cloud_leads": 18,

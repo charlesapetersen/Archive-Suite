@@ -558,9 +558,17 @@
       "host": "github.com",
       "sha256": "da66d86be8e9e406da911e017db6cbbc2fc641bb3e7f840d73572d89078d905d",
       "review_evidence": "40 handwritten Amharic folio sides (2r-93v) of BnF Éthiopien 616 / Griaule 308 (The History of the Land of Gondar, copied in Gondar on 5 September 1932 by ʾalaqā Yohannes of Lǝdatā) paired with the named scholarly TEI edition in Beta maṣāḥǝft (Denis Nosnitsin et al., CC BY-SA 4.0, pinned commit 8fdcf955f9ba). Folios with inline editorial tags or non-Ethiopic markup and the concluding regnal-year list (94r-94v) are excluded."
+    },
+    "L20": {
+      "gt_origin": "external-human-verified",
+      "publisher": "French Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "fr.wikisource.org",
+      "sha256": "c7750f197f1f482f46ad3f20ffe5c4b0609c659b158cc457ba0e4228404942c4",
+      "review_evidence": "All 20 odd-numbered (Mauritian Creole recto) leaves in Part I (Contes et Légendes, leaves 35–419, printed pp. 5–389) of Charles Baissac’s Le Folk-lore de l’Île-Maurice (1888) validated at quality 4 (Validée) on French Wikisource by a second distinct contributor account (Newnewlaw / Lorlam / Acélan at level 3 to Sixdegrés / Khardan at level 4). Tier 1 under the 2026-12-17 Hybrid rule. Five full-page Mauritian Creole rectos and 15 end-of-tale Creole rectos with a continued French editorial footnote below the rule (77.9% Mauritian Creole, 22.1% French). Extracted deterministically from pinned revisions with printed-form {{corr}} expansion; verified byte-identical across two independent downloads."
     }
   },
-  "readme_sha256": "f0c118df55d6dda919ce0cf6f0704fc5599397baf3e82acf0a22fd21aef6f845",
+  "readme_sha256": "040553e998541a746dd22269b9c415d9636a267940d7dde58e82fec8f425e2c1",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -595,6 +603,7 @@
     "l16_nahua_records.py": "5da4ec90cfffc3c406cceaaeceef84aa86564d89a6767fc44783d5199462a00e",
     "l17_imvo_newspaper.py": "c9ff926c39ce87769a9ff354bf245203e3a388ce982005e6bb88e4489ac98ab4",
     "l19_livingstone_diary.py": "5bb9c17c976084e22b879889fbede47770134d636375e91d162b7d2f2ef7155f",
+    "l20_baissac_mauritian_creole.py": "f4452b7a59e3706ff28489fda8ab4e5ea83ad24587f016325d5258552d844735",
     "l21_hassall_letterbook.py": "7d8ea82ed9d2f5ae5650f09b881a359f0d0e3c7549afaa82b6cfa92b905f745a",
     "l24_parepou_atipa.py": "281f5dbec9057c82c08b27ef29728d7e51cd57136ed48a3ac3cc3afaaa872957",
     "l26_dakota_santee.py": "101a244252ee7e6bc99161c05925afb532636194f34c4b1606831a91c78fa8a6",

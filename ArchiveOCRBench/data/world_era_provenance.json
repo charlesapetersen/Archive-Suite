@@ -218,6 +218,13 @@
       "precision": "regional_anchor",
       "basis": "Livingstone Online identifies Bambarre as the place of composition for this fragment and equates it with Kabambare in Maniema. The pin uses the locality coordinates from GeoNames 215645."
     },
+    "L20": {
+      "lon": 57.49889,
+      "lat": -20.16194,
+      "place": "Port Louis, Mauritius",
+      "precision": "regional_anchor",
+      "basis": "Twenty validated Mauritian Creole recto pages from Charles Baissac’s Le Folk-lore de l’Île-Maurice (1888). Baissac (1831–1892) was born in Mauritius and signed the preface “Port-Louis, île Maurice, ancienne île de France, octobre 1887” (leaf 29, p. XIX); the volume was published in Paris by Maisonneuve et Ch. Leclerc in 1888. Following L24 (Atipa) and E18, the pin anchors composition and the Mauritian Creole community at Port Louis using GeoNames 934154 coordinates."
+    },
     "L21": {
       "lon": 151.00117,
       "lat": -33.81508,

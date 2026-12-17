@@ -2179,3 +2179,48 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n41_amharic_gondar.py /tmp/n41-
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-africa-n41-gondar-freeze.md).
+
+## L20 — Le Folk-lore de l’Île-Maurice (Charles Baissac, 1888, Mauritian Creole)
+
+Twenty validated recto pages of *Le Folk-lore de l’Île-Maurice (Texte
+créole et traduction française)* by Charles Baissac (1831–1892),
+published in Paris by Maisonneuve et Ch. Leclerc in 1888 (*Les
+Littératures populaires de toutes les nations*, vol. XXVII), with the
+preface signed *Port-Louis, île Maurice, ancienne île de France, octobre
+1887* (leaf 29, p. XIX). The World/Eras pin uses Port Louis, Mauritius
+(`precision: "regional_anchor"`, GeoNames `934154`), matching the `L24`
+(*Atipa*) and `E18` composition-and-community anchoring convention while
+recording the Paris 1888 imprint.
+[Wikimedia Commons DjVu](https://commons.wikimedia.org/wiki/File:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu) ·
+[French Wikisource index](https://fr.wikisource.org/wiki/Livre:Baissac_-_Le_Folk-lore_de_l%E2%80%99%C3%8Ele-Maurice,_1888.djvu) ·
+[Internet Archive source `lefolkloredell00baisuoft`](https://archive.org/details/lefolkloredell00baisuoft).
+
+The reference text is Tier 1 (`external-human-verified`) under the
+2026-12-17 Hybrid rule: all 20 odd-numbered (Mauritian Creole recto)
+leaves in Part I (*Contes et Légendes*, leaves 33–419, excluding the
+half-title on leaf 31 and the bilingual riddles and French song notes
+from leaf 421 onward) validated at proofread quality 4 (`Validée`) on
+French Wikisource by a second distinct contributor (`Newnewlaw` /
+`Lorlam` / `Acélan` → `Sixdegrés` / `Khardan`). The draw comprises 5
+full-page Mauritian Creole rectos (leaves 35–43, printed pp. 5–13) and
+15 end-of-tale Creole rectos carrying a continued French editorial
+footnote below the horizontal rule (13,702 reference characters total:
+10,665 Mauritian Creole, 77.9%, and 3,022 French footnote characters,
+22.1%, plus 15 separating spaces). `{{corr|printed|corrected}}` tags are
+expanded to the literal printed form (e.g. `taeé`, `couteur`,
+`recréaut`, `tonrnoi`); structural markup (`<section>`, `<ref follow>`,
+`<poem>`, `{{Alinéa}}`, `{{bloc centré}}`, spacing templates) and outer
+header/footer wrappers are stripped deterministically, while the inner
+`<noinclude>` wrapper around visibly printed footnote text on leaf 45 is
+unwrapped.
+
+The images are rendered at native DjVu resolution (`1346 × 2258` px)
+from the pinned 502-page Wikimedia Commons DjVu (Robarts Library,
+University of Toronto copy; SHA-256
+`1e350957faf923989c354c70b8de5322a225b73c855bd8e54075c6c8ebc92a52`).
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/l20_baissac_mauritian_creole.py /tmp/baissac.djvu /tmp/revisions.json /tmp/w52-l20-stage
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-africa-l20-baissac-freeze.md).

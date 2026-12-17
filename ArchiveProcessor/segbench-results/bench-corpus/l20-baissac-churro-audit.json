@@ -1,0 +1,31 @@
+{
+  "stratum": "L20",
+  "draw_sha256": "c7750f197f1f482f46ad3f20ffe5c4b0609c659b158cc457ba0e4228404942c4",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "creole_language_records": 0,
+  "anchors": 491,
+  "metadata_identifier_hits": [],
+  "text_identifier_false_positives": 27,
+  "text_identifier_note": "27 incidental text hits across 99,491 records (0 metadata hits): actor Francis Baissac, Governor Chapon-Baissac, 1841 coppersmith Baissac, and unrelated Port-Louis datelines/shipping/notarial records; 0 hits for Charles Baissac, Le Folk-lore de l'Ile-Maurice, lefolkloredell00baisuoft, or Mauritian Creole.",
+  "passage_hits": [],
+  "passage_hit_count": 0,
+  "image_byte_sha256_hits": [],
+  "intradraw_pairs": 190,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 44,
+  "intradraw_borderline_min_h256": 59,
+  "intradraw_borderline_max_pearson_r": 0.6084,
+  "intradraw_borderline_note": "All 44 borderline pairs are distinct letterpress pages sharing the same 1888 cream page stock, margins, and header rule (0 confirmed matches; max Pearson r=0.6084, min 256-bit dHash Hamming=59).",
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "method": "All 107 pinned shards (99,491 records) checked locally via verified metadata/text snapshots and image-SHA-256 receipts on /Volumes/Archive Test; NFKD alnum-folded 48-char passage anchors sampled every 20 chars."
+}
