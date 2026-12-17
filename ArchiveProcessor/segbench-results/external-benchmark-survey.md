@@ -1819,3 +1819,137 @@ Hugging Face Daily Papers and awesome-lists only). Keep on watch.
 This pass searched public documentation directly with no subagents. It froze
 zero pages and used no Colab compute, no Mac heavy lock, no OCR model calls
 and $0 API spend.
+
+## December 16, 2026 · Nordic Countries and Iberian Peninsula (L27, L28, L29)
+
+This pass surveyed external historical OCR/HTR benchmarks, specialist models,
+and open-license datasets for Wave 5A Priority 6: **Nordic Countries** (`L27`:
+Norway, Sweden, Finland, Iceland, Sámi — complementing `L15` Denmark and the
+Helsinki Swedish print draw) and the **Iberian Peninsula** (`L28` Spain:
+Spanish, Catalan, Basque, Galician; `L29` Portugal: Portuguese), plus the
+standing WildHandBench watch. Two Nordic upstream Zenodo releases (Finnish
+NewsEye newspapers and Norwegian NorHand v3) and one Portuguese release
+(TraPrInq) clear the open-license and human-verified bar subject to CHURRO-DS
+model exclusion; Icelandic Fraktur diagnostics and compact Nordic TrOCR/PyLaia
+specialists are also borrowable.
+
+### Nordic Countries (L27)
+
+- **Borrow NewsEye / READ Finnish Newspapers (18th–early 20th c., CC BY 4.0)
+  for a Finnish newspaper draw under `L27`, excluding CHURRO-3B.** The Zenodo
+  release pairs **526 training + 8 validation full pages** (534 pages total)
+  of National Library of Finland historical newspapers with human-corrected
+  PAGE-XML ground truth. Pull directly from the upstream Zenodo archive (never
+  from CHURRO-DS) and exclude CHURRO-3B and NewsEye-trained specialist models
+  from independent scoring, since NewsEye is listed in CHURRO-DS.
+  [Zenodo deposit, DOI 10.5281/zenodo.4599472](https://doi.org/10.5281/zenodo.4599472)
+- **Borrow NorHand v3 (CC BY 4.0, National Library of Norway) for its
+  published HTR baseline and as a Norwegian handwriting candidate for `L27`,
+  excluding CHURRO-3B.** Curated by Yngvil Beyer and Per Erik Solberg,
+  `norhand_v3.zip` (~11.7 GB; ~247,000 lines) covers 19th- and early
+  20th-century Norwegian Bokmål letters and diaries. **Borrow** the published
+  specialist line-recognition reference on `Teklia/pylaia-norhand-v3` (**7.52%
+  CER / 22.99% WER** without LM, **6.36% CER / 18.11% WER** with a 6-gram
+  character LM on 1,573 test lines) and note `Sprakbanken/TrOCR-norhand-v3` as
+  a compact specialist candidate. Before freezing a 40-page `L27` draw, verify
+  that `norhand_v3.zip` ships full page images paired with PAGE-XML (rather
+  than line crops only, as in the `Teklia/NorHand-v3-line` Hugging Face
+  mirror) and record CHURRO-3B and NorHand-trained models as excluded.
+  [Zenodo deposit, DOI 10.5281/zenodo.10255840](https://doi.org/10.5281/zenodo.10255840) ·
+  [PyLaia baseline](https://huggingface.co/Teklia/pylaia-norhand-v3) ·
+  [TrOCR specialist](https://huggingface.co/Sprakbanken/TrOCR-norhand-v3)
+- **Hold Riksarkivet (Swedish National Archives, `CC0-1.0`) Swedish Lion
+  datasets for `L27` Swedish handwriting, and borrow its compact specialist
+  models.** Riksarkivet publishes 17th–19th-century Swedish handwritten police
+  and archival ground truth (including *Göteborgs poliskammare*) under CC0,
+  along with **HTRflow** and open TrOCR/Kraken models
+  (`swedish-lion-trocr-large-handwritten-char`, `swedish-lion-kraken`). Hold
+  dataset intake until a full-page + PAGE-XML Zenodo export is verified (the
+  Hugging Face *Göteborgs poliskammare* mirrors distribute cropped lines, and
+  Riksarkivet material appears in CHURRO-DS, requiring CHURRO-3B and
+  Swedish Lion exclusion).
+  [Riksarkivet hub](https://huggingface.co/Riksarkivet) ·
+  [Training & eval collection](https://huggingface.co/collections/Riksarkivet/swedish-lion-training-evaluation-datasets-674b882ac56ffc1f6b3b5550) ·
+  [Swedish Lion models](https://huggingface.co/collections/Riksarkivet/swedish-lion-htr-ocr-models-66fd07cfd45a5a9b690fdcac)
+- **Borrow National Archives of Finland (`Kansallisarkisto`) compact
+  specialists; hold its training sets; skip *Häme Bailiffs' Records*.**
+  `Kansallisarkisto/multicentury-htr-model` (Apache-2.0, TrOCR-large for
+  16th–20th c. Finnish and Swedish hands) and `court-records-htr` (MIT, 19th-c.
+  court records, plus Estonian/Latvian/Cyrillic siblings) are compact local
+  specialist candidates. Hold `AIDA_ocr_training_data` and
+  `ArchXAI_Cyrillic_htr_training_data` pending confirmation of full-page
+  images and human-keyed provenance. **Skip** the Zenodo *Häme Bailiffs'
+  Records (1539–1634)* dataset as ground truth (it is HTR-processed model
+  output, not human-verified truth).
+  [Kansallisarkisto hub](https://huggingface.co/Kansallisarkisto) ·
+  [Multicentury HTR](https://huggingface.co/Kansallisarkisto/multicentury-htr-model)
+- **Borrow the Icelandic Fraktur & special-character failure framing; hold
+  `Sigurdur/19th-century-icelandic-letters`; skip `timarit-ocr`.** Sigurður
+  Haukur Birgisson's *Seven Million Pages Nobody Can Read* and
+  `Sigurdur/icelandic-ocr-leaderboard` document how Fraktur typefaces plus
+  Icelandic letters (*þ/Þ, ð/Ð, æ/Æ* and accented vowels) defeat generic OCR
+  (reinforcing the minority-codepoint survival metric borrowed in the Central
+  Asia pass). Hold `Sigurdur/19th-century-icelandic-letters` until page
+  counts, full-page scans and an explicit open data licence are confirmed.
+  **Skip** `Sigurdur/timarit-ocr` / Tímarit.is bulk intake (terms restrict
+  digital images primarily to personal browsing and legacy text is ABBYY
+  FineReader OCR).
+  [Icelandic leaderboard](https://huggingface.co/spaces/Sigurdur/icelandic-ocr-leaderboard) ·
+  [Profile](https://huggingface.co/Sigurdur)
+- **Skip GT-Sámi (National Library of Norway, Enstad et al. 2025) for dataset
+  intake.** Although GT-Sámi pairs manually transcribed North, South, Lule and
+  Inari Sámi book and newspaper pages, the paper states that the pages cannot
+  be shared openly due to copyright on the underlying NLF scans. Note only the
+  CC BY fine-tuned Sámi OCR models (Transkribus, Tesseract, TrOCR) published
+  via Språkbanken (`nb.no`) as a reference lead.
+
+### Iberian Peninsula (L28, L29)
+
+- **Confirm TraPrInq (`SSamDav/portuguese-handwriting-16th-19th`, CC BY 4.0)
+  as the primary intake-ready candidate for `L29` (Portugal).** Borrowed for
+  Portuguese comparison in the Americas pass (where it was held for `L23`
+  Brazil because its 6,417 pages come from the Lisbon, Coimbra and Évora
+  Inquisition archives at ANTT, Torre do Tombo). For `L29`, draw a 40-page
+  sample from its validation split once CHURRO-DS overlap and ANTT image reuse
+  are pinned. **Skip** `LIACC/HistoricalPortugueseCorpora` (text-only corpus,
+  no paired page scans).
+  [Hugging Face mirror](https://huggingface.co/datasets/SSamDav/portuguese-handwriting-16th-19th)
+- **Hold HTRomance: Medieval Spain (`10.5281/zenodo.8406145`, CC BY 4.0) for
+  `L28` (Spain), excluding CHURRO-3B.** Human-transcribed PAGE/ALTO ground
+  truth for 13th–14th-century Spanish and Latin manuscripts held at the BnF
+  (*Fuero Juzgo*, Burgos hospital records, *Libro del caballero Zifar*, *Canon
+  d'Avicenne*, *Légende dorée*, BnF esp. 65). The documented manuscript table
+  totals ~31+ pages across 6 shelfmarks; hold until we confirm exact full-page
+  count (clears 20-page minimum, check if >=40), verify BnF scan distribution
+  terms inside the Zenodo deposit, and mark CHURRO-3B and HTRomance/CATMuS
+  models as excluded (HTRomance is in CHURRO-DS).
+  [Zenodo deposit, DOI 10.5281/zenodo.8406145](https://doi.org/10.5281/zenodo.8406145)
+- **Hold `FONDUE-CA-PRINT-20` (20th-century Catalan prints, FoNDUE-HTR /
+  HTR-United) for `L28`.** Annotations carry CC BY 4.0; hold pending
+  verification of page count, bundled scan rights vs. external IIIF links, and
+  overlap with CHURRO-DS / Party training pools.
+- **Skip RODRIGO, Esposalles and metadata-only Iberian portals for open
+  freeze.** **RODRIGO** (`10.5281/zenodo.1490009`, 1545 Spanish manuscript,
+  ~15,010 line images) is distributed under **CC BY-NC-SA 4.0** (non-commercial
+  research only) and as line crops. **Esposalles** (CVC/UPV historical
+  Catalan/Spanish marriage licenses) requires gated institutional download
+  rather than an open CC0/CC-BY redistribution deposit.
+  `ferjorosa/bne-hemeroteca-publications` (CC0) is metadata and links only,
+  not human-verified page ground truth.
+  [RODRIGO deposit, DOI 10.5281/zenodo.1490009](https://doi.org/10.5281/zenodo.1490009)
+- **Basque and Galician (`L28`) remain open gaps.** No open-license,
+  human-verified full-page historical OCR/HTR dataset with paired scans was
+  found on Zenodo or Hugging Face. HiTZ Basque/Spanish repositories are modern
+  text/speech NLP, and `Nacryos/ancient-scripts-datasets` relies on parallel
+  biblical text (excluded by Pre-Freeze Check 1).
+
+### WildHandBench
+
+Rechecked on 2026-12-16: still no public release with paired page images and
+human-verified reference annotations on GitHub (`PaddlePaddle/PaddleOCR`) or
+Hugging Face (`arXiv:2608.22959` remains paper-only). Keep on watch.
+[Paper](https://arxiv.org/abs/2608.22959)
+
+This pass searched public documentation directly with no subagents. It froze
+zero pages and used no Colab compute, no Mac heavy lock, no OCR model calls
+and $0 API spend.
