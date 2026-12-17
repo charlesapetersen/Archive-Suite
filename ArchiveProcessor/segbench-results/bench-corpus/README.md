@@ -2012,3 +2012,45 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n50_coptic_clm359.py freeze /tm
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-africa-n50-coptic-freeze.md).
+
+### N51 — Cairo Geniza Judaeo-Arabic documentary manuscripts (11th–15th century)
+
+Twenty-two handwritten documentary pages in Judaeo-Arabic (medieval Arabic
+written in Hebrew script) from the Cairo Geniza deposit of the Ben Ezra
+Synagogue in Fustat (Old Cairo), Egypt, preserved in the Taylor-Schechter,
+Mosseri and Additional collections at Cambridge University Library (CUDL).
+The draw comprises letters, legal deeds, legal queries and a merchant list
+spanning the 11th through 15th centuries (explicitly dated items run from
+1100 to 1482). The World/Eras entry uses the GeoNames point for Cairo as a
+regional anchor for Fustat (Old Cairo).
+[Princeton Geniza Project](https://geniza.princeton.edu/) ·
+[PGP text archive](https://github.com/princetongenizalab/pgp-text) ·
+[Cambridge Digital Library](https://cudl.lib.cam.ac.uk/collections/genizah/1) ·
+[GeoNames](https://www.geonames.org/360630/cairo.html).
+
+The references are published, peer-reviewed scholarly transcriptions
+(S. D. Goitein, Moshe Gil, Mordechai Akiva Friedman, Eliyahu Ashtor and
+Amir Ashur) mirrored in the Princeton Geniza Project (`pgp-text`, pinned
+Git commit `89c72c65`, CC BY-NC 4.0) with explicit IIIF `data-canvas`
+alignment to Cambridge CUDL manifests. A page is eligible only when its
+shelfmark carries a single PGP document, its CUDL IIIF manifest has
+exactly two canvases (`1r` and `1v`), its published transcription block
+consists solely of `<ol><li>` diplomatic lines aligned to that canvas
+with zero brackets, slashes, parentheses, ellipses or question marks,
+zero cross-canvas side leakage, and at least 350 characters. All 22 pages
+meeting those rules are taken in full, short of the standard forty.
+
+The images are the Cambridge University Digital Library IIIF JPEGs
+(`full/full/0/default.jpg`, served at CUDL's 2000 px cap), kept byte for
+byte. The images are copyright of the Syndics of Cambridge University
+Library (CC BY-NC 3.0) and are not published here. PGP is not an OCR/HTR
+training release; Hebrew/Geniza-specialized HTR models trained on
+Cambridge Cairo Geniza leaves (such as MiDRASH Geniza 01) should be
+excluded on N51 unless shelfmark exclusion is verified.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n51_geniza_judaeo_arabic.py fetch /tmp/n51-raw
+python3 ArchiveProcessor/scripts/segbench/corpus/n51_geniza_judaeo_arabic.py freeze /tmp/n51-raw /tmp/w52-n51-stage
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-africa-n51-geniza-freeze.md).

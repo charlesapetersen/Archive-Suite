@@ -1,0 +1,34 @@
+{
+  "stratum": "N51",
+  "draw_sha256": "970bb27ed0c7847e5b93f2f359481ea082275c4c9128e97fbe3e41c36ceb6699",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "hebrew_script_records": 379,
+  "hebrew_language_records": 155,
+  "anchors": 1855,
+  "identifier_hits": [],
+  "passage_hits": [],
+  "unique_image_hashes": 99177,
+  "exact_image_matches": [],
+  "exact_pairs": 2181894,
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 51480,
+  "heldout_matches": [],
+  "heldout_loose": [],
+  "intradraw_pairs": 231,
+  "intradraw_matches": [],
+  "intradraw_loose": [],
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  }
+}

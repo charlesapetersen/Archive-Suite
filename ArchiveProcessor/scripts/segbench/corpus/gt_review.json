@@ -488,9 +488,18 @@
       "sha256": "25bd1bba3f9a35910d320bd946e60cfa3b1f0d9c615f4aa4f550ca8217564ccd",
       "review_evidence": "Publisher marks each of the 12 drawn handwritten documents \"Completed and Checked\" and the Te744 digital edition \"Percent Needs Review 0\". The draw rule (Zapotec, checked, page-aligned by one [page] marker per page, plus the reviewed edition; drop pages noting untranscribed signatures or under 150 characters) was fixed from publisher metadata before any reader ran. All 23 transcription fragments and stitched Deep Zoom scans were bit-identical across two independent downloads.",
       "publisher_work": "https://ticha.haverford.edu/en/texts/handwritten/"
+    },
+    "N51": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Princeton Geniza Project (published scholarly editions by Goitein, Gil, Friedman, Ashtor & Ashur)",
+      "url_field": "reference_url",
+      "host": "github.com",
+      "sha256": "970bb27ed0c7847e5b93f2f359481ea082275c4c9128e97fbe3e41c36ceb6699",
+      "review_evidence": "22 single-document, two-canvas (1r/1v) Cambridge University Library Cairo Geniza leaves whose published, peer-reviewed scholarly transcriptions (S. D. Goitein, Moshe Gil, Mordechai Akiva Friedman, Eliyahu Ashtor and Amir Ashur) are mirrored in princetongenizalab/pgp-text at pinned commit 89c72c65 (CC BY-NC 4.0) with explicit IIIF data-canvas alignment. Each kept canvas consists solely of <ol><li> diplomatic lines with zero editorial brackets, slashes, parentheses, ellipses or question marks, zero cross-canvas side leakage, and >= 350 characters. Mechanical extraction only; zero scan-based edits.",
+      "publisher_work": "https://doi.org/10.5281/zenodo.15839055"
     }
   },
-  "readme_sha256": "ae5f210ba6cc45cc271f05d119034e7eafe979a4950c8ce60583ba1eb06c16e4",
+  "readme_sha256": "1a7a16f469d2f3c8a039010543da513639b304fe20b4912937923c0ab53101ec",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -549,6 +558,7 @@
     "n22_gujarati_print.py": "0e3aaa8e333fceafb44c3ac5d181d07b929e2a075f50029a8041cf5ff779563d",
     "n25_javanese_print.py": "7008e4b181de9bc1a29349b820716cdef161d6ba3db9b3fb4ec939b0cf116993",
     "n26_coptic_print.py": "1e242baac3012ab2da638c9421a429c753f6257b05afe3d3edcd57594fbd7deb",
+    "n27_ticha_zapotec.py": "bf866ca7079b5d11dee5ae272dc7cb2d9156101d6cc2ba498f099255fcf98f3b",
     "n28_syriac_openings.py": "27731dee1c71328979385c058482c32e72b647cb5b41ab5c9f19baf2332b7cbd",
     "n29_malayalam_print.py": "a7f259f9a7a44f52e19037c637f00069a169254077c93f232e9e56ddac613afc",
     "n30_odia_print.py": "bb4c10aade05e14dec9a12da903b5dc8ed4254818150db630c3d51f28e9d68ae",
@@ -568,6 +578,7 @@
     "n48_wolof_touba.py": "2be71015f55b0e83b9d3b826650c0013eb9dd6f2287bb85813e2d9b3caa70163",
     "n49_tunis_arabic_1931.py": "3b011d6ae9115517990323e04af4d38103acf04ed1289881bacc8ac300b7aeb1",
     "n50_coptic_clm359.py": "3fd13101e371f775af8b83d39845761db580987c1a8096f55b9c639c715456f9",
+    "n51_geniza_judaeo_arabic.py": "645af47af9738d2d449172c16a7cb8a9531586ea0db5070474e5dd48276628bd",
     "n7_kokkaron.py": "1529ea50a96c83700927833c127f7c7082d041f4d203fcd7156bb41069524cc6",
     "n7_sol.py": "8daf3af9bc17c127d0ed4573b58908cec9b1a46cab4c09fa977fa8b203e7e34d",
     "open_sweep_collect.py": "b1a8084aa2744e8ee5e47d83a5f16cb3445b3256655d3d1ed737ff5aafa27ff0",
@@ -646,7 +657,6 @@
     "test_src_tapus.py": "6e89a875b7a1cb1301ee387f4663fd4a3e0ae37228e2ecc178ad5e27a9680243",
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
-    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
-    "n27_ticha_zapotec.py": "bf866ca7079b5d11dee5ae272dc7cb2d9156101d6cc2ba498f099255fcf98f3b"
+    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb"
   }
 }

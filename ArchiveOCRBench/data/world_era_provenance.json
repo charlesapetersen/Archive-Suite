@@ -623,6 +623,13 @@
       "place": "Sohag, Egypt",
       "precision": "regional_anchor",
       "basis": "The SCAM paper records CLM 359 as a White Monastery codex dated 1002–1003 by its colophon. The monastery stands outside Sohag in Upper Egypt; the pin uses the Sohag city point in GeoNames record 347796 as a regional anchor."
+    },
+    "N51": {
+      "lon": 31.24967,
+      "lat": 30.06263,
+      "place": "Cairo (Fustat), Egypt",
+      "precision": "regional_anchor",
+      "basis": "Twenty-two medieval Judaeo-Arabic documentary manuscripts (11th–15th century) preserved in the Ben Ezra Synagogue Geniza in Fustat (Old Cairo), Egypt, now in Cambridge University Library (CUDL) and transcribed in published scholarly editions mirrored by the Princeton Geniza Project. The pin uses the Cairo city point in GeoNames record 360630 as a regional anchor for Fustat."
     }
   }
 }
