@@ -44395,6 +44395,35 @@ true,
 "route":"local"
 },
 {
+"stratum":"N7",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Printed Meiji vertical Japanese book prompt (ky\u016bjitai), low effort",
+"pages":23,
+"with_text":23,
+"nes":0.9522160364265779,
+"nes_answered":0.9522160364265779,
+"word_f1":0.9867198858057759,
+"cer":0.049553993582751185,
+"nes_ci95":[
+0.9484068102647303,
+0.9556730553469321
+],
+"word_f1_ci95":[
+0.9833128357527904,
+0.9898221391256142
+],
+"median_nes":0.9530201342281879,
+"chars_read":5662,
+"truth_chars":5659,
+"terms_found":0,
+"terms":0,
+"target_script_pages":23,
+"status_counts":{
+"ok":23
+},
+"report":"bench-corpus/ext-n7-hydrogen-20261217.md"
+},
+{
 "stratum":"E2",
 "reader":"PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
 "setting":"Card prompt OCR:, temperature 0",
@@ -72141,7 +72170,12 @@ true,
 "lat":35.7075,
 "x":823.01,
 "y":139.96,
-"best_cloud":null,
+"best_cloud":{
+"nes":95.22,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "best_local":{
 "nes":91.84,
 "reader":"CHURRO-3B (Colab T4)",
@@ -72150,7 +72184,14 @@ true,
 },
 "score_scope":"stratum",
 "score_details":{
-"cloud":[],
+"cloud":[
+{
+"nes":95.22,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+}
+],
 "local":[
 {
 "nes":91.84,
@@ -72161,7 +72202,7 @@ true,
 ]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
+"cloud_local_gap":3.38,
 "verdict":"local_ready",
 "note":"Twenty-three pages of End\u014d Ry\u016bkichi\u2019s Kokkaron, a 1905 Tokyo treatise on the state. The references are proofread or validated Japanese Wikisource page revisions.",
 "source_links":[

@@ -1,0 +1,93 @@
+{
+  "report": "bench-corpus/ext-n7-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 23,
+  "selected_manifest_sha256": "117d0b854f9a4946c598293d3bc15643167248215d26e3eb2091c82d3c3de68c",
+  "rows": [
+    {
+      "stratum": "N7",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Printed Meiji vertical Japanese book prompt (kyūjitai), low effort",
+      "pages": 23,
+      "with_text": 23,
+      "nes": 0.9522160364265779,
+      "nes_answered": 0.9522160364265779,
+      "word_f1": 0.9867198858057759,
+      "cer": 0.049553993582751185,
+      "nes_ci95": [
+        0.9484068102647303,
+        0.9556730553469321
+      ],
+      "word_f1_ci95": [
+        0.9833128357527904,
+        0.9898221391256142
+      ],
+      "median_nes": 0.9530201342281879,
+      "chars_read": 5662,
+      "truth_chars": 5659,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 23,
+      "status_counts": {
+        "ok": 23
+      },
+      "report": "bench-corpus/ext-n7-hydrogen-20261217.md"
+    }
+  ],
+  "paired_comparison": {
+    "CHURRO-3B (Colab T4)": {
+      "prior": "ext-b3-churro-3b-20261216.json",
+      "nes": {
+        "n": 23,
+        "delta": 0.033828983270127774,
+        "p": 9.999000099990002e-05,
+        "lo": 0.0238151381884199,
+        "hi": 0.04439514824940594,
+        "hydrogen_higher": 22,
+        "churro_higher": 1,
+        "ties": 0
+      },
+      "word_f1": {
+        "n": 23,
+        "delta": 0.02412817257851541,
+        "p": 0.00039996000399960006,
+        "lo": 0.012721590826470798,
+        "hi": 0.03589781845218584,
+        "hydrogen_higher": 17,
+        "churro_higher": 5,
+        "ties": 1
+      }
+    }
+  },
+  "scoring": {
+    "prompt_sha256": "4451f19339df43500b34d7b4986ff45c8d5abb4aba4e9c43dc5f0a99d0195865",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 23,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 13.492,
+    "sum_successful_request_s": 310.43,
+    "output_tokens": 18782,
+    "quota_checks": 11,
+    "quota_start": {
+      "weekly": 0.9189596772193909,
+      "5h": 0.806786298751831
+    },
+    "quota_end": {
+      "weekly": 0.9183180928230286,
+      "5h": 0.8073801398277283
+    }
+  }
+}
