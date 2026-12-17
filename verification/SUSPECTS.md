@@ -3819,9 +3819,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/CLAUDE.md` (~L41); `LocalModels/LocalModelSupervisor.swift` (`memoryCeilingGB`); `ArchiveProcessor/segbench-results/processor-round5-memory.md`; `ArchiveProcessor/KNOWN_ISSUES.md` memory entry.
 - **Would confirm it:** read-only: the figures above against the claim.
 - **Would clear it:** the guide and ceiling state the measured peaks (and what they mean on a 16 GB Mac), or a re-measurement shows the peaks under 10 GB.
-- **Status:** `open` · verification queued as `W49.proc-s322-verify`.
+- **Status:** `cleared` (2026-12-17, `W49.proc-s322-verify`). Confirmed the doc/unit/status mismatch in read-only inspection (Gemini 4 Neon, independently checking Claude Fable 5.1's `9c7df2ba3` finding) and reconciled all four surfaces: `StageMetrics.swift` reports decimal MB (`bytes / 1_000_000`), so Round 5's `10,146 MB` tagging peak is `9.45 GiB` (`10.15 GB` decimal) and Gemma's `9,573 MB` peak is `8.92 GiB` (`9.57 GB` decimal), both under `LocalModelSupervisor.memoryCeilingGB = 10.0` GiB (`10.74 GB` decimal, checked against `ri_lifetime_max_phys_footprint / 2^30`), while `ct-read.md`'s `8.04 GiB` was MLX-only GPU memory (`mx.get_peak_memory() / 2**30`). Reconciled `ArchiveProcessor/CLAUDE.md`, `LocalModelSupervisor.swift` (`peakGB` / `gemma3_12b` / `memoryCeilingGB` doc-comments, noting active swap on 18 GB and closing other apps on 16 GB), `box-folder-detector.md`, `processor-round5-memory.md`, and `ArchiveProcessor/KNOWN_ISSUES.md` (adding an OPEN entry linking `W50.beta2-proc-r5-interactive-memory-followup` for the unreproduced 1.94 GB interactive peak and tagging swap).
 - **History:**
-  - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-16 W49.proc-arch-review — raised (Claude Fable 5.1 at `9c7df2ba3`).
+  - 2026-12-17 W49.proc-s322-verify — confirmed doc/unit/status mismatch and reconciled guide, ceiling comments, benchmark notes, and KNOWN_ISSUES (Gemini 4 Neon).
 
 ### S-323 · A fresh install defaults to a managed reader that is not downloaded
 

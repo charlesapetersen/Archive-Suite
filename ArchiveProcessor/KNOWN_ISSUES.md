@@ -11,6 +11,16 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
   30 minutes (727 removed on 2026-12-16). The beta freeze kept the driver source unchanged until the owner lifted it on 2026-12-16.
   (queued: W52.suite-test-userdefaults-drivers)
 
+## OPEN (2026-12-15) — Interactive 1.94 GB app memory peak and ~9.45 GiB (10.15 GB) tagging worker swap
+
+- The windowless Round 5 audit (`W50.beta2-proc-r5-perf-memory-audit`) did not reproduce the owner's reported 1.94 GB
+  interactive `ArchiveProcessor` peak (33 `Malloc Large` regions, 109 MB Neural Engine) and still recorded a 10,146 MB
+  decimal (9.45 GiB) tagging worker peak and 9,573 MB decimal (8.92 GiB) Gemma 3 12B worker peak on the 18 GB M3 Pro,
+  with 7.1–7.8 GiB system swap in use and 2.08–4.68 GB swap-in during tagging ([measurements](segbench-results/processor-round5-memory.md)).
+  Both workers stayed under `LocalModelSupervisor.memoryCeilingGB` (10.0 GiB / 10.74 GB decimal), but a 16 GB Mac needs
+  other apps closed and will still page during tagging or Gemma.
+  (queued: W50.beta2-proc-r5-interactive-memory-followup)
+
 ## FIXED (2026-12-16) — Complete after active Skip Tagging interrupts the run
 
 - Complete now files the PDFs after Skip Tagging. The saved review keeps the metadata applied before Skip
@@ -75,7 +85,7 @@ leader dots even when OCR reads the same leader as a mixture of periods and elli
 
 ## FIXED (2026-12-15) — Round 5 local tagging repeatedly reloaded the same models
 
-- Grouping requests in blocks of eight cut model loads during tagging from 42 to 9 on 50 scans. Processor now releases intermediate page buffers earlier, excludes regenerable scratch folders from backups and logs stage time and peak memory. The windowless test did not reproduce the reported 1.94 GB interactive app peak. The [measurements](segbench-results/processor-round5-memory.md) still show a 10.15 GB peak for the model worker. (accepted: fixed by W50.beta2-proc-r5-perf-memory-audit)
+- Grouping requests in blocks of eight cut model loads during tagging from 42 to 9 on 50 scans. Processor now releases intermediate page buffers earlier, excludes regenerable scratch folders from backups and logs stage time and peak memory. The windowless test did not reproduce the reported 1.94 GB interactive app peak, and the [measurements](segbench-results/processor-round5-memory.md) still show a 10.15 GB decimal (9.45 GiB) peak for the tagging worker with active paging — both remain tracked as OPEN above under `W50.beta2-proc-r5-interactive-memory-followup`. (accepted: fixed by W50.beta2-proc-r5-perf-memory-audit)
 - The two 50-scan runs left the same five pages unread (four sparse folder tabs, one sideways index page). (accepted: fixed by W50.beta2-proc-r5-local-pipeline-parity, which turns a page upright before a reader on this Mac sees it and tries each missed page with the other readers on this Mac before reporting it)
 
 ## FIXED (2026-12-15) — Improve OCR could report a full disk with space available

@@ -26,7 +26,7 @@ final class LocalModelSupervisor: ObservableObject {
         let revision: String
         /// Optional subdirectory inside the Hugging Face repo (e.g. "8bit" for multi-quantization repos).
         let subpath: String?
-        /// The peak memory measured while it reads, in GB.
+        /// The peak memory measured while it reads, in binary GiB (`2^30` bytes; Apple's "GB" RAM unit).
         let peakGB: Double
         /// What its pinned weights take to download, in GB (the download's progress is measured against it).
         let downloadGB: Double
@@ -41,8 +41,9 @@ final class LocalModelSupervisor: ObservableObject {
         }
     }
 
-    /// The box and folder label reader (W47.ct-capture-gemma): 8.95 and 9.00 GB lifetime peak footprint through this
-    /// supervisor on the 18 GB M3 Pro, one synthetic label each (8.04 GB in `segbench-results/ct-read.md`, outside the app).
+    /// The box and folder label reader (W47.ct-capture-gemma): 8.95 and 9.00 GiB lifetime peak footprint through this
+    /// supervisor on the 18 GB M3 Pro, one synthetic label each; 8.92 GiB (`9,573 MB` decimal) over 45 calls in
+    /// `segbench-results/processor-round5-memory.md` (`8.04 GiB` MLX-only GPU peak in `segbench-results/ct-read.md`).
     nonisolated static let gemma3_12b = Model(name: "Gemma 3 12B", repo: "mlx-community/gemma-3-12b-it-4bit",
                                   revision: "86cc6a8dedbc456dd0e4af01a9d09f396f77e558", peakGB: 9.0,
                                   downloadGB: 8.0)
@@ -53,8 +54,14 @@ final class LocalModelSupervisor: ObservableObject {
                                              revision: "c43ee1d65576a5d98de1e8405cac93c371a655c1", peakGB: 4.8,
                                              downloadGB: 3.1)
 
-    /// No model may need more. The Agent Manager stops a session past 65% of this 18 GB Mac (11.7 GB) under memory
-    /// pressure, and the app itself needs some of what is left.
+    /// Static admission ceiling on `model.peakGB` in binary GiB (`10.0 GiB` = `10.74 GB` decimal; contracts check
+    /// `ri_lifetime_max_phys_footprint / 2^30` against it, and running workers are not killed if they exceed it).
+    /// Round 5 50-scan whole-process peaks on the 18 GB M3 Pro (`segbench-results/processor-round5-memory.md`,
+    /// reported in decimal MB): tagging worker `10,146 MB` (`9.45 GiB`), Gemma 3 12B `9,573 MB` (`8.92 GiB`),
+    /// LightOnOCR-3 4B `7,890 MB` (`7.35 GiB`), Qwen3.5 2B `6,070 MB` (`5.65 GiB`). Both tagging and Gemma stayed
+    /// under `10.0 GiB` yet drove active swap (`7.1–7.8 GiB` swap in use) on 18 GB; on a 16 GB Mac
+    /// (`SettingsResources.headroomGB = 5.0`), local runs require closing other apps and will still page during
+    /// tagging or Gemma. The Agent Manager also stops a session past 65% of an 18 GB Mac (11.7 GiB) under pressure.
     static let memoryCeilingGB = 10.0
     static let keepAliveLiveCapture: Duration = .seconds(300)
     static let keepAliveIdle: Duration = .seconds(30)

@@ -1,6 +1,6 @@
 # Processor on an 18 GB M3 Pro, 15 December 2026
 
-Grouping local requests by model saved **4 minutes 16 seconds in tagging** on 50 scans. Each run made the same 52 managed calls during tagging. Model loads fell from 42 to 9. The largest process was still the model worker, at about 10.15 GB. The Mac paged during both runs.
+Grouping local requests by model saved **4 minutes 16 seconds in tagging** on 50 scans. Each run made the same 52 managed calls during tagging. Model loads fell from 42 to 9. The largest process was still the model worker, at about 10.15 GB decimal (9.45 GiB, under `LocalModelSupervisor.memoryCeilingGB`'s 10.0 GiB / 10.74 GB decimal ceiling). The Mac paged during both runs.
 
 ## Matched runs
 
@@ -44,7 +44,7 @@ Peak system swap in use was 7,802 → 7,096 MiB. During approximately the taggin
 
 ## Run with the label reader enabled
 
-The full run took **53m 29s**. Gemma 3 12B made **45 calls in 623.61 seconds**, 13.86 seconds per successful page. It skipped all five failed readings, including the four folder tabs. The largest worker footprint in this stage was 9,573 MB. The model loaded once. This is a per-page cost even on pages that turn out to be ordinary documents.
+The full run took **53m 29s**. Gemma 3 12B made **45 calls in 623.61 seconds**, 13.86 seconds per successful page. It skipped all five failed readings, including the four folder tabs. The largest worker footprint in this stage was 9,573 MB decimal (8.92 GiB). The model loaded once. This is a per-page cost even on pages that turn out to be ordinary documents.
 
 | Stage | Calls | Seconds | App MB | Worker MB | Loads |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -77,7 +77,7 @@ PROCESSFILES_MANAGED_READER=prithivMLmods/LightOnOCR-3-4B-MLX/8bit \
 
 Add `PROCESSFILES_PROFILE_LABELS=1` for the full run with installed Gemma weights. The managed driver disables escalation and accepts review proposals. Wait for `TEST_DONE.txt`, stop the owned child and inspect the per-run manifest, gate record, `stages.txt` and `workers.txt`. Check failures individually before reporting throughput. A finished pipeline can still have unread pages. The `s/input` column divides each stage by the original input count, including failed pages. The regular app logs one summary per observed stage on exit, stores the rows on completed history entries and includes them in the optional run log. Resuming starts a new clock.
 
-Physical footprint uses current process usage sampled at 250 ms intervals and transitions. MB are decimal. Brief spikes can escape sampling. Repeated visits to a stage accumulate elapsed seconds, calls and worker loads, retaining the maximum footprint of each process independently. The peaks can occur at different times. Managed calls identify the installed model. External POSTs use a generic route label to avoid publishing user-defined endpoints or model IDs. Counts include retries and local operations, so they are unsuitable for billing. Separately sample `footprint -p PID -f bytes` and system swap every ten seconds. Check swap-in and swap-out deltas with `vm_stat` to distinguish allocated swap from active paging.
+Physical footprint uses current process usage sampled at 250 ms intervals and transitions. MB are decimal (10^6 bytes); `LocalModelSupervisor.memoryCeilingGB` (10.0) and Apple RAM sizes use binary GiB (2^30 bytes; 10.0 GiB = 10,737 MB decimal). Brief spikes can escape sampling. Repeated visits to a stage accumulate elapsed seconds, calls and worker loads, retaining the maximum footprint of each process independently. The peaks can occur at different times. Managed calls identify the installed model. External POSTs use a generic route label to avoid publishing user-defined endpoints or model IDs. Counts include retries and local operations, so they are unsuitable for billing. Separately sample `footprint -p PID -f bytes` and system swap every ten seconds. Check swap-in and swap-out deltas with `vm_stat` to distinguish allocated swap from active paging.
 
 ## Memory and scheduling decisions
 

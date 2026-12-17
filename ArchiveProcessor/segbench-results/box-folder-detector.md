@@ -1,6 +1,7 @@
 # Fast box and folder photo detector (W50.beta2-proc-r5-fast-box-folder-detector)
 
-"Identifying box and folder photos…" used to ask Gemma 3 12B (about 14 s and 8 GB a photo, `ct-read.md`) about every
+"Identifying box and folder photos…" used to ask Gemma 3 12B (about 14 s a photo; 8.04 GiB MLX-only GPU peak in `ct-read.md`,
+8.92 GiB / 9.57 GB decimal whole-process worker peak in `processor-round5-memory.md`) about every
 succeeded page of a run. A 3 MB Core ML router now looks at each photo first, and Gemma reads only the photos it flags.
 
 ## What was built
