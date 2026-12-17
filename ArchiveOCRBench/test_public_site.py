@@ -347,8 +347,10 @@ class PublicPageTests(unittest.TestCase):
                          (35, "south_america", "Buenos Aires, Argentina"))
         revista_vision, = (row for row in scores if row["stratum"] == "L13" and row["reader"] == "Apple Vision")
         self.assertEqual((revista_vision["pages"], revista_vision["with_text"]), (35, 35))
-        self.assertEqual(revista["best_local"]["reader"], "Apple Vision")
-        self.assertEqual(revista["best_local"]["nes"], round(100 * revista_vision["nes"], 2))
+        # A Colab-run open-weight reader (CHURRO-3B) now outscores Apple Vision on L13, so check the rule, not a name.
+        revista_local = {(row["reader"], row["nes"]) for row in revista["score_details"]["local"]}
+        self.assertIn(("Apple Vision", round(100 * revista_vision["nes"], 2)), revista_local)
+        self.assertEqual(revista["best_local"]["nes"], max(nes for _, nes in revista_local))
         gujarati_era = next(row for row in world_era["items"] if row["id"] == "N22")
         gujarati_vision, = (row for row in scores if row["stratum"] == "N22" and row["reader"] == "Apple Vision")
         self.assertEqual((gujarati_vision["pages"], gujarati_vision["with_text"]), (40, 40))
@@ -609,7 +611,10 @@ class PublicPageTests(unittest.TestCase):
                             if row["stratum"] == "N37" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual((balinese_sol["pages"], balinese_sol["setting"]),
                          (40, "Balinese palm-leaf body text prompt, low effort"))
-        self.assertEqual(balinese["best_cloud"]["nes"], round(100 * balinese_sol["nes"], 2))
+        # Gemini 4 Hydrogen now outscores GPT-6.2 Sol on N37, so check the rule, not a name.
+        balinese_cloud = {(row["reader"], row["nes"]) for row in balinese["score_details"]["cloud"]}
+        self.assertIn(round(100 * balinese_sol["nes"], 2), {nes for _, nes in balinese_cloud})
+        self.assertEqual(balinese["best_cloud"]["nes"], max(nes for _, nes in balinese_cloud))
         sinhala = next(row for row in world_era["items"] if row["id"] == "N38")
         self.assertEqual((sinhala["pages"], sinhala["region"], sinhala["era"], sinhala["medium"],
                           sinhala["countries"], sinhala["place"], sinhala["place_precision"]),
@@ -634,7 +639,7 @@ class PublicPageTests(unittest.TestCase):
                           vietnamese_coverage["kind"], vietnamese_coverage["pages"]),
                          ("Vietnamese", "Latin", "Printed administrative survey", 40))
         vietnamese_score, = (row for row in self.global_public["public_corpus"]["extension_scores"]
-                             if row["stratum"] == "N12")
+                             if row["stratum"] == "N12" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual((vietnamese_score["pages"], vietnamese_score["with_text"], vietnamese_score["setting"]),
                          (40, 40, "Historical Vietnamese survey column prompt, low effort"))
         self.assertEqual(vietnamese["best_cloud"]["nes"], round(100 * vietnamese_score["nes"], 2))

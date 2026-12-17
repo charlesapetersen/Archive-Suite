@@ -40995,6 +40995,62 @@
     "report": "bench-corpus/ext-b10-paddle-20261217.md"
    },
    {
+    "stratum": "N27",
+    "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+    "setting": "vLLM greedy, 8192 tok, float16",
+    "pages": 23,
+    "with_text": 23,
+    "nes": 0.5754804001030469,
+    "word_f1": 0.18840580174715282,
+    "chars_read": 33481,
+    "truth_chars": 20708,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.49000674496106134,
+     0.6420558580349849
+    ],
+    "word_f1_ci95": [
+     0.1515807097416811,
+     0.22658961662535076
+    ],
+    "median_nes": 0.625,
+    "cap_pages": 2,
+    "error_pages": 0,
+    "non_cap_nes": 0.6280199094016402,
+    "non_cap_word_f1": 0.2055565768419064,
+    "wall_seconds": 148.17,
+    "report": "bench-corpus/ext-b12-paddle-20261217.md"
+   },
+   {
+    "stratum": "N50",
+    "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+    "setting": "vLLM greedy, 8192 tok, float16",
+    "pages": 23,
+    "with_text": 23,
+    "nes": 0.030797157008977793,
+    "word_f1": 0.0,
+    "chars_read": 42477,
+    "truth_chars": 17141,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.0218229427358242,
+     0.04019816290154371
+    ],
+    "word_f1_ci95": [
+     0.0,
+     0.0
+    ],
+    "median_nes": 0.01867816091954022,
+    "cap_pages": 5,
+    "error_pages": 0,
+    "non_cap_nes": 0.03731029685747275,
+    "non_cap_word_f1": 0.0,
+    "wall_seconds": 198.26,
+    "report": "bench-corpus/ext-b12-paddle-20261217.md"
+   },
+   {
     "stratum": "E11",
     "reader": "CHURRO-3B (Colab L4)",
     "setting": "Whole page, CHURRO prompt, greedy (8,192 tok cap)",
@@ -76760,7 +76816,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
-     "best_local": null,
+     "best_local": {
+      "nes": 57.55,
+      "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -76771,11 +76832,18 @@
         "parent_stratum": null
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 57.55,
+        "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "cloud_local_gap": 21.02,
+     "verdict": "cloud_leads",
      "note": "Twenty-three handwritten pages of Zapotec bills of sale, testaments, a receipt and a petition written by town scribes in the Valley of Oaxaca, 1642\u20131744. The references are Ticha\u2019s checked transcriptions, rendered diplomatically. They replace the retired Popol Wuj draw.",
      "source_links": [
       {
@@ -79921,7 +79989,12 @@
       "scope": "stratum",
       "parent_stratum": null
      },
-     "best_local": null,
+     "best_local": {
+      "nes": 3.08,
+      "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -79932,11 +80005,18 @@
         "parent_stratum": null
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 3.08,
+        "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "cloud_local_gap": 74.98,
+     "verdict": "cloud_leads",
      "note": "Twenty-three two-column pages from the Vatican leaves of CLM 359, a White Monastery codex of canonical and conciliar texts dated by its colophon. The references are the SCAM dataset\u2019s diplomatic transcriptions by an expert Coptologist; SCAM is a public HTR training set.",
      "source_links": [
       {
@@ -80509,9 +80589,9 @@
     "extension_pages": 2375,
     "total_pages": 3270,
     "local_ready": 30,
-    "cloud_leads": 16,
+    "cloud_leads": 18,
     "both_struggle": 20,
-    "awaiting_local": 15
+    "awaiting_local": 13
    }
   }
  },
