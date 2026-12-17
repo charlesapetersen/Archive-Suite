@@ -1656,16 +1656,20 @@ def _strip_text_lines(gray: np.ndarray, threshold: float) -> tuple[list[list[tup
 
 
 def _word_end_slots(line: list[tuple[int, int, int, int]], xh: float) -> list[tuple[int, int, int, int]]:
-    """Return (word_right, word_top, baseline, next_left) for each word end on a line."""
-    baseline = int(np.median([c[3] for c in line if c[3] - c[1] <= 1.3 * xh] or [c[3] for c in line]))
-    slots, word_top = [], line[0][1]
+    """Return (word_right, word_top, word_baseline, next_left) for each word end on a line.
+
+    The baseline is the word's own (median bottom of its x-height letters), so a mis-clustered line
+    cannot drop a mark between lines; words with no x-height letters are skipped.
+    """
+    slots, word = [], []
     for i, c in enumerate(line):
-        word_top = min(word_top, c[1])
+        word.append(c)
         nxt = line[i + 1][0] if i + 1 < len(line) else 10**9
         if nxt - c[2] > 0.5 * xh:
-            slots.append((c[2], word_top, baseline, nxt))
-            if i + 1 < len(line):
-                word_top = line[i + 1][1]
+            small = [d[3] for d in word if 0.6 * xh <= d[3] - d[1] <= 1.3 * xh]
+            if small:
+                slots.append((c[2], min(d[1] for d in word), int(np.median(small)), nxt))
+            word = []
     return slots
 
 
@@ -1739,10 +1743,11 @@ def _compose_synthetic_row(
     slots = [(li, s) for li, line in enumerate(lines) for s in _word_end_slots(line, xh)]
     rng.shuffle(slots)
     want = rng.randint(1, max_per_strip)
-    superscript = rng.random() < 0.75
+    superscript = rng.random() < 0.85
     blur = rng.uniform(0.2, 0.6)
+    # Full-size marks (tables) stay near cap height; larger ones read as headings, not references.
     lo, hi = {("*", True): (0.6, 0.85), ("*", False): (0.8, 1.0)}.get(
-        (glyph, superscript), (0.8, 1.15) if superscript else (1.3, 1.7))
+        (glyph, superscript), (0.8, 1.15) if superscript else (1.1, 1.35))
     height = int(round(rng.uniform(lo, hi) * xh))
     alpha = _render_glyph_alpha(font["font"], font["font_index"], glyph, height, blur)
     if alpha is None or alpha.max() < 0.5:
@@ -1760,15 +1765,25 @@ def _compose_synthetic_row(
         li, (right, top, baseline, nxt) = remaining.pop(0)
         if li in used_lines:
             continue
-        x0 = right + rng.randint(1, max(2, int(0.15 * xh)))
+        # Step past trailing punctuation (too small to be a letter component) so a mark follows it.
+        band_bottom = baseline + int(round(0.3 * xh))
+        start = right
+        while start < right + 0.8 * xh and start < gray.shape[1] and ink_mask[max(0, top):band_bottom, start].any():
+            start += 1
+        x0 = start + rng.randint(2, max(3, int(0.2 * xh)))
         # Superscripts hang from the ascender line (about 1.45 x-heights above the baseline), not
         # from the word's own top, which is the x-height for words without ascenders.
         ascender = min(top, baseline - int(round(1.45 * xh)))
         y0 = (ascender + rng.randint(-2, 1)) if (superscript or glyph == "*") else baseline - gh
         x1, y1 = x0 + gw, y0 + gh
-        if x0 < 4 or y0 < 4 or x1 > gray.shape[1] - 4 or y1 > gray.shape[0] - 4 or x1 + 0.35 * xh > nxt:
+        if x0 < 4 or y0 < 4 or x1 > gray.shape[1] - 10 or max(y1, band_bottom) > gray.shape[0] - 4 \
+                or x1 + 0.35 * xh > nxt:
             continue
-        if ink_mask[y0 - 3 : y1 + 3, x0 - 2 : x1 + 3].any():
+        # Clear paper around the mark and down to below the baseline (no punctuation underneath).
+        if ink_mask[y0 - 3 : max(y1, band_bottom) + 3, x0 - 3 : x1 + 4].any():
+            continue
+        # The word's own x-height ink must sit immediately left, so the mark cannot float.
+        if not ink_mask[baseline - int(round(xh)) : baseline, max(0, x0 - int(round(0.9 * xh))) : x0].any():
             continue
         if any(_box_intersects_rect((x0, y0, x1, y1), b, pad=4.0) for b in taken):
             continue
@@ -1782,11 +1797,18 @@ def _compose_synthetic_row(
             Image.fromarray(np.rint(out.mean(axis=2)).astype(np.uint8)), glyph, placed, placed, dpi=dpi,
             min_w_pt=_SYNTHETIC_MIN_INK_W_PT,
         )
-        if snapped is None or _iou(snapped, placed) < 0.6:
+        # A snapped box is the real-label convention. A thin ‡ or § can break into several ink pieces
+        # that no single component covers; the clear-paper check above already isolates the mark, so
+        # the placed coverage box is exact. A snap that latches onto other ink undoes the placement.
+        if snapped is not None and _iou(snapped, placed) >= 0.6:
+            box, source = [float(v) for v in snapped], "snap"
+        elif snapped is None and _why == "no_complete_component_near_center":
+            box, source = [float(v) for v in placed], "placed"
+        else:
             out[y0:y1, x0:x1] = patch  # undo this placement
             continue
-        box = [float(v) for v in snapped]
-        placements.append({"label": glyph, "bbox_2d": box, "mode": "superscript" if superscript else "full"})
+        placements.append({"label": glyph, "bbox_2d": box, "mode": "superscript" if superscript else "full",
+                           "label_source": source})
         taken.append(box)
         used_lines.add(li)
         first_x = x0 if first_x is None else first_x
