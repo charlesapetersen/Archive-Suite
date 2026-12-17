@@ -1,0 +1,29 @@
+[
+  {
+    "key": "dots-ocr",
+    "model": "rednote-hilab/dots.ocr",
+    "ref": "c0111ce6bc07803dbc267932ffef0ae3a51dc951",
+    "expected_sha": "c0111ce6bc07803dbc267932ffef0ae3a51dc951",
+    "licence": "MIT",
+    "adapter": "vllm",
+    "mode": "chat",
+    "prompt": "Please output the layout information from the PDF image, including each layout element's bbox, its category, and the corresponding text content within the bbox.\n\n1. Bbox format: [x1, y1, x2, y2]\n\n2. Layout Categories: The possible categories are ['Caption', 'Footnote', 'Formula', 'List-item', 'Page-footer', 'Page-header', 'Picture', 'Section-header', 'Table', 'Text', 'Title'].\n\n3. Text Extraction & Formatting Rules:\n    - Picture: For the 'Picture' category, the text field should be omitted.\n    - Formula: Format its text as LaTeX.\n    - Table: Format its text as HTML.\n    - All Others (Text, Title, etc.): Format their text as Markdown.\n\n4. Constraints:\n    - The output text must be the original text from the image, with no translation.\n    - All layout elements must be sorted according to human reading order.\n\n5. Final Output: The entire output must be a single JSON object.\n",
+    "prompt_from": {
+      "url": "https://raw.githubusercontent.com/rednote-hilab/dots.ocr/master/dots_ocr/utils/prompts.py",
+      "expr": "dict_promptmode_to_prompt['prompt_layout_all_en']"
+    },
+    "prompt_prefix": "<|img|><|imgpad|><|endofimg|>",
+    "vllm": {
+      "trust_remote_code": true,
+      "max_num_seqs": 8
+    },
+    "chat_kwargs": {
+      "chat_template_content_format": "string"
+    },
+    "reduce": "dots",
+    "card": "https://huggingface.co/rednote-hilab/dots.ocr (vLLM serve: --trust-remote-code --chat-template-content-format string; ~3B MIT; verified on vLLM 0.31.0 in W46.ocr-family-coverage)",
+    "pip": [],
+    "weight_limit_bytes": 8000000000,
+    "pilot_min_ok": 1
+  }
+]

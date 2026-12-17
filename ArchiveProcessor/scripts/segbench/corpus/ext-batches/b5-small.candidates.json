@@ -1,0 +1,39 @@
+[
+  {
+    "key": "xiaomi-ocr-0",
+    "model": "SeerRay-Lab/Xiaomi-OCR-0",
+    "ref": "ff990be318c4c68f7e621dd690231200f47e48c4",
+    "expected_sha": "ff990be318c4c68f7e621dd690231200f47e48c4",
+    "licence": "Apache-2.0",
+    "adapter": "vllm",
+    "mode": "chat",
+    "prompt": "Extract all information from the main body of the document image and represent it in markdown format, ignoring headers and footers. Tables should be expressed in OTSL format, formulas in the document should be represented using LATEX format, and the parsing should be organized according to the reading order.",
+    "reduce": "plain",
+    "card": "https://huggingface.co/SeerRay-Lab/Xiaomi-OCR-0 (1.75 GB, ~0.9B Qwen3.5 architecture; verified on vLLM 0.31.0 in W46.ocr-new-open)",
+    "pip": [],
+    "weight_limit_bytes": 3000000000,
+    "vllm": {
+      "max_num_seqs": 8,
+      "gdn_prefill_backend": "triton"
+    },
+    "pilot_min_ok": 1
+  },
+  {
+    "key": "paddle-vl16",
+    "model": "PaddlePaddle/PaddleOCR-VL-1.6",
+    "ref": "c5630abae1d940eafe0697512a0325494b02ab42",
+    "expected_sha": "c5630abae1d940eafe0697512a0325494b02ab42",
+    "licence": "Apache-2.0",
+    "adapter": "vllm",
+    "mode": "chat",
+    "prompt": "OCR:",
+    "reduce": "plain",
+    "card": "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.6 (1.92 GB, ~0.9B; verified on vLLM 0.31.0 in W46.ocr-new-open)",
+    "pip": [],
+    "weight_limit_bytes": 3000000000,
+    "vllm": {
+      "max_num_seqs": 8
+    },
+    "pilot_min_ok": 1
+  }
+]
