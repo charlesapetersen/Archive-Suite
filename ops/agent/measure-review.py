@@ -24,8 +24,11 @@ when it is done. A commit that touched only a BUILT file there (settings-routes.
 SUMMARY.md: tables and indexes regenerated from other results by many items) is not a result commit (pass 14: four
 app and documentation items had counted that way). Items the review itself filed do not count: the next pass checks
 them through the queue anyway.
-They are the tags a review note names first on a `**Queue:**` line (execution-plans/processing-review/measure-reviews/),
-and, as a backstop, any whose DONE entry's first line opens its description with "Measurement review <date> pass N,
+They are the tags a review note lists on a `**Queue:**` line (execution-plans/processing-review/measure-reviews/): the
+leading comma-separated tags, each with an optional parenthetical, continued across lines until prose (one item per
+line with prose from the first comma in the early passes; several per line since pass 22. Until 2026-12-16 only the
+first tag of a line was read, so two items pass 23 filed and shipped the same day counted toward pass 24 and the
+upkeep hook re-ticked the gate the pass had just rearmed), and, as a backstop, any whose DONE entry's first line opens its description with "Measurement review <date> pass N,
 P<N>-<k>". A later pass's note appended to an owner's item further down its entry does not make it review-filed. Neither time nor the
 number of commits opens a review (it was 8 result commits, or a week with one, until 2026-11-04: the engine lands 8
 result commits most days, so it ran almost daily). The last review is $STATE/measure-review/last.json
@@ -60,7 +63,10 @@ BUILT = ["ArchiveProcessor/segbench-results/settings-routes.json",
          "ArchiveProcessor/segbench-results/SUMMARY.md"]
 SUBJECT_TAG = re.compile(r"^[A-Za-z]+(?:\([^)]*\))?!?:\s*`?(W\d+\.[A-Za-z0-9._-]*[A-Za-z0-9])")
 REVIEW_FILED = re.compile(r"\*\*[^\n]*?— Measurement review[^.\n]{0,40}pass \d+, P\d+-\d+")
-QUEUE_LINE = re.compile(r"(?m)^\**Queue:?\**:?\s*`?(W\d+\.[A-Za-z0-9._-]*[A-Za-z0-9])")
+QUEUE_HEAD = re.compile(r"(?m)^\**Queue:?\**:?[ \t]*")
+# One tag of a Queue line's leading list: optional backticks, an optional parenthetical, then the comma that says
+# another follows (group 2 empty at the list's end, where prose or a full stop begins).
+QUEUE_TAG = re.compile(r"\s*`?(W\d+\.[A-Za-z0-9._-]*[A-Za-z0-9])`?(?:[ \t]*\([^()\n]*\))?[ \t]*(,?)")
 NOTES = "execution-plans/processing-review/measure-reviews"
 END_MARK = re.compile(r"<!--\s*/(W\d+\.[A-Za-z0-9._-]*[A-Za-z0-9])\s*-->")
 CARD = re.compile(r"(?mi)^#{1,4}\s+measurement card\b")
@@ -155,8 +161,27 @@ def done_lines(env):
     return out
 
 
+def queue_tags(text):
+    """The tags a note's **Queue:** lines file: each line's leading comma-separated list, a tag with an optional
+    parenthetical at a time, continued across line breaks and stopped by the first word that is not a tag. So
+    `**Queue:** W9.fix, offline/$0, before W9.other.` files W9.fix alone (the early notes' form) and a list of four
+    tags over two lines files all four (pass 23)."""
+    out = set()
+    for m in QUEUE_HEAD.finditer(text):
+        pos = m.end()
+        while True:
+            t = QUEUE_TAG.match(text, pos)
+            if not t:
+                break
+            out.add(t.group(1))
+            if t.group(2) != ",":
+                break
+            pos = t.end()
+    return out
+
+
 def review_filed(env):
-    """The tags review notes name first on a **Queue:** line, as origin/main has the notes."""
+    """The tags review notes list on their **Queue:** lines, as origin/main has the notes."""
     try:
         names = git(env, "ls-tree", "--name-only", head(env), NOTES + "/").split()
     except RuntimeError:
@@ -165,7 +190,7 @@ def review_filed(env):
     for rel in names:
         if rel.endswith(".md"):
             try:
-                out |= set(QUEUE_LINE.findall(git(env, "show", "%s:%s" % (head(env), rel))))
+                out |= queue_tags(git(env, "show", "%s:%s" % (head(env), rel)))
             except RuntimeError:
                 pass
     return out

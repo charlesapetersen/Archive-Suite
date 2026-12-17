@@ -1597,8 +1597,10 @@ items have finished with a result since the last review (owner, 2026-11-11; it w
 origin/main names it in its subject and touched `ArchiveProcessor/segbench-results/` or `ArchiveOCRBench/data/` other
 than a built table or index there (`settings-routes.json`, `ocr-page-guidance.json`, `SUMMARY.md`: pass 14), and
 the item is ticked in `SUITE_TODO_DONE.md`; its checkpoint commits count once, when it is done. Items the review filed
-do not count. They are read from the pass's note: **each item a pass files is named first on a `**Queue:**` line of its
-note**, as every pass since the third has done; a DONE entry whose first line opens its description with "Measurement
+do not count. They are read from the pass's note: **each item a pass files is listed on a `**Queue:**` line of its
+note**, as every pass since the third has done, either one item per line with prose from the first comma or a
+comma-separated list of tags, each with an optional parenthetical, continued across lines until prose (passes 22 and 23;
+read in full since 2026-12-16, when the first-tag-only reading let two shipped pass-23 items re-tick the gate); a DONE entry whose first line opens its description with "Measurement
 review <date> pass N, P<N>-<k>" counts as review-filed too. A pass's remark appended to an owner's item does not. Neither time nor the number
 of commits opens a review (until 2026-11-04 it was 8 result commits or a week with one, which ran it almost daily).
 Agent Manager starts `W46.measure-review` on Fable High with Claude or GPT-6.2 Astra High with Codex.

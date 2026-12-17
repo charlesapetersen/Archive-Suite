@@ -199,6 +199,27 @@ class Cadence(Base):
         env = mr.Env(type("A", (), {"repo": self.repo, "state": self.state, "plan": self.plan, "now": NOW})())
         self.assertEqual(mr.finished_since(env, self.base), [owner])
 
+    def test_a_queue_line_files_its_whole_leading_list_and_not_the_prose_after_it(self):
+        # Pass 23 (2026-12-16) listed four filed tags over two lines, one with a parenthetical; the early notes name
+        # one item and then prose that cites other items. Only the first tag of a line was read before 2026-12-16,
+        # so two pass-23 items counted toward the next pass and the upkeep hook re-ticked the gate pass 23 had rearmed.
+        note = ("# pass\n\n**Queue:** W9.one (behind the owner gate `W9.one-owner-ok`),\n"
+                "W9.two, `W9.three`, W9.four.\nRiders added by text to `W9.owner`.\n\n"
+                "**Queue:** W9.five, offline/$0, before W9.six and W9.seven. Preserve the core.\n")
+        self.assertEqual(mr.queue_tags(note), {"W9.one", "W9.two", "W9.three", "W9.four", "W9.five"})
+        self.seed()
+        d = os.path.join(self.repo, mr.NOTES)
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, "2026-12-16.md"), "w") as f:
+            f.write(note)
+        self.git("add", "-A", mr.NOTES)
+        self.git("commit", "-q", "-m", "docs(segbench): W46.measure-review pass 23 — note")
+        for tag in ("W9.one", "W9.two", "W9.three", "W9.four", "W9.five"):
+            self.result(tag=tag, note="SHIPPED.")
+        others = [self.result(tag=tag, note="SHIPPED.") for tag in ("W9.six", "W9.seven", "W9.owner")]
+        env = mr.Env(type("A", (), {"repo": self.repo, "state": self.state, "plan": self.plan, "now": NOW})())
+        self.assertEqual(mr.finished_since(env, self.base), others)
+
     def test_a_garbled_done_header_is_named_by_its_end_marker(self):
         self.seed()
         self.result(tag="W9.garbled", done=False)
