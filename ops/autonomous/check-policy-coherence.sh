@@ -226,8 +226,13 @@ done
 # The standing language threshold applies to Wave 5A manuscript options too.
 source_threshold='Once any non-European continent has more than 2 European-language sources, all new sources for that continent must come from non-European languages (exceptions may be made for creoles, not for mainstream European languages).'
 expansion_plan=execution-plans/items/W52.bench-lang-script-expand.md
-if grep -qF 'ZERO-TOLERANCE — benchmark ground truth' CLAUDE.md \
+# The owner scoped the rule to the public expansion track on 2026-12-16 (walkthrough, baad87832), which
+# renamed the CLAUDE.md heading; the rule's core sentence must still appear in both guides.
+gt_core='NEVER use an agent or LLM to author, transcribe, check or correct benchmark'
+if grep -qF 'ZERO-TOLERANCE — public OCR benchmark expansion ground truth ONLY' CLAUDE.md \
+   && grep -qF "$gt_core" CLAUDE.md \
    && grep -qF '5. **ZERO-TOLERANCE — benchmark ground truth' "$expansion_plan" \
+   && grep -qF "$gt_core" "$expansion_plan" \
    && grep -qF 'all five checks' "$expansion_plan"; then
   printf '  %s benchmark-ground-truth\n' "$(green '✓')"
 else
