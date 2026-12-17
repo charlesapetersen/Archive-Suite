@@ -16,42 +16,67 @@ struct SetupProcessEstimate {
         scalesVision ? min(2, max(0.5, 6.0 / Double(max(1, visionWorkers)))) : 1
     }
 
+    static let visionReadSeconds = 1.065  // Includes orientation and image preparation in the Vision run.
+    static let visionOutputSeconds = 2.33
+    static let localReadCalibration = (1454.95 / 50) / 23.5  // LightOnOCR-3 app run / standalone panel
+    static let localOutputSeconds = (166.09 + 7.35 + 1.63) / 50
+
+    /// Full-batch Apple Vision estimate (reading, rotation, image prep, and PDF/catalogue output).
+    func visionSeconds(pages: Int) -> Double {
+        Double(max(0, pages)) * (Self.visionReadSeconds * visionTimeFactor + Self.visionOutputSeconds)
+    }
+
+    /// Full-batch local-reader estimate shared by the Setup Wizard, Settings › Processing, and Process Files (S-312).
+    func localBatchSeconds(
+        pages pageCount: Int,
+        documents documentCount: Int? = nil,
+        readSeconds: Double,
+        table: SettingsRouteTable? = SettingsRouteTable.bundled,
+        models: Set<LocalAIPlan.Model>,
+        visionShare: Double = 0
+    ) -> Double {
+        let pages = Double(max(0, pageCount))
+        guard pages > 0 else { return 0 }
+        let documents = Double(documentCount ?? max(1, (pageCount + 2) / 3))
+        var seconds = readSeconds * Self.localReadCalibration
+            + pages * (Self.localOutputSeconds + visionShare * Self.visionReadSeconds)
+        if features.groupsDocuments, models.contains(.segmenter) {
+            let windows = max(1, ceil(pages / 3))  // approximately a window every three pages
+            if pages > 1 { seconds += windows * (288.02 / 18) }
+        }
+        if features.tagging.llmTags {
+            seconds += documents * (709.33 / 17)  // tags, dates, supported fields and their writes
+        } else if features.dating {
+            // Separate local image dating measurement when the tags are switched off.
+            seconds += documents * (table?.stage("dating")?.route("qwen3-vl-8b-image-mac")?.secondsPerUnit ?? 12.05)
+        }
+        if features.naming, models.contains(.gemma) {
+            // The full run checked all successful pages with Gemma. Today's fast detector can
+            // avoid calls, so use this as a cautious allowance rather than promising a hit rate.
+            seconds += pages * ((623.61 + 10.51) / 50)
+        }
+        return seconds
+    }
+
     func hours(readerHours: Double, mode: QuickStartChoice,
                tool: LocalAgentTool? = nil, answers: SettingsAnswers, table: SettingsRouteTable,
                models: Set<LocalAIPlan.Model>, visionShare: Double = 0) -> Double {
         let pages = Double(answers.pages)
         let documents = Double(answers.documentCount)
         let readSeconds = readerHours * 3600
-        let visionRead = 1.065  // Includes orientation and image preparation in the Vision run.
-        let visionOutput = 2.33
-        let localReadCalibration = (1454.95 / 50) / 23.5  // LightOnOCR-3 app run / standalone panel
-        let localOutput = (166.09 + 7.35 + 1.63) / 50
         var seconds: Double
         switch mode {
         case .fastFree:
             // Built-in Vision reads and files. Automatic AI subject tags need a capable reader.
-            seconds = pages * (visionRead * visionTimeFactor + visionOutput)
+            seconds = visionSeconds(pages: answers.pages)
         case .higherAccuracyMac:
-            seconds = readSeconds * localReadCalibration + pages * (localOutput + visionShare * visionRead)
-            if features.groupsDocuments, models.contains(.segmenter) {
-                let windows = max(1, ceil(pages / 3))  // approximately a window every three pages
-                if pages > 1 { seconds += windows * (288.02 / 18) }
-            }
-            if features.tagging.llmTags {
-                seconds += documents * (709.33 / 17)  // tags, dates, supported fields and their writes
-            } else if features.dating {
-                // Separate local image dating measurement when the tags are switched off.
-                seconds += documents * (table.stage("dating")?.route("qwen3-vl-8b-image-mac")?.secondsPerUnit ?? 12.05)
-            }
-            if features.naming, models.contains(.gemma) {
-                // The full run checked all successful pages with Gemma. Today's fast detector can
-                // avoid calls, so use this as a cautious allowance rather than promising a hit rate.
-                seconds += pages * ((623.61 + 10.51) / 50)
-            }
+            seconds = localBatchSeconds(pages: answers.pages, documents: answers.documentCount,
+                                        readSeconds: readSeconds, table: table, models: models,
+                                        visionShare: visionShare)
         case .subscription, .cloudAPI:
             // The comparison table uses three overlapping requests. The subscription CLI limits
             // in-flight OCR to two. Keep the local filing component separate from network time.
-            seconds = (mode == .subscription ? readSeconds * 1.5 : readSeconds) + pages * visionOutput
+            seconds = (mode == .subscription ? readSeconds * 1.5 : readSeconds) + pages * Self.visionOutputSeconds
             if features.groupsDocuments {
                 // Use the measured gateway date path as a proxy for the document metadata pass.
                 // Provider latency and which fields run will vary.

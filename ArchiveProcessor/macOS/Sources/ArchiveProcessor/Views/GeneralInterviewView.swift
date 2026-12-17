@@ -13,9 +13,65 @@ struct SetupReader {
 
     static func unknownFigures(for mode: QuickStartChoice) -> String {
         switch mode {
-        case .subscription: "Time unknown · $0 on subscription · Weekly use unknown"
-        case .cloudAPI: "Time and cost unknown · 0% weekly"
-        case .fastFree, .higherAccuracyMac: "Time unknown · $0 · 0% weekly"
+        case .subscription: "Time and weekly use unknown"
+        case .cloudAPI: "Time and cost unknown"
+        case .fastFree, .higherAccuracyMac: "Time unknown"
+        }
+    }
+
+    /// Warning shown before Finish saves a reader that exceeds the user's stated limits (S-317).
+    static func overLimitConfirmationMessage(for estimate: Suggestion?) -> String? {
+        guard let estimate, !estimate.withinLimits else { return nil }
+        return "“\(estimate.name)” is outside your limits (\(estimate.figures)). Save this setup anyway, or cancel to adjust your limits or reader."
+    }
+
+    /// Persist the Limits-step local model space answer regardless of which reader is finished (S-330).
+    static func saveLocalModelBudget(_ budgetGB: Double, omissions: String? = nil, defaults d: UserDefaults = .standard) {
+        d.set(budgetGB, forKey: DefaultsKeys.localAIWeightBudget)
+        if let omissions {
+            d.set(omissions, forKey: DefaultsKeys.localAIOmissions)
+        }
+    }
+
+    /// Coherent Review-step recommendations: only a within-limits plan is automatic (S-317),
+    /// and each reader-mode card derives from the selected or frontier plan so figures never disagree (S-315).
+    struct ReviewState {
+        var automatic: Suggestion?
+        var cards: [QuickStartChoice: Suggestion] = [:]
+        var selected: Suggestion?
+        var frontier: [Suggestion] = []
+        var mode: QuickStartChoice? { automatic?.mode }
+
+        static func resolve(
+            options: [Suggestion],
+            reader: SetupReader,
+            step: AdvisorWizard.Step,
+            suggest: (_ mode: QuickStartChoice?, _ tool: LocalAgentTool?, _ provider: LLMProvider?, _ selectedPlanID: String?) -> Suggestion?
+        ) -> ReviewState {
+            let frontier = options.filter(\.withinLimits)
+            let automatic = frontier.first
+            var result = ReviewState(automatic: automatic, frontier: step == .review ? frontier : [])
+            if let mode = reader.choice, step.rawValue >= AdvisorWizard.Step.review.rawValue {
+                if mode == .subscription && step.rawValue >= AdvisorWizard.Step.connection.rawValue {
+                    if !reader.unsupportedSubscription { result.selected = suggest(mode, reader.tool, nil, nil) }
+                } else {
+                    result.selected = suggest(mode, nil, mode == .cloudAPI ? reader.provider : nil, reader.selectedPlanID)
+                }
+            } else {
+                result.selected = automatic
+            }
+            if step == .review {
+                for mode in QuickStartChoice.allCases {
+                    if let selected = result.selected, selected.mode == mode {
+                        result.cards[mode] = selected
+                    } else if let frontierMatch = frontier.first(where: { $0.mode == mode }) {
+                        result.cards[mode] = frontierMatch
+                    } else {
+                        result.cards[mode] = suggest(mode, nil, nil, nil)
+                    }
+                }
+            }
+            return result
         }
     }
 

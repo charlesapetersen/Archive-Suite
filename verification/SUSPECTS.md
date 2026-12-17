@@ -3694,9 +3694,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/Settings/SettingsAdvisorSheet.swift` (~L41, L149, L1072–1083); `Views/FeatureChoicesView.swift` (~L10–14); `Settings/SetupProcessEstimate.swift` (~L36–49). From `c130fe36d`, `147f5dba6`.
 - **Would confirm it:** `SettingsSheetTestDriver` on a scratch defaults suite with tagging `.none` and dating off: show the wizard; confirmed if the Features checkboxes are all on and the estimate includes the tag term.
 - **Would clear it:** the wizard seeds `features` from `SetupFeatures(savedIn:)` (or an owner call says the wizard proposes all features and the estimate says so).
-- **Status:** `open` · verification queued as `W49.proc-s310-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s310-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s310-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed on unpatched `7589c232e` (`S-310-repro` FAIL: `SettingsAdvisorSheet` initialized `features = SetupFeatures()` all-on even with saved-off defaults, inflating 1,000-page local estimates by 8.88h). Fixed via `SetupFeatures.initial(launch:savedIn:)` (honoring the 2026-12-15 owner first-launch all-on default while loading saved flags when reopening the wizard) and resetting unedited features to `.off` when Apple Vision (`.fastFree`) is selected. Verified passing in `scripts/test-settings-sheet.sh` (`ALL PASS`).
 
 ### S-311 · Settings has eight tabs, and the Subscriptions and APIs tabs show chrome and billing claims for services never configured
 
@@ -3716,9 +3717,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Settings/SetupProcessEstimate.swift` (~L25–49); `Views/Settings/SettingsEstimateFooter.swift` (~L185–199); `Models/TimeEstimator.swift` (~L92–95); `Models/LocalModelRoute.swift` (~L91–104). From `147f5dba6`.
 - **Would confirm it:** a unit check that feeds the same reader and page count to both estimators; confirmed if they differ by more than the rounding shown.
 - **Would clear it:** one estimator behind both surfaces, or the two surfaces label what each includes.
-- **Status:** `open` · covered by `W49.proc-s310-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s310-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s310-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed on unpatched `7589c232e` (`S-312-repro` FAIL: 1,000-page LightOnOCR-3 4B wizard estimate 9.16h vs Settings footer `TimeEstimator` 6.61h; Apple Vision footer omitted time). Fixed by sharing `SetupProcessEstimate.visionSeconds(pages:)` and `SetupProcessEstimate.localBatchSeconds(...)` across the Setup Wizard, `SettingsEstimateFooter`, and `OCRView.timeEstimate`. Verified exact agreement (`< 1e-9` h) in `scripts/test-settings-sheet.sh` (`ALL PASS`).
 
 ### S-313 · The writing-system answer given in the wizard never reaches the reader's language setting in Processing
 
@@ -3750,9 +3752,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/Settings/SettingsAdvisorSheet.swift` (~L256–273). From `ad76f5e94` over `6df314b5a`, `724058387`.
 - **Would confirm it:** `SettingsSheetTestDriver`: pick a plan row and read the card for the same mode; confirmed if the figures differ or the highlights disagree.
 - **Would clear it:** one selector, or the cards derive from the selected plan.
-- **Status:** `open` · covered by `W49.proc-s310-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s310-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s310-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed on unpatched `7589c232e` (`S-315-repro` FAIL: picking an alternate frontier plan showed `About 5.2 hours (19 s/page)` while the re-solved mode card showed `About 10.8 hours (39 s/page)`). Fixed by extracting `SetupReader.ReviewState.resolve(...)` so each Review mode card derives from `selected` (for the selected mode) or the matching frontier plan, keeping figures and highlights aligned while preserving R6 card-upgrade behavior. Verified passing in `scripts/test-settings-sheet.sh` (`ALL PASS`).
 
 ### S-316 · A weekly subscription budget typed in Settings has no plan tier, so the solver blocks the Claude plan route that the wizard estimates
 
@@ -3772,9 +3775,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/GeneralInterviewView.swift` (~L14–20, L255–262, L477); `Views/Settings/SettingsAdvisorSheet.swift` (~L84–87, L170, L203–216, L506, L1054–1103); `Views/Settings/AdvisorWizardPages.swift` (~L159–162, L263). From `2ee13ff00`, `6df314b5a`.
 - **Would confirm it:** `SettingsSheetTestDriver` with limits no plan meets; confirmed if Finish saves the over-limit plan without a warning, or a card shows "0% weekly" for an unknown estimate.
 - **Would clear it:** Finish asks before saving an over-limit plan, a missing route table is named, and unknown figures print as unknown.
-- **Status:** `open` · covered by `W49.proc-s310-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s310-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s310-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed on unpatched `7589c232e` (`S-317-repro` FAIL: `unknownFigures(.fastFree)` printed `Time unknown · $0 · 0% weekly`; impossible 0.01h limit returned an over-limit plan as `options.first` and pre-selected it without Finish confirmation; missing route table showed the limits text; Advanced Apply stayed enabled with no reading match). Fixed by stripping `$0`/`0% weekly` from `unknownFigures`, keeping `ReviewState.automatic` restricted to `withinLimits` frontier plans, adding a Finish confirmation dialog via `overLimitConfirmationMessage(for:)`, naming missing route tables in `AdvisorReadingPlans(missingRouteTable:)`, and disabling/guarding Advanced Apply when `SettingsAdvisor.noReadingMatch` is true. Verified passing in `scripts/test-settings-sheet.sh` (`ALL PASS`).
 
 ### S-318 · Two CLI path resolutions disagree: the wizard and OCR use the login-shell PATH, billing, the retry picker and Codex segmentation do not
 
@@ -3922,9 +3926,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/Settings/SettingsAdvisorSheet.swift` (~L324, L688–700, L1091–1094); `Views/Settings/SettingsLocalAI.swift` (~L84). From `9f105c5e2`, `445300b9f`.
 - **Would confirm it:** `SettingsSheetTestDriver`: choose None, finish with the on-device reader, start the wizard again; confirmed if the budget shows 10 GB.
 - **Would clear it:** the answer is saved whatever reader is chosen.
-- **Status:** `open` · covered by `W49.proc-s310-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s310-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s310-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed on unpatched `7589c232e`: `SettingsAdvisorSheet.finish` only wrote `localAIWeightBudget` when `reader.choice == .higherAccuracyMac`, dropping a deliberate `None` (0 GB) choice when finishing with Apple Vision. Fixed by saving `weightBudget` via `SetupReader.saveLocalModelBudget(...)` unconditionally on Finish (and loading saved `localAIOmissions` in `load()`). Verified passing in `scripts/test-settings-sheet.sh` (`ALL PASS`).
 
 ### S-331 · The 90 s model-load timeout is fixed although weights can now live on an external drive
 

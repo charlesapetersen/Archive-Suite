@@ -145,6 +145,7 @@ struct AdvisorReadingPlans: View {
     let options: [SetupReader.Suggestion]
     let recommended: String?
     let selected: String?
+    var missingRouteTable: Bool = false
     let select: (SetupReader.Suggestion) -> Void
 
     var body: some View {
@@ -156,7 +157,11 @@ struct AdvisorReadingPlans: View {
         let lowest = ordered.min { $0.candidate.usd < $1.candidate.usd }?.planID
         VStack(alignment: .leading, spacing: 8) {
             Text("Reading plans").font(.headline).accessibilityAddTraits(.isHeader)
-            if ordered.isEmpty {
+            if missingRouteTable {
+                Text("The measured figures are missing from this build. Choose a reader below, or go back to adjust your settings.")
+                    .font(.callout)
+                    .accessibilityIdentifier("ap.advisor.missingRouteTable")
+            } else if ordered.isEmpty {
                 Text("No measured reading plan fits your limits. Go back to change them, or choose a reader below.")
                     .font(.callout)
             }

@@ -39,6 +39,13 @@ struct SettingsAdvisorSheet: View {
     @State private var downloadLater = false
     private var localAI = LocalAIObservation()
     @State private var features = SetupFeatures()
+    @State private var featuresEdited = false
+    private struct OverLimitConfirmation {
+        let skipFeatures: Bool
+        let estimate: SetupReader.Suggestion
+        let download: LocalAIDownload?
+    }
+    @State private var pendingOverLimitFinish: OverLimitConfirmation?
     @State private var inventory: MacInventory?
     @State private var fromInput: String?
     @State private var toInput: String?
@@ -158,13 +165,7 @@ struct SettingsAdvisorSheet: View {
         return setting.value.bool == true
     }
 
-    private struct ReadingRecommendations {
-        var automatic: SetupReader.Suggestion?
-        var cards: [QuickStartChoice: SetupReader.Suggestion] = [:]
-        var selected: SetupReader.Suggestion?
-        var frontier: [SetupReader.Suggestion] = []
-        var mode: QuickStartChoice? { automatic?.mode }
-    }
+    private typealias ReadingRecommendations = SetupReader.ReviewState
 
     private func readingRecommendations(plan: LocalAIPlan) -> ReadingRecommendations {
         guard loaded, wizard.advancedTab == nil, let table = Self.routeTable else { return .init() }
@@ -190,32 +191,15 @@ struct SettingsAdvisorSheet: View {
         let uncertainShare = readable > 0 && !preview.answers.correctedMix
             ? Double((measured?.unsure ?? 0) + (measured?.unclassified ?? 0)) / Double(readable) : 0
         let defaultShare = measuredPDFShare + (1 - measuredPDFShare) * uncertainShare
-        func suggest(_ mode: QuickStartChoice? = nil, tool: LocalAgentTool? = nil,
-                     provider: LLMProvider? = nil, selectedPlanID: String? = nil) -> SetupReader.Suggestion? {
+        let options = SetupReader.readingOptions(table: table, resources: resources, answers: answers, profile: profile,
+                                                available: available, localOnly: localOnly, timing: timing,
+                                                defaultShare: defaultShare)
+        return SetupReader.ReviewState.resolve(options: options, reader: reader, step: wizard.step) { mode, tool, provider, selectedPlanID in
             SetupReader.suggestion(table: table, resources: resources, answers: answers,
                                    profile: profile, available: available, localOnly: localOnly,
                                    mode: mode, tool: tool, provider: provider, timing: timing,
                                    defaultShare: defaultShare, selectedPlanID: selectedPlanID)
         }
-        let options = SetupReader.readingOptions(table: table, resources: resources, answers: answers, profile: profile,
-                                                available: available, localOnly: localOnly, timing: timing,
-                                                defaultShare: defaultShare)
-        var result = ReadingRecommendations(automatic: options.first)
-        if wizard.step == .review {
-            result.frontier = options.filter(\.withinLimits)
-            for mode in QuickStartChoice.allCases { result.cards[mode] = suggest(mode) }
-        }
-        if let mode = reader.choice, wizard.step.rawValue >= AdvisorWizard.Step.review.rawValue {
-            if mode == .subscription && wizard.step.rawValue >= AdvisorWizard.Step.connection.rawValue {
-                if !reader.unsupportedSubscription { result.selected = suggest(mode, tool: reader.tool) }
-            } else {
-                result.selected = suggest(mode, provider: mode == .cloudAPI ? reader.provider : nil,
-                                          selectedPlanID: reader.selectedPlanID)
-            }
-        } else {
-            result.selected = result.automatic
-        }
-        return result
     }
 
     var body: some View {
@@ -256,7 +240,8 @@ struct SettingsAdvisorSheet: View {
                                 if wizard.step == .review {
                                     AdvisorReadingPlans(options: recommendations.frontier,
                                                         recommended: recommendations.automatic?.planID,
-                                                        selected: recommendations.selected?.planID) { option in
+                                                        selected: recommendations.selected?.planID,
+                                                        missingRouteTable: Self.routeTable == nil) { option in
                                         manuallySelectedReader = true
                                         selectReader(option.mode, estimate: option, pinPlan: true)
                                     }
@@ -272,7 +257,10 @@ struct SettingsAdvisorSheet: View {
                                     selectReader(mode, estimate: recommendations.cards[mode])
                                 }
                             case .features:
-                                FeatureChoicesView(features: $features)
+                                FeatureChoicesView(features: Binding(
+                                    get: { features },
+                                    set: { features = $0; featuresEdited = true }
+                                ))
                                 if !draft.choices.isEmpty {
                                     Text("Finish saves your Advanced choices for estimates. To switch Process Files to those exact choices, use Apply in Advanced.")
                                         .font(.callout)
@@ -305,6 +293,19 @@ struct SettingsAdvisorSheet: View {
             stopMeasurement()
             planTask?.cancel()
         }
+        .confirmationDialog("Save setup outside your limits?", isPresented: Binding(
+            get: { pendingOverLimitFinish != nil },
+            set: { if !$0 { pendingOverLimitFinish = nil } }
+        ), titleVisibility: .visible, presenting: pendingOverLimitFinish) { pending in
+            Button("Save anyway") {
+                pendingOverLimitFinish = nil
+                finish(skipFeatures: pending.skipFeatures, estimate: pending.estimate,
+                       download: pending.download, allowOverLimit: true)
+            }
+            Button("Cancel", role: .cancel) { pendingOverLimitFinish = nil }
+        } message: { pending in
+            Text(SetupReader.overLimitConfirmationMessage(for: pending.estimate) ?? "")
+        }
     }
 
     private func load() {
@@ -322,6 +323,9 @@ struct SettingsAdvisorSheet: View {
         refreshKeys()
         draft = SettingsAdvisor.draft(target, base: base, pages: pages, setupWizard: initialAdvancedTab == nil)
         weightBudget = UserDefaults.standard.object(forKey: DefaultsKeys.localAIWeightBudget) as? Double ?? 10
+        modelOmissions = UserDefaults.standard.string(forKey: DefaultsKeys.localAIOmissions) ?? ""
+        features = SetupFeatures.initial(launch: launch, savedIn: .standard)
+        featuresEdited = false
         reader.provider = selectedProvider == .appleVision ? .gemini : selectedProvider
         loaded = true
     }
@@ -354,6 +358,9 @@ struct SettingsAdvisorSheet: View {
     private func selectReader(_ mode: QuickStartChoice, estimate: SetupReader.Suggestion?, pinPlan: Bool = false) {
         guard !localOnly || mode == .higherAccuracyMac || mode == .fastFree else { return }
         reader.select(mode, suggestion: estimate, pinPlan: pinPlan)
+        if !featuresEdited {
+            features = mode == .fastFree ? .off : SetupFeatures.initial(launch: launch, savedIn: .standard)
+        }
     }
 
     private var header: some View {
@@ -471,7 +478,7 @@ struct SettingsAdvisorSheet: View {
                         if !directBatch {
                             Button(SettingsAdvisor.applyTitle(target)) { commitInputs(); if let updated = model { apply(updated) } }
                                 .keyboardShortcut(saveByDefault ? nil : .defaultAction)
-                                .disabled(m == nil || busy || inputProblem != nil)
+                                .disabled(m == nil || m.map(SettingsAdvisor.noReadingMatch) == true || busy || inputProblem != nil)
                                 .help("Save the answers and use the proposed settings.")
                                 .accessibilityIdentifier("ap.advisor.apply")
                         }
@@ -1052,7 +1059,8 @@ struct SettingsAdvisorSheet: View {
         draft.choices[stage] = routeID.map(SettingsAdvisor.Choice.route) ?? .appPick
     }
 
-    private func finish(skipFeatures: Bool, estimate: SetupReader.Suggestion?, download: LocalAIDownload?) {
+    private func finish(skipFeatures: Bool, estimate: SetupReader.Suggestion?, download: LocalAIDownload?,
+                        allowOverLimit: Bool = false) {
         let local = estimate?.local
         if localOnly && (reader.choice == .cloudAPI || reader.choice == .subscription) {
             problem = "Keep pages on this Mac is on. Go back and choose a reader that runs here."
@@ -1075,6 +1083,10 @@ struct SettingsAdvisorSheet: View {
             problem = "Dates, Tags and naming need an AI model. Turn them off to use Apple Vision, or go back to choose local AI, a subscription or an API reader."
             return
         }
+        if !allowOverLimit, let estimate, SetupReader.overLimitConfirmationMessage(for: estimate) != nil {
+            pendingOverLimitFinish = OverLimitConfirmation(skipFeatures: skipFeatures, estimate: estimate, download: download)
+            return
+        }
         func save() -> String? {
             let out = SettingsAdvisor.save(draft, to: target, store: store, doc: doc, choices: true)
             doc = out.doc
@@ -1094,10 +1106,8 @@ struct SettingsAdvisorSheet: View {
                     UserDefaults.standard.set(false, forKey: DefaultsKeys.batchMode)
                 }
             }
-            if reader.choice == .higherAccuracyMac {
-                UserDefaults.standard.set(weightBudget, forKey: DefaultsKeys.localAIWeightBudget)
-                UserDefaults.standard.set(modelOmissions, forKey: DefaultsKeys.localAIOmissions)
-            }
+            SetupReader.saveLocalModelBudget(weightBudget,
+                                             omissions: reader.choice == .higherAccuracyMac ? modelOmissions : nil)
             return nil
         }
         if let download {
@@ -1115,6 +1125,10 @@ struct SettingsAdvisorSheet: View {
     }
 
     private func apply(_ m: SettingsSheetModel) {
+        guard !SettingsAdvisor.noReadingMatch(m) else {
+            problem = "No reading route matches your current limits. Use Save answers to keep your answers without changing Process Files."
+            return
+        }
         let changes = SettingsAdvisor.runChanges(m)
         let out = SettingsAdvisor.save(draft, to: target, store: store, doc: doc, choices: true)
         doc = out.doc

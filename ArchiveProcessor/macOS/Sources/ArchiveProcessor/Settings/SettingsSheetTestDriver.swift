@@ -1267,6 +1267,113 @@ enum SettingsSheetTestDriver {
         SetupReader(choice: .fastFree).apply(local: nil, features: nil, languages: [], languagesAnswered: false, defaults: scratch)
         check("S-313 untouched wizard languages preserve existing Processing language setting",
               VisionOCRSettings.fromDefaults(scratch).languages == ["fr-FR"])
+
+        // W49.proc-s310-verify — regression checks for S-310, S-312, S-315, S-317, S-330.
+        if let table = SettingsRouteTable.bundled {
+            // S-310: reopening the wizard loads saved feature flags; first launch keeps all-on defaults (owner 2026-12-15).
+            scratch.set(TaggingMode.none.rawValue, forKey: DefaultsKeys.taggingModeRaw)
+            scratch.set(false, forKey: DefaultsKeys.datingEnabled)
+            scratch.set(false, forKey: DefaultsKeys.enableCollectionSegmentation)
+            let reopenedFeatures = SetupFeatures.initial(launch: .standalone, savedIn: scratch)
+            let firstLaunchFeatures = SetupFeatures.initial(launch: .firstLaunch, savedIn: scratch)
+            check("S-310 reopening the wizard loads saved-off features while first launch defaults all on",
+                  reopenedFeatures == .off && !reopenedFeatures.needsModel
+                  && firstLaunchFeatures.tagging == .automatic && firstLaunchFeatures.dating && firstLaunchFeatures.naming)
+            var s310Answers = SettingsResolver(general: SettingsLayer(kind: .general, name: "S310")).answers(pages: 1000)
+            s310Answers.hours = 24
+            s310Answers.staysOnMac = true
+            let allModels: Set<LocalAIPlan.Model> = [.qwen9, .qwenVL, .lightOn, .segmenter, .gemma]
+            let localHoursAllOn = SetupProcessEstimate(features: firstLaunchFeatures, visionWorkers: 6, chip: "Apple M3 Pro")
+                .hours(readerHours: 1000 * ManagedOCRModel.lightOnOCR3_4B.pick.secondsPerPage / 3600,
+                       mode: .higherAccuracyMac, answers: s310Answers, table: table, models: allModels)
+            let localHoursSavedOff = SetupProcessEstimate(features: reopenedFeatures, visionWorkers: 6, chip: "Apple M3 Pro")
+                .hours(readerHours: 1000 * ManagedOCRModel.lightOnOCR3_4B.pick.secondsPerPage / 3600,
+                       mode: .higherAccuracyMac, answers: s310Answers, table: table, models: allModels)
+            check("S-310 saved-off features omit tag/dating/naming terms (diff \(String(format: "%.2f", localHoursAllOn - localHoursSavedOff))h)",
+                  localHoursAllOn - localHoursSavedOff > 5.0)
+
+            // S-312: wizard and Settings/Process Files time estimates share SetupProcessEstimate for local and Vision readers.
+            let footerLocalOffHours = SettingsEstimateFooter.managedLocalSeconds(
+                model: .lightOnOCR3_4B, pages: 1000, features: reopenedFeatures, models: allModels,
+                table: table, visionWorkers: 6, chip: "Apple M3 Pro"
+            ) / 3600
+            let footerLocalOnHours = SettingsEstimateFooter.managedLocalSeconds(
+                model: .lightOnOCR3_4B, pages: 1000, features: firstLaunchFeatures, models: allModels,
+                table: table, visionWorkers: 6, chip: "Apple M3 Pro"
+            ) / 3600
+            let wizardVisionHours = SetupProcessEstimate(features: reopenedFeatures, visionWorkers: 6, chip: "Apple M3 Pro")
+                .hours(readerHours: 0, mode: .fastFree, answers: s310Answers, table: table, models: [])
+            let footerVisionHours = SettingsEstimateFooter.visionSeconds(pages: 1000, visionWorkers: 6, chip: "Apple M3 Pro") / 3600
+            check("S-312 wizard and Settings footer agree for local and Apple Vision readers",
+                  abs(localHoursSavedOff - footerLocalOffHours) < 1e-9
+                  && abs(localHoursAllOn - footerLocalOnHours) < 1e-9
+                  && abs(wizardVisionHours - footerVisionHours) < 1e-9
+                  && footerVisionHours > 0.5)
+
+            // S-315: Review cards derive from the selected/frontier plan so figures never disagree.
+            var mixedAnswers = s310Answers
+            mixedAnswers.mix = ["handwritten": 0.5, "typewritten": 0.5]
+            let mixedProfile = CollectionInterviewAnswers().writingProfile
+            let mixedResources = SettingsResources(macMemoryGB: 18, keys: [], plans: [], installedReaderIDs: [])
+            let timingOff = SetupProcessEstimate(features: reopenedFeatures, visionWorkers: 6, chip: "Apple M3 Pro")
+            let options = SetupReader.readingOptions(
+                table: table, resources: mixedResources, answers: mixedAnswers, profile: mixedProfile,
+                available: allModels, localOnly: true, timing: timingOff, defaultShare: 0
+            )
+            let frontier = options.filter(\.withinLimits)
+            if let alternate = frontier.first(where: { $0.mode == .higherAccuracyMac && $0.planID != frontier.first?.planID }) {
+                var pinnedReader = SetupReader()
+                pinnedReader.select(alternate.mode, suggestion: alternate, pinPlan: true)
+                let reviewState = SetupReader.ReviewState.resolve(options: options, reader: pinnedReader, step: .review) { mode, tool, provider, selectedPlanID in
+                    SetupReader.suggestion(
+                        table: table, resources: mixedResources, answers: mixedAnswers, profile: mixedProfile,
+                        available: allModels, localOnly: true, mode: mode, tool: tool, provider: provider,
+                        timing: timingOff, defaultShare: 0, selectedPlanID: selectedPlanID
+                    )
+                }
+                let card = reviewState.cards[alternate.mode]
+                check("S-315 card for selected plan mode matches selected plan figures",
+                      reviewState.selected?.planID == alternate.planID
+                      && card?.planID == alternate.planID
+                      && card?.figures == alternate.figures)
+            }
+
+            // S-317: unknownFigures omits "$0" / "0% weekly"; over-limit plans are not automatic and require confirmation.
+            for mode in QuickStartChoice.allCases {
+                let u = SetupReader.unknownFigures(for: mode)
+                check("S-317 unknownFigures(\(mode.rawValue)) omits bogus $0 / 0% weekly (got: \(u))",
+                      !u.contains("$0") && !u.contains("0% weekly"))
+            }
+            var impossibleAnswers = s310Answers
+            impossibleAnswers.hours = 0.01
+            let impossibleOptions = SetupReader.readingOptions(
+                table: table, resources: mixedResources, answers: impossibleAnswers, profile: mixedProfile,
+                available: allModels, localOnly: true, timing: timingOff, defaultShare: 0
+            )
+            let emptyReview = SetupReader.ReviewState.resolve(options: impossibleOptions, reader: SetupReader(), step: .review) { mode, tool, provider, selectedPlanID in
+                SetupReader.suggestion(
+                    table: table, resources: mixedResources, answers: impossibleAnswers, profile: mixedProfile,
+                    available: allModels, localOnly: true, mode: mode, tool: tool, provider: provider,
+                    timing: timingOff, defaultShare: 0, selectedPlanID: selectedPlanID
+                )
+            }
+            let overLimitPick = impossibleOptions.first
+            check("S-317 over-limit plan is not pre-selected as automatic and triggers Finish confirmation",
+                  overLimitPick?.withinLimits == false
+                  && emptyReview.automatic == nil && emptyReview.selected == nil && emptyReview.frontier.isEmpty
+                  && SetupReader.overLimitConfirmationMessage(for: overLimitPick) != nil
+                  && SetupReader.overLimitConfirmationMessage(for: frontier.first) == nil)
+            check("S-317 missing route table message renders on Review",
+                  renderedInk(AdvisorReadingPlans(options: [], recommended: nil, selected: nil, missingRouteTable: true, select: { _ in }),
+                              saveAs: "wizard-missing-routes") > 200)
+
+            // S-330: saving local model budget persists "None" (0 GB) even when finishing with Apple Vision.
+            scratch.set(10.0, forKey: DefaultsKeys.localAIWeightBudget)
+            SetupReader(choice: .fastFree).apply(local: nil, features: .off, defaults: scratch)
+            SetupReader.saveLocalModelBudget(0.0, omissions: nil, defaults: scratch)
+            check("S-330 finishing with Apple Vision preserves None (0 GB) local model budget",
+                  (scratch.object(forKey: DefaultsKeys.localAIWeightBudget) as? Double) == 0.0)
+        }
         let summary = resolver.advisorSummary
         check("Sidebar uses the effective limits", summary.contains("5 hours") && summary.contains("$0"))
         let card = WorkflowCard(title: "Setup Wizard", summary: summary,

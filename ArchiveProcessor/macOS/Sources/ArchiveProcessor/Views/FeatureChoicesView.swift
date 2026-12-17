@@ -2,15 +2,17 @@ import ProcessorCore
 import SwiftUI
 
 /// Held by the wizard, so Back preserves edits and Skip never writes them.
-struct SetupFeatures {
+struct SetupFeatures: Equatable {
     var tagging: TaggingMode
     var dating: Bool
     var naming: Bool
 
-    init() {
-        tagging = .automatic
-        dating = true
-        naming = true
+    static let off = SetupFeatures(tagging: .none, dating: false, naming: false)
+
+    init(tagging: TaggingMode = .automatic, dating: Bool = true, naming: Bool = true) {
+        self.tagging = tagging
+        self.dating = dating
+        self.naming = naming
     }
 
     init(savedIn d: UserDefaults) {
@@ -18,6 +20,11 @@ struct SetupFeatures {
         tagging = TaggingMode.fromPreference(taggingRaw)
         dating = TaggingMode.datingPreference(in: d)
         naming = d.bool(forKey: DefaultsKeys.enableCollectionSegmentation)
+    }
+
+    /// First-launch setup proposes all features on (owner, 2026-12-15); reopening the wizard loads saved flags (S-310).
+    static func initial(launch: AdvisorWizard.Launch, savedIn d: UserDefaults = .standard) -> SetupFeatures {
+        launch == .firstLaunch ? SetupFeatures() : SetupFeatures(savedIn: d)
     }
 
     var groupsDocuments: Bool { tagging.enablesTagging || dating }

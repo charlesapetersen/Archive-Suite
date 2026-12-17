@@ -39,6 +39,7 @@ struct SettingsEstimateFooter: View {
     @AppStorage(OpenRouterListing.defaultsKey) private var openRouterListingData: Data?
     @ObservedObject private var modelStore = ModelSelectionStore.shared
     @ObservedObject private var claudeUsage = ClaudeCLIUsage.shared
+    private var localAI = LocalAIObservation()
     @State private var openRouterPricesRead = 0
     @State private var segmentationRoutes = SegmentationRoutes.none
     @State private var showDetails = false
@@ -165,14 +166,40 @@ struct SettingsEstimateFooter: View {
         }
     }
 
+    /// Shared full-batch time estimate for Settings › Processing so it matches the Setup Wizard (S-312).
+    static func visionSeconds(pages: Int = 1000, visionWorkers: Int = VisionClient.recommendedConcurrency,
+                              chip: String = MacInventory.thisChip) -> Double {
+        SetupProcessEstimate(visionWorkers: visionWorkers, chip: chip).visionSeconds(pages: pages)
+    }
+
+    static func managedLocalSeconds(
+        model: ManagedOCRModel,
+        pages: Int = 1000,
+        features: SetupFeatures,
+        models: Set<LocalAIPlan.Model>,
+        table: SettingsRouteTable? = SettingsRouteTable.bundled,
+        visionWorkers: Int = VisionClient.recommendedConcurrency,
+        chip: String = MacInventory.thisChip
+    ) -> Double {
+        let estimator = SetupProcessEstimate(features: features, visionWorkers: visionWorkers, chip: chip)
+        return estimator.localBatchSeconds(
+            pages: pages,
+            readSeconds: Double(pages) * model.pick.secondsPerPage,
+            table: table,
+            models: models
+        )
+    }
+
     /// The one line: "1,000 pages: about $1.85 (batch $0.95) · about 14 min".
     private var headline: String {
         if let warning = unavailableOpenRouterSelection { return warning }
         if useAppleVision {
             if visionUseLLMJudgment && OpenRouterRoute.isUnpriced(selectedModel) { return OpenRouterRoute.unpricedEstimateMessage }
-            return visionUseLLMJudgment
-                ? "1,000 pages: reading free on this Mac; only the text goes to \(selectedProvider.rawValue) for the text-only steps."
-                : "1,000 pages: free — Apple Vision reads on this Mac and sends nothing off it."
+            if visionUseLLMJudgment {
+                return "1,000 pages: reading free on this Mac; only the text goes to \(selectedProvider.rawValue) for the text-only steps."
+            }
+            let visionTime = TimeEstimate.fmt(Self.visionSeconds(pages: 1000))
+            return "1,000 pages: free — Apple Vision reads on this Mac and sends nothing off it · " + visionTime
         }
         if useLocalAgent {
             return claudeUsage.costHeadline(binary: claudeBinary, tool: localAgentTool) + " "
@@ -183,15 +210,11 @@ struct SettingsEstimateFooter: View {
             return OpenRouterRoute.unpricedEstimateMessage
         }
         if useGateway, let m = ManagedOCRModel(rawValue: gatewayManagedModel) {
-            // W49.proc-managed-local-ocr: free, one page at a time at the bench's pace for that model.
-            let time = TimeEstimator.estimate(
-                fileCount: 1000, model: GatewayConfig(baseURL: ManagedOCRModel.baseURL, modelID: m.rawValue,
-                                                      displayName: m.pick.displayName).asLLMModel(),
-                rotationMode: rotationMode, sequentialOCR: false, enableTagging: taggingMode.llmTags || datingEnabled,
-                enableCollectionSegmentation: enableCollectionSegmentation, preOCRedInput: preOCRedInput,
-                useGateway: true, ocrWorkers: ocrWorkerCount, localSecondsPerPage: m.pick.secondsPerPage,
-                gatewayRotation: false, usesLocalAgent: false)
-            return "1,000 pages: free — \(m.model.name) reads on this Mac and sends nothing off it · " + time.totalFormatted
+            // S-312: use the same full-batch SetupProcessEstimate formula as the Setup Wizard and Process Files.
+            let currentFeatures = SetupFeatures(tagging: taggingMode, dating: datingEnabled, naming: enableCollectionSegmentation)
+            let totalSeconds = Self.managedLocalSeconds(model: m, pages: 1000, features: currentFeatures,
+                                                        models: localAI.inventory.installed)
+            return "1,000 pages: free — \(m.model.name) reads on this Mac and sends nothing off it · " + TimeEstimate.fmt(totalSeconds)
         }
         guard let f = figures else { return "Enter the gateway model's prices in Settings › Advanced to estimate its cost." }
         var line = "1,000 pages: about " + CostEstimate.money(f.est.totalStandard + f.segmentation)

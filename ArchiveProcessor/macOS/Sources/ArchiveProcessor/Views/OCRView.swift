@@ -575,13 +575,38 @@ struct OCRView: View {
     /// Processing-time estimate for the current batch (LLM/processing time only).
     private var timeEstimate: TimeEstimate? {
         guard !droppedFiles.isEmpty else { return nil }
+        let totalPages = imageFileCount + (preOCRedInput ? 0 : droppedPDFPageCount)
+        let plan = pageReaderPlan
+        // S-312: use the same full-batch SetupProcessEstimate formula as the Setup Wizard and Settings footer
+        // for pure Apple Vision and local managed-model runs.
+        if !preOCRedInput && useAppleVision && !usesVisionJudgmentForRun && plan.localPageCount == 0 {
+            let total = SetupProcessEstimate().visionSeconds(pages: totalPages)
+            return TimeEstimate(ocrSeconds: total, rotationSeconds: 0, taggingSeconds: 0,
+                                collectionSeconds: 0, totalSeconds: total)
+        }
+        if !preOCRedInput, let gw = currentGatewayConfig, gw.isLocalModel {
+            let defaultPace = LocalModelRoute.secondsPerPage(modelID: gw.modelID)
+            let defaultCount = max(0, totalPages - plan.localPageCount - plan.routedVisionPageCount)
+            let readSeconds = Double(defaultCount) * defaultPace + plan.localSeconds
+            let visionShare = Double(plan.routedVisionPageCount) / Double(max(1, totalPages))
+            let runFeatures = SetupFeatures(
+                tagging: (!isMigrationIntake && imageFileCount > 0 && taggingMode.llmTags) ? .automatic : .none,
+                dating: !isMigrationIntake && imageFileCount > 0 && datingEnabled,
+                naming: !isMigrationIntake && imageFileCount > 0 && enableCollectionSegmentation
+            )
+            let total = SetupProcessEstimate(features: runFeatures).localBatchSeconds(
+                pages: totalPages, readSeconds: readSeconds,
+                models: localAI.inventory.installed, visionShare: visionShare
+            )
+            return TimeEstimate(ocrSeconds: readSeconds, rotationSeconds: 0, taggingSeconds: 0,
+                                collectionSeconds: 0, totalSeconds: total)
+        }
         let model = usesVisionJudgmentForRun ? selectedModel : effectiveModel
         // Warm whole-page reads on the M3 Pro (segbench-results/ocr-time-like-for-like.md).
         let localReading: (secondsPerPage: Double, workers: Int)? = useAppleVision
             ? (usesSystemReader ? 3.97 : 0.19, VisionClient.recommendedConcurrency) : nil
-        let plan = pageReaderPlan
         return TimeEstimator.estimate(
-            fileCount: imageFileCount + (preOCRedInput ? 0 : droppedPDFPageCount),
+            fileCount: totalPages,
             model: model, rotationMode: rotationMode,
             sequentialOCR: false, enableTagging: !isMigrationIntake && imageFileCount > 0 && (taggingMode.llmTags || datingEnabled)
                 && (!useAppleVision || usesVisionJudgmentForRun),
