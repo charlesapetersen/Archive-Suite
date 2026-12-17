@@ -4411,20 +4411,14 @@ extension OCRProcessor {
     /// every reader failed reaches the OCR Failures sheet; nothing leaves the Mac and nothing is spent.
     func fallbackUnreadPagesOnThisMac(imageURLs: [URL], outputDirectory: URL,
                                       runConfig: SessionProcessingConfig? = nil) async {
-        guard let original = runConfigForRetry(runConfig), original.localAgent == nil,
-              original.gateway?.managedOCR != nil else { return }
-        let readers = OCRRetryBackend.available(original: original, staysOnMac: true, hasMonthlyLimit: false)
-            .filter { $0.group == .local }
-            .compactMap { b in OCRRetryBackend.localRank(b).map { (b, $0) } }
-            .sorted { $0.1 > $1.1 }
-            .map(\.0)
+        guard let original = runConfigForRetry(runConfig) else { return }
+        let readers = OCRRetryBackend.localFallbackOrder(for: original)
+        guard !readers.isEmpty else { return }
         for backend in readers {
             guard !Task.isCancelled, isProcessing else { return }
             let pending = jobs.indices.filter {
                 guard jobs[$0].status == .failed, imageURLs.indices.contains($0) else { return false }
-                let code = jobs[$0].result?.errorCode ?? ""
-                // A page that was never read for another reason (missing, not a PDF, a failed write) is not a reader's miss.
-                return !(code == "source_missing" || code.hasPrefix("pdf_") || code.hasPrefix("not_a_pdf"))
+                return OCRLocalFallback.shouldRetry(errorCode: jobs[$0].result?.errorCode, hasText: false)
             }
             guard !pending.isEmpty else { return }
             let retryConfig = backend.applying(to: original)

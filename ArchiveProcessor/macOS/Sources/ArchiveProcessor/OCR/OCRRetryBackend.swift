@@ -105,6 +105,22 @@ struct OCRRetryBackend: Identifiable, Sendable {
         return backends.compactMap { b in localRank(b).map { (b, $0) } }.max { $0.1 < $1.1 }?.0
     }
 
+    /// Ordered local-only fallback readers for a run on a managed local model: strongest installed local download
+    /// first, Gemma 3 12B next, Apple Vision last. Empty when the run is not on a managed local model.
+    @MainActor static func localFallbackOrder(
+        for original: SessionProcessingConfig?,
+        defaults: UserDefaults = .standard,
+        managedRoot: URL = LocalModelSupervisor.defaultRoot
+    ) -> [Self] {
+        guard let original, original.localAgent == nil, original.gateway?.managedOCR != nil else { return [] }
+        return available(original: original, staysOnMac: true, hasMonthlyLimit: false,
+                         defaults: defaults, managedRoot: managedRoot)
+            .filter { $0.group == .local }
+            .compactMap { b in localRank(b).map { (b, $0) } }
+            .sorted { $0.1 > $1.1 }
+            .map(\.0)
+    }
+
     /// How strong a reader on this Mac is for a page the first one failed; nil for anything that leaves the Mac.
     static func localRank(_ b: Self) -> Double? {
         guard b.group == .local else { return nil }

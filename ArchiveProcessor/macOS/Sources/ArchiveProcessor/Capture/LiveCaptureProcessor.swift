@@ -1265,6 +1265,7 @@ final class LiveCaptureProcessor: ObservableObject {
             pageTasks[key] = stubTask
             Self._recoveryTestOCRTasks[key] = stubTask   // W3.cap-r3: a handle that survives the removal
         } else {
+            let localFallbacks = OCRRetryBackend.localFallbackOrder(for: config)
             pageTasks[key] = Self.ocrTask(
                 imageURL: photo.url,
                 provider: config.provider, model: config.model,
@@ -1276,7 +1277,7 @@ final class LiveCaptureProcessor: ObservableObject {
                 visionSettings: config.visionSettings, cascade: config.cascade,
                 refusalRoutes: approvedRefusalRoutes, visionTextLLM: config.visionTextLLM,
                 scanDetector: NewspaperDetector.scans(liveSettings(config)), denyDataCollection: noTraining,
-                paidRequests: paidRequests(config))
+                paidRequests: paidRequests(config), localFallbacks: localFallbacks)
         }
 
         let pageCount = session.groups.first(where: { $0.id == photo.groupId })?.photos.count ?? 1
@@ -2395,18 +2396,19 @@ final class LiveCaptureProcessor: ObservableObject {
         }
     }
 
-    nonisolated private static func ocrTask(
+    nonisolated static func ocrTask(
         imageURL: URL, provider: LLMProvider, model: LLMModel, thinkingLevel: ThinkingLevel?,
         apiKey: String, customPrompt: String?, imageScale: Double, gateway: GatewayConfig?,
         localAgent: LocalAgentConfig?, rotationMode: RotationMode, standardImageMB: Double,
         visionSettings: VisionOCRSettings, cascade: OCRCascade, refusalRoutes: [OCRRefusalFallback.Route]?,
         visionTextLLM: LLMTextConfiguration?,
-        scanDetector: NewspaperDetector, denyDataCollection: Bool, paidRequests: PaidRequests
+        scanDetector: NewspaperDetector, denyDataCollection: Bool, paidRequests: PaidRequests,
+        localFallbacks: [OCRRetryBackend] = []
     ) -> Task<OCRResult, Never> {
         Task.detached(priority: .userInitiated) {
             await PaidRequests.$context.withValue(paidRequests) {
                 await OpenRouterDataPolicy.$denyDataCollection.withValue(denyDataCollection) {
-                    let ocrResult = await OCRProcessor.performOCRCall(
+                    let primary = await OCRProcessor.performOCRCall(
                         imageURL: imageURL, provider: provider, model: model, thinkingLevel: thinkingLevel,
                         apiKey: apiKey, previousText: nil, previousImageURL: nil,
                         customPrompt: customPrompt, imageScale: imageScale, gatewayConfig: gateway,
@@ -2414,9 +2416,28 @@ final class LiveCaptureProcessor: ObservableObject {
                         visionSettings: visionSettings, cascade: cascade, refusalRoutes: refusalRoutes, scanDetector: scanDetector,
                         // Nothing in Live Capture shows the read-poorly flag (W49.proc-s248-verify).
                         checksReading: false)
+                    // W49.proc-s304-verify (S-304): when a managed local reader misses a page, try the other
+                    // installed local readers on this Mac (Apple Vision last) before failing the segment.
+                    let onMacFallbacks = (localAgent == nil && gateway?.managedOCR != nil)
+                        ? localFallbacks.filter { $0.group == .local && OCRRetryBackend.localRank($0) != nil }
+                        : []
+                    let ocrResult = await OCRLocalFallback.run(
+                        primary: primary,
+                        hasText: { $0.text != nil },
+                        errorCode: { $0.errorCode },
+                        fallbacks: onMacFallbacks
+                    ) { fallback in
+                        await OCRProcessor.performOCRCall(
+                            imageURL: imageURL, provider: fallback.provider, model: fallback.model,
+                            thinkingLevel: .low, apiKey: fallback.apiKey, previousText: nil, previousImageURL: nil,
+                            customPrompt: customPrompt, imageScale: imageScale, gatewayConfig: fallback.gateway,
+                            localAgent: nil, rotationMode: rotationMode, standardImageMB: standardImageMB,
+                            visionSettings: visionSettings, cascade: .off, refusalFallback: false,
+                            refusalRoutes: nil, scanDetector: scanDetector, checksReading: false)
+                    }
                     return await OCRProcessor.applyingVisionTextClassification(
                         to: ocrResult, previousText: nil, customPrompt: customPrompt,
-                        configuration: provider == .appleVision ? visionTextLLM : nil)
+                        configuration: (provider == .appleVision && gateway == nil && localAgent == nil) ? visionTextLLM : nil)
                 }
             }
         }

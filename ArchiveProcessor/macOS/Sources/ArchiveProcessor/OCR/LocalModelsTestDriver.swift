@@ -481,6 +481,7 @@ enum LocalModelsTestDriver {
         await labelCostChecks(wire: wire, image: image, remote: remote, answer: answer)
         await liveBatchedLabelChecks(wire: wire, image: image, local: onMac, remote: remote, answer: answer)
         await containerLabelFailureChecks(wire: wire, image: image, local: onMac, answer: answer)
+        await liveCaptureLocalFallbackChecks(wire: wire, image: image)
         await labelRotationChecks(in: image.deletingLastPathComponent())
         await liveMarkerNumberChecks(wire: wire, remote: remote, in: image.deletingLastPathComponent(), reply: reply)
     }
@@ -1387,6 +1388,48 @@ enum LocalModelsTestDriver {
         check("13 resume retries and populates detectedContainerLabels once Gemma is reachable",
               resumed?[image.standardizedFileURL.path]?.classification == .boxLabel,
               "resumed=\(String(describing: resumed))")
+    }
+
+    /// 14. W49.proc-s304-verify (S-304): Live Capture on a managed local reader falls back to the other installed
+    /// local readers (Apple Vision last) when the primary local reader misses a page, without leaving this Mac.
+    private static func liveCaptureLocalFallbackChecks(wire: Wire, image: URL) async {
+        let managed = GatewayConfig(baseURL: ManagedOCRModel.baseURL, modelID: ManagedOCRModel.qwen3VL8B.rawValue,
+                                    displayName: "Qwen3-VL 8B", localModel: true,
+                                    managedModel: ManagedOCRModel.qwen3VL8B.rawValue)
+        let visionModel = LLMProvider.appleVision.models[0]
+        let visionFallback = OCRRetryBackend(id: visionModel.id, name: "Apple Vision", group: .local,
+                                             provider: .appleVision, model: visionModel)
+
+        let paid = PaidRequests(runID: UUID(), outputDirectory: image.deletingLastPathComponent())
+        // Primary managed local reader fails (500); Apple Vision fallback runs and succeeds (non-nil text).
+        wire.reset([ManagedOCRModel.qwen3VL8B.rawValue: "STATUS 500 {\"error\": \"down\"}"])
+        let recovered = await LiveCaptureProcessor.ocrTask(
+            imageURL: image, provider: .anthropic, model: managed.asLLMModel(), thinkingLevel: .low,
+            apiKey: "", customPrompt: nil, imageScale: 1.0, gateway: managed, localAgent: nil,
+            rotationMode: .off, standardImageMB: 2.0, visionSettings: .default, cascade: .off,
+            refusalRoutes: nil, visionTextLLM: nil, scanDetector: .ppDocLayoutV3,
+            denyDataCollection: true, paidRequests: paid,
+            localFallbacks: [visionFallback]
+        ).value
+        check("14 Live Capture managed local failure falls back to Apple Vision on this Mac",
+              recovered.text != nil && recovered.errorMessage == nil,
+              "text=\(String(describing: recovered.text)) err=\(String(describing: recovered.errorMessage))")
+
+        // Non-managed remote gateway must NOT trigger the managed local fallback list.
+        let remote = GatewayConfig(baseURL: "https://remote-gateway.invalid/v1", modelID: "gw", displayName: "GW",
+                                   inputCostPer1M: 1, outputCostPer1M: 1)
+        wire.reset(["remote-gateway": "STATUS 500 {\"error\": \"down\"}"])
+        let remoteFailed = await LiveCaptureProcessor.ocrTask(
+            imageURL: image, provider: .anthropic, model: remote.asLLMModel(), thinkingLevel: .low,
+            apiKey: "", customPrompt: nil, imageScale: 1.0, gateway: remote, localAgent: nil,
+            rotationMode: .off, standardImageMB: 2.0, visionSettings: .default, cascade: .off,
+            refusalRoutes: nil, visionTextLLM: nil, scanDetector: .ppDocLayoutV3,
+            denyDataCollection: true, paidRequests: paid,
+            localFallbacks: [visionFallback]
+        ).value
+        check("14 Live Capture remote gateway failure does not invoke local fallback",
+              remoteFailed.text == nil,
+              "text=\(String(describing: remoteFailed.text))")
     }
 
     private static func jsonBody(_ request: URLRequest) -> [String: Any]? {

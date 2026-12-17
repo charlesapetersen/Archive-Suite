@@ -160,6 +160,7 @@ targets:
       - path: Sources/ArchiveProcessor/OCR/BoxFolderDetector.swift
       - path: Sources/ArchiveProcessor/OCR/ResumeStageSkips.swift
       - path: Sources/ArchiveProcessor/OCR/ContainerDetectionInputs.swift
+      - path: Sources/ArchiveProcessor/OCR/OCRLocalFallback.swift
       - path: Sources/ArchiveProcessor/Settings/SettingsAdvisorIntake.swift
       - path: Sources/ArchiveProcessor/Views/ProcessingStageMeter.swift
       - path: Sources/ArchiveProcessor/Views/ArchiveThumbnail.swift
