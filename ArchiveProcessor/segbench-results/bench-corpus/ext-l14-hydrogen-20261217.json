@@ -1,0 +1,68 @@
+{
+  "report": "bench-corpus/ext-l14-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 35,
+  "selected_manifest_sha256": "c64d1bf376ac1a16d22aeb5c843b149e56efcd1e3d1bd46a48d2a16b961936e4",
+  "rows": [
+    {
+      "stratum": "L14",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Historical Hawaiian body text prompt (Fornander Collection, matched to GPT-6.2 Sol), low effort",
+      "pages": 35,
+      "with_text": 35,
+      "nes": 0.9930260221298612,
+      "nes_answered": 0.9930260221298612,
+      "word_f1": 0.9995458252049007,
+      "cer": 0.00697397787013885,
+      "nes_ci95": [
+        0.989271820753817,
+        0.9963653116672847
+      ],
+      "word_f1_ci95": [
+        0.9992097299903545,
+        0.999821559065769
+      ],
+      "median_nes": 1.0,
+      "chars_read": 72199,
+      "truth_chars": 72217,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 35,
+      "status_counts": {
+        "ok": 35
+      },
+      "report": "bench-corpus/ext-l14-hydrogen-20261217.md"
+    }
+  ],
+  "scoring": {
+    "prompt_sha256": "402c591a776cba89a22b292421035840dbf180a7e9c5cc1c8d0641b550d1a496",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 35,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 19.254,
+    "sum_successful_request_s": 690.541,
+    "output_tokens": 71570,
+    "quota_checks": 15,
+    "quota_start": {
+      "weekly": 0.8889893889427185,
+      "5h": 0.9115744233131409
+    },
+    "quota_end": {
+      "weekly": 0.8938490152359009,
+      "5h": 0.9020085334777832
+    }
+  }
+}

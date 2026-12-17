@@ -43558,6 +43558,35 @@
     "terms": 0
    },
    {
+    "stratum": "L14",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Historical Hawaiian body text prompt (Fornander Collection, matched to GPT-6.2 Sol), low effort",
+    "pages": 35,
+    "with_text": 35,
+    "nes": 0.9930260221298612,
+    "nes_answered": 0.9930260221298612,
+    "word_f1": 0.9995458252049007,
+    "cer": 0.00697397787013885,
+    "nes_ci95": [
+     0.989271820753817,
+     0.9963653116672847
+    ],
+    "word_f1_ci95": [
+     0.9992097299903545,
+     0.999821559065769
+    ],
+    "median_nes": 1.0,
+    "chars_read": 72199,
+    "truth_chars": 72217,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 35,
+    "status_counts": {
+     "ok": 35
+    },
+    "report": "bench-corpus/ext-l14-hydrogen-20261217.md"
+   },
+   {
     "stratum": "L15",
     "reader": "Apple Vision",
     "setting": "Automatic language (macOS 27.2.1)",
@@ -68934,6 +68963,12 @@
        {
         "nes": 99.63,
         "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 99.3,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
         "scope": "stratum",
         "parent_stratum": null
        }
