@@ -98,8 +98,12 @@ class OCRProcessor: ObservableObject {
     var skipActiveStageRequested = false
     /// Set by the buttons on an interrupted run's card: which optional stages the resumed run passes over.
     var resumeSkips = ResumeStageSkips()
+    /// Carries a card's Skip choice across `institutionalComputeResumePrompt` so confirming it keeps the skip (S-298).
+    var pendingPromptResumeSkips = ResumeStageSkips()
     /// False when the interrupted run has no tagging pass (only dating, or neither), so its card leaves out Skip Tagging.
     @Published var pendingRunTags = true
+    /// False when the interrupted run has no dating pass, so its card leaves out Skip Dating (S-300).
+    @Published var pendingRunDates = false
     var detectedContainerLabels: [String: ContainerLabelGemma.Detection]?
     /// Set when `prepareLocalContainerLabels` could not start or complete label reading (S-303).
     var containerLabelStageWarning: String?
@@ -469,6 +473,8 @@ class OCRProcessor: ObservableObject {
     /// fallback keeps its tags and carries the image failure through to the status and log. Each tagging pass
     /// resets the issues. The source URL distinguishes inputs that have the same file name.
     var taggingCallFailures: [(source: URL, reason: String, usedTextFallback: Bool)] = []
+    /// Segments omitted by a resume or mid-run Skip Tagging in the current run (S-299).
+    var skippedTaggingSegmentCount = 0
     /// Both kinds of issue by input file name, for the automatic review's retry warning.
     var taggingFailureNames: [(name: String, reason: String)] {
         taggingCallFailures.map { ($0.source.lastPathComponent, $0.reason) }

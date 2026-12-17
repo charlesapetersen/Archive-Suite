@@ -169,6 +169,70 @@ enum RetryBackendTestDriver {
                   && !localPDFText.contains("stale CLI model"))
         check("the injected transport was dormant before the contract", dormantTransport)
 
+        // S-324: an explicit paid API reader chosen in the retry picker must be refused at the monthly-limit
+        // pre-check before any request is prepared or sent (not only later at the transport ledger).
+        await recorder.clear()
+        let ledgerDir = root.appendingPathComponent("ledger", isDirectory: true)
+        try? fm.createDirectory(at: ledgerDir, withIntermediateDirectories: true)
+        let store = SettingsLayerStore(directory: ledgerDir)
+        let priorSpend = PaidRequestRecord(id: UUID(), provider: .gemini, count: 1, estimate: 0.01, basis: .reported)
+        try? store.beginPaidRequest(priorSpend, runID: UUID(), outputDirectory: output, limit: 0.01)
+        let capped = OCRProcessor()
+        capped.jobs = [OCRJob(sourceURL: image)]
+        capped.activeRunConfig = config(provider: .appleVision, model: LLMProvider.appleVision.models[0],
+                                        apiKey: "", output: output, gateway: nil, localAgent: nil)
+        capped.monthlySpend = ProcessFilesMonthlySpend(limit: 0.01, pricedImages: 0)
+        var ledgerCallbackHit = false
+        let cappedPaid = PaidRequests(id: UUID(), runID: UUID(), outputDirectory: output,
+                                      limit: 0.01, store: store) { _ in
+            ledgerCallbackHit = true
+        }
+        capped.paidRequestScope = cappedPaid
+        let cappedOK: Bool = await PaidRequests.$context.withValue(cappedPaid) {
+            guard let original = capped.activeRunConfig else { return true }
+            return await capped.retryOne(index: 0, outputDirectory: output,
+                                         runConfig: chosen.applying(to: original),
+                                         usesExplicitBackend: true)
+        }
+        let cappedRequest = await recorder.last()
+        check("S-324: explicit API retry is refused at monthly pre-check (before transport ledger/wire)",
+              !cappedOK && cappedRequest == nil && !ledgerCallbackHit
+                  && capped.statusMessage.contains("monthly spending limit"))
+
+        // Standalone post-run retry (monthlySpend == nil, only PaidRequests.context.limit active) also pre-checks.
+        let standaloneCapped = OCRProcessor()
+        standaloneCapped.jobs = [OCRJob(sourceURL: image)]
+        standaloneCapped.activeRunConfig = config(provider: .appleVision, model: LLMProvider.appleVision.models[0],
+                                                  apiKey: "", output: output, gateway: nil, localAgent: nil)
+        ledgerCallbackHit = false
+        await recorder.clear()
+        let standalonePaid = PaidRequests(id: UUID(), runID: UUID(), outputDirectory: output,
+                                          limit: 0.01, store: store) { _ in
+            ledgerCallbackHit = true
+        }
+        standaloneCapped.paidRequestScope = standalonePaid
+        let standaloneCappedOK: Bool = await PaidRequests.$context.withValue(standalonePaid) {
+            guard let original = standaloneCapped.activeRunConfig else { return true }
+            return await standaloneCapped.retryOne(index: 0, outputDirectory: output,
+                                                   runConfig: chosen.applying(to: original),
+                                                   usesExplicitBackend: true)
+        }
+        let standaloneCappedReq = await recorder.last()
+        check("S-324: standalone explicit API retry (monthlySpend == nil) still pre-checks PaidRequests limit",
+              !standaloneCappedOK && standaloneCappedReq == nil && !ledgerCallbackHit
+                  && standaloneCapped.statusMessage.contains("monthly spending limit"))
+
+        // Control: a free local reader chosen in the retry picker is not blocked by the monthly limit.
+        let freeLocal = OCRRetryBackend(id: "scratch-local-gw", name: "Local Gateway", group: .local,
+                                        provider: .anthropic, model: model, apiKey: "local",
+                                        gateway: GatewayConfig(baseURL: "http://127.0.0.1:18080/v1",
+                                                               modelID: "local-ocr", displayName: "Local",
+                                                               localModel: true))
+        capped.monthlySpend = ProcessFilesMonthlySpend(limit: 0.01, pricedImages: 0)
+        capped.monthlyStopMessage = nil
+        check("S-324 control: free local explicit retry backend passes monthly pre-check",
+              capped.reserveExplicitRetryMonthlyImage(runConfig: freeLocal.applying(to: capped.activeRunConfig!)))
+
         finish(results)
     }
 

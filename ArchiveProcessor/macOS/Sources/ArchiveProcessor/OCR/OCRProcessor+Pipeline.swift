@@ -1792,6 +1792,8 @@ extension OCRProcessor {
             pendingMixedPDFInfo = nil
             pendingRunInfo = "\(files.count) prepared PDF\(files.count == 1 ? "" : "s") are waiting to finish catalogue filing."
             pendingRunBackend = .appleVision
+            pendingRunTags = false
+            pendingRunDates = false
             return
         }
         if FileManager.default.fileExists(atPath: Self.pendingCatalogueURL.path),
@@ -1801,6 +1803,8 @@ extension OCRProcessor {
             pendingMixedPDFInfo = nil
             pendingRunInfo = "Process Files kept a working copy before it could prepare the catalogue filing. Set it aside with Dismiss before starting the run again."
             pendingRunBackend = nil
+            pendingRunTags = false
+            pendingRunDates = false
             return
         }
         // Keep and surface malformed or self-inconsistent batch journals for review. The resume
@@ -1846,22 +1850,35 @@ extension OCRProcessor {
                 pendingRunInfo = "Interrupted run from \(dateStr): results saved for \(completed)/\(total) files via \(Self.pendingRunRouteLabel(of: pending))."
                     + Self.pendingRunMissingNote(pending)
                 pendingRunBackend = Self.pendingRunBackend(of: pending)
-                pendingRunTags = pending.enableTagging
+                let savedConfig = pending.runtimeConfig?.config
+                let savedMode = savedConfig?.taggingMode ?? taggingMode
+                pendingRunTags = pending.enableTagging && savedMode != .none && savedMode != .copySource
+                pendingRunDates = savedMode != .copySource && (savedConfig.map {
+                    $0.datingEnabled && ($0.savedDatingEnabled != nil || pendingRunTags)
+                } ?? (pendingRunTags && savedMode.legacyDatingEnabled))
             } else if let mismatched = Self.sourceIdentityMismatch(urls: pending.fileURLs, recorded: pending.sourceIdentities) {
                 pendingRunBackend = nil
+                pendingRunTags = false
+                pendingRunDates = false
                 NSLog("[ArchiveProcessor] WARNING: pending RUN source file %@ failed source-identity check; journal preserved.", mismatched.lastPathComponent)
                 pendingRunInfo = "An interrupted run was found, but source file “\(mismatched.lastPathComponent)” changed identity or contents since the run started. It has NOT been discarded; restore the original archive before resuming."
             } else {
                 pendingRunBackend = nil
+                pendingRunTags = false
+                pendingRunDates = false
                 NSLog("[ArchiveProcessor] WARNING: pending RUN manifest failed the self-consistency check but is being PRESERVED (kept on disk so its cached results are not lost/re-charged).")
                 pendingRunInfo = "An interrupted run was found but its manifest failed a self-consistency check (it may be torn or tampered). It has NOT been discarded; the manifest was kept for recovery."
             }
         } else if Self.workingOutputOccupied(Self.pendingRunURL) {
             pendingRunInfo = "An interrupted run's record could not be read. Dismiss sets aside its recovery files."
             pendingRunBackend = nil
+            pendingRunTags = false
+            pendingRunDates = false
         } else {
             pendingRunInfo = nil
             pendingRunBackend = nil
+            pendingRunTags = false
+            pendingRunDates = false
         }
         #if DEBUG
         if let synthetic = ProcessorUITestConfiguration.syntheticPendingRun {
@@ -1985,6 +2002,7 @@ extension OCRProcessor {
     /// Dismiss a pending run notification.
     func dismissPendingRun() {
         guard !isProcessing else { return }
+        pendingPromptResumeSkips = ResumeStageSkips()
         pendingRunDismissError = nil
         do {
             let lease = try ProcessorCatalogueRun.Lease(journal: Self.pendingCatalogueURL)
@@ -2048,6 +2066,11 @@ extension OCRProcessor {
 
     /// Resume polling a previously submitted batch.
     func resumeBatch(apiKey: String) async {
+        // S-298: a stale skip from an aborted standard-run resume must never leak into a batch resume.
+        if !isProcessing {
+            resumeSkips = ResumeStageSkips()
+            pendingPromptResumeSkips = ResumeStageSkips()
+        }
         // Ignore a torn/tampered manifest rather than misapply it (Tier-2 rule e).
         guard let pending = Self.loadPendingBatch() else { return }
         if let mismatched = Self.sourceIdentityMismatch(urls: pending.fileURLs, recorded: pending.sourceIdentities) {
@@ -2278,8 +2301,25 @@ extension OCRProcessor {
     /// Resume an interrupted non-batch run.
     /// `readWithoutClusterText` is the operator's answer to `institutionalComputeResumePrompt`: read the pages of a
     /// run whose cluster folder is gone with the run's model.
-    func resumeRun(apiKey: String, readWithoutClusterText: Bool = false) async {
-        guard !isProcessing, !catalogueStopUnwinding else { return }
+    func resumeRun(apiKey: String, readWithoutClusterText: Bool = false, skips: ResumeStageSkips? = nil) async {
+        guard !isProcessing, !catalogueStopUnwinding else {
+            // S-298: an early return while idle (e.g. unwinding after Stop) must not leave a skip armed for the next run.
+            if !isProcessing {
+                resumeSkips = ResumeStageSkips()
+                pendingPromptResumeSkips = ResumeStageSkips()
+            }
+            return
+        }
+        pendingPromptResumeSkips = ResumeStageSkips()
+        if let skips { resumeSkips = skips }
+        // A skip chosen on the card lasts for this resume only, including early returns and catalogue-filing recovery (S-298).
+        // Preserve it only when returning to display `institutionalComputeResumePrompt`, so confirming the prompt keeps it.
+        defer {
+            if institutionalComputeResumePrompt != nil && !resumeSkips.isEmpty {
+                pendingPromptResumeSkips = resumeSkips
+            }
+            resumeSkips = ResumeStageSkips()
+        }
         pendingRunDismissError = nil
         if let run = Self.savedCatalogueRun(), run.files != nil {
             isProcessing = true
@@ -2293,6 +2333,8 @@ extension OCRProcessor {
                 _ = try await completeCatalogueRun(live)
                 pendingRunInfo = nil
                 pendingRunBackend = nil
+                pendingRunTags = false
+                pendingRunDates = false
                 statusMessage = "Recovered catalogue filing for \(run.files?.count ?? 0) PDFs." + catalogueFilingWarning
             } catch {
                 statusMessage = "Catalogue filing could not be recovered. Working files remain saved. \(error.localizedDescription)"
@@ -2302,8 +2344,6 @@ extension OCRProcessor {
         // Ignore a torn/tampered manifest rather than misapply it (Tier-2 rule e). `resumeRun` replays
         // the manifest's OWN persisted input set + output dir (never the current UI selection), so a
         // stale manifest can never cross-contaminate a different job.
-        // A skip chosen on the card lasts for this resume only, whether or not the run reached the stage.
-        defer { resumeSkips = ResumeStageSkips() }
         guard let pending = Self.loadPendingRun() else { return }
         if let mismatched = Self.sourceIdentityMismatch(urls: pending.fileURLs, recorded: pending.sourceIdentities) {
             statusMessage = "Interrupted run was not resumed: source file “\(mismatched.lastPathComponent)” changed identity or contents since the run started (source identity mismatch). Nothing was read or written."
@@ -3422,6 +3462,8 @@ extension OCRProcessor {
     }
 
     func cancel() {
+        resumeSkips = ResumeStageSkips()
+        pendingPromptResumeSkips = ResumeStageSkips()
         if let reload = institutionalComputeReloadTask {
             reload.cancel()
             statusMessage = "Resume stopped. The interrupted run is still saved."
@@ -3644,6 +3686,9 @@ extension OCRProcessor {
         institutionalComputeImport = nil
         var plannedSubfolders = plannedOutputSubfolders   // W47.ct-processor-intake
         plannedOutputSubfolders = [:]
+        // S-298: a fresh run never inherits a skip left over from an earlier resume attempt.
+        resumeSkips = ResumeStageSkips()
+        pendingPromptResumeSkips = ResumeStageSkips()
         guard !files.isEmpty else { return }
         if let offline = files.first(where: CloudDrivePolicy.isDataless) {
             statusMessage = "Download “\(offline.lastPathComponent)” in Finder before starting this run."
@@ -4551,11 +4596,27 @@ extension OCRProcessor {
             return false
         }
         let previousOutput = outputURLMap[source]
+        let paid = PaidRequests.context ?? processPaidRequests(runID: activeResolvedSettings?.runID,
+                                                               outputDirectory: outputDirectory)
+        var precheckedExplicit = false
         if standalone {
             guard !isProcessing, canScheduleProcessing else { return false }
             guard SearchableArchival.isAvailable else {
                 statusMessage = "Retry needs the PDF preparation tool. The existing files are intact."
                 return false
+            }
+            if usesExplicitBackend {
+                let allowed = await paid.run(denyDataCollection: denyDataCollection) {
+                    reserveExplicitRetryMonthlyImage(runConfig: effectiveRunConfig, cancelsRun: false)
+                }
+                guard allowed else {
+                    if let message = monthlyStopMessage {
+                        monthlyStopMessage = nil
+                        statusMessage = message
+                    }
+                    return false
+                }
+                precheckedExplicit = true
             }
             guard await beginCatalogueRun(outputRoot: outputDirectory, sources: [source],
                                           keepPreservationCopies: effectiveRunConfig.keepPreservationCopies) else { return false }
@@ -4569,8 +4630,6 @@ extension OCRProcessor {
                 checkForPendingBatch()
             }
         }
-        let paid = PaidRequests.context ?? processPaidRequests(runID: activeResolvedSettings?.runID,
-                                                               outputDirectory: outputDirectory)
         if standalone { paidRequestScope = paid }
         let succeeded = await paid.run(denyDataCollection: denyDataCollection) { [weak lease = catalogueRunLease] in
             guard lease != nil, lease === catalogueRunLease else { return false }
@@ -4578,8 +4637,11 @@ extension OCRProcessor {
             defer {
                 if imageURL == nil, ocrURL != source { try? FileManager.default.removeItem(at: ocrURL) }
             }
-            // The request ledger prices the selected route. The preliminary estimate belongs to the original run.
-            guard usesExplicitBackend || reserveMonthlyImage(ocrURL, runConfig: effectiveRunConfig, retry: true)
+            // S-324: an explicit retry backend reserves against the monthly limit using its own route price
+            // (free local/Vision/subscription routes pass; paid API/gateway routes pre-check before preparing).
+            guard precheckedExplicit || (usesExplicitBackend
+                ? reserveExplicitRetryMonthlyImage(runConfig: effectiveRunConfig)
+                : reserveMonthlyImage(ocrURL, runConfig: effectiveRunConfig, retry: true))
             else { return false }
             let previousStatus = jobs[index].status
             jobs[index].status = .processing

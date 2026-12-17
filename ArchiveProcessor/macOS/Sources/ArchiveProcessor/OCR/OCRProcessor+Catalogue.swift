@@ -231,6 +231,8 @@ extension OCRProcessor {
         activePendingMixedPDF = nil
         pendingRunInfo = nil
         pendingRunBackend = nil
+        pendingRunTags = false
+        pendingRunDates = false
         pendingBatchInfo = nil
         pendingMixedPDFInfo = nil
         let files = run.files ?? []

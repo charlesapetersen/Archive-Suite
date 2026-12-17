@@ -198,7 +198,7 @@ extension OCRProcessor {
         // W49.proc-unified-pipeline-2 — the reviews above settled each page's rotation and class: write the outputs
         // held back since OCR, each once, before tagging writes their tags. Segment & Tag settles both in its own
         // window and writes them there.
-        let collectionsFollowSegmentTag = combinedWindow && catalogueRun != nil
+        let collectionsFollowSegmentTag = combinedWindow && !resumeSkips.tagging && catalogueRun != nil
             && plan.enableCollectionSegmentation && plan.confirmCollectionIDs
             && (savedPostOCRProgress.collectionReview == nil || savedPostOCRProgress.collectionReview?.proposal != nil)
         if !combinedWindow && !reviewsHeldPagesThroughAutomatic && !retainWindowTagging {
@@ -220,7 +220,7 @@ extension OCRProcessor {
         func reviewAutomaticNames(_ review: AutomaticReview) async -> CollectionReviewAction {
             await reviewAutomaticCollectionNames(plan, review: review)
         }
-        let collectionsFollowManualReview = tagging && (mode == .autoDate || mode == .human) && !combinedWindow
+        let collectionsFollowManualReview = tagging && !resumeSkips.tagging && (mode == .autoDate || mode == .human) && !combinedWindow
             && plan.enableCollectionSegmentation && plan.confirmCollectionIDs && jobs.map(\.sourceURL) == files
             && segments.contains { !$0.isBox && !$0.isFolder }
             && (savedPostOCRProgress.collectionReview == nil || savedPostOCRProgress.collectionReview?.proposal != nil)
@@ -287,7 +287,8 @@ extension OCRProcessor {
         if plan.enableCollectionSegmentation {
             if !reviewsThroughCollection && !collectionsFollowAutomaticReview && !collectionsFollowManualReview
                 && !collectionsFollowSegmentTag
-                && !(retainWindowTagging && plan.confirmCollectionIDs)
+                // Automatic review still runs `reviewCollections` after `performTaggingPhase` consumes a skip; manual returns early.
+                && !(retainWindowTagging && plan.confirmCollectionIDs && (mode == .automatic || skippedTaggingSegmentCount == 0))
                 && !(reviewsHeldPagesThroughAutomatic && plan.confirmCollectionIDs) {
                 await performCollectionSegmentation(
                     files: files,
@@ -559,7 +560,9 @@ extension OCRProcessor {
             statusMessage += " \(c.incrementalSkipped) already-processed skipped."
         }
         if c.enableTagging && !passSourceTags {
-            statusMessage += Self.taggedSegmentsSuffix(segments: segments.count, failures: unrecoveredTaggingFailureNames)
+            statusMessage += Self.taggedSegmentsSuffix(segments: segments.count,
+                                                       failures: unrecoveredTaggingFailureNames,
+                                                       skipped: skippedTaggingSegmentCount)
             statusMessage += Self.taggingTextFallbackSuffix(taggingTextFallbackNames)
             if let checks = segmentationCheckSummary { statusMessage += " \(checks)."; segmentationCheckSummary = nil }
         }

@@ -122,6 +122,20 @@ struct SavedSegmentTags: Codable, Sendable {
     let fields: ItemFieldResult?
     /// W49.proc-metadata-unified-apply: the one metadata call's enclosure proposal (nil from the separate calls).
     var enclosure: UnifiedMetadata.Enclosure? = nil
+
+    /// Drop every date field so Skip Dating & Resume can reuse already-bought subject/entity/item-field answers
+    /// without re-buying the tagging call (S-301).
+    func withoutDates() -> SavedSegmentTags {
+        var stripped = tags
+        stripped.historicalDate = nil
+        stripped.year = nil
+        stripped.month = nil
+        stripped.day = nil
+        stripped.dateUncertain = false
+        stripped.sentWith = nil
+        stripped.sentWithUncertain = false
+        return SavedSegmentTags(tags: stripped, entities: entities, dating: nil, fields: fields, enclosure: enclosure)
+    }
 }
 
 struct ProcessFileFailure: Equatable {

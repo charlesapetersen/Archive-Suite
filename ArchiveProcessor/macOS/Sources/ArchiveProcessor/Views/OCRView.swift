@@ -942,8 +942,10 @@ struct OCRView: View {
                     : ContainerLevelsSheet.processingIntro + " This uses folder names even with Collection ID off.")
         }
         .modifier(InstitutionalComputeResumePresentation(processor: processor) { mixedPDF in
+            let skips = processor.pendingPromptResumeSkips
+            processor.pendingPromptResumeSkips = ResumeStageSkips()
             if mixedPDF { resumePendingMixedPDF(readWithoutClusterText: true) }
-            else { resumePendingRun(readWithoutClusterText: true) }
+            else { resumePendingRun(readWithoutClusterText: true, skips: skips) }
         })
         .onChange(of: outputDirectory) { _, newDir in
             ModelSelectionStore.saveOutputDirectory(newDir)
@@ -1024,22 +1026,22 @@ struct OCRView: View {
                                     .accessibilityIdentifier("ap.ocr.resumeRun")
                                 if processor.pendingRunTags {
                                     Button("Skip Tagging & Resume") {
-                                        processor.resumeSkips = ResumeStageSkips(tagging: true)
-                                        resumePendingRun()
+                                        resumePendingRun(skips: ResumeStageSkips(tagging: true))
                                     }
                                         .buttonStyle(.bordered)
                                         .disabled(processor.isProcessing || !processor.canScheduleProcessing || pendingRunResumeBlockReason != nil)
                                         .help("Continue the saved run without tagging, going straight on to writing the PDFs.")
                                         .accessibilityIdentifier("ap.ocr.skipTaggingResume")
                                 }
-                                Button("Skip Dating & Resume") {
-                                    processor.resumeSkips = ResumeStageSkips(dating: true)
-                                    resumePendingRun()
+                                if processor.pendingRunDates {
+                                    Button("Skip Dating & Resume") {
+                                        resumePendingRun(skips: ResumeStageSkips(dating: true))
+                                    }
+                                        .buttonStyle(.bordered)
+                                        .disabled(processor.isProcessing || !processor.canScheduleProcessing || pendingRunResumeBlockReason != nil)
+                                        .help("Continue the saved run without dating documents. Tagging, if the run has it, still happens.")
+                                        .accessibilityIdentifier("ap.ocr.skipDatingResume")
                                 }
-                                    .buttonStyle(.bordered)
-                                    .disabled(processor.isProcessing || !processor.canScheduleProcessing || pendingRunResumeBlockReason != nil)
-                                    .help("Continue the saved run without dating documents. Tagging, if the run has it, still happens.")
-                                    .accessibilityIdentifier("ap.ocr.skipDatingResume")
                                 Button("Dismiss") { processor.dismissPendingRun() }
                                     .buttonStyle(.bordered)
                                     .disabled(processor.isProcessing)
@@ -2679,7 +2681,8 @@ struct OCRView: View {
         }
     }
 
-    private func resumePendingRun(readWithoutClusterText: Bool = false) {
+    private func resumePendingRun(readWithoutClusterText: Bool = false,
+                                  skips: ResumeStageSkips = ResumeStageSkips()) {
         guard processor.canScheduleProcessing else { return }
         let apiKey: String
         if case .direct = processor.pendingRunBackend {
@@ -2704,7 +2707,7 @@ struct OCRView: View {
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
         processor.scheduleProcessing {
-            await processor.resumeRun(apiKey: key, readWithoutClusterText: readWithoutClusterText)
+            await processor.resumeRun(apiKey: key, readWithoutClusterText: readWithoutClusterText, skips: skips)
         }
     }
 

@@ -279,6 +279,21 @@ enum TaggingFailureTestDriver {
         check("6 ...and keeps all five now", saves.last?.taggingProgress?.count == 5,
               "\(saves.last?.taggingProgress?.count ?? 0)")
 
+        // 8a. S-301: Skip Dating & Resume must reuse the five saved tag answers (dropping their dates)
+        //     instead of re-keying them and buying every tag call again.
+        p.activePendingRun = saves.last ?? pending
+        for m in markers { if let u = outputs[m] { _ = try? MacOSTagger.applyTags([], to: u, stampUnread: false) } }
+        wire.lock.withLock { wire.failing = false; wire.asked = [:] }
+        p.resumeSkips = ResumeStageSkips(dating: true)
+        await p.performTaggingPhase(provider: .gemini, model: route.model, apiKey: "", outputDirectory: outDir)
+        p.resumeSkips = ResumeStageSkips()
+        let skipDatingAsks = wire.lock.withLock { wire.asked }
+        check("8a S-301: Skip Dating & Resume reuses saved tag answers without re-buying tag calls",
+              skipDatingAsks.isEmpty, "\(skipDatingAsks)")
+        check("8a S-301: reused answers keep subjects and drop dates",
+              markers.allSatisfy { tagsOf($0).contains("War Department") && !tagsOf($0).contains("1918") },
+              "\(markers.map(tagsOf))")
+
         // A segment whose text changed since is asked again: its key no longer matches.
         p.jobs[0].result = OCRResult(text: "DOCA MEMORANDUM\nTo: Files\nMarch 13, 1918", classification: .documentStart,
                                      errorMessage: nil, errorCode: nil)
@@ -522,6 +537,131 @@ enum TaggingFailureTestDriver {
               && p.appliedGeneratedTags[files[0]]?.subjectTags == ["Manual Seg Tag"]
               && p.appliedGeneratedTags[files[0]]?.year == "1949"
               && p.jobs[1].classification == .documentContinuation)
+
+        // 8b. S-298: resumeSkips must not leak after cancel(), startProcessing(), or an early-returning resumeRun().
+        p.resumeSkips = ResumeStageSkips(tagging: true)
+        p.pendingPromptResumeSkips = ResumeStageSkips(dating: true)
+        p.cancel()
+        check("8b S-298: cancel() clears resumeSkips and pendingPromptResumeSkips",
+              p.resumeSkips.isEmpty && p.pendingPromptResumeSkips.isEmpty,
+              "\(p.resumeSkips) / \(p.pendingPromptResumeSkips)")
+
+        p.resumeSkips = ResumeStageSkips(dating: true)
+        await p.startProcessing(
+            files: [], provider: .gemini, model: model, thinkingLevel: nil, apiKey: "",
+            outputDirectory: outDir, batchMode: false, enableTagging: true,
+            segmentationContext: SegmentationContext(previousTextCharCount: 0, sendPreviousImage: false,
+                                                     customPrompt: nil, imageScale: 1)
+        )
+        check("8b S-298: startProcessing clears resumeSkips even on early return", p.resumeSkips.isEmpty, "\(p.resumeSkips)")
+
+        p.resumeSkips = ResumeStageSkips(tagging: true)
+        p.catalogueStopUnwinding = true
+        await p.resumeRun(apiKey: "")
+        p.catalogueStopUnwinding = false
+        check("8b S-298: early-returning resumeRun clears resumeSkips", p.resumeSkips.isEmpty, "\(p.resumeSkips)")
+
+        // 8c. S-299: completeRun summary must not say "N segments tagged." after Skip Tagging.
+        p.rebuildSegments(files: files)
+        p.resumeSkips = ResumeStageSkips(tagging: true)
+        await p.performTaggingPhase(provider: .gemini, model: model, apiKey: "", outputDirectory: outDir)
+        await p.completeRun(.init(
+            outputDirectory: outDir, enableTagging: true, enableCollectionSegmentation: false,
+            preOCRed: true, exportingImages: false, stampsUnread: false, clearsPendingRun: false
+        ))
+        check("8c S-299: completion summary does not claim segments tagged after Skip Tagging",
+              !p.statusMessage.contains("segments tagged")
+              && p.statusMessage.lowercased().contains("tagging skipped"),
+              p.statusMessage)
+        check("8c S-299: partial mid-run Skip Tagging reports both tagged and skipped counts",
+              OCRProcessor.taggedSegmentsSuffix(segments: 5, failures: [], skipped: 2)
+                  == " 3 of 5 segments tagged (tagging skipped for 2 segments).")
+        check("8c S-299: full Skip Tagging uses singular for one segment",
+              OCRProcessor.taggedSegmentsSuffix(segments: 1, failures: [], skipped: 1)
+                  == " Tagging skipped for 1 segment.")
+        check("8c S-299: partial Skip Tagging with a failed segment keeps tagged, skipped, and failure counts",
+              OCRProcessor.taggedSegmentsSuffix(segments: 5, failures: [("doc.pdf", "HTTP 500")], skipped: 2)
+                  .hasPrefix(" 2 of 5 segments tagged (tagging skipped for 2 segments). ⚠️ 1 document's tagging call failed"))
+
+        // 8d. S-300: Skip Tagging and Skip Dating are honoured by manual tagging and Segment & Tag.
+        p.activePendingRun = nil
+        p.activePendingBatch = nil
+        p.rebuildSegments(files: files)
+        p.resumeSkips = ResumeStageSkips(tagging: true)
+        var manualSawAwaiting = false
+        let manualSkipWatch = Task { @MainActor in
+            for _ in 0..<12 where !p.awaitingManualTagging && !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(25))
+            }
+            guard !Task.isCancelled else { return }
+            if p.awaitingManualTagging { manualSawAwaiting = true; p.cancel() }
+        }
+        let manualSkipped = await p.performManualTaggingPhase(
+            mode: .autoDate, provider: .gemini, model: model, thinkingLevel: nil, apiKey: "",
+            outputDirectory: outDir
+        )
+        manualSkipWatch.cancel()
+        check("8d S-300: performManualTaggingPhase honours Skip Tagging without awaiting UI",
+              manualSkipped && !manualSawAwaiting && !p.awaitingManualTagging && p.resumeSkips.isEmpty,
+              "accepted=\(manualSkipped) sawAwaiting=\(manualSawAwaiting) skips=\(p.resumeSkips)")
+
+        p.resumeSkips = ResumeStageSkips(tagging: true)
+        var segTagSawAwaiting = false
+        let segTagSkipWatch = Task { @MainActor in
+            for _ in 0..<12 where !p.awaitingManualSegTag && !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(25))
+            }
+            guard !Task.isCancelled else { return }
+            if p.awaitingManualSegTag { segTagSawAwaiting = true; p.cancel() }
+        }
+        let segTagSkipped = await p.performManualSegmentAndTag(
+            autoDate: true, provider: .gemini, model: model, thinkingLevel: nil, apiKey: "",
+            outputDirectory: outDir, preOCRed: true, files: files
+        )
+        segTagSkipWatch.cancel()
+        check("8d S-300: performManualSegmentAndTag honours Skip Tagging without awaiting UI",
+              segTagSkipped && !segTagSawAwaiting && !p.awaitingManualSegTag && p.resumeSkips.isEmpty,
+              "accepted=\(segTagSkipped) sawAwaiting=\(segTagSawAwaiting) skips=\(p.resumeSkips)")
+
+        var manualDateLoadingObserved: [Bool] = []
+        p.resumeSkips = ResumeStageSkips(dating: true)
+        let manualDateWatch = Task { @MainActor in
+            for _ in 0..<20 where !p.awaitingManualTagging && !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(25))
+            }
+            guard !Task.isCancelled else { return }
+            manualDateLoadingObserved = p.manualTagSegments.map(\.dateLoading)
+            if p.awaitingManualTagging { p.cancel() }
+        }
+        _ = await p.performManualTaggingPhase(
+            mode: .autoDate, provider: .gemini, model: model, thinkingLevel: nil, apiKey: "",
+            outputDirectory: outDir
+        )
+        manualDateWatch.cancel()
+        p.resumeSkips = ResumeStageSkips()
+        check("8d S-300: performManualTaggingPhase honours Skip Dating (no dateLoading prefetch)",
+              !manualDateLoadingObserved.isEmpty && manualDateLoadingObserved.allSatisfy { !$0 },
+              "dateLoading=\(manualDateLoadingObserved) segs=\(p.segments.count)")
+
+        var segTagAutoDateObserved: Bool? = nil
+        p.resumeSkips = ResumeStageSkips(dating: true)
+        let segTagDateWatch = Task { @MainActor in
+            for _ in 0..<20 where !p.awaitingManualSegTag && !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(25))
+            }
+            guard !Task.isCancelled else { return }
+            segTagAutoDateObserved = p.manualSegAutoDate
+            if p.awaitingManualSegTag { p.cancel() }
+        }
+        _ = await p.performManualSegmentAndTag(
+            autoDate: true, provider: .gemini, model: model, thinkingLevel: nil, apiKey: "",
+            outputDirectory: outDir, preOCRed: true, files: files
+        )
+        segTagDateWatch.cancel()
+        p.resumeSkips = ResumeStageSkips()
+        check("8d S-300: performManualSegmentAndTag honours Skip Dating (manualSegAutoDate disabled)",
+              segTagAutoDateObserved == false,
+              "manualSegAutoDate=\(String(describing: segTagAutoDateObserved))")
 
     }
 }

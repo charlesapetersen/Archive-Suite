@@ -3550,9 +3550,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/OCRProcessor+Pipeline.swift` `resumeRun` (~L2282–2306); `Views/OCRView.swift` `resumePendingRun` and the card buttons (~L1026–1042, ~L2682–2707); `OCR/OCRProcessor+Tagging.swift` `resumeSkips.consume` (~L1926). Introduced by `66a62edcb` (Skip Dating) on top of `51e3d4fdc`.
 - **Would confirm it:** in `RunQuitResumeContract` on scratch input, click Skip Tagging & Resume with an empty API key (or on a run whose journal only needs catalogue-filing recovery), then start a fresh run with tagging on; confirmed if the fresh run's tagging phase consumes the stale skip.
 - **Would clear it:** `resumeSkips` is empty at the start of every `startProcessing`, `resumeRun` and `cancel()`, and the fresh run tags.
-- **Status:** `open` · verification queued as `W49.proc-s298-verify`.
+- **Status:** `fixed` · verified and fixed in `W49.proc-s298-verify` (2026-12-17, Gemini 4 Neon).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s298-verify — **confirmed and fixed** (Gemini 4 Neon, independent of Claude Fable 5.1; Tier-2 diff reviewed by Claude Sonnet). Reproduced all three leaks on unpatched `62cb4d84c` in `TaggingFailureTestDriver` section 8b (`cancel()`, `startProcessing(files: [])`, and `resumeRun` with `catalogueStopUnwinding = true` all left `resumeSkips` non-empty). Fixed by passing `skips: ResumeStageSkips` directly into `OCRView.resumePendingRun` and `OCRProcessor.resumeRun(apiKey:readWithoutClusterText:skips:)`, moving `defer { resumeSkips = ResumeStageSkips() }` before `savedCatalogueRun()` recovery, clearing `resumeSkips` on early idle return, `resumeBatch`, `startProcessing`, and `cancel()`, and preserving the Skip choice across `institutionalComputeResumePrompt` via `pendingPromptResumeSkips` (cleared on decline, `dismissPendingRun()`, `cancel()`, `startProcessing()`, `resumeBatch()`, and `resumeRun()` entry). Verified with `test-tagging-failure.sh`, `test-run-quit-resume.sh`, `test-institutional-compute-import.sh`, and `ResumeStageSkipsTests` (5/5).
 
 ### S-299 · The run summary still says “N segments tagged.” after Skip Tagging
 
@@ -3561,9 +3562,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OCR/OCRProcessor+PostOCRFinalizer.swift` `completeRun` (~L558); `OCR/OCRProcessor+Tagging.swift` (~L2199–2235). From `51e3d4fdc` and `66a62edcb`.
 - **Would confirm it:** scratch run with tagging on, Skip Tagging at the review, read `statusMessage` at completion; confirmed if it claims the full segment count tagged.
 - **Would clear it:** the summary names the skipped count ("tagging skipped for N segments") or omits the tagged claim.
-- **Status:** `open` · covered by `W49.proc-s298-verify`.
+- **Status:** `fixed` · verified and fixed in `W49.proc-s298-verify` (2026-12-17, Gemini 4 Neon).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s298-verify — **confirmed and fixed** (Gemini 4 Neon, independent of Claude Fable 5.1; Tier-2 diff reviewed by Claude Sonnet). Reproduced on unpatched `62cb4d84c` in `TaggingFailureTestDriver` section 8c: after Skip Tagging in `performTaggingPhase`, `completeRun` reported `"Done. 5 succeeded, 0 failed. 3 segments tagged."`. Fixed by tracking `skippedTaggingSegmentCount` (reset in `clearOutputWarnings()` and at the start of non-dates-only tagging passes; recorded on resume-skip in automatic, manual, and Segment & Tag passes and on mid-run skip in `performTaggingPhase`) and adding `skipped: Int = 0` to `OCRProcessor.taggedSegmentsSuffix` passed from `completeRun` so full skips report `"Tagging skipped for N segment(s)."` and partial skips report `"M of N segments tagged (tagging skipped for K segment(s))."` alongside disjoint failure counts. Verified with `test-tagging-failure.sh` (section 8c).
 
 ### S-300 · Skip Tagging and Skip Dating are honoured only by the automatic tagging phase, and Skip Dating is offered for every saved run
 
@@ -3572,9 +3574,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OCR/OCRProcessor+Tagging.swift` (~L668, L1912, L1926); `Views/OCRView.swift` (~L1025–1045). From `66a62edcb`.
 - **Would confirm it:** scratch manual-tagging run interrupted before review, click Skip Dating & Resume; confirmed if the manual flow still asks for dates. Second check: a saved run with tagging and dating off still shows Skip Dating & Resume.
 - **Would clear it:** every resume path honours the skip or the button is hidden when the run has no such stage.
-- **Status:** `open` · covered by `W49.proc-s298-verify`.
+- **Status:** `fixed` · verified and fixed in `W49.proc-s298-verify` (2026-12-17, Gemini 4 Neon).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s298-verify — **confirmed and fixed** (Gemini 4 Neon, independent of Claude Fable 5.1; Tier-2 diff reviewed by Claude Sonnet). Reproduced on unpatched `62cb4d84c` in `TaggingFailureTestDriver` section 8d (`performManualTaggingPhase` and `performManualSegmentAndTag` left `resumeSkips` unconsumed, and `performManualTaggingPhase` kept `dateLoading=[true]` under Skip Dating) and confirmed `OCRView.swift` rendered `Skip Dating & Resume` with no gate. Fixed by honouring `Skip Tagging` (consuming without awaiting UI, freezing retained windows or materializing deferred outputs, and applying box/folder label tags) and `Skip Dating` (disabling `dateLoading` prefetch and `manualSegAutoDate`) in `performManualTaggingPhase` and `performManualSegmentAndTag`; gating `collectionsFollowSegmentTag` and `collectionsFollowManualReview` on `!resumeSkips.tagging` and keeping `performCollectionSegmentation` when retained-window manual tagging skips (while leaving `mode == .automatic` excluded because `performAutomaticTaggingWithReview` still invokes `reviewCollections`); adding `@Published var pendingRunDates` (matching `PostOCRFinalizer`'s dating rule and cleared on every non-valid branch and `completeCatalogueRun`); and gating `Skip Dating & Resume` on `processor.pendingRunDates`. Verified with `test-tagging-failure.sh` (section 8d) and `test-run-quit-resume.sh`.
 
 ### S-301 · Skip Dating re-keys the saved tag answers and buys every tag call again
 
@@ -3583,9 +3586,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OCR/OCRProcessor+Tagging.swift` (~L2038, `taggingProgressKey`; `dropsDating` ~L1912). From `66a62edcb`.
 - **Would confirm it:** scratch run with a stub reader, tag two segments, quit, Skip Dating & Resume; confirmed if the stub sees the tag requests again.
 - **Would clear it:** the saved answers are reused with their dates dropped, or an owner call accepts the re-buy and the card's help text says so.
-- **Status:** `open` · covered by `W49.proc-s298-verify`.
+- **Status:** `fixed` · verified and fixed in `W49.proc-s298-verify` (2026-12-17, Gemini 4 Neon).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s298-verify — **confirmed and fixed** (Gemini 4 Neon, independent of Claude Fable 5.1; Tier-2 diff reviewed by Claude Sonnet). Reproduced on unpatched `62cb4d84c` in `TaggingFailureTestDriver` section 8a: with all 5 segments already saved in `taggingProgress`, `performTaggingPhase` with `ResumeStageSkips(dating: true)` re-sent all 5 tag calls (`["DOCA": 1, "DOCE": 1, "DOCD": 1, "DOCB": 1, "DOCC": 1]`). Fixed by extracting `makeProgressKey(for:datingInput:withDating:)` in `performTaggingPhase`, computing `datedProgressKeys` when `dropsDating && originalDatingEnabled`, and reusing matching `saved[datedKey]` entries via `SavedSegmentTags.withoutDates()` (stripping all 7 date fields plus `dating` while preserving subjects, entities, item fields, and enclosures, and without overwriting the original dated cache entry). Verified with `test-tagging-failure.sh` (section 8a: 0 tag calls, subjects kept, `1918` dropped).
 
 ### S-302 · The Box & Folder detector now scores un-rotated photos although its recall was measured upright
 
@@ -3842,9 +3846,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OCR/OCRProcessor+Pipeline.swift` `retryOne` (~L4566); `OCR/OCRRetryBackend.swift` (~L36–96); `Views/OCRView+OCRRetrySheet.swift` (~L131–134). From `8b3c1c770`, `4fdf0fd32`.
 - **Would confirm it:** scratch retry with an API backend and a monthly limit already reached; confirmed if the request is attempted or refused only after the call.
 - **Would clear it:** the explicit-backend path reserves against the same monthly limit before sending.
-- **Status:** `open` · covered by `W49.proc-s298-verify`.
+- **Status:** `fixed` · verified and fixed in `W49.proc-s298-verify` (2026-12-17, Gemini 4 Neon).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s298-verify — **confirmed and fixed** (Gemini 4 Neon, independent of Claude Fable 5.1; Tier-2 diff reviewed by Claude Sonnet). Reproduced on unpatched `62cb4d84c` in `RetryBackendTestDriver`: an explicit paid API retry with the monthly limit already spent bypassed the pre-check. Fixed by having `reserveMonthlySpend` fall back to `PaidRequests.context?.limit` and `PaidRequests.context?.store` (with `cancelsRun: Bool = true` so a declined standalone post-run retry does not call `cancel()` when no run is active), adding `reserveExplicitRetryMonthlyImage(runConfig:cancelsRun:)` (pricing explicit direct API / remote gateway routes via `CostEstimator`, refusing unpriced routes/unsubscribed Claude CLI, and passing free local, Apple Vision, and subscription CLI routes), and invoking it in `retryOne` both standalone (before `beginCatalogueRun`, with `cancelsRun: false`) and mid-run. Verified with `test-retry-backend.sh` (`monthlySpend` set, standalone `monthlySpend == nil`, and free local-gateway control).
 
 ### S-325 · Back in Manual Tagging is not gated on an unreadable date, and the warning clears on return
 

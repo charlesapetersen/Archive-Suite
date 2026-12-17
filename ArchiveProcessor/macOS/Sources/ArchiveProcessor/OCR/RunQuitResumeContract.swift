@@ -555,6 +555,9 @@ enum RunQuitResumeContract {
         let beforeControl = await gate.count()
         let controlProc = OCRProcessor()
         controlProc.checkForPendingBatch()
+        check("S-300: saved run with tagging and dating off hides both Skip Tagging and Skip Dating",
+              !controlProc.pendingRunTags && !controlProc.pendingRunDates,
+              "tags=\(controlProc.pendingRunTags) dates=\(controlProc.pendingRunDates)")
         let controlReady = controlProc.pendingRunBackend != nil
             && controlProc.pendingRunInfo?.contains("1/2 files") == true
         await controlProc.resumeRun(apiKey: "test-key")

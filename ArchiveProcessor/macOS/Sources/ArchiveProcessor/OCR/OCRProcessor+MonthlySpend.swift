@@ -59,14 +59,15 @@ extension OCRProcessor {
         return scope
     }
 
-    func reserveMonthlySpend(_ estimate: Double?, for work: String, whileReading: Bool = false) -> Bool {
-        guard let spend = monthlySpend else { return true }
+    func reserveMonthlySpend(_ estimate: Double?, for work: String, whileReading: Bool = false,
+                             cancelsRun: Bool = true) -> Bool {
+        guard let limit = monthlySpend?.limit ?? PaidRequests.context?.limit else { return true }
         guard monthlyStopMessage == nil, !Task.isCancelled else { return false }
-        let remaining = ProcessFilesMonthlySpend.remaining(limit: spend.limit,
-            spent: SettingsLayerStore.shared.spentThisMonthUSD())
+        let remaining = ProcessFilesMonthlySpend.remaining(limit: limit,
+            spent: (PaidRequests.context?.store ?? SettingsLayerStore.shared).spentThisMonthUSD())
         if let estimate, ProcessFilesMonthlySpend.fits(estimate, remaining: remaining) { return true }
         noteMonthlySpendDecline(estimate, for: work, remaining: remaining)
-        if !ocrPhaseActive, !whileReading { cancel() }
+        if !ocrPhaseActive, !whileReading, cancelsRun { cancel() }
         return false
     }
 
@@ -108,6 +109,40 @@ extension OCRProcessor {
             monthlySpend?.pricedImages += 1
         }
         return true
+    }
+
+    /// Preliminary monthly-limit check for an explicit retry backend chosen in the retry picker (S-324).
+    /// Free routes (Apple Vision, local models, local gateways, subscription CLIs) always pass; paid API or
+    /// remote-gateway routes reserve their own single-image OCR estimate before any request is prepared.
+    func reserveExplicitRetryMonthlyImage(runConfig: SessionProcessingConfig, cancelsRun: Bool = true) -> Bool {
+        guard (monthlySpend?.limit ?? PaidRequests.context?.limit) != nil else { return true }
+        if let localAgent = runConfig.localAgent {
+            if localAgent.tool != .claude || localAgent.requiresSubscription { return true }
+            return reserveMonthlySpend(nil, for: "another read of this page", cancelsRun: cancelsRun)
+        }
+        if runConfig.gateway?.isLocalModel == true { return true }
+        if runConfig.provider == .appleVision && runConfig.gateway == nil { return true }
+        if let gateway = runConfig.gateway {
+            guard ProcessFilesMonthlySpend.hasPrice(model: runConfig.model, gateway: gateway, localAgent: nil) else {
+                return reserveMonthlySpend(nil, for: "another read of this page", cancelsRun: cancelsRun)
+            }
+            let estimate = CostEstimator.estimate(
+                fileCount: 1, model: gateway.asLLMModel(), enableTagging: false,
+                sendPreviousImage: false, contextCharCount: 0, imageScale: runConfig.imageScale,
+                useGateway: true, imageTokenProvider: Self.gatewayUpstreamProviderFromDefaults()
+            )
+            return reserveMonthlySpend(max(0, estimate.ocrCost), for: "another read of this page",
+                                       cancelsRun: cancelsRun)
+        }
+        guard !OpenRouterRoute.isUnpriced(runConfig.model) else {
+            return reserveMonthlySpend(nil, for: "another read of this page", cancelsRun: cancelsRun)
+        }
+        let estimate = CostEstimator.estimate(
+            fileCount: 1, model: runConfig.model, enableTagging: false,
+            sendPreviousImage: false, contextCharCount: 0, imageScale: runConfig.imageScale
+        )
+        return reserveMonthlySpend(max(0, estimate.ocrCost), for: "another read of this page",
+                                   cancelsRun: cancelsRun)
     }
 
     func stopIfMonthlyReadDeclined() -> Bool {

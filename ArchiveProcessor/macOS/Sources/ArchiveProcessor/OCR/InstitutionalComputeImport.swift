@@ -255,6 +255,7 @@ extension OCRProcessor {
     func declineInstitutionalComputeResume() {
         guard let prompt = institutionalComputeResumePrompt else { return }
         institutionalComputeResumePrompt = nil
+        pendingPromptResumeSkips = ResumeStageSkips()
         statusMessage = "Not resumed. Put the cluster folder back at \(prompt.folder), then resume again."
     }
 }

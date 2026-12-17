@@ -229,6 +229,7 @@ extension OCRProcessor {
         regeneratedOutputsAwaitingNoteLinks = [:]
         tableCSVFailures = []
         taggingCallFailures = []
+        skippedTaggingSegmentCount = 0
         outputsOutsideTheirTree = []
         facingSpreadSkipNotice = nil
     }
@@ -306,8 +307,30 @@ extension OCRProcessor {
         }
     }
 
-    /// W49.proc-fix-s042 — the end-of-run tagging count: documents whose call failed are named, not counted as tagged.
-    nonisolated static func taggedSegmentsSuffix(segments: Int, failures: [(name: String, reason: String)]) -> String {
+    /// W49.proc-fix-s042 / S-299 — the end-of-run tagging count: documents whose call failed are named, and
+    /// segments passed over by Skip Tagging are reported as skipped rather than counted as tagged.
+    nonisolated static func taggedSegmentsSuffix(
+        segments: Int,
+        failures: [(name: String, reason: String)],
+        skipped: Int = 0
+    ) -> String {
+        let skippedCount = min(max(0, skipped), segments)
+        if skippedCount > 0 {
+            if skippedCount >= segments && failures.isEmpty {
+                return " Tagging skipped for \(segments) segment\(segments == 1 ? "" : "s")."
+            }
+            let tagged = max(0, segments - failures.count - skippedCount)
+            let skippedNote = "tagging skipped for \(skippedCount) segment\(skippedCount == 1 ? "" : "s")"
+            guard !failures.isEmpty else {
+                return " \(tagged) of \(segments) segments tagged (\(skippedNote))."
+            }
+            let n = failures.count
+            let reasons = Array(NSOrderedSet(array: failures.map(\.reason))) as? [String] ?? []
+            return " \(tagged) of \(segments) segments tagged (\(skippedNote)). ⚠️ \(n) document\(n == 1 ? "'s tagging call" : "s' tagging calls")"
+                + " failed (\(namesForWarning(failures.map(\.name)))): \(reasons.prefix(2).joined(separator: "; ")) —"
+                + " \(n == 1 ? "it was" : "they were") filed with no subject tags from the model. Re-run"
+                + " \(n == 1 ? "it" : "them") to tag \(n == 1 ? "it" : "them")."
+        }
         guard !failures.isEmpty else { return " \(segments) segment\(segments == 1 ? "" : "s") tagged." }
         let n = failures.count
         let reasons = Array(NSOrderedSet(array: failures.map(\.reason))) as? [String] ?? []
@@ -665,10 +688,26 @@ extension OCRProcessor {
         runConfig: SessionProcessingConfig? = nil,
         reviewCollections: (@MainActor (CollectionNameReview) async -> CollectionReviewAction)? = nil
     ) async -> Bool {
+        skippedTaggingSegmentCount = 0
         let stampUnread = lateRunOutputSettings(for: runConfig).stampUnread
-        let datingEnabled = runConfig?.datingEnabled ?? mode.legacyDatingEnabled
+        let dropsDating = resumeSkips.dropsDating(datesOnly: false)
+        let datingEnabled = !dropsDating && (runConfig?.datingEnabled ?? mode.legacyDatingEnabled)
         let window = windowBoundaryReview.flatMap { $0.retainsTaggingReview ? $0 : nil }
         let topology = window.map { _ in WindowManualTopology(segments) }
+        // S-300: Skip Tagging & Resume passes over manual tagging (including retained-window manual tagging)
+        // and records the skipped count for completeRun (S-299).
+        if let skipped = resumeSkips.consume(datesOnly: false) {
+            skippedTaggingSegmentCount = segments.count
+            statusMessage = skipped
+            if let window {
+                window.manualTopology = topology
+                window.taggingReview = nil
+                manualTaggingReview = nil
+                guard await freezeRetainedWindow() else { return false }
+            }
+            applyBoxFolderLabelTagsUnconditionally(runConfig: runConfig)
+            return true
+        }
         let datingRotationKey = datingEnabled ? windowDatingRotationKey : nil
         func hasCurrentDatingInput(_ card: SavedManualTagCard) -> Bool {
             !datingEnabled || card.datingRotationKey == nil || card.datingRotationKey == datingRotationKey
@@ -1278,8 +1317,20 @@ extension OCRProcessor {
         runConfig: SessionProcessingConfig? = nil,
         reviewCollections: (@MainActor (CollectionNameReview) async -> CollectionReviewAction)? = nil
     ) async -> Bool {
+        skippedTaggingSegmentCount = 0
+        // S-300: Skip Tagging & Resume passes over Segment & Tag too; rebuild segments from OCR classifications
+        // so the run proceeds straight to writing PDFs, and record the skipped count for completeRun (S-299).
+        if let skipped = resumeSkips.consume(datesOnly: false) {
+            rebuildSegments(files: files)
+            skippedTaggingSegmentCount = segments.count
+            statusMessage = skipped
+            await materializeDeferredOutputs()
+            guard !Task.isCancelled else { return false }
+            applyBoxFolderLabelTagsUnconditionally(runConfig: runConfig)
+            return true
+        }
         // Capture params for on-demand LLM date fetching from the UI.
-        manualSegAutoDate = autoDate
+        manualSegAutoDate = autoDate && !resumeSkips.dropsDating(datesOnly: false)
         manualSegProvider = provider
         manualSegModel = model
         manualSegThinking = thinkingLevel
@@ -1911,8 +1962,10 @@ extension OCRProcessor {
         metrics?.transition(to: datesOnly ? "dating" : "tagging")
         defer { metrics?.transition(to: nil) }
         let dropsDating = resumeSkips.dropsDating(datesOnly: datesOnly)   // Skip Dating & Resume on a tagging pass
-        let datingEnabled = !dropsDating && ((runConfig ?? activeRunConfig)?.datingEnabled ?? taggingMode.legacyDatingEnabled)
-        let localDating = !dropsDating && (runConfig ?? activeRunConfig)?.dateLocalImage == true
+        let originalDatingEnabled = (runConfig ?? activeRunConfig)?.datingEnabled ?? taggingMode.legacyDatingEnabled
+        let originalLocalDating = (runConfig ?? activeRunConfig)?.dateLocalImage == true
+        let datingEnabled = !dropsDating && originalDatingEnabled
+        let localDating = !dropsDating && originalLocalDating
         let preservesInputDates = preserveExistingTags || (activeRunHistory?.preOCRedInput == true && !datingEnabled)
         let generator = TagGenerator()
         let snapshot = segments
@@ -1922,9 +1975,11 @@ extension OCRProcessor {
         staged?.currentTaggingKeys = []
         staged?.skippedTaggingKeys = nil
         taggingCallFailures = []   // W49.proc-fix-s042: this pass re-tags every segment
+        if !datesOnly { skippedTaggingSegmentCount = 0 }
         guard total > 0 else { return }
         // W50.beta2-proc-r5-progress-and-skip-stage: Skip on the interrupted run's card passes this stage over.
         if let skipped = resumeSkips.consume(datesOnly: datesOnly) {
+            if !datesOnly { skippedTaggingSegmentCount = total }
             statusMessage = skipped
             return
         }
@@ -2022,13 +2077,13 @@ extension OCRProcessor {
         }
         // W49.proc-unified-pipeline-1: a resumed run reuses the answers its manifest kept for an unchanged segment
         // (`taggingProgressKey`), and keeps each new one as it lands.
-        let progressKeys: [String] = (0..<total).map { i in
-            var context = nearbyBySeg[i].map(\.combinedText) + (datingInputs[i]?.near.map(\.text) ?? [])
+        func makeProgressKey(for i: Int, datingInput: DateRoute.Input?, withDating: Bool) -> String {
+            var context = nearbyBySeg[i].map(\.combinedText) + (datingInput?.near.map(\.text) ?? [])
             if automaticReview?.buffersEffects == true {
                 // These answers can be reused after changing the grouping. The dating route also reads neighbor
                 // labels and the item-field route reads the individual page texts, not just their joined string.
                 context += ["review-inputs"] + snapshot[i].texts
-                context += datingInputs[i]?.near.map { "\($0.label):\($0.dist):\($0.file ?? ""):\($0.text)" } ?? []
+                context += datingInput?.near.map { "\($0.label):\($0.dist):\($0.file ?? ""):\($0.text)" } ?? []
                 context += snapshot[i].pdfURLs.map {
                     let rotation = jobBySource[$0].flatMap { jobs[$0].result?.rotationDegrees } ?? 0
                     return "\($0.standardizedFileURL.path):\(rotation)"
@@ -2036,9 +2091,25 @@ extension OCRProcessor {
             }
             if unifiedInputs[i] != nil { context.append(UnifiedMetadata.progressMark) }
             if datesOnly { context.append("dates-only") }
-            if !datingEnabled { context.append("dating-off") }
+            if !withDating { context.append("dating-off") }
             return Self.taggingProgressKey(segment: snapshot[i], context: context, provider: provider, model: model)
         }
+        let progressKeys: [String] = (0..<total).map { i in
+            makeProgressKey(for: i, datingInput: datingInputs[i], withDating: datingEnabled)
+        }
+        // S-301: Skip Dating & Resume keeps the already-bought tagging answers from the original (dated) pass
+        // by also checking the original dated key and stripping dates from any reused answer.
+        let datedProgressKeys: [String]? = (dropsDating && originalDatingEnabled) ? (0..<total).map { i in
+            let originalInput: DateRoute.Input?
+            if preserveExistingTags, let source = snapshot[i].pdfURLs.first, let output = outputURLMap[source],
+               let prior = try? MacOSTagger.readTags(from: output),
+               DocumentTags.parse(raw: prior, labelNumber: nil).ownDate != nil {
+                originalInput = nil
+            } else {
+                originalInput = datingInput(for: i, in: snapshot, jobBySource: jobBySource, localImage: originalLocalDating)
+            }
+            return makeProgressKey(for: i, datingInput: originalInput, withDating: true)
+        } : nil
         let keys = Set(progressKeys)
         let frozenSkipped = staged?.choices.frozenSkippedTaggingKeys ?? []
         if let frozen = staged?.choices.frozenTagAttempts {
@@ -2051,7 +2122,13 @@ extension OCRProcessor {
         staged?.currentTaggingKeys = keys
         let attempts = progressKeys.map { staged?.tagAttempts[$0] }
         let saved = savedTaggingProgress
-        let reused: [SavedSegmentTags?] = progressKeys.map { saved[$0] }
+        let reused: [SavedSegmentTags?] = snapshot.indices.map { i in
+            if let exact = saved[progressKeys[i]] { return exact }
+            if let datedKey = datedProgressKeys?[i], let prior = saved[datedKey] {
+                return prior.withoutDates()
+            }
+            return nil
+        }
         let indices = snapshot.indices.filter { i in
             !frozenSkipped.contains(progressKeys[i])
                 && (!reuseAnswersOnly || (!previouslySkipped.contains(progressKeys[i])
@@ -2233,6 +2310,9 @@ extension OCRProcessor {
         if skipActiveStageRequested || reuseAnswersOnly || !frozenSkipped.isEmpty {
             // Freeze the answers actually applied to this candidate and explicitly journal the omitted inputs.
             staged?.skippedTaggingKeys = keys.subtracting(acceptedKeys)
+            if !datesOnly {
+                skippedTaggingSegmentCount = snapshot.indices.filter { !acceptedKeys.contains(progressKeys[$0]) }.count
+            }
         }
         var related = snapshot
         for (i, response) in deferredEnclosures.sorted(by: { $0.index < $1.index }) {
