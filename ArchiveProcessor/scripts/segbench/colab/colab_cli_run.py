@@ -895,8 +895,8 @@ def await_remote_after_disconnect(
             saved = 0
             print(f"WARN: post-disconnect snapshot failed for {pack_name}: {snap_exc}", file=sys.stderr, flush=True)
         # Trust only a status file this wait fetched, never one left by an earlier run.
-        status_path = local_results / "run_status.json"
-        fresh = status_path.is_file() and status_path.stat().st_mtime >= wait_started - 1
+        status_path = _find_remote_status_path(local_results)
+        fresh = status_path is not None and status_path.stat().st_mtime >= wait_started - 1
         state = read_remote_status(local_results) if fresh else None
         now = clock()
         new_fingerprint = _local_results_fingerprint(local_results)
@@ -919,20 +919,34 @@ def await_remote_after_disconnect(
         sleep(max(0.0, min(poll_s, deadline - now)))
 
 
-def read_remote_status(results_dir: Path | None) -> str | None:
-    """Inspect downloaded `run_status.json` (or legacy `status.json`) for explicit terminal state."""
+def _find_remote_status_path(results_dir: Path | None) -> Path | None:
+    """Locate `run_status.json` (or legacy `status.json`) at pack root or one subdir deep (e.g. `seed-47/`)."""
     if results_dir is None or not results_dir.is_dir():
         return None
     for fname in ("run_status.json", "status.json"):
         p = results_dir / fname
         if p.is_file():
-            try:
-                data = json.loads(p.read_text(encoding="utf-8"))
-                state = str(data.get("state") or "").strip().upper()
-                if state:
-                    return state
-            except Exception:
-                pass
+            return p
+    nested: list[Path] = []
+    for fname in ("run_status.json", "status.json"):
+        nested.extend(p for p in results_dir.glob(f"*/{fname}") if p.is_file())
+    if nested:
+        return max(nested, key=lambda p: p.stat().st_mtime)
+    return None
+
+
+def read_remote_status(results_dir: Path | None) -> str | None:
+    """Inspect downloaded `run_status.json` (or legacy `status.json`) for explicit terminal state."""
+    p = _find_remote_status_path(results_dir)
+    if p is None:
+        return None
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        state = str(data.get("state") or "").strip().upper()
+        if state:
+            return state
+    except Exception:
+        pass
     return None
 
 

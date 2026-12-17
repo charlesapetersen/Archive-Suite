@@ -725,6 +725,14 @@ elif cmd == "exec":
             )
             self.assertEqual(list((self.dest / "results" / "demo-pack").rglob("*.snap.tmp")), [])
 
+    def test_read_remote_status_finds_nested_seed_status(self) -> None:
+        res = self.dest / "results" / "seg-1c2-s47"
+        seed_dir = res / "seed-47"
+        seed_dir.mkdir(parents=True)
+        (seed_dir / "run_status.json").write_text('{"state": "COMPLETED"}\n')
+        self.assertEqual(colab_cli_run.read_remote_status(res), "COMPLETED")
+        self.assertEqual(colab_cli_run._find_remote_status_path(res), seed_dir / "run_status.json")
+
 
 if __name__ == "__main__":
     unittest.main()
