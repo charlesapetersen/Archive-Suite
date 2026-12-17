@@ -74,7 +74,7 @@
       "nes": 0.9029571892479954,
       "word_f1": 0.9413087942110563,
       "chars_read": 44180,
-      "truth_chars": 58609,
+      "truth_chars": 46521,
       "terms_found": 0,
       "terms": 0,
       "nes_ci95": [
@@ -102,7 +102,7 @@
       "nes": 0.986419308156664,
       "word_f1": 0.948078810649911,
       "chars_read": 47916,
-      "truth_chars": 57283,
+      "truth_chars": 47832,
       "terms_found": 0,
       "terms": 0,
       "nes_ci95": [
@@ -130,7 +130,7 @@
       "nes": 0.8994523563912592,
       "word_f1": 0.687161716820254,
       "chars_read": 34447,
-      "truth_chars": 42983,
+      "truth_chars": 35211,
       "terms_found": 0,
       "terms": 0,
       "nes_ci95": [
@@ -158,7 +158,7 @@
       "nes": 0.8544913911236532,
       "word_f1": 0.5647792762859236,
       "chars_read": 30279,
-      "truth_chars": 33961,
+      "truth_chars": 28375,
       "terms_found": 0,
       "terms": 0,
       "nes_ci95": [

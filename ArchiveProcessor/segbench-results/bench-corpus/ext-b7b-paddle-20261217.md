@@ -29,8 +29,8 @@ poetry (N44) prints. On N44 it reads better than the Arabic-script specialist Qa
   count in the headline mean; non-cap means are reported beside it.
 - **L35:** the interval (78–88%) is wide because a few pages fall well below the rest; which language on the
   bilingual pages loses the characters was not checked.
-- **N44:** the output is 112% of the truth's characters, so the loss is mostly substitution and order, not
-  omission.
+- **N44:** the output is 136% of the truth's characters, so the loss is substitution, order and some extra
+  text, not omission.
 - **Training-set exposure:** the model card describes broad multilingual document training; exact edition or scan
   overlap with these strata is unknown and treated as unknown.
 

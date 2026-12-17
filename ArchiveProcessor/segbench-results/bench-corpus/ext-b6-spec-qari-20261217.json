@@ -46,7 +46,7 @@
       "nes": 0.6102991897556048,
       "word_f1": 0.5530667877496562,
       "chars_read": 93097,
-      "truth_chars": 42983,
+      "truth_chars": 35211,
       "terms_found": 0,
       "terms": 0,
       "nes_ci95": [
@@ -74,7 +74,7 @@
       "nes": 0.35904023705527893,
       "word_f1": 0.3729899819446646,
       "chars_read": 110390,
-      "truth_chars": 28361,
+      "truth_chars": 23291,
       "terms_found": 0,
       "terms": 0,
       "nes_ci95": [

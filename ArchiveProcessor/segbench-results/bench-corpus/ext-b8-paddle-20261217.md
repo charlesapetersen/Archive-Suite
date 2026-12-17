@@ -25,11 +25,11 @@ On the 1885 French Guianese Creole novel (**L24**) the 0.9B reader comes within 
 
 - **Looping / 8,192-token cap rate (explicit disclosure):** 5 of 102 pages capped (4.9%): 4 on N42, 1 on L24.
   Capped pages count in the headline mean; non-cap means are reported beside it.
-- **N42:** the output is 285% of the truth's characters, so the model is generating text the page does not hold
+- **N42:** the output is 352% of the truth's characters, so the model is generating text the page does not hold
   (repetition and invented syllabary or Latin), not merely misreading. A 0.9B generalist is not a usable reader
   for this hand; a Cherokee-capable specialist does not exist in the catalogue yet.
-- **N49:** the output is 80% of the truth's characters, so about a fifth of the text is missing; which parts
-  (footnotes, vocalised examples) were not checked.
+- **N49:** the output is 98% of the truth's characters, so the loss is substitution and order rather than
+  missing text; which blocks are out of order was not checked.
 - **Training-set exposure:** the model card describes broad multilingual document training; exact edition or scan
   overlap with these strata is unknown and treated as unknown. The pinned CHURRO-DS audits for L24, N42 and N49
   are in this folder.

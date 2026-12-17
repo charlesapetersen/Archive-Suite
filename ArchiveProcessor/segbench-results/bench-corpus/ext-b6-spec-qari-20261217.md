@@ -15,7 +15,7 @@ scores **61.03% NES** (95% CI 52.92–67.68%) and **55.31% word F1**, about 30 p
 the same 30 pages (Apple Vision 94.4%, CHURRO-3B 93.8%, OvisOCR3 95.6%, PaddleOCR-VL 1.6 90.0%). On **N44**
 (the 1962 Benghazi edition of a printed Arabic poetry book; no other reader has scored it yet) it scores
 **35.90% NES** (30.03–41.63%) and **37.30% word F1**. Eleven of the 70 pages ran to the 8,192-token cap, and the
-model wrote 2.2× the truth's characters on E6 and 3.9× on N44, so repetition accounts for much of the loss. Even
+model wrote 2.6× the truth's characters on E6 and 4.7× on N44, so repetition accounts for much of the loss. Even
 the pages that did not hit the cap average only 68.98% (E6) and 43.04% (N44) NES. The unpublished N8 check
 gave 35.5% mean NES with 11 of 29 pages capped, below all five other local readers on N8 (36–55%).
 
@@ -36,8 +36,8 @@ re-queued. The Arabic-script specialist slot on these strata stays open for a be
 - **Looping / 8,192-token cap rate (explicit disclosure):** 11 of 70 scored pages capped (15.7%): 4/30 on E6,
   7/40 on N44 (and 11/29 on the unpublished N8 pages). Capped pages count in the headline mean; the non-cap means
   are reported beside it.
-- **Over-reading:** 93,097 characters against 42,983 in the truth on E6 (217%), and 110,390 against 28,361 on
-  N44 (389%). Pages that do not reach the cap still over-read.
+- **Over-reading:** 93,097 characters against 35,211 in the truth on E6 (264%), and 110,390 against 23,291 on
+  N44 (474%). Pages that do not reach the cap still over-read.
 - **Untuned settings:** the run used greedy decoding with no repetition penalty, the same settings as every other
   `vllm-ocr-ext` reader. A repetition penalty might cut the loops, but tuning one specialist would break the
   like-for-like comparison and is not queued.

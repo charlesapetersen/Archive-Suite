@@ -31,7 +31,7 @@ itself, not in looping. Indic-OCR-0.9B stays the recommended laptop-sized Indic 
 - **Looping / 8,192-token cap rate (explicit disclosure):** 1 of 80 pages capped (1.3%), on N11 (1/40, 2.5%);
   0/40 on N22. The capped page scores 0 in the headline mean; the N11 non-cap mean (83.17% NES, 78.21% WF1) is
   reported beside it.
-- **Over-reading on N11:** the fine-tune emitted 38,233 characters against 31,238 in the truth (122%), against
+- **Over-reading on N11:** the fine-tune emitted 38,233 characters against 26,201 in the truth (146%), against
   44,856 / 43,754 (103%) on N22. Extra text on the Bengali verse pages is the likely source of the lower non-cap NES.
 - **Training-set exposure:** the model card documents printed Indic training data; exact edition or scan overlap
   with N11 and N22 is unknown and is treated as unknown, as for its parent.
