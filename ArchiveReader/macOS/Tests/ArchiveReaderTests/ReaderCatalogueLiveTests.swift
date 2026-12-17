@@ -1,6 +1,7 @@
 import ArchiveCore
 import Combine
 import CoreGraphics
+import CoreText
 import CryptoKit
 import XCTest
 @testable import ArchiveReader
@@ -44,6 +45,39 @@ final class ReaderCatalogueLiveTests: XCTestCase {
         try await waitUntil { model.library.phase.isSettled }
         XCTAssertFalse(model.library.usesCatalogue, "an explicit choice wins over detection")
         XCTAssertTrue(model.library.files.isEmpty)
+    }
+
+    /// W50.beta2-proc-r6-reader-open-check: a Processor-shaped catalogue file (image page, then a text page whose header
+    /// carries `Classification:`), opened as the UITest fixture launch opens a root, gives the list its Capture marker.
+    /// The model side is sound here; the off-screen Reader still showed none for the Round 6 batch (S-336).
+    func testCatalogueRootShowsTheCaptureMarkerFromPageTwo() async throws {
+        let root = try makeRoot()
+        let identity = CataloguePDFIdentity(fileID: UUID(), contentRevision: UUID())
+        let pdfURL = root.appendingPathComponent("Box 1/Letter.pdf")
+        try FileManager.default.createDirectory(at: pdfURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try writeProcessedPDF(pdfURL, identity: identity)
+        let document = UUID(), source = UUID()
+        try Data("""
+            {"schema":1,"fileID":"\(identity.fileID)","contentRevision":"\(identity.contentRevision)",
+             "revision":"\(UUID())","parents":[],
+             "pages":[{"id":"\(UUID())","physicalIndex":0,"documentID":"\(document)","role":"image","sourcePageID":"\(source)"},
+                      {"id":"\(UUID())","physicalIndex":1,"documentID":"\(document)","role":"text","sourcePageID":"\(source)"}],
+             "documents":[{"id":"\(document)","ownerFileID":"\(identity.fileID)"}],
+             "fileFields":{"readState":{"fieldRevision":"\(UUID())","origin":"model","state":"value","value":"unread"}}}
+            """.utf8).write(to: companionURL("Box 1/Letter.pdf", in: root))
+        let suite = ThrowawayDefaults.name("ReaderCatalogueMarker-\(UUID())")
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { ThrowawayDefaults.discard(suite) }
+        let indexer = ContentIndexer(url: scratch.appendingPathComponent("marker-index.sqlite"), scopesRootCaches: false)
+        defaults.set(root.path, forKey: "ARUITestRootPath")   // the UITest fixture launch's root
+        let model = NavigationModel(defaults: defaults, indexer: indexer, thumbnailer: nil)
+        try await waitUntil { model.library.phase.isSettled }
+        XCTAssertTrue(model.library.usesCatalogue)
+        XCTAssertTrue(model.library.isFixtureRoot)
+        let path = try XCTUnwrap(model.library.files.first?.path)
+        try await waitUntil(timeout: 10) { !model.classifications.isEmpty }
+        XCTAssertEqual(model.classification(for: path), "Continuation")
+        XCTAssertTrue(model.isColumnAvailable(AppKitTableView.captureMarkerColumnID))
     }
 
     func testMixedRootKeepsItsFinderTaggedPDFs() async throws {
@@ -783,6 +817,32 @@ final class ReaderCatalogueLiveTests: XCTestCase {
         if let identity { pdf.addDocumentMetadata(try XCTUnwrap(identity.adding(to: packet)) as CFData) }
         pdf.beginPDFPage(nil)
         pdf.fill(bounds.insetBy(dx: 10, dy: 10))
+        pdf.endPDFPage()
+        pdf.closePDF()
+    }
+
+    /// A two-page PDF shaped like the Round 6 batch's: a scan page, then the Processor's page-2 header and text.
+    private func writeProcessedPDF(_ url: URL, identity: CataloguePDFIdentity) throws {
+        var bounds = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let pdf = try XCTUnwrap(CGContext(url as CFURL, mediaBox: &bounds, nil))
+        let packet = Data("""
+            <x:xmpmeta xmlns:x="adobe:ns:meta/">
+            <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"></rdf:RDF></x:xmpmeta>
+            """.utf8)
+        pdf.addDocumentMetadata(try XCTUnwrap(identity.adding(to: packet)) as CFData)
+        pdf.beginPDFPage(nil); pdf.fill(bounds.insetBy(dx: 50, dy: 50)); pdf.endPDFPage()
+        pdf.beginPDFPage(nil)
+        let lines = ["Extracted text.", "006.jpg",
+                     "LightOnOCR-3 4B, 8-bit (this Mac) \u{00B7} prithivMLmods/LightOnOCR-3-4B-MLX/8bit \u{00B7} 16 December 2026",
+                     "Classification: Continuation", "Image straightened: 1.56 degrees clockwise", "",
+                     "to unconventional problems will not be adequate."]
+        let font = CTFontCreateWithName("Helvetica" as CFString, 10, nil)
+        for (i, text) in lines.enumerated() where !text.isEmpty {
+            let line = CTLineCreateWithAttributedString(NSAttributedString(string: text,
+                attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font]))
+            pdf.textPosition = CGPoint(x: 40, y: 740 - CGFloat(i) * 14)
+            CTLineDraw(line, pdf)
+        }
         pdf.endPDFPage()
         pdf.closePDF()
     }
