@@ -195,6 +195,22 @@ than Apple Vision for historical Armenian print.
 [Hydrogen N16 card](../ArchiveProcessor/segbench-results/bench-corpus/ext-n16-hydrogen-20261217.md) ·
 [Rebuilt print batch 3](../ArchiveProcessor/segbench-results/bench-corpus/ext-clean-print-b3.md).
 
+**Korean historical print.** On 40 validated pages across four c. 1897–1923
+Hangul/Hanja editions (`N9`: 1923 translated novella, 1909 elementary reader,
+1913 woodblock spread, c. 1897 wooden movable-type geography textbook),
+GPT-6.2 Sol remains the strongest measured cloud reader at **73.64% strict
+NES** (**91.91% word F1**). Under the exact same generic panel prompt,
+Gemini 4 Hydrogen Low scored **64.56% strict NES** (**88.96% word F1**,
+**45.50% CER**, −9.08 pp NES and −2.96 pp word F1 paired vs Sol, `p ≤ 0.0002`),
+well ahead of PaddleOCR-VL 1.6 (30.76% NES) and Apple Vision (2.18% `ko-KR`).
+Hydrogen reached **87.61% NES / 95.04% word F1** on the 1923 modern-layout
+novella but dropped to **49.17%–52.94% NES** on the vertical woodblock and
+movable-type spreads due to archaic Hangul jamo modernization (*araea* `ㆍ`)
+and vertical column/gloss ordering; check reading order and archaic spelling
+before relying on sequence accuracy for pre-1920 Korean print.
+[Hydrogen N9 card](../ArchiveProcessor/segbench-results/bench-corpus/ext-n9-hydrogen-20261217.md) ·
+[Rebuilt print batch 3](../ArchiveProcessor/segbench-results/bench-corpus/ext-clean-print-b3.md).
+
 ---
 
 ## A 4-step verification workflow for historians

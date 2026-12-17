@@ -1,0 +1,147 @@
+{
+  "report": "bench-corpus/ext-n9-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 40,
+  "selected_manifest_sha256": "83c469cf36b87f4c8eb17cdf60d03f07518890ba5f25592c93ebd8743b48caa1",
+  "rows": [
+    {
+      "stratum": "N9",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.645583127064205,
+      "nes_answered": 0.645583127064205,
+      "word_f1": 0.8895738084249712,
+      "cer": 0.4550359098419229,
+      "nes_ci95": [
+        0.5931565887202388,
+        0.6992079477872485
+      ],
+      "word_f1_ci95": [
+        0.8670400138700002,
+        0.9111671173010527
+      ],
+      "median_nes": 0.6489424720976884,
+      "chars_read": 13190,
+      "truth_chars": 13114,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 40,
+      "status_counts": {
+        "ok": 40
+      },
+      "report": "bench-corpus/ext-n9-hydrogen-20261217.md"
+    }
+  ],
+  "paired_vs_sol": {
+    "comparator": "GPT-6.2 Sol (Codex subscription)",
+    "matched_prompt": "ocr_panel.PROMPT",
+    "prompt_sha256": "2ab7ab039a6e42db6734ad7c7e5a168a60856d3bfb27e02f6c2bef08137aee8d",
+    "n": 40,
+    "sol_nes": 0.7364255435182248,
+    "sol_word_f1": 0.9191436005580176,
+    "delta_nes": -0.09084241645401978,
+    "delta_nes_ci95": [
+      -0.12454245447899359,
+      -0.05900050036320436
+    ],
+    "delta_nes_p": 9.999000099990002e-05,
+    "nes_wins": 7,
+    "nes_losses": 30,
+    "nes_ties": 3,
+    "delta_word_f1": -0.029569792133046304,
+    "delta_word_f1_ci95": [
+      -0.04303013942816995,
+      -0.016111220508936576
+    ],
+    "delta_word_f1_p": 0.00019998000199980003,
+    "word_f1_wins": 9,
+    "word_f1_losses": 29,
+    "word_f1_ties": 2
+  },
+  "by_work": {
+    "kyemong": {
+      "pages": 10,
+      "era": "1913",
+      "kind": "Woodblock book spread",
+      "nes": 0.5294306127343524,
+      "word_f1": 0.7906364558867494,
+      "cer": 0.6646894099780972,
+      "sol_nes": 0.6630213600664587,
+      "sol_word_f1": 0.8676312308545753,
+      "delta_nes_vs_sol": -0.1335907473321063,
+      "delta_word_f1_vs_sol": -0.07699477496782588
+    },
+    "geography": {
+      "pages": 10,
+      "era": "c. 1897",
+      "kind": "Wooden movable-type geography textbook",
+      "nes": 0.49174445382520393,
+      "word_f1": 0.9081209984224218,
+      "cer": 0.7150020370389807,
+      "sol_nes": 0.6103661498592845,
+      "sol_word_f1": 0.9442702734114194,
+      "delta_nes_vs_sol": -0.11862169603408058,
+      "delta_word_f1_vs_sol": -0.03614927498899775
+    },
+    "reader": {
+      "pages": 10,
+      "era": "1909",
+      "kind": "Printed elementary reader",
+      "nes": 0.6850567168924814,
+      "word_f1": 0.9091059099843687,
+      "cer": 0.3149432831075186,
+      "sol_nes": 0.7418796339363879,
+      "sol_word_f1": 0.9122984455031783,
+      "delta_nes_vs_sol": -0.05682291704390655,
+      "delta_word_f1_vs_sol": -0.003192535518809614
+    },
+    "friend": {
+      "pages": 10,
+      "era": "1923",
+      "kind": "Printed translated novella",
+      "nes": 0.8761007248047823,
+      "word_f1": 0.9504318694063455,
+      "cer": 0.12550890924309502,
+      "sol_nes": 0.9304350302107679,
+      "sol_word_f1": 0.9523744524628974,
+      "delta_nes_vs_sol": -0.05433430540598566,
+      "delta_word_f1_vs_sol": -0.001942583056551983
+    }
+  },
+  "diagnostics": {
+    "latin_leak_pages": 17,
+    "illegible_markers_total": 15,
+    "pages_ge_95_nes": 0,
+    "pages_ge_90_nes": 2,
+    "pages_ge_80_nes": 11,
+    "min_nes": 0.2891156462585034,
+    "max_nes": 0.9472693032015066
+  },
+  "scoring": {
+    "prompt_name": "ocr_panel.PROMPT",
+    "prompt_sha256": "2ab7ab039a6e42db6734ad7c7e5a168a60856d3bfb27e02f6c2bef08137aee8d",
+    "parser": "ocr_truth.parse_draft",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false,
+    "new_subscription_requests": 0,
+    "receipt_source": "W52.bench-lang-script-expand-20261214-wave4-hydrogen/responses/N9"
+  },
+  "collection": {
+    "ocr_requests": 40,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 11.811,
+    "sum_successful_request_s": 489.419,
+    "output_tokens": 50488
+  }
+}
