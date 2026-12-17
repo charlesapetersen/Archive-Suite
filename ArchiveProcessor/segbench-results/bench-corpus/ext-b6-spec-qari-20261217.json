@@ -1,0 +1,97 @@
+{
+  "report": "bench-corpus/ext-b6-spec-qari-20261217.md",
+  "pack_name": "b6-spec-qari-20261216",
+  "candidate": "qari-ocr-v03-2b",
+  "model": "NAMAA-Space/Qari-OCR-v0.3-VL-2B-Instruct",
+  "revision": "dabe11e3990176858b26eacfef3ee16fff1d5970",
+  "versions": {
+    "torch": "2.13.0",
+    "transformers": "5.17.0",
+    "vllm": "0.31.0",
+    "docling-core": null
+  },
+  "runtime": "Google Colab T4, vLLM 0.31.0, torch 2.13.0, transformers 5.17.0",
+  "settings": {
+    "adapter": "vllm",
+    "greedy": true,
+    "max_new_tokens": 8192,
+    "max_model_len": 16384,
+    "reduce": "plain",
+    "prompt_sha256": "6911242bc0ae67eb68760d7fd3e91d86acb406d60a664787d4b8aec31337cc14"
+  },
+  "input_manifest_sha256": "4425ba977176aff307ee1b397f9b8117ea367007115e1add608397a2e5a1d2fc",
+  "timing": {
+    "pages": 70,
+    "load_seconds": 228.5,
+    "wall_seconds": 1816.23,
+    "counts": {
+      "ok": 59,
+      "cap": 11
+    },
+    "partial_pack": "full"
+  },
+  "bootstrap": {
+    "unit": "page",
+    "iterations": 10000,
+    "seed": 52
+  },
+  "real_spend_usd": 0,
+  "rows": [
+    {
+      "stratum": "E6",
+      "reader": "Qari-OCR-v0.3-VL-2B (Colab T4)",
+      "setting": "vLLM float16, official card prompt",
+      "pages": 30,
+      "with_text": 30,
+      "nes": 0.6102991897556048,
+      "word_f1": 0.5530667877496562,
+      "chars_read": 93097,
+      "truth_chars": 42983,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.5292413603602751,
+        0.676760347209495
+      ],
+      "word_f1_ci95": [
+        0.48234885272162764,
+        0.6137265855640615
+      ],
+      "median_nes": 0.6935920577617328,
+      "cap_pages": 4,
+      "error_pages": 0,
+      "non_cap_nes": 0.6897748002231878,
+      "non_cap_word_f1": 0.6186130650637937,
+      "wall_seconds": 593.69,
+      "report": "bench-corpus/ext-b6-spec-qari-20261217.md"
+    },
+    {
+      "stratum": "N44",
+      "reader": "Qari-OCR-v0.3-VL-2B (Colab T4)",
+      "setting": "vLLM float16, official card prompt",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.35904023705527893,
+      "word_f1": 0.3729899819446646,
+      "chars_read": 110390,
+      "truth_chars": 28361,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.30031717020541093,
+        0.41631196125601405
+      ],
+      "word_f1_ci95": [
+        0.3131109601311278,
+        0.4314664352381595
+      ],
+      "median_nes": 0.399671052631579,
+      "cap_pages": 7,
+      "error_pages": 0,
+      "non_cap_nes": 0.43037583085922165,
+      "non_cap_word_f1": 0.4463506268696448,
+      "wall_seconds": 1222.54,
+      "report": "bench-corpus/ext-b6-spec-qari-20261217.md"
+    }
+  ]
+}

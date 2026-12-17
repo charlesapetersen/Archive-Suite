@@ -162,11 +162,20 @@ def main(argv: list[str] | None = None) -> int:
             "prompt_sha256": status["settings"]["prompt_sha256"],
         },
         "input_manifest_sha256": input_hasher.hexdigest(),
+        # A pack stopped at the runner limit leaves a non-terminal status.json; its timing then comes
+        # from the scored pages only (--work-dir holds the subset manifest of fully read strata).
         "timing": {
             "pages": status["terminal"],
             "load_seconds": status["load_s"],
             "wall_seconds": status["wall_s"],
             "counts": status["counts"],
+        } if "terminal" in status else {
+            "pages": sum(r["pages"] for r in rows_out),
+            "load_seconds": status.get("load_s"),
+            "wall_seconds": round(sum(r["wall_seconds"] for r in rows_out), 2),
+            "counts": dict(collections.Counter(
+                e[2].get("status") for entries in by_stratum.values() for e in entries)),
+            "partial_pack": status.get("state"),
         },
         "bootstrap": {"unit": "page", "iterations": 10000, "seed": 52},
         "real_spend_usd": 0,
