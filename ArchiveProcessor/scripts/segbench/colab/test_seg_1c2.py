@@ -74,5 +74,31 @@ class Seg1c2Pack(unittest.TestCase):
             P.build(self.rows, self.parent, 41, self.dest)
 
 
+class Seg1c2RemoteTorchao(unittest.TestCase):
+    """Colab's torchao 0.10.0 made peft 0.21.2 refuse the LoRA merge (seed 41, 2026-12-17): the remote drops it and
+    fails loudly if it is still importable."""
+
+    def test_uninstalls_then_probes(self):
+        from types import SimpleNamespace
+        from unittest import mock
+        import seg_1c2_remote as R
+        log = Path(tempfile.mkdtemp()) / "setup.log"
+        with mock.patch.object(R, "run") as run, \
+                mock.patch.object(R.subprocess, "run", return_value=SimpleNamespace(returncode=0)) as probe:
+            R.drop_torchao(log)
+        self.assertEqual(run.call_args[0][0][1:], ["-m", "pip", "uninstall", "-y", "-q", "torchao"])
+        self.assertIn("find_spec('torchao')", probe.call_args[0][0][-1])
+        with mock.patch.object(R, "run"), \
+                mock.patch.object(R.subprocess, "run", return_value=SimpleNamespace(returncode=1)):
+            with self.assertRaisesRegex(RuntimeError, "still importable"):
+                R.drop_torchao(log)
+
+    def test_called_right_after_pip_install(self):
+        src = (Path(__file__).resolve().parent / "seg_1c2_remote.py").read_text()
+        pip = src.index('"pip", "install", "-q", *cfg["pip"]')
+        self.assertLess(pip, src.index("        drop_torchao(log)\n"))
+        self.assertLess(src.index("        drop_torchao(log)\n"), src.index('"merge", "--adapter"'))
+
+
 if __name__ == "__main__":
     unittest.main()

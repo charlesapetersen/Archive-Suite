@@ -30,6 +30,18 @@ def digest(path):
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
+def drop_torchao(log):
+    """Colab's image ships torchao 0.10.0, and peft 0.21.2 refuses any torchao at or below 0.16.0 when it builds a LoRA
+    layer (seed 41's first run died in the merge on 2026-12-17). Nothing here uses torchao, so uninstall it and prove
+    a fresh interpreter can no longer import it, as run_pack_remote.py does for note-link-vlm-v2."""
+    run([sys.executable, "-m", "pip", "uninstall", "-y", "-q", "torchao"], log)
+    probe = subprocess.run([sys.executable, "-c", "import importlib.util, sys; "
+                            "sys.exit(1 if importlib.util.find_spec('torchao') else 0)"],
+                           capture_output=True, text=True)
+    if probe.returncode:
+        raise RuntimeError("torchao is still importable after uninstall")
+
+
 def write(path, record):
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
@@ -67,6 +79,7 @@ def main(argv=None):
     log = out / "setup.log"
     try:
         status["pip_s"] = run([sys.executable, "-m", "pip", "install", "-q", *cfg["pip"]], log)
+        drop_torchao(log)
         status["env"] = {n: version(n) for n in ("torch", "transformers", "peft", "accelerate")}
         gpu = subprocess.run(["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"],
                              capture_output=True, text=True).stdout.strip()
