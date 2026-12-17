@@ -934,6 +934,12 @@ def main() -> int:
             rc = proc.wait()
             if rc != 0:
                 raise RuntimeError(f"note_link_vlm_train.py failed with rc={rc}")
+        elif ptype == "seg-1c2":
+            # W46.seg-adapt-second-material-colab-pilot: the pack carries its own checked runner and pip pins
+            rc = subprocess.call([sys.executable, "-u", str(pdir / "seg_1c2_remote.py"), "--pack", str(pdir),
+                                  "--out", str(rdir)])
+            if rc != 0:
+                raise RuntimeError(f"seg_1c2_remote.py failed with rc={rc}")
         elif ptype == "note-link-vlm-v2":
             run_note_link_vlm_v2_pack(pdir, rdir)
         elif ptype == "note-def-reader":
