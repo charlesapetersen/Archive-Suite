@@ -187,8 +187,12 @@ lists the facsimile, revisions and rules. The pre-freeze checks were:
 5. **Ground truth.** Unmodified publisher revisions, extracted by script. The
    [review record](../../scripts/segbench/corpus/gt_review.json) pins the draw.
 
-Scoring waits for GPT-6.2 Sol replies on the new page images. The saved
-N7 replies belong to the retired spreads and are not used.
+The replacement N7 draw is scored on all 23 pages by CHURRO-3B
+([91.84% strict NES / 96.26% word F1](ext-b3-churro-3b-20261216.json)),
+PaddleOCR-VL-1.6 ([95.36% strict NES / 97.49% word F1](ext-b7b-paddle-20261217.json)),
+and Gemini 4 Hydrogen Low ([95.22% strict NES / 98.67% word F1](ext-n7-hydrogen-20261217.md)).
+The saved N7 replies from the retired Meiji spreads remain unused; GPT-6.2 Sol
+backfill on the new page images is optional.
 
 ## Retained inventory at the initial audit
 
