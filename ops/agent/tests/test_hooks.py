@@ -15,6 +15,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1001,6 +1002,71 @@ class SpareOverflowGateTests(Fixture):
         rows2 = self.jsonl(self.hook("queue").stdout)
         ok_order = [d["tag"] for d in rows2 if d["status"] == "ok"]
         self.assertEqual(ok_order, ["V2.colab", "V2.mac", "S.repeat"])
+
+
+class FinalDayGateTests(Fixture):
+    def _plan(self, extra_marker=""):
+        return (
+            "## WORK QUEUE\n"
+            f"- [ ] **S.cloud — cloud backfill [S · standing]** (lane: bench) (uses: light,long-clock) (gate: final-day){extra_marker}\n"
+            "## HOLD QUEUE\n"
+            "## Session Log\n"
+            "## Daemon Report\n"
+        )
+
+    def _cache(self, entries):
+        p = os.path.join(self.repo, "usage-cache.json")
+        self.write("usage-cache.json", json.dumps(entries))
+        return p
+
+    def test_blocks_when_missing_or_no_subscription_expiring_or_exhausted_or_stale(self):
+        self.write(".maintenance/AUTONOMOUS_PLAN.md", self._plan())
+        self.write("SUITE_TODO.md", self._plan())
+        # Missing cache fails closed.
+        rows = self.jsonl(self.hook("queue", ARCHIVE_USAGE_CACHE=os.path.join(self.repo, "missing.json")).stdout)
+        self.assertEqual(rows[0]["status"], "blocked")
+        self.assertIn("final-day gate", rows[0]["reason"])
+
+        now = time.time()
+        cache = self._cache({
+            "claude-oauth": {"last_good": {"read_at": now - 60, "windows": [
+                {"role": "weekly", "resets_at": now + 30 * 3600, "used_percent": 40.0},
+            ]}},
+            "codex": {"last_good": {"read_at": now - 60, "windows": [
+                {"role": "weekly", "resets_at": now + 4 * 3600, "used_percent": 99.0},
+            ]}},
+            "gemini": {"last_good": {"read_at": now - 7200, "windows": [
+                {"role": "weekly", "resets_at": now + 4 * 3600, "used_percent": 10.0},
+            ]}},
+        })
+        rows = self.jsonl(self.hook("queue", ARCHIVE_USAGE_CACHE=cache).stdout)
+        self.assertEqual(rows[0]["status"], "blocked")
+
+    def test_unlocks_and_pins_only_expiring_subscriptions_soonest_first(self):
+        self.write(".maintenance/AUTONOMOUS_PLAN.md", self._plan())
+        self.write("SUITE_TODO.md", self._plan())
+        now = time.time()
+        cache = self._cache({
+            "claude-oauth": {"last_good": {"read_at": now - 60, "windows": [
+                {"role": "weekly", "resets_at": now + 18 * 3600, "used_percent": 65.0},
+            ]}},
+            "codex": {"last_good": {"read_at": now - 60, "windows": [
+                {"role": "weekly", "resets_at": now + 5 * 3600, "used_percent": 82.0},
+            ]}},
+            "gemini": {"last_good": {"read_at": now - 60, "windows": [
+                {"role": "weekly", "resets_at": now + 120 * 3600, "used_percent": 5.0},
+            ]}},
+        })
+        rows = self.jsonl(self.hook("queue", ARCHIVE_USAGE_CACHE=cache).stdout)
+        self.assertEqual(rows[0]["status"], "ok")
+        self.assertEqual(rows[0]["agents"], ["codex", "claude"])
+
+        # Respects explicit (agent: !codex) exclusion.
+        self.write(".maintenance/AUTONOMOUS_PLAN.md", self._plan(" (agent: !codex)"))
+        self.write("SUITE_TODO.md", self._plan(" (agent: !codex)"))
+        rows = self.jsonl(self.hook("queue", ARCHIVE_USAGE_CACHE=cache).stdout)
+        self.assertEqual(rows[0]["status"], "ok")
+        self.assertEqual(rows[0]["agents"], ["claude"])
 
 
 class NoOtherProject(unittest.TestCase):

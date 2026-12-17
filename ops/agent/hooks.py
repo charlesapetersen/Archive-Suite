@@ -30,6 +30,14 @@ PATH = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
 HOLD_MARK = re.compile(r"\[hold\]|needs:\s*owner", re.I)     # worker-state.py's hold test
 OVERFLOW_2_0 = re.compile(r"\(overflow:\s*2\.0-spare\)", re.I)   # 2.0 autonomous overflow gate (owner, 2026-12-16)
+FINAL_DAY_GATE = re.compile(r"\(gate:\s*final-day\)", re.I)      # final 24h subscription spend-down gate (owner, 2026-12-16)
+USAGE_CACHE = os.environ.get("ARCHIVE_USAGE_CACHE") or os.path.expanduser(
+    "~/.local/state/agent-manager/usage-cache.json"
+)
+USAGE_KEYS = (("claude", "claude-oauth"), ("codex", "codex"), ("gemini", "gemini"))
+FINAL_DAY_SECONDS = 24 * 3600    # matches Agent Manager pool_final_hours (24)
+FINAL_DAY_MAX_USED = 98.0        # leave a 2-point margin below 100% stop
+FINAL_DAY_MAX_AGE = 3600         # ignore readings older than 1 hour
 STANDING_ITEM = re.compile(r"\bstanding\b", re.I)                # repeated/standing items excluded from blocking 2.0 overflow
 COLAB_HINT = re.compile(r"\(cluster:\s*colab\)|\(lane:[^)]*\bcolab\b", re.I)
 EFFORT = re.compile(r"\(effort:\s*(low|medium|high|xhigh|max)\)")
@@ -135,6 +143,46 @@ def cluster_submitted(tag, text):
     return "(cluster:" in text and cluster_module().ledger(tag) == "submitted"
 
 
+def final_day_agents(cache_path=None, now=None):
+    """Subscriptions in the final 24 hours before weekly reset with remaining weekly quota, soonest reset first."""
+    path = cache_path if cache_path is not None else USAGE_CACHE
+    raw = read(path)
+    if not raw:
+        return []
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return []
+    if not isinstance(data, dict):
+        return []
+    now = time.time() if now is None else float(now)
+    hits = []
+    for agent, key in USAGE_KEYS:
+        entry = data.get(key)
+        if not isinstance(entry, dict):
+            continue
+        lg = entry.get("last_good")
+        if not isinstance(lg, dict):
+            continue
+        windows = lg.get("windows")
+        if not isinstance(windows, list):
+            continue
+        wk = next((w for w in windows if isinstance(w, dict) and w.get("role") == "weekly"), None)
+        if wk is None:
+            continue
+        read_at = wk.get("read_at") if wk.get("read_at") is not None else lg.get("read_at")
+        resets_at = wk.get("resets_at")
+        used = wk.get("used_percent")
+        if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (read_at, resets_at, used)):
+            continue
+        age = now - read_at
+        left_s = resets_at - now
+        if 0 <= age <= FINAL_DAY_MAX_AGE and 0 < left_s <= FINAL_DAY_SECONDS and used < FINAL_DAY_MAX_USED:
+            hits.append((resets_at, agent))
+    hits.sort()
+    return [agent for _, agent in hits]
+
+
 def queue():
     rc, rows, msg = resolver_rows()
     if rc == 3:
@@ -144,6 +192,7 @@ def queue():
         return 1
     ws = worker_state()
     enriched, runnable = [], 0
+    expiring_cache = None
     for status, tag, text in rows:
         d = {"tag": tag, "text": clean(text, 300), "lanes": sorted(ws.lanes(text))}
         try:
@@ -193,6 +242,17 @@ def queue():
             elif d["status"] == "ok":
                 d["status"], d["reason"] = "blocked", "its (agent: ...) marker names %s, not claude, codex or gemini" \
                     % (", ".join(bad) or "no agent")
+                runnable -= 1
+        if FINAL_DAY_GATE.search(text) and d["status"] == "ok":
+            if expiring_cache is None:
+                expiring_cache = final_day_agents()
+            allowed = set(d.get("agents") or AGENTS) - set(d.get("exclude_agents") or ())
+            matching = [a for a in expiring_cache if a in allowed]
+            if matching:
+                d["agents"] = matching
+            else:
+                d["status"] = "blocked"
+                d["reason"] = "final-day gate: no subscription is in its final 24 hours with remaining weekly quota"
                 runnable -= 1
         m = EFFORT.search(text)
         if m:
