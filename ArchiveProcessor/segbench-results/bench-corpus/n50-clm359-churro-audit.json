@@ -1,0 +1,120 @@
+{
+  "stratum": "N50",
+  "draw_sha256": "28d9b54500b3f0e5ece04150cb5d2f08a345813e9876f02ced3fa508171176ce",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "coptic_script_records": 0,
+  "coptic_language_records": 0,
+  "anchors": 1752,
+  "identifier_hits": [],
+  "passage_hits": [],
+  "unique_image_hashes": 99177,
+  "exact_image_matches": [],
+  "exact_pairs": 2281071,
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 53820,
+  "heldout_matches": [],
+  "heldout_loose": [
+    [
+      "dev-00000-of-00003.parquet",
+      131,
+      "cass-XXV-fasc-120_0001r",
+      0.6879060816175645
+    ],
+    [
+      "dev-00000-of-00003.parquet",
+      131,
+      "cass-XXV-fasc-120_0003v",
+      0.6813390473955481
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      677,
+      "cass-XXV-fasc-120_0003r",
+      0.6513532438311874
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      685,
+      "cass-XXV-fasc-120_0003r",
+      0.6238050339259682
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      677,
+      "cass-XXIX-fasc-159_0007v",
+      0.6061075996916485
+    ],
+    [
+      "dev-00000-of-00003.parquet",
+      249,
+      "cass-XXV-fasc-120_0001v",
+      0.4709966001668509
+    ]
+  ],
+  "intradraw_pairs": 253,
+  "intradraw_matches": [],
+  "intradraw_loose": [
+    [
+      "cass-XXV-fasc-120_0001v",
+      "cass-XXV-fasc-120_0002v",
+      0.8976707034454459
+    ],
+    [
+      "cass-XXV-fasc-120_0001v",
+      "cass-XXV-fasc-120_0002r",
+      0.8950474937342678
+    ],
+    [
+      "cass-XXV-fasc-120_0001r",
+      "cass-XXV-fasc-120_0001v",
+      0.8844735222868731
+    ],
+    [
+      "cass-XXV-fasc-120_0001r",
+      "cass-XXV-fasc-120_0002v",
+      0.8839137597731308
+    ],
+    [
+      "cass-XXV-fasc-120_0001r",
+      "cass-XXV-fasc-120_0002r",
+      0.8756872071599086
+    ],
+    [
+      "cass-XXV-fasc-120_0001v",
+      "cass-XXV-fasc-120_0003v",
+      0.8728494522272087
+    ],
+    [
+      "cass-XXV-fasc-120_0002r",
+      "cass-XXV-fasc-120_0003r",
+      0.8706113972657727
+    ],
+    [
+      "cass-XXV-fasc-120_0002v",
+      "cass-XXV-fasc-120_0003v",
+      0.8673406977530312
+    ],
+    [
+      "cass-XXV-fasc-120_0003r",
+      "cass-XXV-fasc-120_0003v",
+      0.865432427853413
+    ],
+    [
+      "cass-XXV-fasc-120_0002r",
+      "cass-XXV-fasc-120_0003v",
+      0.8623255656309561
+    ]
+  ],
+  "passage_length": 64,
+  "passage_step": 8,
+  "benchmark_duplicates": 0
+}

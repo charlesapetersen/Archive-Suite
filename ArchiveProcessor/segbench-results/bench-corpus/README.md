@@ -1956,3 +1956,49 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n49_tunis_arabic_1931.py freeze
 
 The fetch saves each body page's revision history up to the draw cutoff; the manifest
 records the revision used. [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-africa-n49-tunis-freeze.md).
+
+### N50 — Sahidic Coptic codex from the White Monastery (1002–1003)
+
+Twenty-three handwritten parchment pages from Coptic Literary Manuscript
+(CLM) 359, a two-column Sahidic Coptic codex from the White Monastery near
+Sohag in Upper Egypt. Its colophon dates it to 1002–1003, and its leaves are
+now dispersed across several libraries; these pages are the twelve leaves in
+the Vatican Library's Borgia Coptic fragments (Borg.copt.109, cass. XXV
+fasc. 120, folios 1r–3v, and cass. XXIX fasc. 159, folios 1r–9v). The
+codex carries Coptic translations of Greek canonical and conciliar texts.
+The World/Eras entry uses the GeoNames point for Sohag as a regional anchor
+for the monastery.
+[DigiVatLib, fasc. 120](https://digi.vatlib.it/view/MSS_Borg.copt.109.cass.XXV.fasc.120) ·
+[DigiVatLib, fasc. 159](https://digi.vatlib.it/view/MSS_Borg.copt.109.cass.XXIX.fasc.159) ·
+[SCAM dataset](https://huggingface.co/datasets/blowing-up-groundhogs/scam) ·
+[SCAM paper](https://arxiv.org/abs/2606.15987) ·
+[GeoNames](https://www.geonames.org/347796/sohag.html).
+
+The references are the diplomatic line transcriptions published with the
+SCAM dataset (Quattrini, Zaccagnino, Bianchi, Cascianelli and Cucchiara,
+ICDAR 2026), made by an expert Coptologist in CVAT and released under
+CC BY 4.0 at the pinned Hugging Face revision. The builder reads the
+annotation XML's text lines in label order (left column, then right
+column), keeps one reference line per manuscript line, and preserves the
+scriptio continua, supralinear strokes, diaereses and raised points as
+published. SCAM also publishes a page-level RTF transcription of each
+page; a page is eligible only when the two releases agree letter for
+letter once whitespace is ignored. Folio 5r of fasc. 159 fails that rule
+and is excluded; the other 23 SCAM-A pages are taken in full, short of the
+standard forty. The SCAM-B leaves in Naples have no public images and are
+not used.
+
+The images are the Vatican Library's IIIF full-size JPEGs, kept byte for
+byte. SCAM annotated half-size copies, and the builder confirms each
+image's size against the annotation. The images are copyright of the
+Biblioteca Apostolica Vaticana and are not published. SCAM is a public HTR
+training release: each manifest row records the page's SCAM
+train/eval/test role, and models trained on SCAM are excluded from scoring
+on N50.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n50_coptic_clm359.py fetch /tmp/n50-raw
+python3 ArchiveProcessor/scripts/segbench/corpus/n50_coptic_clm359.py freeze /tmp/n50-raw /tmp/w52-n50-stage
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-africa-n50-coptic-freeze.md).

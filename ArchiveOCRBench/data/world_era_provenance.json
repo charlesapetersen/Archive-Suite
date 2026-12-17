@@ -616,6 +616,13 @@
       "place": "Tahlequah, Oklahoma, United States",
       "precision": "regional_anchor",
       "basis": "Forty handwritten Cherokee syllabary manuscript pages (1903–1964) from the Jack and Anna Kilpatrick Collection at Yale’s Beinecke Library (DAILP Cherokees Writing the Keetoowah Way), written in the Cherokee communities of northeastern Oklahoma. The pin anchors Tahlequah, Cherokee County, Oklahoma (USGS GNIS 1098744)."
+    },
+    "N50": {
+      "lon": 31.69478,
+      "lat": 26.55695,
+      "place": "Sohag, Egypt",
+      "precision": "regional_anchor",
+      "basis": "The SCAM paper records CLM 359 as a White Monastery codex dated 1002–1003 by its colophon. The monastery stands outside Sohag in Upper Egypt; the pin uses the Sohag city point in GeoNames record 347796 as a regional anchor."
     }
   }
 }
