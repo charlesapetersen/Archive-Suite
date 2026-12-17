@@ -1,4 +1,6 @@
 import Foundation
+import ProcessorCore
+import Vision
 
 /// The Advisor sheet, "Compare routes & trade-offs…" (W49.proc-settings-advisor-advanced; `processor-settings-redesign.md`
 /// §5.6, Option B, approved by the owner 2026-11-25). It replaces the collection interview and the old settings sheet's
@@ -189,6 +191,28 @@ enum SettingsAdvisor {
     static func runChangeWords(_ model: SettingsSheetModel) -> String? {
         let words = model.cards.filter { $0.apply != nil }.map { "\($0.title): \($0.routeName)" }
         return words.isEmpty ? nil : words.joined(separator: "; ")
+    }
+
+    /// Carry the wizard's canonical `WritingCatalog.language` answer to every reader's language setting (S-313).
+    /// Untouched answers leave existing Processing defaults alone.
+    @MainActor
+    static func applyReaderLanguages(
+        _ languages: [String],
+        answered: Bool,
+        defaults d: UserDefaults = .standard,
+        supportedVisionLanguages: [String]? = nil
+    ) {
+        guard answered || !languages.isEmpty else { return }
+        if languages.isEmpty {
+            d.removeObject(forKey: DefaultsKeys.readerLanguages)
+        } else {
+            d.set(languages, forKey: DefaultsKeys.readerLanguages)
+        }
+        let supported = supportedVisionLanguages
+            ?? (try? VNRecognizeTextRequest().supportedRecognitionLanguages())
+            ?? []
+        let visionValue = ReaderLanguageSettings.visionDefaultsValue(for: languages, supported: supported)
+        d.set(visionValue, forKey: DefaultsKeys.visionLanguages)
     }
 
     /// Switch a run setting on. The Claude plan is confirmed first by the caller (`readingByPlan` needs a sign-in

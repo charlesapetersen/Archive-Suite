@@ -1081,7 +1081,12 @@ struct SettingsAdvisorSheet: View {
             guard out.ok else { return out.problem ?? "Setup could not be saved." }
             var appliedReader = reader
             if let estimate { appliedReader.suggestedModelID = estimate.modelID }
-            appliedReader.apply(local: local, features: skipFeatures ? nil : features)
+            appliedReader.apply(
+                local: local,
+                features: skipFeatures ? nil : features,
+                languages: draft.answers.languages,
+                languagesAnswered: draft.answers.isAnswered(.languages)
+            )
             if let estimate, let assignment = estimate.assignment {
                 UserDefaults.standard.set(assignment.stored, forKey: DefaultsKeys.wizardReadingAssignment)
                 if !estimate.readers.isEmpty {
@@ -1119,6 +1124,7 @@ struct SettingsAdvisorSheet: View {
         for change in changes {
             if case .readingByPlan(let model) = change { plan = model } else { SettingsAdvisor.applyRun(change) }
         }
+        SettingsAdvisor.applyReaderLanguages(draft.answers.languages, answered: draft.answers.isAnswered(.languages))
         guard let plan else { onDone(.applied); return }
         // The plan is switched on only once Claude Code's subscription sign-in is confirmed.
         applying = true

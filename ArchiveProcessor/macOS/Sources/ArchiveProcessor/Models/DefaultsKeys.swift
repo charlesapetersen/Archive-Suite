@@ -51,6 +51,7 @@ enum DefaultsKeys {
     /// transcription-only workflow.
     static let visionUseLLMJudgment = "visionUseLLMJudgment"
     static let visionLanguages = "visionLanguages"                 // comma-separated BCP-47 tags
+    static let readerLanguages = "readerLanguages"                 // canonical WritingCatalog.language IDs for every reader
     static let visionFastRecognition = "visionFastRecognition"
     static let visionMinimumConfidence = "visionMinimumConfidence" // 0...1
     static let visionCustomVocabulary = "visionCustomVocabulary"   // comma/newline-separated words

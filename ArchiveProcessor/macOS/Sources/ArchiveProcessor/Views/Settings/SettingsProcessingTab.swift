@@ -96,6 +96,15 @@ struct SettingsProcessingTab: View {
                 .accessibilityIdentifier("ap.settings.visionPhotoRetry")
             }
             if useAppleVision { appleVisionRows }
+            else if let configured = UserDefaults.standard.stringArray(forKey: DefaultsKeys.readerLanguages),
+                    !configured.isEmpty {
+                let names = ReaderLanguageSettings.displayNames(for: configured)
+                if !names.isEmpty {
+                    Text("Languages from Setup: \(names.joined(separator: ", "))")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .accessibilityIdentifier("ap.settings.readerLanguages")
+                }
+            }
         }
     }
 

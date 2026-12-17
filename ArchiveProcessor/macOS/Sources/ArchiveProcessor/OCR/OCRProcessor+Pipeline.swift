@@ -4000,6 +4000,14 @@ extension OCRProcessor {
         recordedConfig.postCorrection = activePostCorrection != nil
         frozen.run = recordedConfig.forRecord
         activeResolvedSettings = frozen
+        let resolvedLanguages = frozen.values[SettingsKey.languages.rawValue]?.value.strings
+            ?? UserDefaults.standard.stringArray(forKey: DefaultsKeys.readerLanguages)
+            ?? []
+        segmentationContext.customPrompt = ReaderLanguageSettings.effectiveCustomPrompt(
+            userPrompt: segmentationContext.customPrompt,
+            languages: resolvedLanguages
+        )
+        runConfig.customOCRPrompt = segmentationContext.customPrompt ?? ""
         if let resumingMixedPDF {
             guard autoReOCR && pdfIndices == resumingMixedPDF.pdfIndices else {
                 isProcessing = false

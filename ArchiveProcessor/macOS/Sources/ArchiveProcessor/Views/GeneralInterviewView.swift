@@ -290,9 +290,11 @@ struct SetupReader {
     /// Skipping Features keeps the saved toggles. An active grouping service still
     /// needs to follow the new reader, even with a separate Advanced estimate.
     @MainActor func apply(local: ManagedOCRModel?, features: SetupFeatures? = nil,
+                          languages: [String] = [], languagesAnswered: Bool = false,
                           defaults d: UserDefaults = .standard) {
         let previous = SetupFeatures(savedIn: d)
         applyReader(local: local, defaults: d)
+        SettingsAdvisor.applyReaderLanguages(languages, answered: languagesAnswered, defaults: d)
         features?.save(d)
         guard (features ?? previous).groupsDocuments,
               choice != nil || !previous.groupsDocuments,

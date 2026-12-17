@@ -3719,9 +3719,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/Settings/SettingsAdvisorSheet.swift` (~L1031); `Views/Settings/AdvisorWizardPages.swift` (~L55); `Views/Settings/SettingsProcessingTab.swift` (~L103–106); `OCR/VisionClient.swift` (~L22); `Settings/SettingsInterviews.swift` (~L473, L760). From `589aeb07f`.
 - **Would confirm it:** `SettingsSheetTestDriver` on a scratch suite: answer Japanese in the wizard, finish with the on-device reader; confirmed if `visionLanguages` is still unset or `en-US`.
 - **Would clear it:** the wizard's answer feeds the reader-language setting on Finish, and Processing shows the same value.
-- **Status:** `open` · verification queued as `W49.proc-s313-verify`.
+- **Status:** `confirmed & fixed` (2026-12-16, `W49.proc-s313-verify`, Gemini 4 Neon). Independently reproduced with a failing check first in `SettingsSheetTestDriver` (`got ["en-US"]` after answering Japanese in the wizard and finishing with Apple Vision). Fixed across every reader (not around one reader's list, per owner 2026-12-14): added `ProcessorCore.ReaderLanguageSettings` projecting canonical `WritingCatalog.language` codes to both Apple Vision (`visionRecognitionLanguages` / `visionDefaultsValue`, matching Vision's live supported BCP-47 list and writing `""` for auto-detect rather than stale `en-US` when unsupported or cleared) and prompt-based readers (`displayNames`, `promptHint`, `effectiveCustomPrompt` for Cloud APIs, Gateway, Managed Local VLMs, Local Agent CLIs, and FoundationModels); persisted canonical codes in `DefaultsKeys.readerLanguages` and wired `SettingsAdvisor.applyReaderLanguages` through `SetupReader.apply`, `SettingsAdvisorSheet.finish`, and `SettingsAdvisorSheet.apply`; surfaced active Setup languages in `SettingsProcessingTab` for non-Vision readers as well as Vision's synced `visionLanguages` field; threaded `ReaderLanguageSettings.effectiveCustomPrompt` in `OCRProcessor.startProcessing`. Verified with `ReaderLanguageSettingsTests` (4/4), `scripts/test-settings-sheet.sh` (ALL PASS), and `scripts/test-settings-tabs.sh` (ALL PASS).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-16 W49.proc-s313-verify (Gemini 4 Neon) — confirmed & fixed.
 
 ### S-314 · A permanent Setup Wizard card duplicates the Setup box in the Process Files sidebar
 

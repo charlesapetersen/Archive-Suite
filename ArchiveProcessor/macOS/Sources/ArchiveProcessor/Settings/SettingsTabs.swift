@@ -50,7 +50,7 @@ enum SettingsTabOwnership {
                        DefaultsKeys.hideSetupWizardCard])
         add(.processing, [
             DefaultsKeys.selectedProvider, DefaultsKeys.useGateway, DefaultsKeys.useLocalAgent, DefaultsKeys.useAppleVision,
-            DefaultsKeys.gatewayManagedModel, DefaultsKeys.visionLanguages, DefaultsKeys.visionUseLLMJudgment, DefaultsKeys.ocrPageKindRouting, DefaultsKeys.visionPhotoRetry,
+            DefaultsKeys.gatewayManagedModel, DefaultsKeys.visionLanguages, DefaultsKeys.readerLanguages, DefaultsKeys.visionUseLLMJudgment, DefaultsKeys.ocrPageKindRouting, DefaultsKeys.visionPhotoRetry,
             DefaultsKeys.taggingModeRaw, DefaultsKeys.datingEnabled, DefaultsKeys.segmentationApproach, DefaultsKeys.segmentationClaudeRoute,
             DefaultsKeys.localSegmenterPartner, DefaultsKeys.reviewDocumentSegmentation, DefaultsKeys.reviewAllProposedBoundaries,
             DefaultsKeys.mergeDocuments,

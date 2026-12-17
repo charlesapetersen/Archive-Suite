@@ -1238,6 +1238,35 @@ enum SettingsSheetTestDriver {
               DefaultsKeys.rotationReviewMode(scratch) == .off)
         check("Local AI keeps features available without a key",
               ReaderChoice.current(scratch) == .managed(.qwen35_9B) && retained.tagging == .automatic)
+        // S-313: wizard writing-system language answer must reach every reader's language setting in Processing.
+        SetupReader(choice: .fastFree).apply(
+            local: nil, features: nil,
+            languages: draft.answers.languages,
+            languagesAnswered: draft.answers.isAnswered(.languages),
+            defaults: scratch
+        )
+        let visionAfterJapanese = VisionOCRSettings.fromDefaults(scratch).languages
+        check("S-313 wizard Japanese answer reaches Apple Vision language setting (got \(visionAfterJapanese))",
+              visionAfterJapanese.contains(where: { $0.hasPrefix("ja") }))
+        check("S-313 wizard Japanese answer persists canonical readerLanguages for all readers",
+              scratch.stringArray(forKey: DefaultsKeys.readerLanguages) == ["ja"]
+              && ReaderLanguageSettings.promptHint(for: ["ja"])?.contains("Japanese") == true)
+        // Historical language unsupported by Apple Vision: Vision gets auto-detect (""), prompt readers get Ottoman Turkish.
+        SetupReader(choice: .higherAccuracyMac).apply(
+            local: .qwen35_9B, features: nil,
+            languages: ["ota"],
+            languagesAnswered: true,
+            defaults: scratch
+        )
+        check("S-313 historical language unsupported by Apple Vision sets auto-detect on Vision and keeps canonical code",
+              VisionOCRSettings.fromDefaults(scratch).languages.isEmpty
+              && scratch.stringArray(forKey: DefaultsKeys.readerLanguages) == ["ota"]
+              && ReaderLanguageSettings.promptHint(for: ["ota"])?.contains("Ottoman Turkish") == true)
+        // Untouched languages leave existing Processing defaults alone.
+        scratch.set("fr-FR", forKey: DefaultsKeys.visionLanguages)
+        SetupReader(choice: .fastFree).apply(local: nil, features: nil, languages: [], languagesAnswered: false, defaults: scratch)
+        check("S-313 untouched wizard languages preserve existing Processing language setting",
+              VisionOCRSettings.fromDefaults(scratch).languages == ["fr-FR"])
         let summary = resolver.advisorSummary
         check("Sidebar uses the effective limits", summary.contains("5 hours") && summary.contains("$0"))
         let card = WorkflowCard(title: "Setup Wizard", summary: summary,
