@@ -2452,7 +2452,7 @@ def build_world_era(built: dict) -> dict:
     for row in pub.get("extension_coverage") or []:
         ext_cov_by_stratum.setdefault(row["stratum"], []).append(row)
 
-    local_tokens = ("apple vision", "mac", "mlx", "local", "paddleocr", "qwen3-vl", "qwen3.5", "lighton", "ovis", "churro")
+    local_tokens = ("apple vision", "mac", "mlx", "local", "paddleocr", "qwen3-vl", "qwen3.5", "lighton", "ovis", "churro", "xiaomi")
     for row in pub.get("extension_scores") or []:
         sid = row.get("stratum")
         if not sid or row.get("nes") is None:

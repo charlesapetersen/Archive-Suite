@@ -1,0 +1,208 @@
+{
+  "report": "bench-corpus/ext-l33-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 33,
+  "selected_manifest_sha256": "1f69d2c30dbfb3ae5020073518a44ea337feabf3ff0e5af6822f93284e1d401c",
+  "rows": [
+    {
+      "stratum": "L33",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Handwritten colonial Spanish correspondence and register prompt, low effort",
+      "pages": 33,
+      "with_text": 33,
+      "nes": 0.7970761131669826,
+      "nes_answered": 0.7970761131669826,
+      "word_f1": 0.6994061141986596,
+      "cer": 0.23131139324158934,
+      "nes_ci95": [
+        0.7708611065854872,
+        0.8235309456884814
+      ],
+      "word_f1_ci95": [
+        0.6737647371395389,
+        0.7248143508646879
+      ],
+      "median_nes": 0.7905056759545923,
+      "chars_read": 28972,
+      "truth_chars": 27684,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 33,
+      "status_counts": {
+        "ok": 33
+      },
+      "report": "bench-corpus/ext-l33-hydrogen-20261217.md"
+    }
+  ],
+  "by_layout": {
+    "prose": {
+      "hydrogen": {
+        "pages": 9,
+        "nes": 0.8942148516221684,
+        "nes_ci95": [
+          0.8798414544576839,
+          0.9074682875379082
+        ],
+        "median_nes": 0.8934707903780069,
+        "word_f1": 0.7237098895899656,
+        "word_f1_ci95": [
+          0.6665494022439337,
+          0.7767894473592745
+        ],
+        "cer": 0.1057851483778316
+      },
+      "xiaomi_ocr_0": {
+        "pages": 9,
+        "nes": 0.7068326551116022,
+        "nes_ci95": [
+          0.6946633553403175,
+          0.7186429257339062
+        ],
+        "median_nes": 0.7041755130927105,
+        "word_f1": 0.38244399699513854,
+        "word_f1_ci95": [
+          0.3440043527276295,
+          0.42554997737523087
+        ]
+      },
+      "paddle_vl16": {
+        "pages": 9,
+        "nes": 0.6545280040960813,
+        "nes_ci95": [
+          0.6305026922864022,
+          0.6805527664452935
+        ],
+        "median_nes": 0.6469055374592834,
+        "word_f1": 0.34611957514023856,
+        "word_f1_ci95": [
+          0.3052844023765729,
+          0.3903164469308691
+        ]
+      }
+    },
+    "register": {
+      "hydrogen": {
+        "pages": 24,
+        "nes": 0.7606490862462879,
+        "nes_ci95": [
+          0.7364274965993093,
+          0.7839789820843018
+        ],
+        "median_nes": 0.7617086730400474,
+        "word_f1": 0.6902921984269198,
+        "word_f1_ci95": [
+          0.6633061675420948,
+          0.7179630993895298
+        ],
+        "cer": 0.27838373506549846
+      },
+      "xiaomi_ocr_0": {
+        "pages": 24,
+        "nes": 0.7143830250456205,
+        "nes_ci95": [
+          0.6924653534022454,
+          0.7338549417566658
+        ],
+        "median_nes": 0.7199088838268792,
+        "word_f1": 0.4286071207781469,
+        "word_f1_ci95": [
+          0.403521784403719,
+          0.45360777794723395
+        ]
+      },
+      "paddle_vl16": {
+        "pages": 24,
+        "nes": 0.4166467855041697,
+        "nes_ci95": [
+          0.30282982040888684,
+          0.5286128959337894
+        ],
+        "median_nes": 0.5001608625711926,
+        "word_f1": 0.2693722754501781,
+        "word_f1_ci95": [
+          0.2154114903199909,
+          0.31984690866232607
+        ]
+      }
+    }
+  },
+  "paired_comparison": {
+    "Xiaomi-OCR-0 (Colab T4)": {
+      "prior": "ext-b5a-xiaomi-ocr-0-20261216.json",
+      "nes": {
+        "n": 33,
+        "delta": 0.08475227992154892,
+        "p": 9.999000099990002e-05,
+        "lo": 0.05858514598841558,
+        "hi": 0.1115625530574441,
+        "hydrogen_higher": 28,
+        "xiaomi_higher": 5,
+        "ties": 0
+      },
+      "word_f1": {
+        "n": 33,
+        "delta": 0.28338893627042405,
+        "p": 9.999000099990002e-05,
+        "lo": 0.25422200877117035,
+        "hi": 0.3141904024083212,
+        "hydrogen_higher": 33,
+        "xiaomi_higher": 0,
+        "ties": 0
+      }
+    },
+    "PaddleOCR-VL-1.6 (Colab T4)": {
+      "prior": "ext-b5a-paddleocr-vl16-20261216.json",
+      "nes": {
+        "n": 33,
+        "delta": 0.3155526316832007,
+        "p": 9.999000099990002e-05,
+        "lo": 0.2407617872120295,
+        "hi": 0.3989416361845766,
+        "hydrogen_higher": 33,
+        "paddle_higher": 0,
+        "ties": 0
+      },
+      "word_f1": {
+        "n": 33,
+        "delta": 0.4091027570148286,
+        "p": 9.999000099990002e-05,
+        "lo": 0.36643334767085434,
+        "hi": 0.4531822486433446,
+        "hydrogen_higher": 33,
+        "paddle_higher": 0,
+        "ties": 0
+      }
+    }
+  },
+  "scoring": {
+    "prompt_sha256": "a66e857c5c5cc88e06e5a4bb908218962c5bda6842e2b8b487c6108044f6e939",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 33,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 14.736,
+    "sum_successful_request_s": 484.379,
+    "output_tokens": 41425,
+    "quota_checks": 14,
+    "quota_start": {
+      "weekly": 0.9239564538002014,
+      "5h": 0.834571123123169
+    },
+    "quota_end": {
+      "weekly": 0.9228184819221497,
+      "5h": 0.8257182836532593
+    }
+  }
+}
