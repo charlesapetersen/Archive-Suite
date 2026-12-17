@@ -173,6 +173,17 @@ material. [Sol measurement](../ArchiveProcessor/segbench-results/bench-corpus/ex
 [Hydrogen comparison](../ArchiveProcessor/segbench-results/bench-corpus/ext-wave8-hydrogen-20261214.md) ·
 [Apple Vision measurement](../ArchiveProcessor/segbench-results/bench-corpus/ext-n15-apple-vision-20261216.md).
 
+**Swahili Ajami poetry.** On 40 handwritten pages of *Utendi wa Jaʿfar*
+(Manuscript R, `N52`), Gemini 4 Hydrogen Low returned Arabic-script text
+on all 40 pages with exact line counts and zero marginal-numeral leakage,
+scoring **69.74% strict NES** (**22.92% word F1**, **30.57% CER**). Most
+of the strict error comes from dense Swahili vowel marks (harakat) and
+extended Ajami consonants (`U+06A0`, `U+067E`): stripping combining marks
+raises Hydrogen to **87.52% NES** and **51.18% word F1**. Even though it
+far outperforms West African Ajami strata, vocalized Swahili Ajami still
+needs specialist review before relying on exact words.
+[Hydrogen N52 card](../ArchiveProcessor/segbench-results/bench-corpus/ext-n52-hydrogen-20261217.md).
+
 ---
 
 ## A 4-step verification workflow for historians
