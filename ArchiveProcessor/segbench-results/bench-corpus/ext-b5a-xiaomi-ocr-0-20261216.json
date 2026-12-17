@@ -1,0 +1,321 @@
+{
+  "report": "bench-corpus/ext-b5a-small-20261216.md",
+  "pack_name": "b5a-small-20261216",
+  "candidate": "xiaomi-ocr-0",
+  "model": "SeerRay-Lab/Xiaomi-OCR-0",
+  "revision": "ff990be318c4c68f7e621dd690231200f47e48c4",
+  "versions": {
+    "torch": "2.13.0",
+    "transformers": "5.17.0",
+    "vllm": "0.31.0",
+    "docling-core": null
+  },
+  "runtime": "Google Colab T4, vLLM 0.31.0, torch 2.13.0, transformers 5.17.0",
+  "settings": {
+    "adapter": "vllm",
+    "greedy": true,
+    "max_new_tokens": 8192,
+    "max_model_len": 16384,
+    "reduce": "plain",
+    "prompt_sha256": "fd7abd1ca91c0133edb93a6da0d52d6d57a51a9076867fd467ab1ddd7e50fb20"
+  },
+  "input_manifest_sha256": "f21565ad65e61a185afb03c4d142df98d0114171d30cb962ba952851c3fe17dc",
+  "timing": {
+    "pages": 390,
+    "load_seconds": 582.0,
+    "wall_seconds": 1488.2,
+    "counts": {
+      "ok": 390,
+      "cap": 0,
+      "error": 0
+    }
+  },
+  "bootstrap": {
+    "unit": "page",
+    "iterations": 10000,
+    "seed": 52
+  },
+  "real_spend_usd": 0,
+  "rows": [
+    {
+      "stratum": "E17",
+      "reader": "Xiaomi-OCR-0 (Colab T4)",
+      "setting": "vLLM greedy, 8192 tok, float16",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.9945562529892469,
+      "word_f1": 0.9849492761023342,
+      "chars_read": 45007,
+      "truth_chars": 52406,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.9907608545240049,
+        0.9973520860487687
+      ],
+      "word_f1_ci95": [
+        0.98087791452596,
+        0.9886923515170798
+      ],
+      "median_nes": 0.9973208305425318,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.9945562529892469,
+      "non_cap_word_f1": 0.9849492761023342,
+      "wall_seconds": 81.05,
+      "report": "bench-corpus/ext-b5a-small-20261216.md"
+    },
+    {
+      "stratum": "E18",
+      "reader": "Xiaomi-OCR-0 (Colab T4)",
+      "setting": "vLLM greedy, 8192 tok, float16",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.9115194627618284,
+      "word_f1": 0.930395465669849,
+      "chars_read": 15836,
+      "truth_chars": 15777,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.888155689333359,
+        0.9291146358077965
+      ],
+      "word_f1_ci95": [
+        0.9177440211031259,
+        0.9400716696377686
+      ],
+      "median_nes": 0.9313304721030042,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.9115194627618284,
+      "non_cap_word_f1": 0.930395465669849,
+      "wall_seconds": 108.16,
+      "report": "bench-corpus/ext-b5a-small-20261216.md"
+    },
+    {
+      "stratum": "L33",
+      "reader": "Xiaomi-OCR-0 (Colab T4)",
+      "setting": "vLLM greedy, 8192 tok, float16",
+      "pages": 33,
+      "with_text": 33,
+      "nes": 0.7123238332454337,
+      "word_f1": 0.41601717792823556,
+      "chars_read": 24785,
+      "truth_chars": 34266,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.6960853047215723,
+        0.7271823327400005
+      ],
+      "word_f1_ci95": [
+        0.3932242990897794,
+        0.43804818479094637
+      ],
+      "median_nes": 0.7140065146579804,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.7123238332454337,
+      "non_cap_word_f1": 0.41601717792823556,
+      "wall_seconds": 35.96,
+      "report": "bench-corpus/ext-b5a-small-20261216.md"
+    },
+    {
+      "stratum": "L34",
+      "reader": "Xiaomi-OCR-0 (Colab T4)",
+      "setting": "vLLM greedy, 8192 tok, float16",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.29870373930694905,
+      "word_f1": 0.4485865757040649,
+      "chars_read": 29876,
+      "truth_chars": 33656,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.2839749447678839,
+        0.31525949051058466
+      ],
+      "word_f1_ci95": [
+        0.41783263415722366,
+        0.4771780952905166
+      ],
+      "median_nes": 0.2885771543086172,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.29870373930694905,
+      "non_cap_word_f1": 0.4485865757040649,
+      "wall_seconds": 99.72,
+      "report": "bench-corpus/ext-b5a-small-20261216.md"
+    },
+    {
+      "stratum": "N14",
+      "reader": "Xiaomi-OCR-0 (Colab T4)",
+      "setting": "vLLM greedy, 8192 tok, float16",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.027803070034103428,
+      "word_f1": 0.0,
+      "chars_read": 8596,
+      "truth_chars": 20932,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.015566707497704182,
+        0.04220403873450618
+      ],
+      "word_f1_ci95": [
+        0.0,
+        0.0
+      ],
+      "median_nes": 0.010324483775811188,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.027803070034103428,
+      "non_cap_word_f1": 0.0,
+      "wall_seconds": 222.17,
+      "report": "bench-corpus/ext-b5a-small-20261216.md"
+    },
+    {
+      "stratum": "N15",
+      "reader": "Xiaomi-OCR-0 (Colab T4)",
+      "setting": "vLLM greedy, 8192 tok, float16",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.09920737421744921,
+      "word_f1": 0.0,
+      "chars_read": 9419,
+      "truth_chars": 28786,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.0857028882841141,
+        0.11307689454121943
+      ],
+      "word_f1_ci95": [
+        0.0,
+        0.0
+      ],
+      "median_nes": 0.096551724137931,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.09920737421744921,
+      "non_cap_word_f1": 0.0,
+      "wall_seconds": 455.18,
+      "report": "bench-corpus/ext-b5a-small-20261216.md"
+    },
+    {
+      "stratum": "N22",
+      "reader": "Xiaomi-OCR-0 (Colab T4)",
+      "setting": "vLLM greedy, 8192 tok, float16",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.2827938009080415,
+      "word_f1": 0.0007662835249042145,
+      "chars_read": 47210,
+      "truth_chars": 43754,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.2780242696582774,
+        0.28765957359953187
+      ],
+      "word_f1_ci95": [
+        0.0,
+        0.0019293924466338257
+      ],
+      "median_nes": 0.282316442605998,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.2827938009080415,
+      "non_cap_word_f1": 0.0007662835249042145,
+      "wall_seconds": 99.69,
+      "report": "bench-corpus/ext-b5a-small-20261216.md"
+    },
+    {
+      "stratum": "N25",
+      "reader": "Xiaomi-OCR-0 (Colab T4)",
+      "setting": "vLLM greedy, 8192 tok, float16",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.01344945789029536,
+      "word_f1": 0.0,
+      "chars_read": 4912,
+      "truth_chars": 26196,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.006751278481783104,
+        0.02100999761347146
+      ],
+      "word_f1_ci95": [
+        0.0,
+        0.0
+      ],
+      "median_nes": 0.0,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.01344945789029536,
+      "non_cap_word_f1": 0.0,
+      "wall_seconds": 57.08,
+      "report": "bench-corpus/ext-b5a-small-20261216.md"
+    },
+    {
+      "stratum": "N48",
+      "reader": "Xiaomi-OCR-0 (Colab T4)",
+      "setting": "vLLM greedy, 8192 tok, float16",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.15619755524040324,
+      "word_f1": 0.0005895855986468527,
+      "chars_read": 23526,
+      "truth_chars": 52483,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.14386646533670783,
+        0.1689267241654696
+      ],
+      "word_f1_ci95": [
+        0.0,
+        0.0015537030324996978
+      ],
+      "median_nes": 0.1507936507936508,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.15619755524040324,
+      "non_cap_word_f1": 0.0005895855986468527,
+      "wall_seconds": 247.76,
+      "report": "bench-corpus/ext-b5a-small-20261216.md"
+    },
+    {
+      "stratum": "N8",
+      "reader": "Xiaomi-OCR-0 (Colab T4)",
+      "setting": "vLLM greedy, 8192 tok, float16",
+      "pages": 37,
+      "with_text": 37,
+      "nes": 0.5142272275933992,
+      "word_f1": 0.21276935442668982,
+      "chars_read": 28761,
+      "truth_chars": 47493,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.4216044352638991,
+        0.6064786629497345
+      ],
+      "word_f1_ci95": [
+        0.16401509309527185,
+        0.2616463624039263
+      ],
+      "median_nes": 0.32495511669658883,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.5142272275933992,
+      "non_cap_word_f1": 0.21276935442668982,
+      "wall_seconds": 94.91,
+      "report": "bench-corpus/ext-b5a-small-20261216.md"
+    }
+  ]
+}
