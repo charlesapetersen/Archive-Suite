@@ -5,7 +5,10 @@
 **Keep shipped-c1 as the Local Segmenter default.** The two-run gate failed, and seed 47 placed 81.61% of
 eligible sealed-shelf pages in their exact documents, 10.92 percentage points below shipped-c1's 92.53%.
 Seed 47 would have flagged 47.22 fewer gaps per 100 pages for review. It introduced four false splits and
-regressed on both non-periodical boxes.
+regressed on both non-periodical boxes. The seed 47 of this report is Arm A seed 47 (adapter `19be4488…`,
+bundle `c157d0a4…`), a 1C-1 continuation; it is not the `seed-47` c3 challenger (`c1a8e5ad…312ef9`) of
+[seg-general-eval-ship.md](seg-general-eval-ship.md), which scored 86.78% with one false split on the same 174
+pages and is the arm of `W46.seg-seed47-ab-owner-collections` (measurement review pass 24, finding 12).
 
 ## Training, conversion, and development
 
@@ -45,6 +48,10 @@ choosing the window that extends furthest past the first uncovered gap. The held
 from the 100-window frozen Arm A validation split, chosen by round-robin across its 15 frozen box IDs
 until at least 267 unique gaps were covered. The resulting 310 known gaps include 97 starts. Its labels
 are frozen tag and teacher agreements. The check has no independent owner rulings on those validation gaps.
+Those labels are teacher-derived (Qwen3.5 27B, the teacher shipped-c1 learned from; `seg-general-data.md`
+line 56) and shared with the shipped model's training, so shipped-c1's held-out gap accuracy measures
+agreement with its own teacher and the seeds' deficits are departures from it; the Lincoln anchor below is the
+independent evidence (measurement review pass 24, finding 13).
 
 | Gate input | SHA-256 |
 | --- | --- |

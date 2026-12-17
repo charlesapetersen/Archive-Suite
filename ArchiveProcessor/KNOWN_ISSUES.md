@@ -88,6 +88,7 @@ leader dots even when OCR reads the same leader as a mixture of periods and elli
 ## FIXED (2026-12-16) — Setup Wizard hid page privacy and could ignore a weekly subscription budget
 
 - Limits puts “Keep pages on this Mac” in a banner and defaults it to off when no privacy choice has been saved. With it off, the budget and plan tier affect the recommendation before sign-in. Storage & Connections uses the selected CLI’s estimate and explains how to choose another reader if the subscription is unsupported. The combined Round 6 check will try the flow in the app. (accepted: fixed by W50.beta2-proc-r6-wizard-privacy-and-subscription)
+- The weekly capacities the wizard charges signed-in Codex and Gemini plans against (600 / 500 / 700 pages a week at the low tier, ×5 and ×10; `SettingsSolver.swift` line 65) are rounded estimates with no recorded source, and a plan whose tier was not chosen is costed at the low tier for Codex and Gemini while an uncalibrated Claude plan stays unknown (line 338). The wizard prefixes "roughly" to an uncalibrated figure. (queued: W46.p24-wizard-estimate-receipts)
 
 ## FIXED (2026-12-15) — Round 5 local tagging repeatedly reloaded the same models
 
@@ -120,7 +121,7 @@ leader dots even when OCR reads the same leader as a mixture of periods and elli
 ## FIXED (2026-12-14) — Setup Wizard skipped Codex setup and offered to install existing CLIs
 
 - Setup Wizard and Settings offer guided setup for Claude Code, OpenAI Codex CLI and the Antigravity CLI (`agy`). The subscription step checks the login shell and common install folders on open, and guided setup shows Install only when the executable is missing. Antigravity verification sends its headless prompt as one stream-json message on stdin. Its sheet explains Google sign-in. (accepted: fixed by W50.beta2-proc-cli-wizard-autodetect)
-- The Antigravity CLI (`agy`) route reads with `agy`'s own default Gemini model. Its model names (`agy models`, e.g. `gemini-4-hydrogen-low`) are not the API ids the benchmarks measured, so a page-kind run gives handwritten pages no separate pick on it, and the wizard's accuracy and pace estimates for it still come from the Gemini 3.8 Flash API benchmark. Each call denies `agy` every command, file write, MCP tool and URL for that session, since its print mode otherwise runs tools without asking. Whether Google's terms allow another app to drive `agy` this way was not established; the owner chose to switch on 2026-12-16. (accepted: owner call 2026-12-16, W50.beta2-proc-gemini-agy-route)
+- The Antigravity CLI (`agy`) route reads with `agy`'s own default Gemini model. Its model names (`agy models`, e.g. `gemini-4-hydrogen-low`) are not the API ids the benchmarks measured, so a page-kind run gives handwritten pages no separate pick on it, and the wizard's accuracy and pace estimates for it still come from the Gemini 3.5 Flash API benchmark (the `gemini3.5-flash` route row; this line said 3.8 Flash until measurement review pass 24 corrected it, and `W46.p24-wizard-estimate-receipts` decides whether a measured Gemini 4 app-request row replaces the proxy). Each call denies `agy` every command, file write, MCP tool and URL for that session, since its print mode otherwise runs tools without asking. Whether Google's terms allow another app to drive `agy` this way was not established; the owner chose to switch on 2026-12-16. (accepted: owner call 2026-12-16, W50.beta2-proc-gemini-agy-route)
 
 ## FIXED (2026-12-14) — Finishing Setup Wizard left local models at 0 MB installed
 
@@ -173,7 +174,7 @@ leader dots even when OCR reads the same leader as a mixture of periods and elli
 
 ## FIXED (2026-12-16) — A conflicting local detector can send clearly upright pages to Rotation Review
 
-- When Apple Vision sees an upright page and PP-LCNet proposes a turn, Processor now checks Indra Tiny on this Mac. A confident upright result clears the uncertainty for the default uncertain-pages review. The original suggestion still goes to review when the extra check is inconclusive. (accepted: fixed by W50.beta2-proc-r5-rotation-tiebreaker)
+- When Apple Vision sees an upright page and PP-LCNet proposes a turn, Processor now checks Indra Tiny on this Mac. A confident upright result clears the uncertainty for the default uncertain-pages review. The original suggestion still goes to review when the extra check is inconclusive. The clearance rule's safety evidence is small: on the 119 held-out pages at four turns it fired 7 times (6 upright, 1 turned) and cleared 2, both correctly, at upstream `indra-ocr` 1.3.1's 0.95 cutoff, which was not calibrated on archive photos (`segbench-results/rotation-routes.md` lines 285–290; measurement review pass 24, finding 8). A larger turned held-out set re-runs that replay before the cutoff is tuned. (accepted: fixed by W50.beta2-proc-r5-rotation-tiebreaker; the evidence size was measured by W46.p23-rotation-tiebreaker-excluded-pages's replay of every held-out page, and no larger turned set exists yet)
 
 ## FIXED (2026-12-15) — Local and subscription runs showed disputed pages bare in Rotation Review
 
