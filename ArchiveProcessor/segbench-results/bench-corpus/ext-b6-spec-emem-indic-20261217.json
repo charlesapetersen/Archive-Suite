@@ -1,0 +1,97 @@
+{
+  "report": "bench-corpus/ext-b6-spec-emem-indic-20261217.md",
+  "pack_name": "b6-spec-emem-indic-20261217",
+  "candidate": "emem-indic-ocr-v1",
+  "model": "ememdev/emem-indic-ocr-v1",
+  "revision": "9d5592ce6e4abfd0537504f4caa942824fe08e3f",
+  "versions": {
+    "torch": "2.13.0",
+    "transformers": "5.17.0",
+    "vllm": "0.31.0",
+    "docling-core": null
+  },
+  "runtime": "Google Colab T4, vLLM 0.31.0, torch 2.13.0, transformers 5.17.0",
+  "settings": {
+    "adapter": "vllm",
+    "greedy": true,
+    "max_new_tokens": 8192,
+    "max_model_len": 16384,
+    "reduce": "plain",
+    "prompt_sha256": "d715a33c90db45b3c55e06be0210b87cbc9d97c0b84dc5d30edc331f8e65e2ff"
+  },
+  "input_manifest_sha256": "89e98afe05e2e3cbd4739df6ade632f90edb2720dc6ca591bb538343c79645c7",
+  "timing": {
+    "pages": 80,
+    "load_seconds": 157.1,
+    "wall_seconds": 205.9,
+    "counts": {
+      "ok": 79,
+      "cap": 1,
+      "error": 0
+    }
+  },
+  "bootstrap": {
+    "unit": "page",
+    "iterations": 10000,
+    "seed": 52
+  },
+  "real_spend_usd": 0,
+  "rows": [
+    {
+      "stratum": "N11",
+      "reader": "emem-indic-ocr-v1 (Colab T4)",
+      "setting": "vLLM float16, merged/ checkpoint",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.8113850175922703,
+      "word_f1": 0.7798251358052867,
+      "chars_read": 38233,
+      "truth_chars": 31238,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.7334791997457385,
+        0.8795069136144708
+      ],
+      "word_f1_ci95": [
+        0.7355260922975401,
+        0.8189323864157968
+      ],
+      "median_nes": 0.9407744874715261,
+      "cap_pages": 1,
+      "error_pages": 0,
+      "non_cap_nes": 0.831680294574335,
+      "non_cap_word_f1": 0.7821471768073924,
+      "wall_seconds": 120.83,
+      "report": "bench-corpus/ext-b6-spec-emem-indic-20261217.md"
+    },
+    {
+      "stratum": "N22",
+      "reader": "emem-indic-ocr-v1 (Colab T4)",
+      "setting": "vLLM float16, merged/ checkpoint",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.89841062155851,
+      "word_f1": 0.7925728502319693,
+      "chars_read": 44856,
+      "truth_chars": 43754,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.8784936982220541,
+        0.9102698105693527
+      ],
+      "word_f1_ci95": [
+        0.7722922259202972,
+        0.8107973467781404
+      ],
+      "median_nes": 0.9070967741935484,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.89841062155851,
+      "non_cap_word_f1": 0.7925728502319693,
+      "wall_seconds": 92.76,
+      "report": "bench-corpus/ext-b6-spec-emem-indic-20261217.md"
+    }
+  ]
+}
