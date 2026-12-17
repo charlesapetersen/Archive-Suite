@@ -84,6 +84,16 @@ Choose a reader in the **Setup Wizard** or pick a preset in **Settings ▸ Gener
 
 **Readers under evaluation, December 16, 2026.** On the separate 96-page owner panel, CPU Indra OCR 1.2 scored **84.76% NES** at a median **0.239 seconds per page**. Indra Tiny scored **78.82%** at **0.165 seconds per page**. On a 12-page pilot drawn from that panel, the Mac version of **PaddleOCR-VL 1.8 (8-bit)** scored **85.77%** at a median **4.40 seconds per page**, the highest similarity among the eight tested routes on those pages. These figures describe benchmark trials. The table above lists the options to start with in Processor. [Indra and compact-reader measurement card](../ArchiveProcessor/segbench-results/indra-bhl-compact-20261216.md).
 
+**Western Yiddish Vaybertaytsh print.** On 40 pages of the 1737 Amsterdam
+Ashkenazi community regulations (*Takkanot*), Apple Vision returned sparse
+Latin/numeric fragments in 10.67 seconds with zero Hebrew-script letters
+(1.12% character similarity, 0.10% exact-word F1), and PaddleOCR-VL 1.6 on Mac
+also failed (2.12% character similarity). GPT-6.2 Sol scored 90.95% character
+similarity (69.02% exact-word F1) and Gemini 4 Hydrogen Low scored 87.78% on
+the same pages. Use a cloud reader (or a Hebrew/Yiddish HTR specialist) rather
+than Apple Vision or PaddleOCR-VL 1.6 for historical Yiddish print.
+[Measurement card](../ArchiveProcessor/segbench-results/bench-corpus/ext-e11-apple-vision-20261216.md).
+
 **Indonesian newspapers.** On 40 full broadsheet scans from 1960–1965
 (*Bintang Timur*, *Duta Masjarakat* and *Indonesia Merdeka*), Apple Vision
 returned text on every page in 20.58 seconds and averaged 21.77% exact-word F1

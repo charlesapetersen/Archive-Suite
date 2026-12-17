@@ -41385,6 +41385,29 @@
    },
    {
     "stratum": "E11",
+    "reader": "Apple Vision",
+    "setting": "Automatic language (macOS 27.2.1)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.01121741929901493,
+    "word_f1": 0.0010042635000956572,
+    "chars_read": 1553,
+    "truth_chars": 50133,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.00836812956648694,
+     0.01425232552609038
+    ],
+    "word_f1_ci95": [
+     0.00017421602787456446,
+     0.0020590857021759784
+    ],
+    "report": "bench-corpus/ext-e11-apple-vision-20261216.md",
+    "route": "local"
+   },
+   {
+    "stratum": "E11",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Western Yiddish print prompt, low effort",
     "pages": 40,
@@ -64252,6 +64275,12 @@
        }
       ],
       "local": [
+       {
+        "nes": 1.12,
+        "reader": "Apple Vision",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
        {
         "nes": 2.12,
         "reader": "PaddleOCR-VL 1.6 bf16 (Mac, MLX)",
