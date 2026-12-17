@@ -291,12 +291,10 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
 
 .we-land-path { fill: #e6dfd2; stroke: rgba(90,80,68,.42); stroke-width: .7; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
 [data-theme="dark"] .we-land-path { fill: #302c27; stroke: rgba(237,228,213,.24); }
-.we-land-path.is-backdrop { fill: #efe9de; stroke: none; }
-[data-theme="dark"] .we-land-path.is-backdrop { fill: #26231f; stroke: none; }
-.we-contemp-border { fill: none; stroke: rgba(115,72,38,.5); stroke-width: .75; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
-[data-theme="dark"] .we-contemp-border { stroke: rgba(232,178,128,.38); }
-.we-hist-polity { fill: #e3dbcd; stroke: rgba(115,72,38,.58); stroke-width: .85; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
-[data-theme="dark"] .we-hist-polity { fill: #332e29; stroke: rgba(232,178,128,.45); }
+.we-contemp-border { fill: none; stroke: rgba(90,80,68,.24); stroke-width: .55; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+[data-theme="dark"] .we-contemp-border { stroke: rgba(237,228,213,.20); }
+.we-hist-polity { fill: none; stroke: rgba(115,72,38,.28); stroke-width: .6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+[data-theme="dark"] .we-hist-polity { fill: none; stroke: rgba(232,178,128,.24); }
 .we-map-wrap { cursor: grab; user-select: none; }
 .we-map-wrap.is-dragging { cursor: grabbing; }
 .we-zoom-bar { position: absolute; top: 10px; right: 12px; z-index: 6; display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; background: var(--tan); border: 1px solid var(--dark-tan); font: 600 .75rem/1 var(--mono); white-space: nowrap; }
@@ -410,7 +408,7 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
         <div class="we-slider-box">
           <div class="we-slider-head">
             <strong>Historical period</strong>
-            <span id="we-era-readout">All eras (Medieval – Present)</span>
+            <span id="we-era-readout">All eras (Antiquity – Present)</span>
           </div>
           <input id="we-era-slider" class="we-slider" type="range" min="0" max="6" step="1" value="0" aria-label="Filter map by historical era">
           <div class="we-slider-ticks" id="we-slider-ticks" role="group" aria-label="Historical era stops"></div>
@@ -420,6 +418,10 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
         </div>
         <div class="we-control-row" id="we-metric-pills" role="group" aria-label="Map shading metric">
           <span class="we-control-label">Color</span>
+        </div>
+        <div class="we-control-row" id="we-border-toggle-row" role="group" aria-label="Polity boundaries visibility">
+          <span class="we-control-label">Borders</span>
+          <button type="button" id="we-borders-toggle" class="we-pill" aria-pressed="true">Polity boundaries: On</button>
         </div>
       </div>
       <div class="we-shape-legend" aria-label="Marker shape legend by document medium">
@@ -439,10 +441,10 @@ footer a:hover, footer a:focus-visible, .methods-item > summary:hover { color: v
         __WORLD_MAP_SVG__
         <div class="we-tooltip" id="we-tooltip" hidden></div>
       </div>
-      <p class="we-basemap-caption" id="we-basemap-caption" aria-live="polite">Basemap: Natural Earth 50m physical coastlines only (all eras combined).</p>
+      <p class="we-basemap-caption" id="we-basemap-caption" aria-live="polite">Basemap: Natural Earth 50m physical coastlines (very subtle contemporary boundaries appear on zoom; toggle Borders to hide).</p>
       <details class="carto-disclosure">
         <summary>Cartographic &amp; provenance notes</summary>
-        <p class="carto-note"><strong>Cartographic note:</strong> Following historical-linguistic atlases such as WALS and Glottolog, strata are plotted as georeferenced provenance markers (shape = document medium, color = reading accuracy) rather than filled nation-state polygons. A <em>provenance</em> pin names an evidenced creation place, imprint, or single archive; a <em>regional anchor</em> is a conventional point for a multi-origin corpus; a <em>planned anchor</em> is provisional until pages exist. When you select a single historical era on the slider, faint representative polity outlines for that era appear (c. 1400, c. 1650, c. 1880, or c. 1960) while the benchmarked documents span the broader period. Physical coastlines: Natural Earth 50m (Public Domain); historical boundary snapshots: <em>aourednik/historical-basemaps</em> (GNU GPLv3). Scroll, double-click, or use +/− to zoom up to 36×; drag to pan.</p>
+        <p class="carto-note"><strong>Cartographic note:</strong> Following historical-linguistic atlases such as WALS and Glottolog, strata are plotted as georeferenced provenance markers (shape = document medium, color = reading accuracy) rather than filled nation-state polygons. A <em>provenance</em> pin names an evidenced creation place, imprint, or single archive; a <em>regional anchor</em> is a conventional point for a multi-origin corpus; a <em>planned anchor</em> is provisional until pages exist. Pre-0 BCE through 1500–1750 display physical coastlines only (Natural Earth 50m, Public Domain) to avoid anachronistic or low-resolution pre-modern borders. For 1750–1900 and 1900–Present, very subtle state boundaries from <em>CShapes 2.0</em> (Schvitz et al. 2022, ETH Zurich; 1886 and 1960 snapshots) are shown; on All eras, very subtle contemporary boundaries appear only as you zoom in. Use the <em>Polity boundaries</em> toggle to hide all boundaries. Scroll, double-click, or use +/− to zoom up to 36×; drag to pan.</p>
       </details>
       <details style="margin-top:.85rem">
         <summary>Show Region × Era stratum grid</summary>
@@ -798,6 +800,7 @@ if (corpusCounts?.total_pages) get("world-era-corpus-total").textContent =
   `${number(corpusCounts.total_pages)} benchmark pages include ${number(corpusCounts.extension_pages)} extension pages and ${number(corpusCounts.frozen_pages)} baseline pages.`;
 let weRegion = "all", weEra = "all", weMedium = "all", weStatus = "all", weSelected = null;
 let weMetric = "cloud";
+let weShowBorders = true;
 let weSort = {key: "id", direction: "ascending"};
 const weEraStops = [
   {id: "all", label: "All eras", full: "All eras (Antiquity – Present)"},
@@ -1230,6 +1233,7 @@ function syncMapZoom(skipLabels = false) {
   if (bIn) bIn.disabled = weZoom.zoom >= 35.99;
   if (bOut) bOut.disabled = weZoom.zoom <= 1.001;
   if (bRst) bRst.disabled = weZoom.zoom <= 1.001;
+  syncPolityLayers(svg);
   if (!skipLabels) syncZoomLabels(svg);
 }
 
@@ -1393,6 +1397,44 @@ function markerFill(item) {
   return item.corpus === "frozen_895" ? "#1a7ab8" : "#56b3e6";
 }
 
+function syncPolityLayers(svg) {
+  if (!svg) return;
+  const eraBorderCaption = {
+    all: weShowBorders
+      ? "Basemap: Natural Earth 50m physical coastlines (very subtle contemporary boundaries appear on zoom)."
+      : "Basemap: Natural Earth 50m physical coastlines only (polity boundaries hidden).",
+    pre0: "Basemap: Natural Earth 50m physical coastlines (Public Domain; materials span pre-0 BCE).",
+    "0_1000": "Basemap: Natural Earth 50m physical coastlines (Public Domain; materials span 0–1000 CE).",
+    "1000_1500": "Basemap: Natural Earth 50m physical coastlines (Public Domain; materials span 1000–1500 CE).",
+    "1500_1750": "Basemap: Natural Earth 50m physical coastlines (Public Domain; materials span 1500–1750).",
+    "1750_1900": weShowBorders
+      ? "Basemap: Natural Earth 50m coastlines with subtle 1886 state boundaries (CShapes 2.0, ETH Zurich; materials span 1750–1900)."
+      : "Basemap: Natural Earth 50m physical coastlines only (polity boundaries hidden; materials span 1750–1900).",
+    "1900_present": weShowBorders
+      ? "Basemap: Natural Earth 50m coastlines with subtle 1960 state boundaries (CShapes 2.0, ETH Zurich; materials span 1900–present)."
+      : "Basemap: Natural Earth 50m physical coastlines only (polity boundaries hidden; materials span 1900–present).",
+  };
+  if (get("we-basemap-caption")) get("we-basemap-caption").textContent = eraBorderCaption[weEra] || eraBorderCaption.all;
+  for (const layer of svg.querySelectorAll("g.we-hist-layer")) {
+    if (!weShowBorders || layer.dataset.era !== weEra) {
+      layer.style.display = "none";
+      continue;
+    }
+    if (weEra === "all") {
+      const alpha = weClamp((weZoom.zoom - 1.35) / 1.15, 0, 1);
+      if (alpha <= 0.001) {
+        layer.style.display = "none";
+      } else {
+        layer.style.display = "";
+        layer.style.opacity = alpha.toFixed(3);
+      }
+    } else {
+      layer.style.display = "";
+      layer.style.opacity = "1";
+    }
+  }
+}
+
 function renderWorldMap() {
   if (!worldEra) return;
   initMapZoom();
@@ -1402,25 +1444,17 @@ function renderWorldMap() {
   const eraStop = weEraStops.find(s => s.id === weEra) || weEraStops[0];
   if (get("we-era-readout")) get("we-era-readout").textContent = eraStop.full;
   if (get("we-era-slider")) get("we-era-slider").value = String(weEraStops.indexOf(eraStop));
-  const eraBorderCaption = {
-    all: "Basemap: Natural Earth 50m coastlines and contemporary polity boundaries (Public Domain; all eras combined).",
-    pre0: "Basemap: Natural Earth 50m physical coastlines (Public Domain; materials span pre-0 BCE).",
-    "0_1000": "Basemap: Natural Earth 50m physical coastlines (Public Domain; materials span 0–1000 CE).",
-    "1000_1500": "Representative historical polities: c. 1400 (materials span 1000–1500 CE; aourednik/historical-basemaps, GPLv3).",
-    "1500_1750": "Representative historical polities: c. 1650 (materials span 1500–1750; aourednik/historical-basemaps, GPLv3).",
-    "1750_1900": "Representative historical polities: c. 1880 (materials span 1750–1900; aourednik/historical-basemaps, GPLv3).",
-    "1900_present": "Representative historical polities: c. 1960 (materials span 1900–present; aourednik/historical-basemaps, GPLv3).",
-  };
-  if (get("we-basemap-caption")) get("we-basemap-caption").textContent = eraBorderCaption[weEra] || eraBorderCaption.all;
-  const histLayerEra = (weEra === "1000_1500") ? "pre1500" : weEra;
-  let hasHistLayer = false;
-  for (const layer of svg.querySelectorAll("g.we-hist-layer")) {
-    const show = (layer.dataset.era === histLayerEra);
-    layer.style.display = show ? "" : "none";
-    if (show && weEra !== "all") hasHistLayer = true;
+  const toggleBtn = get("we-borders-toggle");
+  if (toggleBtn && !toggleBtn.dataset.bound) {
+    toggleBtn.dataset.bound = "1";
+    toggleBtn.addEventListener("click", () => {
+      weShowBorders = !weShowBorders;
+      toggleBtn.setAttribute("aria-pressed", String(weShowBorders));
+      toggleBtn.textContent = weShowBorders ? "Polity boundaries: On" : "Polity boundaries: Off";
+      syncPolityLayers(svg);
+    });
   }
-  const landPath = svg.querySelector(".we-land-path");
-  if (landPath) landPath.classList.toggle("is-backdrop", hasHistLayer);
+  syncPolityLayers(svg);
 
   const ticksHost = get("we-slider-ticks");
   if (ticksHost && !ticksHost.childElementCount) {
