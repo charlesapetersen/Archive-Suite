@@ -1,0 +1,122 @@
+{
+  "report": "bench-corpus/ext-l31-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 40,
+  "selected_manifest_sha256": "379d18b5ad04db11296233b53f6212cee14c9a3f276d18d0235d7d5dcf4a4a98",
+  "rows": [
+    {
+      "stratum": "L31",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "18th-19th c. Dutch colonial manuscript prompt (matching manifest convention), low effort",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.7590916171993447,
+      "nes_answered": 0.7590916171993447,
+      "word_f1": 0.8440322122897879,
+      "cer": 0.24648347477269705,
+      "nes_ci95": [
+        0.6975492026094802,
+        0.8160267309032302
+      ],
+      "word_f1_ci95": [
+        0.8157059113778908,
+        0.8687991432481995
+      ],
+      "median_nes": 0.8324732505249723,
+      "chars_read": 54979,
+      "truth_chars": 55388,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 40,
+      "status_counts": {
+        "ok": 40
+      },
+      "report": "bench-corpus/ext-l31-hydrogen-20261217.md"
+    }
+  ],
+  "diagnostics": {
+    "answered_pages": 40,
+    "answered_nes": 0.7590916171993447,
+    "answered_word_f1": 0.8440322122897879,
+    "answered_cer": 0.24648347477269705,
+    "copyright_refusal_pages": [],
+    "by_archive": {
+      "1.05.01.02": {
+        "pages": 22,
+        "nes": 0.7570649222997922,
+        "word_f1": 0.8096875186028073,
+        "cer": 0.25155481560065424
+      },
+      "1.05.14": {
+        "pages": 10,
+        "nes": 0.7722712620036356,
+        "word_f1": 0.8691091846764819,
+        "cer": 0.22947320399210117
+      },
+      "2.10.01": {
+        "pages": 8,
+        "nes": 0.7481904721677507,
+        "word_f1": 0.9071339044456167,
+        "cer": 0.25380012597155965
+      }
+    },
+    "two_page_openings_30_nes": 0.7355322141306715,
+    "two_page_openings_30_word_f1": 0.8355912558435493,
+    "single_pages_10_nes": 0.8297698264053643,
+    "single_pages_10_word_f1": 0.8693550816285034,
+    "century_18th_23_nes": 0.7657582412848442,
+    "century_18th_23_word_f1": 0.8143283444447852,
+    "century_19th_17_nes": 0.750072066966022,
+    "century_19th_17_word_f1": 0.8842197981977326,
+    "case_folded_nes": 0.7666209287442785,
+    "diacritic_stripped_nes": 0.7604808415919214,
+    "illegible_markers_total": 0,
+    "pages_ge_95_nes": 3,
+    "pages_ge_90_nes": 14,
+    "pages_ge_85_nes": 20,
+    "pages_ge_80_nes": 22,
+    "pages_lt_80_nes": 18,
+    "pages_ge_90_word_f1": 11,
+    "pages_ge_85_word_f1": 22,
+    "pages_ge_80_word_f1": 33,
+    "median_word_f1": 0.8543996558928352,
+    "min_word_f1": 0.48598130841121495,
+    "max_word_f1": 0.9678188319427891,
+    "pages_word_f1_minus_nes_ge_10pp": 13,
+    "min_answered_nes": 0.2883435582822086,
+    "min_nes": 0.2883435582822086,
+    "max_nes": 0.9716383049716383,
+    "exact_100_pages": 0
+  },
+  "scoring": {
+    "prompt_sha256": "be262da5c4204a3c9baea05d54966b9135925b0fdcef47acc20d0dca3ff55f61",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 40,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 16.245,
+    "sum_successful_request_s": 664.22,
+    "output_tokens": 65642,
+    "quota_checks": 16,
+    "quota_start": {
+      "weekly": 0.8371527194976807,
+      "5h": 0.9488736987113953
+    },
+    "quota_end": {
+      "weekly": 0.8286857604980469,
+      "5h": 0.9434308409690857
+    }
+  }
+}

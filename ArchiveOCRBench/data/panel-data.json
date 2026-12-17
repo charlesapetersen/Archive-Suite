@@ -44860,6 +44860,35 @@
     "terms": 0
    },
    {
+    "stratum": "L31",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "18th-19th c. Dutch colonial manuscript prompt (matching manifest convention), low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.7590916171993447,
+    "nes_answered": 0.7590916171993447,
+    "word_f1": 0.8440322122897879,
+    "cer": 0.24648347477269705,
+    "nes_ci95": [
+     0.6975492026094802,
+     0.8160267309032302
+    ],
+    "word_f1_ci95": [
+     0.8157059113778908,
+     0.8687991432481995
+    ],
+    "median_nes": 0.8324732505249723,
+    "chars_read": 54979,
+    "truth_chars": 55388,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    },
+    "report": "bench-corpus/ext-l31-hydrogen-20261217.md"
+   },
+   {
     "stratum": "L33",
     "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
     "setting": "Handwritten colonial Spanish correspondence and register prompt, low effort",
@@ -74558,7 +74587,7 @@
      "corpus": "extension",
      "gt_origin": "external-human-verified",
      "gt_tier": "Tier 1",
-     "status": "frozen_unscored",
+     "status": "scored",
      "region": "west_africa",
      "region_label": "West Africa",
      "era": "1750_1900",
@@ -74580,17 +74609,29 @@
      "lat": 5.0847,
      "x": 476.47,
      "y": 232.62,
-     "best_cloud": null,
+     "best_cloud": {
+      "nes": 75.91,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "best_local": null,
      "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [],
+      "cloud": [
+       {
+        "nes": 75.91,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ],
       "local": []
      },
      "parent_stratum": null,
      "cloud_local_gap": null,
-     "verdict": "frozen_unscored",
+     "verdict": "awaiting_local",
      "note": "Forty manuscript pages from the Dutch Gold Coast (Elmina, Accra, Axim, Shama, Butre, Sekondi, Kumasi, and Cape Coast, present-day Ghana) across Nationaal Archief inventories 1.05.14, 1.05.01.02, and 2.10.01. Nationaal Archief\u2019s human-transcribed PAGE XML supplies the diplomatic references; Dutch HTR models trained on those Zenodo releases are excluded from scoring.",
      "source_links": [
       {
@@ -83239,7 +83280,7 @@
     "open_ready": 9,
     "cloud_leads": 18,
     "both_struggle": 23,
-    "awaiting_local": 16,
+    "awaiting_local": 17,
     "awaiting_cloud": 0
    }
   }
