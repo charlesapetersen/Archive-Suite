@@ -43884,6 +43884,35 @@ true,
 "terms":0
 },
 {
+"stratum":"L26",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Printed Dakota book prompt (Riggs orthography), low effort",
+"pages":21,
+"with_text":21,
+"nes":0.9917035351667487,
+"nes_answered":0.9917035351667487,
+"word_f1":0.9878148074742716,
+"cer":0.008297213262731196,
+"nes_ci95":[
+0.9860055204475799,
+0.9961302111290388
+],
+"word_f1_ci95":[
+0.9817307200378342,
+0.9924981756694978
+],
+"median_nes":0.9964830011723329,
+"chars_read":13285,
+"truth_chars":13286,
+"terms_found":0,
+"terms":0,
+"target_script_pages":21,
+"status_counts":{
+"ok":21
+},
+"report":"bench-corpus/ext-l26-hydrogen-20261217.md"
+},
+{
 "stratum":"L27",
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "setting":"Historical Swedish body text and footnotes prompt, low effort",
@@ -70061,7 +70090,7 @@ true,
 {
 "id":"L26",
 "corpus":"extension",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"west_europe_americas",
 "region_label":"Western Europe & Americas",
 "era":"1750_1900",
@@ -70083,16 +70112,28 @@ true,
 "lat":42.8414,
 "x":247.02,
 "y":118.59,
-"best_cloud":null,
+"best_cloud":{
+"nes":99.17,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "best_local":null,
 "score_scope":"stratum",
 "score_details":{
-"cloud":[],
+"cloud":[
+{
+"nes":99.17,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+}
+],
 "local":[]
 },
 "parent_stratum":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"awaiting_local",
 "note":"Twenty-one pages of Abraham Lincoln toni kin, qa Aesop tawoyake kin, printed in Dakota (Riggs orthography) by students at the Santee Normal Training School, Santee Agency, Nebraska, in 1893. The references are proofread multilingual Wikisource page revisions.",
 "source_links":[
 {
@@ -78505,7 +78546,7 @@ true,
 "local_ready":25,
 "cloud_leads":13,
 "both_struggle":19,
-"awaiting_local":15
+"awaiting_local":16
 }
 }
 },
