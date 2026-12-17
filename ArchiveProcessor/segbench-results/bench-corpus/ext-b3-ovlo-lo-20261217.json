@@ -1,0 +1,181 @@
+{
+  "report": "bench-corpus/ext-b3-ovlo-20261217.md",
+  "pack_name": "b3-ovlo-20261216",
+  "candidate": "lightonocr3-4b",
+  "model": "lightonai/LightOnOCR-3-4B",
+  "revision": "b71010f095dc3735de7ee6b9969bff8f8f50b39a",
+  "versions": {
+    "torch": "2.13.0",
+    "transformers": "5.17.0",
+    "vllm": "0.31.0",
+    "docling-core": null
+  },
+  "runtime": "Google Colab L4, vLLM 0.31.0, torch 2.13.0, transformers 5.17.0",
+  "settings": {
+    "adapter": "vllm",
+    "greedy": true,
+    "max_new_tokens": 8192,
+    "max_model_len": 16384,
+    "reduce": "plain",
+    "prompt_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "input_manifest_sha256": "50193bb783ba19a30ed4b294908d1b5d25eb1215fd93335fc5945c5cf4e138a6",
+  "timing": {
+    "pages": 185,
+    "load_seconds": 216.6,
+    "wall_seconds": 1040.7,
+    "counts": {
+      "ok": 185,
+      "cap": 0,
+      "error": 0
+    }
+  },
+  "bootstrap": {
+    "unit": "page",
+    "iterations": 10000,
+    "seed": 52
+  },
+  "real_spend_usd": 0,
+  "rows": [
+    {
+      "stratum": "E3",
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "setting": "Whole page, no prompt, greedy (8,192 tok cap)",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.9165411865206107,
+      "word_f1": 0.9114273516200038,
+      "chars_read": 50333,
+      "truth_chars": 46521,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.8605491248734353,
+        0.96289454844788
+      ],
+      "word_f1_ci95": [
+        0.8479594249942861,
+        0.9654282382680037
+      ],
+      "median_nes": 0.9851632047477745,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.9165411865206107,
+      "non_cap_word_f1": 0.9114273516200038,
+      "wall_seconds": 391.46,
+      "report": "bench-corpus/ext-b3-ovlo-20261217.md"
+    },
+    {
+      "stratum": "E4",
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "setting": "Whole page, no prompt, greedy (8,192 tok cap)",
+      "pages": 35,
+      "with_text": 35,
+      "nes": 0.9899244453822262,
+      "word_f1": 0.956514358375604,
+      "chars_read": 47870,
+      "truth_chars": 47832,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.9853131849826736,
+        0.994051162451035
+      ],
+      "word_f1_ci95": [
+        0.9338462827930112,
+        0.976569764815397
+      ],
+      "median_nes": 0.9963842975206612,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.9899244453822262,
+      "non_cap_word_f1": 0.956514358375604,
+      "wall_seconds": 173.04,
+      "report": "bench-corpus/ext-b3-ovlo-20261217.md"
+    },
+    {
+      "stratum": "E8",
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "setting": "Whole page, no prompt, greedy (8,192 tok cap)",
+      "pages": 35,
+      "with_text": 35,
+      "nes": 0.7506596366382321,
+      "word_f1": 0.7340405122019228,
+      "chars_read": 34445,
+      "truth_chars": 28375,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.6961846329591479,
+        0.8040452286465335
+      ],
+      "word_f1_ci95": [
+        0.6928751701258364,
+        0.7718456047925637
+      ],
+      "median_nes": 0.7456021650879567,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.7506596366382321,
+      "non_cap_word_f1": 0.7340405122019228,
+      "wall_seconds": 162.58,
+      "report": "bench-corpus/ext-b3-ovlo-20261217.md"
+    },
+    {
+      "stratum": "L13",
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "setting": "Whole page, no prompt, greedy (8,192 tok cap)",
+      "pages": 35,
+      "with_text": 35,
+      "nes": 0.9053663586410888,
+      "word_f1": 0.8769160735805134,
+      "chars_read": 65759,
+      "truth_chars": 57513,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.8372408834439572,
+        0.959603856416802
+      ],
+      "word_f1_ci95": [
+        0.785010813280301,
+        0.9483140919806115
+      ],
+      "median_nes": 0.9723004694835681,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.9053663586410888,
+      "non_cap_word_f1": 0.8769160735805134,
+      "wall_seconds": 152.67,
+      "report": "bench-corpus/ext-b3-ovlo-20261217.md"
+    },
+    {
+      "stratum": "N11",
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "setting": "Whole page, no prompt, greedy (8,192 tok cap)",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.903135169293896,
+      "word_f1": 0.807891052363004,
+      "chars_read": 26929,
+      "truth_chars": 26201,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.8622369850006448,
+        0.9325351234032013
+      ],
+      "word_f1_ci95": [
+        0.7824663969164286,
+        0.8295746473021323
+      ],
+      "median_nes": 0.9337539432176656,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.903135169293896,
+      "non_cap_word_f1": 0.807891052363004,
+      "wall_seconds": 198.13,
+      "report": "bench-corpus/ext-b3-ovlo-20261217.md"
+    }
+  ]
+}
