@@ -100,8 +100,7 @@ touch, so these rules are not optional. Each one repairs something that actually
 
 ## Gating baseline — TIER-2 IS THE GATE (owner, 2026-08-13)
 
-**Default: if Tier-2 is satisfied, the daemon may execute it. No owner signature.** Tier-2 itself is unchanged
-and still mandatory — adversarial self-review + a functional test, scratch copies, never the real corpus (root
+**Default: if Tier-2 is satisfied, the daemon may execute it. No owner signature.** Tier-2 itself is mandatory — adversarial review (preferring another open family via `Agent Manager/bin/review-diff`, falling back to same-family on exit 75; owner, 2026-12-16) + a functional test, scratch copies, never the real corpus (root
 [`CLAUDE.md`](CLAUDE.md) → *How we work* step 3). What changed is that Tier-2 is now the WHOLE gate for the
 irreversible-code categories, not Tier-2 *plus* a named entry in `OWNER_AUTHORIZATIONS.md`.
 

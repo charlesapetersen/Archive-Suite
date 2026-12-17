@@ -44,8 +44,9 @@ are more specific. Follow the shared project rules in AGENTS.md and the project 
 
 5. CLAUDE-ONLY TOOLS. Where the prompt names the Agent or Task tool, `Workflow`, a skill such as `lean-review`,
    or a per-subagent model or effort, use codex's own equivalent if you have one, or do the work yourself. The
-   Tier-2 rule still holds: an adversarial review of your own diff, done as a separate pass from writing it,
-   plus a functional test on scratch copies. For an independent check required by AGENTS.md, use a separate
+   Tier-2 rule still holds: run `/usr/bin/python3 "/Users/cp1/Claude/Agent Manager/bin/review-diff" --context "<summary>"`
+   first for a cross-family review (works inside the sandbox; the engine services it), and if it exits 75 fall back to
+   an adversarial review of your own diff as a separate pass, plus a functional test on scratch copies (owner, 2026-12-16). For an independent check required by AGENTS.md, use a separate
    reviewer and follow the model rule for the task. The Tier-2 self-review serves a different purpose.
 
 6. COMMIT TRAILER. End commit messages with `Agent: Codex (<your model>)`, as `CODEX_RUNBOOK.md` says, not with

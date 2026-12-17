@@ -151,7 +151,10 @@ STEP 3 — DO IT, honoring the PRIME DIRECTIVES verbatim. The non-negotiables (a
   * NEVER --force past a git/tool refusal (worktree remove, reset --hard, clean, branch -D). A refusal =
     STOP + investigate + log to Daemon Report. Dirty files may be a parallel session's work — do not destroy.
   * Tier-2 (Capture/·Net/, file-writing tag/output, finalize/manifest, actor isolation, the tag/PDF SPEC):
-    adversarial self-review + a functional test on a scratch copy. Don't ship Tier-2 on a bare build.
+    adversarial review + a functional test on a scratch copy. Prefer a cross-family review first (owner, 2026-12-16):
+    run `/usr/bin/python3 "/Users/cp1/Claude/Agent Manager/bin/review-diff" --context "<short summary>"` before committing
+    (exit 0 prints findings from another open family; exit 75 means unavailable — fall back to same-family adversarial
+    review without blocking). Don't ship Tier-2 on a bare build.
   * Build must be clean with NO new warnings; run the touched app's smoke test. Build and test in ONE call:
     `xcodebuild test -only-testing:<App>Tests …` builds what it tests and prints the same warnings, while a
     `build` first and then `test` compiles twice and waits twice for the Mac-wide heavy lock. Use a bare `build`
@@ -179,7 +182,7 @@ STEP 3 — DO IT, honoring the PRIME DIRECTIVES verbatim. The non-negotiables (a
     is the ONE hard floor on checkpoint size (you can't push half-written code that won't compile), so
     structure the work so it reaches green early and often. A Tier-2 checkpoint (Capture/·Net/, file-writing
     tag/output, finalize/manifest, the tag/PDF SPEC) still needs its FULL Tier-2 gate — adversarial
-    self-review + a scratch-copy functional test — BEFORE you push it; checkpointing never lowers the Tier-2
+    review (cross-family via `bin/review-diff` when available, else same-family) + a scratch-copy functional test — BEFORE you push it; checkpointing never lowers the Tier-2
     bar to a bare compile.
 
 STEP 3.5 — GUI-VERIFY — OFF the owner's screen, no flag (GUI is unattended now):

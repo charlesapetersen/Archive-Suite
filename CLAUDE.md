@@ -95,7 +95,7 @@ The whole per-change checklist in one place, so no rule hides inside a longer se
    change needs a headless render guard (`RenderProbe` / `DocumentRenderGuardTests`), because XCUITest sees
    the accessibility tree and not pixels; and **the owner's screen is theirs**, so an unattended session may
    not draw on it at all (`.claude/hooks/no-host-gui.sh` enforces it mechanically).
-3. **Review by risk** — Tier-2 (adversarial review + a functional test) for anything with **no undo**:
+3. **Review by risk** — Tier-2 (adversarial review — preferring a different model family via `Agent Manager/bin/review-diff` when another subscription is open, falling back to same-family when unavailable, owner 2026-12-16 — plus a functional test) for anything with **no undo**:
    `Capture/`·`Net/`, file-writing tag/output, manifest/finalize, actor isolation, or the tag/PDF SPEC.
    Full tiers + the phone↔Mac E2E gate: each app's `CLAUDE.md` → *Verification & review policy*. For a
    **full-codebase review**, use the paced method in [`REVIEW.md`](REVIEW.md) — one subsystem per session,
@@ -228,7 +228,7 @@ stated as a rule; its full wording, history and the cases behind it are in [`REF
   session once a test proves the defect). Routine 12-commit passes (`W49.proc-arch-review`) **alternate** families (Claude
   one pass, Codex the next), failing-test-first as the refute check, no cross-family ping-pong. Full **two-family
   pairing** (cross-family refute-check + independent second-eyes hunt) stays for pre-RC gates (`1.0 RC`, `1.1 RC`,
-  `W50.rc-reverify`) and `W46.measure-review` refute-checks. **No unqueued candidates in `old/`:** each goes straight into
+  `W50.rc-reverify`) and `W46.measure-review` refute-checks. Pre-commit Tier-2 adversarial reviews also prefer a different open family via `Agent Manager/bin/review-diff`, falling back to same-family on exit 75 (owner, 2026-12-16; Tier-1 stays self-review). **No unqueued candidates in `old/`:** each goes straight into
   `verification/SUSPECTS.md` (tracked by Agent Manager) or a concrete refute item in `SUITE_TODO.md` +
   `.maintenance/AUTONOMOUS_PLAN.md`, in the same commit (`check-tracker-sync.sh` enforces it).
 - **Model ceiling (owner, 2026-12-10):** benchmark, OCR-check and experiment arms, readers and refuters use models below Opus or the equivalent top tier of each family (Claude Sonnet 5.5 or Haiku, not Fable or Opus) unless the owner explicitly authorizes one; OCR checks go through the subscriptions first (the owner's authorization). Authority: `~/Claude/CLAUDE.md`, "Compute & model routing preference".
