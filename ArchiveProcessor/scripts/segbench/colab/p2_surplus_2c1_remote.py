@@ -72,7 +72,14 @@ def html_to_plain_text(html_str: str) -> str:
 def ensure_venv(venv_dir: Path, packages: list[str]) -> Path:
     py = venv_dir / "bin/python"
     if not py.is_file():
-        subprocess.check_call([sys.executable, "-m", "venv", "--system-site-packages", str(venv_dir)])
+        # Colab's system Python has no ensurepip, so a plain `venv` fails (rc=1, first 2C-1 run).
+        # Fall back to a pip-less venv: with --system-site-packages the system pip stays importable
+        # and installs into the venv's own site-packages.
+        rc = subprocess.call([sys.executable, "-m", "venv", "--system-site-packages", str(venv_dir)])
+        if rc != 0 or not py.is_file():
+            subprocess.check_call(
+                [sys.executable, "-m", "venv", "--clear", "--system-site-packages", "--without-pip", str(venv_dir)]
+            )
     subprocess.check_call([str(py), "-m", "pip", "install", "-q", "--upgrade-strategy", "only-if-needed", *packages])
     return py
 
@@ -220,8 +227,10 @@ srv = subprocess.Popen(
         "--revision", rev,
         "--port", str(port),
         "--dtype", "bfloat16",
-        "--max-model-len", "16384",
         "--gpu-memory-utilization", "0.85",
+        "--max-model-len", "24576",
+        "--served-model-name", repo,
+        "--mm-processor-kwargs", json.dumps({"min_pixels": 3136, "max_pixels": 6291456}),
     ],
     stdout=vllm_log,
     stderr=subprocess.STDOUT,
@@ -274,6 +283,8 @@ try:
                         preds = rec_pred([rgb])
                     pred = preds[0]
                     blocks = getattr(pred, "blocks", None) or getattr(pred, "text_lines", None) or []
+                    blocks = [b for b in blocks if not getattr(b, "skipped", False)]
+                    blocks.sort(key=lambda b: getattr(b, "reading_order", 0))
                     blocks_n = len(blocks)
                     chunks = []
                     for blk in blocks:
