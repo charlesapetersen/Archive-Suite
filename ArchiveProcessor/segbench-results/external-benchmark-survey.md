@@ -2481,3 +2481,140 @@ reference annotations. Keep on watch.
 This pass searched public documentation directly with no subagents. It froze
 zero pages and used no Colab compute, no Mac heavy lock, no OCR model calls
 and $0 API spend.
+
+## December 16, 2026 · Hebrew-script print and handwriting (E9), Arabic print (E6) and Latin American press (L13)
+
+This pass covered three replacement slots that earlier passes had barely
+touched: **Hebrew and Yiddish 19th–20th c. print, newspapers and modern
+cursive (`E9`)**, **19th–20th c. printed Arabic books and newspapers (`E6`)**
+and **19th–20th c. Latin American press (`L13`)**. It also read one new
+cross-dataset Arabic study and rechecked WildHandBench. Each candidate was
+screened against the Pre-Freeze Gate: non-canonical exposure (Check 1),
+upstream training overlap (Check 2), duplicate works (Check 3) and
+independently published, human-verified full-page truth with at least 20
+pages (Check 5). No source in this pass is ready for intake.
+
+### Hebrew and Yiddish (E9)
+
+- **Hold the Jochre 3 Yiddish OCR corpus as noncommercial (NC) and borrow
+  its diacritics split.** It holds 658 full pages (554 train, 104 test) of
+  printed Yiddish books from the Yiddish Book Center library, mostly
+  1880–1960, annotated in ALTO 4 down to the glyph. Jochre 2 made the first
+  draft. A three-person team then corrected each page, with one person
+  annotating and a second reviewing. That passes Check 5: the text is human
+  work, and no LLM wrote it. The paper licenses the corpus as Creative Commons
+  BY-NC-SA without a version number. It does not say whether the GitLab
+  repository includes the scans. Like MAKHZAN, the source is held rather than
+  frozen. Before any local draw, confirm that the scans ship with the corpus
+  and what the YBC terms allow, and keep Jochre 3 out of independent scoring
+  (Check 2). The figure to borrow now: agreement between annotators was
+  α = 0.977 with every diacritic counted and 0.992 with YIVO diacritics only.
+  Yiddish scores should therefore be reported both ways, since about
+  two-thirds of the disagreement comes from pointing alone. The corpus has no
+  newspapers and no handwriting, so the press and cursive parts of `E9` stay
+  open.
+  [Paper (`arXiv:2501.08442`)](https://arxiv.org/abs/2501.08442) ·
+  [Corpus repository](https://gitlab.com/jochre/corpora/jochre-yiddish-corpus)
+- **Borrow the BGU Pinkas dataset as a lead for early-modern Hebrew cursive,
+  labelled by era rather than as `E9`.** It has 30 pages of handwritten
+  community records, c. 1500–1800, with JPG scans and human PAGE-XML at the
+  word, line and page level (Zenodo `3569694`, CC BY 4.0). That clears the
+  20-page floor, but only barely. The facts come second-hand from a HeOCR
+  planning issue. Before a freeze, read the Zenodo record itself and confirm
+  that the dataset pages are halves of NLI Ms. Heb. 4°662 canvases with public
+  domain terms. Use the original PAGE-XML only: the `cyttic/pinkas-hebrew-lines`
+  derivative changes both the geometry and the text. Hebrew HTR models trained
+  on Pinkas since ICDAR 2019 count as exposed (Check 2).
+  [Zenodo 3569694](https://doi.org/10.5281/zenodo.3569694) ·
+  [HeOCR source note](https://github.com/HeOCR/hocrgen/issues/105)
+- **Skip YidTakNL for `E9`. Record its Transkribus model as an exclusion for
+  `E11`.** YidTakNL is the frozen `E11` source (1737 Amsterdam Vaybertaytsh,
+  figshare `10.6084/m9.figshare.25422844`), so it is not a new draw. The
+  `Vaybertaytsh.YidTakNL` Transkribus model was trained on this release. If
+  that model or any fine-tune of it is ever scored on `E11`, the comparison is
+  not independent.
+- **Hold HASH (`HeOCR/hash`) as a selection pool only.** HASH is an image
+  corpus of handwritten Hebrew-script notes, letters and drafts from the 18th
+  century onward, with Yiddish in round script included. The repository is
+  CC0 and every scan has its own rights label (for example, 229 carry NLI
+  public-domain free use). Its README disagrees with itself about size: one
+  place gives 198 scans and another 426. It does not say how many entries
+  have transcriptions. The HeOCR project's planning is written by an agent, so
+  each transcription must be traced to a named human or an independent
+  edition. Any agent-authored text fails the zero-tolerance truth rule.
+  [HASH repository](https://github.com/HeOCR/hash)
+- **The DYBBUK Yiddish handwriting model has not been checked.** The In Geveb
+  article returned HTTP 403, and nothing else read shows that its training
+  truth is published.
+
+### Printed Arabic (E6)
+
+- **Borrow the findings of the Arabic cross-dataset study
+  (`arXiv:2608.22366`, August 23, 2026; Farazi, Alam, Mubarak et al.).** It
+  keeps eight datasets separate (more than 7,700 samples) and compares
+  Tesseract, Qwen2.5-VL-7B, Fanar and QARI. Its main finding is that no
+  single route wins everywhere:
+  - Feeding Tesseract's output to a vision model as a draft helps on aged and
+    clean print, but it hurts on Maghribi script and modern handwriting,
+    where that draft misleads the model. The authors call this the
+    "OCR-prior recoverability principle". On Muharaf, character error rate
+    (CER) fell from 69.2% to 60.6%. Figures for the unpublished QNL aged-print
+    set (33.1% to 15.5%) come only from a machine summary and are unverified.
+  - Vision models pay a large diacritics penalty because they write tashkeel
+    that Tesseract usually leaves out. Score `E6` with and without diacritics.
+  - Binarisation, denoising and contrast enhancement made results worse.
+  - Greedy decoding fell into repetition loops on about 28% of one set's
+    pages. Count loops as their own failure, alongside hallucination.
+
+  Its only aged-print source is QNL Books: 199 pages from 100 books, each
+  transcribed verbatim by a trained linguist. That set is in-house and
+  unpublished, so it cannot become a draw.
+  [Paper](https://arxiv.org/abs/2608.22366)
+- **Skip OpenITI `OCR_GS_Data` for full-page `E6`.** It provides
+  human-checked line crops from printed editions of classical works, licensed
+  CC BY-NC-SA 4.0, and the edition dates are not given. OpenITI's Kraken
+  models train on it, so treat those models as exposed if a page from one of
+  its editions is ever drawn.
+  [Repository](https://github.com/OpenITI/OCR_GS_Data)
+- **Skip the Arabic OCR-to-NLP pipeline (Zenodo `23626024`, CC BY 4.0 for
+  transcriptions).** Its author checked each line by hand. The record covers
+  about six pages of a c. 1900 Aleppo print and two modern pages, below the
+  20-page floor, and it omits the print images. The c. 1900 Aleppo print it
+  cites is held by QNL (QNL:00018580) and could be a selection pool for a
+  future draw with a published edition.
+  [Zenodo 23626024](https://zenodo.org/records/23626024)
+- **Openly licensed, human-verified full-page truth for 19th–20th c. Arabic
+  print or newspapers is still missing from `E6`.** No such source turned up
+  on Zenodo, Hugging Face or in the HTR-United catalogue. MAKHZAN's print
+  pages remain held as NC.
+
+### Latin American press (L13)
+
+- **Skip Historical Ink (`Flaglab/latam-xix`, MIT) as truth. Borrow its
+  overcorrection count.** The release covers 197 titles, 1806–1899, from
+  23,522 scanned pages (about half from Mexico, then Argentina, Colombia,
+  Peru and Chile). It contains text only: Azure OCR, then GPT-4o-mini
+  correction. It has no page images and no human-verified subset, so it
+  fails Check 5. The useful number: of 830,951 edits the LLM proposed, the
+  authors' own rules classed 77.96% as hallucinations and only 12.33% as
+  OCR fixes. That supports scoring overcorrection separately (see "Diagnose
+  reading order and overcorrection" above). Its title list can guide which
+  papers to draw, but the pages themselves must come with an independent,
+  human-verified transcription.
+  [Paper (`arXiv:2407.12838`)](https://arxiv.org/abs/2407.12838) ·
+  [Dataset](https://huggingface.co/datasets/Flaglab/latam-xix)
+- **`L13` stays open.** This pass found no Spanish, Portuguese, French or
+  Haitian Creole Latin American newspaper source with paired public scans
+  and independent human page truth.
+
+### WildHandBench
+
+Rechecked on 2026-12-16 (`arXiv:2608.22959`, 500 documents): there is still
+no public dataset release with paired page images and human-verified
+reference annotations. Keep on watch.
+[Paper](https://arxiv.org/abs/2608.22959)
+
+Three web-reading subagents fetched and summarized the source pages for this
+pass. Facts marked as second-hand or from a machine summary have not been
+verified against the primary page. No pages were frozen. The pass used no
+Colab compute, no Mac heavy lock, no OCR model calls and $0 in API spend.
