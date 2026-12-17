@@ -839,6 +839,86 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+DISCONNECT_POLL_S = float(os.environ.get("COLAB_DISCONNECT_POLL_S", "120"))
+DISCONNECT_STALL_S = float(os.environ.get("COLAB_DISCONNECT_STALL_S", "1800"))
+
+
+def is_connection_lost(exc: BaseException | None) -> bool:
+    """True for a `colab exec` that failed only because the CLI's websocket dropped."""
+    stderr = getattr(exc, "stderr", None) or ""
+    # A drop inside the working-directory prologue means the pack was never submitted.
+    return (isinstance(exc, subprocess.CalledProcessError) and "RuntimeError: Connection was lost." in stderr
+            and "os.chdir('/content')" not in stderr)
+
+
+def _local_results_fingerprint(local_results: Path) -> tuple[int, int]:
+    count = size = 0
+    if local_results.is_dir():
+        for path in local_results.rglob("*"):
+            if path.is_file() and not path.name.startswith("."):
+                count += 1
+                size += path.stat().st_size
+    return count, size
+
+
+def await_remote_after_disconnect(
+    colab_bin: str,
+    session: str,
+    dest: Path,
+    pack_name: str,
+    drive_root: str,
+    *,
+    deadline: float,
+    poll_s: float = DISCONNECT_POLL_S,
+    stall_s: float = DISCONNECT_STALL_S,
+    sleep=time.sleep,
+    clock=time.monotonic,
+) -> str | None:
+    """Keep snapshotting after a lost `colab exec` connection while the remote kernel works on.
+
+    A dropped websocket does not stop the kernel: the pack keeps running (and a results exec
+    queues behind it), so tearing down at once throws away the rest of the run. Poll the
+    Contents API until the remote `run_status.json` leaves RUNNING, the results stop growing
+    for `stall_s`, or `deadline` passes. Returns the terminal state, or None on give-up.
+    """
+    local_results = dest / "results" / pack_name
+    wait_started = time.time()
+    print(f"Connection lost; waiting for the remote pack {pack_name} to finish (snapshot every {poll_s:g}s).",
+          flush=True)
+    last_change = clock()
+    last_print = None
+    fingerprint = _local_results_fingerprint(local_results)
+    while True:
+        try:
+            saved = snapshot_results_via_contents(colab_bin, session, dest, pack_name, drive_root)
+        except Exception as snap_exc:
+            saved = 0
+            print(f"WARN: post-disconnect snapshot failed for {pack_name}: {snap_exc}", file=sys.stderr, flush=True)
+        # Trust only a status file this wait fetched, never one left by an earlier run.
+        status_path = local_results / "run_status.json"
+        fresh = status_path.is_file() and status_path.stat().st_mtime >= wait_started - 1
+        state = read_remote_status(local_results) if fresh else None
+        now = clock()
+        new_fingerprint = _local_results_fingerprint(local_results)
+        if new_fingerprint != fingerprint:
+            fingerprint, last_change = new_fingerprint, now
+        if saved and fingerprint != last_print:
+            print(f"Post-disconnect snapshot: {fingerprint[0]} file(s) held locally.", flush=True)
+            last_print = fingerprint
+        if state and state != "RUNNING":
+            print(f"Remote pack {pack_name} reached {state} after the lost connection.", flush=True)
+            return state
+        if now >= deadline:
+            print(f"WARN: wall limit reached while waiting for {pack_name} after the lost connection.",
+                  file=sys.stderr, flush=True)
+            return None
+        if now - last_change >= stall_s:
+            print(f"WARN: no new results for {stall_s:g}s after the lost connection; giving up on {pack_name}.",
+                  file=sys.stderr, flush=True)
+            return None
+        sleep(max(0.0, min(poll_s, deadline - now)))
+
+
 def read_remote_status(results_dir: Path | None) -> str | None:
     """Inspect downloaded `run_status.json` (or legacy `status.json`) for explicit terminal state."""
     if results_dir is None or not results_dir.is_dir():
@@ -1009,6 +1089,8 @@ def run_session(args: argparse.Namespace, *, verify=None) -> int:
     started = False
     succeeded = False
     exec_error: BaseException | None = None
+    exec_started: float | None = None
+    recovered_state: str | None = None
     results_dir: Path | None = None
 
     def _mark_allocated(_sess: str) -> None:
@@ -1091,6 +1173,7 @@ def run_session(args: argparse.Namespace, *, verify=None) -> int:
                 snap_thread = threading.Thread(target=_snapshot_loop, name="colab-midrun-snapshot", daemon=True)
                 snap_thread.start()
             sub_timeout = (max_wall_s + 120) if max_wall_s > 0 else None
+            exec_started = time.monotonic()
             run_remote_pack(exec_cmd, timeout=sub_timeout)
         except BaseException as exc:
             exec_error = exc
@@ -1104,6 +1187,12 @@ def run_session(args: argparse.Namespace, *, verify=None) -> int:
                 reattached = True
                 if exec_error is not None:
                     reattached = reattach_session(colab_bin, session)
+                if (reattached and exec_started is not None and is_connection_lost(exec_error)
+                        and verify is None and not definition_reader):
+                    recovered_state = await_remote_after_disconnect(
+                        colab_bin, session, args.dest, args.pack_name, args.drive_root,
+                        deadline=exec_started + (max_wall_s + 120 if max_wall_s > 0 else 86400),
+                    )
                 if reattached or verify is not None:
                     try:
                         # Include resume.pt automatically on failure/interruption or when --include-resume is set.
@@ -1140,6 +1229,9 @@ def run_session(args: argparse.Namespace, *, verify=None) -> int:
                                     file=sys.stderr,
                                     flush=True,
                                 )
+        if recovered_state == "COMPLETED" and read_remote_status(results_dir) == "COMPLETED":
+            print(f"Recovered {args.pack_name} in full after the lost connection.", flush=True)
+            exec_error = None
         if exec_error is not None:
             raise exec_error
         remote_state = read_remote_status(results_dir)

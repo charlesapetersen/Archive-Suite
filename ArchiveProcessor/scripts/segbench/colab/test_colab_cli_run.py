@@ -537,10 +537,12 @@ raise SystemExit(0)
         fake_bin.chmod(0o755)
 
         def run_with_fake(*cli_args: str) -> subprocess.CompletedProcess:
-            env = dict(os.environ, CLUSTER_COLAB=str(fake_bin))
+            env = dict(os.environ, CLUSTER_COLAB=str(fake_bin),
+                       COLAB_DISCONNECT_POLL_S="0.05", COLAB_DISCONNECT_STALL_S="0.3")
             return subprocess.run([sys.executable, str(CLI_RUN), *cli_args], capture_output=True, text=True, env=env)
 
-        # Run 1: connection drops mid-run; tar download fails; reattach + Contents-API recovery preserves all 3 pages.
+        # Run 1: connection drops mid-run; the remote never reports a terminal state, so the post-disconnect
+        # wait gives up on a stall; tar download fails; Contents-API snapshots preserve all 3 pages.
         r1 = run_with_fake("run", "demo-pack", "--gpu", "T4", "--dest", str(self.dest), "--snapshot-interval-s", "0.05")
         self.assertNotEqual(r1.returncode, 0)
         self.assertEqual(json.loads((local_ocr / "p001.json").read_text())["raw"], "page 1")
@@ -558,7 +560,9 @@ raise SystemExit(0)
         self.assertLess(status_idx, stop_idx)
         self.assertIn("Mid-run snapshot: saved", r1.stdout)
         self.assertIn("Reattached to Colab session 'as-demo-pack' before teardown.", r1.stdout)
-        self.assertIn("Recovered 1 file(s) via Contents API before teardown.", r1.stdout)
+        self.assertIn("waiting for the remote pack demo-pack to finish", r1.stdout)
+        self.assertIn("Post-disconnect snapshot: ", r1.stdout)
+        self.assertIn("giving up on demo-pack", r1.stderr)
 
         # Run 2: re-queue the same pack WITHOUT passing --upload-results; partial results auto-upload to resume.
         self.calls_log.unlink()
@@ -593,6 +597,84 @@ raise SystemExit(0)
         self.assertIn("status -s as-demo-pack", calls4)
         self.assertIn("stop -s as-demo-pack", calls4)
         self.assertIn("no longer active on server", r4.stderr)
+
+    def test_lost_connection_waits_for_remote_pack_to_finish(self) -> None:
+        remote_fs = self.root / "remote-fs"
+        remote_pack = remote_fs / "content" / "ArchiveSuite-Colab" / "results" / "demo-pack"
+        remote_ocr = remote_pack / "ext" / "m1" / "results" / "ocr" / "m1"
+        ls_count = self.root / "ls-count"
+        fake_bin = self.root / "fake-colab-continue"
+        fake_bin.write_text(
+            f"""#!/usr/bin/env python3
+import json, shutil, sys, tarfile
+from pathlib import Path
+
+args = sys.argv[1:]
+with open({str(self.calls_log)!r}, "a") as f:
+    f.write(" ".join(args) + "\\n")
+cmd = args[0] if args else ""
+remote_fs = Path({str(remote_fs)!r})
+remote_pack = Path({str(remote_pack)!r})
+remote_ocr = Path({str(remote_ocr)!r})
+ls_count = Path({str(ls_count)!r})
+
+if cmd == "usage":
+    print("Current balance: 500.00 compute units")
+elif cmd == "sessions":
+    print("[colab] No active sessions found on server.")
+elif cmd == "status":
+    print("[as-demo-pack] m-s-demo | Hardware: T4 | Shape: Standard | Variant: GPU | Status: BUSY")
+elif cmd == "ls":
+    n = int(ls_count.read_text()) + 1 if ls_count.exists() else 1
+    ls_count.write_text(str(n))
+    if n >= 8 and not (remote_ocr / "p002.json").exists():
+        # The remote kernel kept working after the websocket dropped.
+        (remote_ocr / "p002.json").write_text(json.dumps({{"id": "p002", "status": "ok", "raw": "page 2"}}))
+        (remote_pack / "run_status.json").write_text(json.dumps({{"state": "COMPLETED"}}))
+    target = remote_fs / args[-1].strip("/")
+    if not target.is_dir():
+        raise SystemExit(1)
+    for child in sorted(target.iterdir(), key=lambda p: (not p.is_dir(), p.name)):
+        print(f"{{child.name}}/" if child.is_dir() else child.name)
+elif cmd == "download":
+    src = remote_fs / args[-2].strip("/")
+    if not src.is_file():
+        raise SystemExit(1)
+    shutil.copy2(src, Path(args[-1]))
+elif cmd == "exec":
+    script = Path(args[args.index("-f") + 1])
+    source = script.read_text()
+    if "UPLOAD_EXTRACT_OK" in source:
+        print("UPLOAD_EXTRACT_OK")
+    elif "RESULT_CHUNKS:" in source:
+        with tarfile.open(remote_fs / "content" / "_rs_rs-demo-pack_0000.part", "w:gz") as tf:
+            tf.add(remote_pack, arcname="demo-pack")
+        print("RESULT_CHUNKS:1")
+    elif script.name == "run_pack_remote.py":
+        remote_ocr.mkdir(parents=True, exist_ok=True)
+        (remote_ocr / "p001.json").write_text(json.dumps({{"id": "p001", "status": "ok", "raw": "page 1"}}))
+        (remote_pack / "run_status.json").write_text(json.dumps({{"state": "RUNNING"}}))
+        sys.stderr.write("RuntimeError: Connection was lost.\\n")
+        raise SystemExit(1)
+"""
+        )
+        fake_bin.chmod(0o755)
+        env = dict(os.environ, CLUSTER_COLAB=str(fake_bin),
+                   COLAB_DISCONNECT_POLL_S="0.05", COLAB_DISCONNECT_STALL_S="30")
+        r = subprocess.run(
+            [sys.executable, str(CLI_RUN), "run", "demo-pack", "--gpu", "T4", "--dest", str(self.dest),
+             "--snapshot-interval-s", "0", "--no-release"],
+            capture_output=True, text=True, env=env, timeout=60,
+        )
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("Remote pack demo-pack reached COMPLETED after the lost connection.", r.stdout)
+        self.assertIn("Recovered demo-pack in full after the lost connection.", r.stdout)
+        local_pack = self.dest / "results" / "demo-pack"
+        self.assertEqual(json.loads((local_pack / "run_status.json").read_text())["state"], "COMPLETED")
+        local_ocr = local_pack / "ext" / "m1" / "results" / "ocr" / "m1"
+        self.assertEqual(json.loads((local_ocr / "p002.json").read_text())["raw"], "page 2")
+        calls = self.calls_log.read_text().splitlines()
+        self.assertEqual(calls[-2:], ["stop -s as-demo-pack", "sessions"])
 
     def test_snapshot_is_atomic_incremental_and_clears_stale_error_records(self) -> None:
         remote_fs = self.root / "snap-remote"
