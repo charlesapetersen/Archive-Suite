@@ -1,0 +1,20 @@
+[
+  {
+    "key": "indic-ocr-09b",
+    "model": "altslate/indic-ocr-0.9b",
+    "ref": "a163620cbcf9e97a8cbc07f84e4b8ee50c82b401",
+    "expected_sha": "a163620cbcf9e97a8cbc07f84e4b8ee50c82b401",
+    "licence": "Apache-2.0",
+    "adapter": "vllm",
+    "mode": "chat",
+    "prompt": "OCR:",
+    "reduce": "plain",
+    "card": "https://huggingface.co/altslate/indic-ocr-0.9b (0.958B PaddleOCRVLForConditionalGeneration, Apache-2.0; Indic print specialist from script-specialist-catalog.md)",
+    "pip": [],
+    "weight_limit_bytes": 3000000000,
+    "vllm": {
+      "max_num_seqs": 8
+    },
+    "pilot_min_ok": 1
+  }
+]

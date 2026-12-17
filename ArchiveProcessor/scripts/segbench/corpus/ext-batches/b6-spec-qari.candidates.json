@@ -1,0 +1,20 @@
+[
+  {
+    "key": "qari-ocr-v03-2b",
+    "model": "NAMAA-Space/Qari-OCR-v0.3-VL-2B-Instruct",
+    "ref": "dabe11e3990176858b26eacfef3ee16fff1d5970",
+    "expected_sha": "dabe11e3990176858b26eacfef3ee16fff1d5970",
+    "licence": "Apache-2.0",
+    "adapter": "vllm",
+    "mode": "chat",
+    "prompt": "Below is the image of one page of a document, as well as some raw textual content that was previously extracted for it. Just return the plain text representation of this document as if you were reading it naturally. Do not hallucinate.",
+    "reduce": "plain",
+    "card": "https://huggingface.co/NAMAA-Space/Qari-OCR-v0.3-VL-2B-Instruct (2.209B Qwen2VLForConditionalGeneration, native float16, Apache-2.0; Arabic-script specialist from script-specialist-catalog.md)",
+    "pip": [],
+    "weight_limit_bytes": 5000000000,
+    "vllm": {
+      "max_num_seqs": 8
+    },
+    "pilot_min_ok": 1
+  }
+]
