@@ -5,7 +5,7 @@ final class ProcessingStageMeterTests: XCTestCase {
     @MainActor
     func testRendersEachStageWithoutMovingTheFilesPane() throws {
         let stages: [ProcessingStageProgress.Stage] = [
-            .readingPages, .detectingLabels, .proposingBoundaries,
+            .readingPages, .retryingPages, .detectingLabels, .proposingBoundaries,
             .readingLabels, .namingCollections, .writingPDFs
         ]
         let heights = try stages.map { phase in
@@ -30,5 +30,12 @@ final class ProcessingStageMeterTests: XCTestCase {
         XCTAssertFalse(stage.label.contains("GB"))
         XCTAssertEqual(ProcessingStageProgress(.datingDocuments, completed: 1, total: 2).label,
                        "Dating documents (1 of 2)…")
+    }
+
+    func testWeightedFractionClampsAndRetryingStageIsDistinctFromReading() throws {
+        XCTAssertNotEqual(ProcessingStageProgress.Stage.retryingPages, .readingPages)
+        XCTAssertEqual(try XCTUnwrap(ProcessingStageProgress(.readingPages, fraction: -0.25).fraction), 0.0, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(ProcessingStageProgress(.readingPages, fraction: 0.375).fraction), 0.375, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(ProcessingStageProgress(.readingPages, fraction: 1.5).fraction), 1.0, accuracy: 1e-9)
     }
 }

@@ -1916,18 +1916,13 @@ struct OCRView: View {
     }
 
     private func flaggedPageActions(_ page: FlaggedOCRPage, qualified: Bool) -> some View {
-        HStack {
-            Button {
-                fileTextViewerTarget = FileTextViewerTarget(id: page.jobID, flaggedPage: page)
-            } label: {
-                Text("Inspect \(page.name(qualified: qualified))")
-                    .multilineTextAlignment(.leading)
-            }
-            .accessibilityIdentifier("ap.ocr.inspectFlaggedPage")
-
-            Button("Improve OCR…") { openImproveOCR(for: page) }
-                .accessibilityIdentifier("ap.ocr.improveFlaggedPage")
+        Button {
+            fileTextViewerTarget = FileTextViewerTarget(id: page.jobID, flaggedPage: page)
+        } label: {
+            Text("Inspect \(page.name(qualified: qualified))")
+                .multilineTextAlignment(.leading)
         }
+        .accessibilityIdentifier("ap.ocr.inspectFlaggedPage")
     }
 
     private func openImproveOCR(for page: FlaggedOCRPage) {
@@ -2045,6 +2040,7 @@ struct OCRView: View {
                             isFocused: isInReviewMode ? index == reviewFocusedIndex : fileSelection.contains(url),
                             isReOCRSource: processor.reOCRSourceURLs.contains(url) || !pair.isEmpty,
                             isReadingFiles: (processor.isProcessing || isReviewWindowOpen) && !isInReviewMode,
+                            willAutoFallback: processor.willAutoFallback(rowJob),
                             actions: ItemActionHandler { action, id in performFileAction(action, on: id) },
                             isExpanded: expandedFileID == itemID,
                             presetClassification: capturePreGroupedClassification(at: index)

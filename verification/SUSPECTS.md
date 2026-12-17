@@ -3646,9 +3646,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OCR/OCRProcessor+OCR.swift` (~L360, L455, L1112, L1491); `OCR/OCRProcessor+Pipeline.swift` (~L4431, L4471); `Views/ProcessingStageMeter.swift`. From `97cd174b9` and `51e3d4fdc`.
 - **Would confirm it:** a contract that records every `stageProgress` value during a two-PDF scratch run; confirmed if `completed/total` decreases or the fraction becomes nil and then non-nil within `.readingPages`.
 - **Would clear it:** the stage counts pages across the whole run (or files), and the fraction is monotone.
-- **Status:** `open` · verification queued as `W49.proc-s306-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s306-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s306-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed by failing-first two-PDF scratch contract in `MultiPageReOCRTestDriver` on unpatched `c30330ad3` (`nil=true, count=6`; `decreased=true, fractions=[0.0, 0.5, 0.0, 0.5]`; `reentered=true`). Fixed by adding `ProcessingStageProgress(_:fraction:)` and a distinct `.retryingPages` stage (`"Trying another reader…"`), allocating fixed upfront page-weighted `[0, 1]` slices per PDF in `performMultiPagePDFReOCR` (holding `.readingPages` monotone without dropping to a spinner or restarting per PDF), starting `pollBatchCompletion` with a determinate fraction clamped non-decreasing and preserving `priorStage` across `processBatchResults`, and moving `retryBusyFiles`, `fallbackUnreadPagesOnThisMac` (with monotone per-reader slices), and `retryLoopForFailedFiles` onto `.retryingPages`. Verified passing in `scripts/test-multipage-reocr.sh` (`fractions=[0.0, …, 0.25, …, 0.5, …, 0.75, …, 1.0]`, `nil=false`, `decreased=false`, `reentered=false`) and `ProcessingStageMeterTests` (3/3).
 
 ### S-307 · Review windows are keyed by title, so the rotation-to-segmentation handoff closes and recreates the window
 
@@ -3873,9 +3874,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/OCRView.swift` (~L2024); `Views/Shared/ProcessableItemRow.swift` (~L150–152); `ProcessorCore/OCRFailurePresentation.swift`. From `4fdf0fd32`.
 - **Would confirm it:** scratch cloud run with a stubbed failure; confirmed if the row shows the set-aside note.
 - **Would clear it:** the note appears only when a fallback pass is actually scheduled for the route.
-- **Status:** `open` · covered by `W49.proc-s306-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s306-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s306-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed on unpatched `c30330ad3`: `ProcessableItemRow` displayed `OCRFailurePresentation.setAsideNote` for every `isReadingFiles` failure regardless of route (even `MessageJourneyUITests/testCanRetryEmptyLocalReadingWithAnotherBackend` on a non-managed local server with empty `localFallbackOrder`). Fixed by tracking `OCRProcessor.localFallbackPassPending` (set only when a run actually schedules non-empty `OCRRetryBackend.localFallbackOrder`, cleared on the final fallback reader and on run end) and gating `ProcessableItemRow`'s set-aside note on `willAutoFallback: processor.willAutoFallback(rowJob)` (which also checks `OCRLocalFallback.shouldRetry` and excludes multi-page PDFs and review windows), while non-fallback routes show the plain failure reason mid-run without a stale per-row retry hint. Verified in `scripts/test-multipage-reocr.sh` (5/5 S-326 checks) and Tart VM XCUITest (`testCanRetryEmptyLocalReadingWithAnotherBackend` + screenshot `processor-empty-local-reading.png`).
 
 ### S-327 · Rotation radio labels are relative to a base recaptured each time the review appears
 
@@ -3908,9 +3910,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/OCRView.swift` (~L1905). From the Round 4/5 recovery work (`8b3c1c770` or adjacent; hash not pinned).
 - **Would confirm it:** read-only: the three call sites at origin/main.
 - **Would clear it:** one per-row action (Inspect, with Improve OCR inside it) plus the menu.
-- **Status:** `open` · covered by `W49.proc-s306-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s306-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s306-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed the three call sites at `c30330ad3` (`ProcessingCommands.swift` menu, `FileTextViewerSheet` `ap.ocr.improveInspectedPage`, and `OCRView.flaggedPageActions` `ap.ocr.improveFlaggedPage`). Removed the duplicate `Improve OCR…` button from `flaggedPageActions`, leaving one per-row action (`Inspect <page>`, with `Improve OCR…` inside the sheet) plus the Processing menu. Verified in Tart VM XCUITest (`testCompletedPDFRunNamesAndShowsTheFlaggedSourcePage` confirms `ap.ocr.improveInspectedPage` works and `ap.ocr.improveFlaggedPage` is absent; screenshot `processor-flagged-ocr-pdf-page.png`).
 
 ### S-330 · The wizard's “Space for local models” answer is dropped unless a local reader is finished
 

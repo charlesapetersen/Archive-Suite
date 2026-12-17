@@ -629,12 +629,9 @@ final class MessageJourneyUITests: XCTestCase {
         dialog.buttons["Close"].click()
         XCTAssertTrue(dialog.waitForNonExistence(timeout: 10))
 
-        let improve = element("ap.ocr.improveFlaggedPage")
-        reveal(improve, in: app.scrollViews.containing(.button, identifier: "ap.ocr.improveFlaggedPage").firstMatch)
-        improve.click()
-        XCTAssertTrue(dialog.waitForExistence(timeout: 10))
-        XCTAssertTrue(dialog.staticTexts["1 page"].waitForExistence(timeout: 10), dialog.debugDescription)
-        shot("processor-improve-from-banner")
+        // S-329: Improve OCR lives inside Inspect and the Processing menu, not as a third button beside Inspect.
+        XCTAssertFalse(element("ap.ocr.improveFlaggedPage").exists,
+                       "S-329: duplicate Improve OCR button must not appear beside Inspect")
     }
 
     private func assertVisionEstimateBeforeStart() {
@@ -658,8 +655,12 @@ final class MessageJourneyUITests: XCTestCase {
             "-APUITestStandInKey", "OpenAI"
         ])
         start()
-        let guidance = text("Set aside. It will be tried with another reader when this pass finishes.")
-        XCTAssertTrue(guidance.waitForExistence(timeout: 5))
+        // S-326: a user's own local server (managedModel == "") has no automatic fallback pass, so mid-run
+        // failures show the plain reason rather than promising another reader.
+        let reason = text("The reader found no text on this page")
+        XCTAssertTrue(reason.waitForExistence(timeout: 10))
+        XCTAssertFalse(element("ap.files.setAside").exists,
+                       "S-326: set-aside note must not appear on a route with no automatic fallback pass")
         XCTAssertFalse(app.staticTexts["OCR Failures"].exists)
         XCTAssertFalse(text("check your key").exists)
         shot("processor-empty-local-reading")

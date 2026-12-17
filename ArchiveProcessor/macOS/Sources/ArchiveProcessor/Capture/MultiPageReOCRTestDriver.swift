@@ -1,5 +1,6 @@
 #if DEBUG // W40.a5: a test driver/contract, compiled out of Release
 import ArchiveCore
+import Combine
 import Foundation
 import CoreGraphics
 import CoreText
@@ -524,6 +525,80 @@ enum MultiPageReOCRTestDriver {
                       resumingMixedPDF: nil, isMigration: false, hasPreGroupedBoundaries: false,
                       hasCaptureHandoff: false, passSourceTags: false, exportOriginals: false
                   ) == nil)
+        }
+
+        // ── 7. S-306: two-PDF run keeps .readingPages monotone and never drops to a spinner ──
+        do {
+            let s306Out = root.appendingPathComponent("s306-out", isDirectory: true)
+            try? fm.createDirectory(at: s306Out, withIntermediateDirectories: true)
+            let pdfA = root.appendingPathComponent("s306-a.pdf")
+            let pdfB = root.appendingPathComponent("s306-b.pdf")
+            _ = writeMultiPagePDF(pdfA, pages: 2)
+            _ = writeMultiPagePDF(pdfB, pages: 2)
+
+            let s306Proc = OCRProcessor()
+            s306Proc.jobs = [OCRJob(sourceURL: pdfA), OCRJob(sourceURL: pdfB)]
+            var recorded: [ProcessingStageProgress] = []
+            let cancellable = s306Proc.$stageProgress.compactMap { $0 }.sink { recorded.append($0) }
+            defer { cancellable.cancel() }
+
+            await s306Proc.performMultiPagePDFReOCR(
+                files: [(jobIndex: 0, url: pdfA), (jobIndex: 1, url: pdfB)],
+                provider: .gemini, model: model, thinkingLevel: nil, apiKey: "",
+                outputDirectory: s306Out, runConfig: runConfig,
+                ocrOverride: makeInjectedOCR())
+
+            let readingStages = recorded.filter { $0.stage == .readingPages }
+            let anyNilFraction = readingStages.contains { $0.fraction == nil }
+            let fractions = readingStages.compactMap(\.fraction)
+            var decreased = false
+            for i in 1..<fractions.count where fractions[i] + 1e-9 < fractions[i - 1] {
+                decreased = true
+            }
+            let reachedEnd = (fractions.last ?? 0) >= 1.0 - 1e-9
+            let leftReadingMidRun = zip(recorded, recorded.dropFirst()).contains { a, b in
+                a.stage != .readingPages && b.stage == .readingPages
+            }
+            check("S-306: two-PDF run emits .readingPages without nil spinner (nil=\(anyNilFraction), count=\(readingStages.count))",
+                  !readingStages.isEmpty && !anyNilFraction)
+            check("S-306: two-PDF .readingPages fractions are monotone to 1.0 (decreased=\(decreased), fractions=\(fractions))",
+                  !decreased && reachedEnd)
+            check("S-306: two-PDF run never leaves and re-enters .readingPages mid-run (reentered=\(leftReadingMidRun))",
+                  !leftReadingMidRun)
+        }
+
+        // ── 8. S-326: willAutoFallback is true only when a fallback pass is actually scheduled ──
+        do {
+            let p = OCRProcessor()
+            let sampleImg = root.appendingPathComponent("s326-sample.jpg")
+            var failedJob = OCRJob(sourceURL: sampleImg)
+            failedJob.status = .failed
+            failedJob.result = OCRResult(text: nil, classification: nil,
+                                         errorMessage: "Model returned no text", errorCode: "unparsable")
+            var nonRetryableJob = OCRJob(sourceURL: sampleImg)
+            nonRetryableJob.status = .failed
+            nonRetryableJob.result = OCRResult(text: nil, classification: nil,
+                                               errorMessage: "Could not render PDF", errorCode: "pdf_render_failed")
+
+            p.isProcessing = true
+            p.localFallbackPassPending = false
+            check("S-326: cloud/non-fallback route does not show set-aside note mid-run",
+                  !p.willAutoFallback(failedJob))
+
+            p.localFallbackPassPending = true
+            check("S-326: managed local route with fallback scheduled shows set-aside note for retryable failure",
+                  p.willAutoFallback(failedJob))
+            check("S-326: non-retryable error does not show set-aside note even when fallback is scheduled",
+                  !p.willAutoFallback(nonRetryableJob))
+
+            p.awaitingDocumentReview = true
+            check("S-326: review window open suppresses set-aside note",
+                  !p.willAutoFallback(failedJob))
+            p.awaitingDocumentReview = false
+
+            p.isProcessing = false
+            check("S-326: ending processing clears localFallbackPassPending and suppresses set-aside note",
+                  !p.localFallbackPassPending && !p.willAutoFallback(failedJob))
         }
 
         let passed = results.allSatisfy { $0.hasPrefix("PASS") }

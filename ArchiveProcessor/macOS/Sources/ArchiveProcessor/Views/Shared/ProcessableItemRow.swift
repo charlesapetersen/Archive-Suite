@@ -78,6 +78,8 @@ struct ProcessableItemRow: View {
     var showTagsList: Bool = false
     let actions: ProcessableItemActions
     var isReadingFiles = false
+    /// True only when a scheduled automatic fallback pass will still retry this failed row (S-326).
+    var willAutoFallback = false
     var canRetryFile = false
 
     var body: some View {
@@ -147,8 +149,8 @@ struct ProcessableItemRow: View {
             // Wrap the reason so it stays legible in a narrow panel. The status icon marks the failed item.
             if case .failed = item.state, let msg = failureText {
                 VStack(alignment: .leading, spacing: 2) {
-                    if isReadingFiles {
-                        // W50.beta2-proc-r5-local-pipeline-parity: no red failure mid-run; the page waits for the fallback pass.
+                    if isReadingFiles && willAutoFallback {
+                        // W50.beta2-proc-r5-local-pipeline-parity / S-326: quiet note only when a fallback pass is actually scheduled.
                         Text(OCRFailurePresentation.setAsideNote)
                             .font(.caption2).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -168,7 +170,7 @@ struct ProcessableItemRow: View {
                             .accessibilityIdentifier("ap.files.failureDetails")
                         }
                         if let hint = Self.remediationHint(errorCode: item.errorCode, errorMessage: item.errorMessage,
-                                                          whileProcessing: false, canRetryFile: canRetryFile) {
+                                                          whileProcessing: isReadingFiles, canRetryFile: canRetryFile) {
                             Text(hint)
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)

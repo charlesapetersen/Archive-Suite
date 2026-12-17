@@ -16,6 +16,7 @@ struct FileRowView: View {
     var isFocused: Bool = false
     var isReOCRSource: Bool = false
     var isReadingFiles = false
+    var willAutoFallback = false
     /// Per-item actions (populated for the Files disclosure); empty by default so the row stays compact.
     var actions: ProcessableItemActions = ItemActionHandler { _, _ in }
     var isExpanded: Bool = false
@@ -44,7 +45,8 @@ struct FileRowView: View {
     var body: some View {
         ProcessableItemRow(item: fileItem, badgeStyle: .icon, isExpanded: isExpanded,
                            isFocused: isFocused, showTagsList: showTags, actions: actions,
-                           isReadingFiles: isReadingFiles, canRetryFile: !isReOCRSource && job?.status == .failed)
+                           isReadingFiles: isReadingFiles, willAutoFallback: willAutoFallback,
+                           canRetryFile: !isReOCRSource && job?.status == .failed)
     }
 
     /// Build the normalized read model from this row's inputs.

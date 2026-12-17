@@ -3,6 +3,7 @@ import SwiftUI
 struct ProcessingStageProgress: Equatable {
     enum Stage: String {
         case readingPages = "Reading pages…"
+        case retryingPages = "Trying another reader…"
         case classifyingPages = "Classifying pages…"
         case proposingBoundaries = "Proposing document boundaries…"
         case detectingLabels = "Identifying box and folder photos…"
@@ -32,6 +33,15 @@ struct ProcessingStageProgress: Equatable {
         let namesCount = stage == .taggingDocuments || stage == .datingDocuments
         self.completed = namesCount && total > 0 ? completed : nil
         self.total = namesCount && total > 0 ? total : nil
+    }
+
+    /// Determinate stage progress from a pre-weighted 0…1 fraction (e.g. multi-PDF runs and multi-reader fallback passes, S-306).
+    init(_ stage: Stage, fraction: Double, detail: String? = nil) {
+        self.stage = stage
+        self.fraction = min(1, max(0, fraction))
+        self.detail = detail
+        self.completed = nil
+        self.total = nil
     }
 }
 

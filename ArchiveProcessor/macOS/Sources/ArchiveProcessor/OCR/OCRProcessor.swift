@@ -14,9 +14,23 @@ class OCRProcessor: ObservableObject {
             if !isProcessing {
                 monthlySpend = nil
                 paidRequestScope = nil
+                localFallbackPassPending = false
             }
             updateRunActivity()
         }
+    }
+    /// True while an automatic local fallback reader pass is still scheduled after the current pass (S-326).
+    @Published var localFallbackPassPending = false
+
+    /// Whether a failed row should display the quiet "Set aside" note instead of its failure reason (S-326).
+    /// Only true while reading on a route that genuinely has an automatic local fallback pass still ahead
+    /// and the job's error is eligible for that pass.
+    func willAutoFallback(_ job: OCRJob?) -> Bool {
+        guard isProcessing, activeReviewWindowTitle == nil,
+              localFallbackPassPending,
+              let job, job.status == .failed,
+              !reOCRSourceURLs.contains(job.sourceURL) else { return false }
+        return OCRLocalFallback.shouldRetry(errorCode: job.result?.errorCode, hasText: false)
     }
     /// W49.proc-run-queue-verify: what the processor contributes to the queue's advance decision. A run waiting on a
     /// sheet has `isProcessing` false (manual tagging and segmentation set it so, S-080), so each wait holds the queue

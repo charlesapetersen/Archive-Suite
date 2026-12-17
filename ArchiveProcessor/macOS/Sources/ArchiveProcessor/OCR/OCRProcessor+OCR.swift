@@ -299,7 +299,22 @@ extension OCRProcessor {
         let pass = activePendingMixedPDF != nil ? beginDrainablePass() : nil
         defer { if let pass { endDrainablePass(pass) } }
 
+        // S-306: allocate a fixed monotone slice of [0, 1] per PDF from upfront page counts so the
+        // Reading pages bar never drops to a spinner or restarts at 0 across multiple PDFs (even if
+        // a 2-up spread splits into extra pages).
+        let pageWeights = files.map { max(1, RunHistorySnapshot.directPDFPageCount([$0.url])) }
+        let totalWeight = Double(pageWeights.reduce(0, +))
+        var cumulativeWeight = 0
+        let fileRanges: [(start: Double, span: Double)] = pageWeights.map { weight in
+            let start = Double(cumulativeWeight) / totalWeight
+            cumulativeWeight += weight
+            return (start, Double(weight) / totalWeight)
+        }
+        stageProgress = .init(.readingPages, fraction: 0)
+
         for (ordinal, input) in files.enumerated() {
+            let fileRange = fileRanges[ordinal]
+            let fileEnd = min(1, fileRange.start + fileRange.span)
             guard !Task.isCancelled, !stopIfMonthlyReadDeclined() else { cleanupTempFiles(); return }
             // The PDFs already rebuilt are in the record; the next one would start a new page.
             guard !drainingPages else { cleanupTempFiles(); return }
@@ -340,6 +355,7 @@ extension OCRProcessor {
                     recordFileFailure(for: pdfURL, result: saved.result)
                 }
                 progress = Double(ordinal + 1) / Double(total)
+                stageProgress = .init(.readingPages, fraction: fileEnd)
                 continue
             }
             if monthlySpend != nil, let history = activeRunHistory, history.localAgent == nil {
@@ -358,7 +374,7 @@ extension OCRProcessor {
                 }
             }
             jobs[index].status = .processing
-            stageProgress = .init(.readingPages)
+            stageProgress = .init(.readingPages, fraction: fileRange.start)
             statusMessage = "Rendering \(pdfURL.lastPathComponent)…"
 
             // 1. Render every page to a temp JPEG (splitting genuine 2-up facing spreads into single
@@ -422,6 +438,7 @@ extension OCRProcessor {
                     ? "Could not render \(pdfURL.lastPathComponent)."
                     : "Skipped \(pdfURL.lastPathComponent) — not a PDF (multi-page re-OCR run)."
                 progress = Double(ordinal + 1) / Double(total)
+                stageProgress = .init(.readingPages, fraction: fileEnd)
                 if activePendingMixedPDF != nil,
                    let result = jobs[index].result,
                    !persistMixedPDFMutation({ $0.completedOutcomes.append(
@@ -487,7 +504,8 @@ extension OCRProcessor {
                     cleanupTempFiles()
                     return
                 }
-                stageProgress = .init(.readingPages, completed: p, total: pageImages.count)
+                let pageStart = fileRange.start + (Double(p) / Double(pageImages.count)) * fileRange.span
+                stageProgress = .init(.readingPages, fraction: pageStart)
                 statusMessage = "OCR \(pdfURL.lastPathComponent) — page \(p + 1)/\(pageImages.count)…"
                 let result: OCRResult
                 let pageKey = Self.mixedPDFPageKey(index: index, page: p)
@@ -548,6 +566,8 @@ extension OCRProcessor {
                     }
                 }
                 pageResults.append(result)
+                let pageEnd = fileRange.start + (Double(p + 1) / Double(pageImages.count)) * fileRange.span
+                stageProgress = .init(.readingPages, fraction: pageEnd)
                 progress = (Double(ordinal) + Double(p + 1) / Double(pageImages.count)) / Double(total)
             }
 
@@ -556,7 +576,8 @@ extension OCRProcessor {
                 cleanupTempFiles(); return
             }
 
-            stageProgress = .init(.writingPDFs)
+            stageProgress = .init(.readingPages, fraction: fileEnd)
+            statusMessage = "Writing \(pdfURL.lastPathComponent)…"
             // 3+4. Build a per-page (image + text) PDF for each page, then merge them into ONE
             //    alternating output PDF — off the main actor (CPU-heavy; matches the standard path's
             //    M3 detach). mergeDocumentPDFs interleaves each source's [image, text] pages, so the
@@ -700,7 +721,7 @@ extension OCRProcessor {
                 }
             }
             progress = Double(ordinal + 1) / Double(total)
-            stageProgress = nil
+            stageProgress = .init(.readingPages, fraction: fileEnd)
             statusMessage = "Processed \(ordinal + 1)/\(total) PDF\(total == 1 ? "" : "s")…"
         }
         cleanupTempFiles()
@@ -1144,7 +1165,7 @@ extension OCRProcessor {
         batchPollInterrupted = false
         // Segmentation can resume from materialized OCR even after the provider's results expire.
         if activePendingBatch?.resultsCollected == true { return }
-        stageProgress = .init(.readingPages)
+        stageProgress = .init(.readingPages, completed: 0, total: max(1, fileURLs.count))
         defer { stageProgress = nil }
         var consumedChunkIds = Set(activePendingBatch?.consumedChunkIds ?? [])
         // How many times a chunk has come back terminal-but-empty, and the chunks already given up on
@@ -1180,7 +1201,12 @@ extension OCRProcessor {
                 case .anthropic:
                     let client = AnthropicBatchClient(apiKey: apiKey, model: model, thinkingLevel: thinkingLevel)
                     let status = try await client.checkStatus(batchId: batchId)
-                    stageProgress = .init(.readingPages, completed: status.completed, total: status.total)
+                    let nextReading = ProcessingStageProgress(.readingPages, completed: status.completed, total: max(1, status.total))
+                    if let prev = stageProgress, prev.stage == .readingPages, let prevF = prev.fraction, let nextF = nextReading.fraction {
+                        stageProgress = .init(.readingPages, fraction: max(prevF, nextF))
+                    } else {
+                        stageProgress = nextReading
+                    }
                     progress = Double(status.completed) / Double(max(1, status.total)) * 0.7
                     statusMessage = "Batch processing… \(status.completed)/\(status.total) complete"
 
@@ -1206,7 +1232,12 @@ extension OCRProcessor {
                 case .mistral:
                     let client = MistralBatchClient(apiKey: apiKey, model: model)
                     let status = try await client.checkStatus(batchId: batchId)
-                    stageProgress = .init(.readingPages, completed: status.completedRequests, total: status.totalRequests)
+                    let nextReading = ProcessingStageProgress(.readingPages, completed: status.completedRequests, total: max(1, status.totalRequests))
+                    if let prev = stageProgress, prev.stage == .readingPages, let prevF = prev.fraction, let nextF = nextReading.fraction {
+                        stageProgress = .init(.readingPages, fraction: max(prevF, nextF))
+                    } else {
+                        stageProgress = nextReading
+                    }
                     progress = Double(status.completedRequests) / Double(max(1, status.totalRequests)) * 0.7
                     statusMessage = "Batch processing… \(status.completedRequests)/\(status.totalRequests) complete"
 
@@ -1522,8 +1553,9 @@ extension OCRProcessor {
                     jobs.indices.contains(index) ? jobs[index].id : nil, result)
         }
         guard !entries.isEmpty else { return true }
+        let priorStage = stageProgress
         stageProgress = .init(.writingPDFs, completed: 0, total: entries.count)
-        defer { stageProgress = Task.isCancelled ? nil : .init(.readingPages) }
+        defer { stageProgress = Task.isCancelled ? nil : priorStage }
         var completed = 0
 
         // M4 perf fix: detect rotation concurrently (bounded) instead of serially.
@@ -2773,7 +2805,7 @@ extension OCRProcessor {
         try? await Task.sleep(for: .seconds(10))
         guard !Task.isCancelled else { return }
 
-        stageProgress = .init(.readingPages, completed: 0, total: retrySlots.count)
+        stageProgress = .init(.retryingPages, completed: 0, total: retrySlots.count)
         defer { stageProgress = nil }
         for (attempt, slot) in retrySlots.enumerated() {
             guard !Task.isCancelled,
@@ -2826,7 +2858,7 @@ extension OCRProcessor {
             guard await handleOCRResult(
                 result, index: index, jobID: slot.jobID, url: url, model: model,
                 outputDirectory: outputDirectory, runConfig: runConfig) else { return }
-            stageProgress = .init(.readingPages, completed: attempt + 1, total: retrySlots.count)
+            stageProgress = .init(.retryingPages, completed: attempt + 1, total: retrySlots.count)
         }
     }
     /// Run a single OCR call at a given image scale for resolution testing. Public so the UI can call it.

@@ -2158,6 +2158,7 @@ extension OCRProcessor {
         let runConfig = makePendingBatchResumeConfig(pending, apiKey: apiKey)
         applyResumeConfig(runConfig)
         activeRunConfig = runConfig
+        localFallbackPassPending = false
         let runOutputSettings = lateRunOutputSettings(for: runConfig)
         // Jobs carry the ORIGINAL source URLs (correct output names + tag targets). For PDF inputs the
         // persisted temp JPEGs are long gone, so regenerate them from the originals — exactly like
@@ -2467,6 +2468,7 @@ extension OCRProcessor {
         currentGateway = pending.gatewayConfig
         currentLocalAgent = runConfig.localAgent
         activeRunConfig = runConfig
+        localFallbackPassPending = !OCRRetryBackend.localFallbackOrder(for: runConfig).isEmpty
         activePostCorrection = Self.makePostCorrection(
             requested: pending.runtimeConfig?.postCorrection == true,
             gateway: pending.gatewayConfig, localAgent: pending.localAgent, outputDirectory: pending.outputDirectory,
@@ -4034,6 +4036,8 @@ extension OCRProcessor {
             }
         }
         activeRunConfig = runConfig
+        localFallbackPassPending = !preOCRedInput && !(autoReOCR && !mixedReOCR) && !useBatch
+            && !OCRRetryBackend.localFallbackOrder(for: runConfig).isEmpty
         let wantsCorrection = resumingMixedPDF.map { $0.runtimeConfig.postCorrection == true } ?? postCorrectionRequested
         activePostCorrection = Self.makePostCorrection(
             requested: wantsCorrection && !runConfig.dateLocalImage && !preOCRedInput && !(autoReOCR && !mixedReOCR)
@@ -4479,10 +4483,12 @@ extension OCRProcessor {
     /// every reader failed reaches the OCR Failures sheet; nothing leaves the Mac and nothing is spent.
     func fallbackUnreadPagesOnThisMac(imageURLs: [URL], outputDirectory: URL,
                                       runConfig: SessionProcessingConfig? = nil) async {
+        defer { localFallbackPassPending = false }
         guard let original = runConfigForRetry(runConfig) else { return }
         let readers = OCRRetryBackend.localFallbackOrder(for: original)
         guard !readers.isEmpty else { return }
-        for backend in readers {
+        for (readerIndex, backend) in readers.enumerated() {
+            if readerIndex == readers.count - 1 { localFallbackPassPending = false }
             guard !Task.isCancelled, isProcessing else { return }
             let pending = jobs.indices.filter {
                 guard jobs[$0].status == .failed, imageURLs.indices.contains($0) else { return false }
@@ -4490,14 +4496,16 @@ extension OCRProcessor {
             }
             guard !pending.isEmpty else { return }
             let retryConfig = backend.applying(to: original)
-            stageProgress = .init(.readingPages, completed: 0, total: pending.count)
+            let passStart = Double(readerIndex) / Double(readers.count)
+            let passSpan = 1.0 / Double(readers.count)
+            stageProgress = .init(.retryingPages, fraction: passStart)
             for (attempt, index) in pending.enumerated() {
                 guard !Task.isCancelled, isProcessing else { stageProgress = nil; return }
                 statusMessage = "Trying \(pending.count == 1 ? "1 page" : "\(pending.count) pages") "
                     + "the first reader missed with \(backend.name) (\(attempt + 1) of \(pending.count))…"
                 _ = await retryOne(index: index, imageURL: imageURLs[index], outputDirectory: outputDirectory,
                                    runConfig: retryConfig, usesExplicitBackend: true)
-                stageProgress = .init(.readingPages, completed: attempt + 1, total: pending.count)
+                stageProgress = .init(.retryingPages, fraction: passStart + (Double(attempt + 1) / Double(pending.count)) * passSpan)
             }
         }
         stageProgress = nil
@@ -4530,7 +4538,7 @@ extension OCRProcessor {
                 guard !stopForUnavailableOpenRouterModel(provider: retryConfig.provider, model: retryConfig.model)
                 else { return }
                 let indicesToRetry = failedFileIndices
-                stageProgress = .init(.readingPages, completed: 0, total: indicesToRetry.count)
+                stageProgress = .init(.retryingPages, completed: 0, total: indicesToRetry.count)
                 defer { stageProgress = nil }
                 statusMessage = "Retrying \(indicesToRetry.count) files with \(retryConfig.retryBackendDescription)…"
 
@@ -4540,7 +4548,7 @@ extension OCRProcessor {
                                        outputDirectory: outputDirectory, runConfig: retryConfig,
                                        usesExplicitBackend: backend != nil)
                     guard !Task.isCancelled, isProcessing, !stopIfMonthlyReadDeclined() else { return }
-                    stageProgress = .init(.readingPages, completed: attempt + 1, total: indicesToRetry.count)
+                    stageProgress = .init(.retryingPages, completed: attempt + 1, total: indicesToRetry.count)
                     progress = Double(attempt + 1) / Double(indicesToRetry.count)
                     statusMessage = "Retried \(attempt + 1)/\(indicesToRetry.count)"
                 }
