@@ -1904,3 +1904,44 @@ python3 ArchiveProcessor/scripts/segbench/corpus/l36_chp_yearbook.py freeze \
 
 The fetch saves each listed page's revision history up to the draw cutoff; the manifest
 records the revision used. [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-asia-mena-l36-freeze.md).
+
+### N49 — Arabic linguistic lecture printed in Tunis (1931)
+
+Twenty-two body pages (printed pages 3–24, leaves 7–28) of *Ḥayāt al-lugha
+al-ʿArabiyya* (*The Life of the Arabic Language*), a lecture delivered by
+Shaykh Aḥmad Bayram (former Shaykh al-Islām of Tunisia) at the Congress of
+Arabic Language, Literature and Arts in Tunis in December 1931 and printed
+as a standalone pamphlet by *al-Maṭbaʿa al-Tūnisiyya* (57 Rue Souk el-Blat,
+Tunis). The pages carry Tunisian letterpress prose, quoted classical verse
+in hemistich pairs, and a closing colophon by Aḥmad al-Qulaybī of the
+newspaper *al-Zuhra*. The World/Eras entry uses the GeoNames city anchor.
+[Commons facsimile](https://commons.wikimedia.org/wiki/File:%D8%AD%D9%8A%D8%A7%D8%A9_%D8%A7%D9%84%D9%84%D8%BA%D8%A9_%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9_-_%D8%A3%D8%AD%D9%85%D8%AF_%D8%A8%D9%8A%D8%B1%D9%85.pdf) ·
+[Arabic Wikisource index](https://ar.wikisource.org/wiki/%D9%81%D9%87%D8%B1%D8%B3:%D8%AD%D9%8A%D8%A7%D8%A9_%D8%A7%D9%84%D9%84%D8%BA%D8%A9_%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9_-_%D8%A3%D8%AD%D9%85%D8%AF_%D8%A8%D9%8A%D8%B1%D9%85.pdf) ·
+[GeoNames](https://www.geonames.org/2464470/tunis.html).
+
+Each reference is the pinned Arabic Wikisource revision of its page
+(transcribed and validated in December 2026). Only pages whose current
+revision is validated (level 4) by a contributor other than every
+contributor who signed off level 3 (proofread) are eligible. The builder
+renders the published markup mechanically: centred headings, Basmala,
+verse lines with the right hemistich first, diplomatic printed spellings
+from `{{خطأ|printed|sic}}`, and line/paragraph breaks, while dropping
+empty `<nowiki/>` markers, page numbers in parentheses, rules and
+ornaments. Leaves 5 (title page with penciled library call number) and 6
+(portrait plate) are excluded; all 22 body pages (leaves 7–28) qualify and
+are taken in full, short of the standard forty. Each page's embedded RGB
+JPEG is copied byte for byte.
+
+The 1931 Tunis edition prints unhamzated initial alifs and occasional
+undotted final yāʾ/alif maqṣūra; contributors preserved the printed
+orthography diplomatically. The facsimile is marked public domain on
+Commons; images are not published. Arabic Wikisource text is CC BY-SA 4.0.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n49_tunis_arabic_1931.py fetch /tmp/n49-revs.json
+python3 ArchiveProcessor/scripts/segbench/corpus/n49_tunis_arabic_1931.py freeze \
+  /path/to/hayat_al_lugha_1931.pdf /tmp/n49-revs.json /tmp/w52-n49-stage
+```
+
+The fetch saves each body page's revision history up to the draw cutoff; the manifest
+records the revision used. [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-africa-n49-tunis-freeze.md).

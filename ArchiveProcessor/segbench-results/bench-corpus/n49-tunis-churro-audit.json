@@ -1,0 +1,65 @@
+{
+  "stratum": "N49",
+  "draw_sha256": "287251428e813d7ec9383eada919ec31f5249090862fbc8c61b287fe00e9b10c",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "arabic_script_records": 3166,
+  "arabic_language_records": 2367,
+  "anchors": 3275,
+  "identifier_hits": [],
+  "passage_hits": [],
+  "unique_image_hashes": 99177,
+  "exact_image_matches": [],
+  "exact_pairs": 2181894,
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 51480,
+  "heldout_matches": [],
+  "heldout_loose": [
+    [
+      "dev-00002-of-00003.parquet",
+      879,
+      "leaf024",
+      0.045061258634217574
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      614,
+      "leaf017",
+      -0.020141682276977345
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      638,
+      "leaf027",
+      0.15868081419353972
+    ]
+  ],
+  "intradraw_pairs": 231,
+  "intradraw_matches": [],
+  "intradraw_loose": [
+    [
+      "leaf017",
+      "leaf021",
+      6,
+      90,
+      0.20504052007205306
+    ],
+    [
+      "leaf025",
+      "leaf027",
+      5,
+      90,
+      0.37684667866985005
+    ]
+  ],
+  "passage_length": 64,
+  "passage_step": 8
+}

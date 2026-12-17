@@ -7,6 +7,56 @@
       "host": "raw.githubusercontent.com",
       "sha256": "8058b8ad95c4fed50a1e58be484844d592446cf847baf95aefc7116e86de501e"
     },
+    "E11": {
+      "gt_origin": "external-human-verified",
+      "publisher": "YidTakNL v1, Reshef and Gutschow",
+      "url_field": "reference_url",
+      "host": "surfdrive.surf.nl",
+      "sha256": "cb640e46e9e595f90e4a959decd5216d5d511a43586dea4080091d208f1fef03"
+    },
+    "E12": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Chinese Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "zh.wikisource.org",
+      "sha256": "5083a391e95054f7396334e276de803a36ab7e9a08b23c7d5cc5b6e948c82f9e",
+      "review_evidence": "Nine validated and 23 proofread bodies from four pinned gazette issues."
+    },
+    "E13": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Minna de Honkoku",
+      "url_field": "item_url",
+      "host": "github.com",
+      "sha256": "8560eeb94ae6e9a13294539bdb9c243afd6508f3e09636d0ab017c3350fc73a1"
+    },
+    "E15": {
+      "gt_origin": "external-human-verified",
+      "publisher": "English Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "en.wikisource.org",
+      "sha256": "1f7ccc17b95724ccfa95af513d0572bda25f750f87d43bbdf9e231d27790b3f4"
+    },
+    "E16": {
+      "gt_origin": "external-human-verified",
+      "publisher": "HistoriKorpus v2",
+      "url_field": "reference_url",
+      "host": "github.com",
+      "sha256": "74870f38aa12a864dabcfc41ac5a2c87e73a6cb51df3b5710c303e04747db5f4"
+    },
+    "E17": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Swahili Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "wikisource.org",
+      "sha256": "5ccf0d2f5ea50bc5a0314e11c990a1072b3b636bfdd4bf71a602d3068be27366"
+    },
+    "E18": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Aozora Bunko",
+      "url_field": "reference_url",
+      "host": "www.aozora.gr.jp",
+      "sha256": "0d93da721e329cdb542e1eba60d977dddd753d101320d9e7a559be533a9f1bcc"
+    },
     "E2": {
       "gt_origin": "external-human-verified",
       "publisher": "Library of Congress American Memory",
@@ -73,56 +123,6 @@
       "sha256": "17a087c063256dffd0a8b1401e2e77cb8840c94638bde488e6fe9c886b756823",
       "review_evidence": "35 validated bodies, seven paired with a second validated German revision."
     },
-    "E11": {
-      "gt_origin": "external-human-verified",
-      "publisher": "YidTakNL v1, Reshef and Gutschow",
-      "url_field": "reference_url",
-      "host": "surfdrive.surf.nl",
-      "sha256": "cb640e46e9e595f90e4a959decd5216d5d511a43586dea4080091d208f1fef03"
-    },
-    "E12": {
-      "gt_origin": "external-human-verified",
-      "publisher": "Chinese Wikisource contributors",
-      "url_field": "reference_url",
-      "host": "zh.wikisource.org",
-      "sha256": "5083a391e95054f7396334e276de803a36ab7e9a08b23c7d5cc5b6e948c82f9e",
-      "review_evidence": "Nine validated and 23 proofread bodies from four pinned gazette issues."
-    },
-    "E13": {
-      "gt_origin": "external-human-verified",
-      "publisher": "Minna de Honkoku",
-      "url_field": "item_url",
-      "host": "github.com",
-      "sha256": "8560eeb94ae6e9a13294539bdb9c243afd6508f3e09636d0ab017c3350fc73a1"
-    },
-    "E15": {
-      "gt_origin": "external-human-verified",
-      "publisher": "English Wikisource contributors",
-      "url_field": "reference_url",
-      "host": "en.wikisource.org",
-      "sha256": "1f7ccc17b95724ccfa95af513d0572bda25f750f87d43bbdf9e231d27790b3f4"
-    },
-    "E16": {
-      "gt_origin": "external-human-verified",
-      "publisher": "HistoriKorpus v2",
-      "url_field": "reference_url",
-      "host": "github.com",
-      "sha256": "74870f38aa12a864dabcfc41ac5a2c87e73a6cb51df3b5710c303e04747db5f4"
-    },
-    "E17": {
-      "gt_origin": "external-human-verified",
-      "publisher": "Swahili Wikisource contributors",
-      "url_field": "reference_url",
-      "host": "wikisource.org",
-      "sha256": "5ccf0d2f5ea50bc5a0314e11c990a1072b3b636bfdd4bf71a602d3068be27366"
-    },
-    "E18": {
-      "gt_origin": "external-human-verified",
-      "publisher": "Aozora Bunko",
-      "url_field": "reference_url",
-      "host": "www.aozora.gr.jp",
-      "sha256": "0d93da721e329cdb542e1eba60d977dddd753d101320d9e7a559be533a9f1bcc"
-    },
     "L10": {
       "gt_origin": "external-human-verified",
       "publisher": "Polish Wikisource contributors",
@@ -182,12 +182,29 @@
       "host": "fromthepage.com",
       "sha256": "d03934ac7d1feb05e530255776b3bd04ed981585bf7f4ba3810a0a625f65ce21"
     },
+    "L26": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Multilingual Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "wikisource.org",
+      "sha256": "58047ccc5a29b36d0d7b6bdd933bb4331b3d74a188ec1c2c4cdfc3d8927b96e4",
+      "review_evidence": "21 proofread level 3 multilingual Wikisource revisions (April 2026) of the 1893 Santee Agency Dakota book, matched to pinned Commons PDF leaves 7–19 and 23–30. Verified bit-identical across two independent downloads."
+    },
     "L27": {
       "gt_origin": "external-human-verified",
       "publisher": "Swedish Wikisource contributors",
       "url_field": "reference_url",
       "host": "sv.wikisource.org",
       "sha256": "db8506a9b6445a6b9c5243cf3b3d188e730a7878bdce510095f9e1d707c47d58"
+    },
+    "L31": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Nationaal Archief (The Hague), Zenodo 19450810 & 19549948",
+      "url_field": "reference_url",
+      "host": "zenodo.org",
+      "sha256": "f988a6edeb284452c11364d0bd0db31c0ee6e7386d5ef54b80f3899b7bb9fa48",
+      "review_evidence": "40 handwritten Dutch Gold Coast (Kust van Guinea / Elmina, Ghana) archival manuscript pages (1702–1865) across Nationaal Archief inventories 1.05.14 (10 pages), 1.05.01.02 (22 pages), and 2.10.01 inv. 3964–4027 (8 pages), verified against official Nationaal Archief EAD XML inventories. Human-transcribed PAGE XML ground truth published under CC BY 4.0; deterministic extraction in TextLine order with zero amendments.",
+      "publisher_work": "https://zenodo.org/records/19450810"
     },
     "L33": {
       "gt_origin": "external-human-verified",
@@ -207,21 +224,22 @@
       "review_evidence": "Publisher marks all 40 pages Complete. Each published IIIF transcription annotation lists at least two individual contributors and links the matching manuscript canvas.",
       "publisher_work": "https://archival.sl.nsw.gov.au/Details/archive/110367926"
     },
-    "N8": {
+    "L35": {
       "gt_origin": "external-human-verified",
-      "publisher": "Persian Wikisource contributors",
-      "url_field": "item_url",
-      "host": "fa.wikisource.org",
-      "sha256": "e8d5fbff448ea44e1bde6a82961b21e6c30ddbde35a9b18584e6f8eb5f93485b",
-      "review_evidence": "37 validated leaves. Excluded the three with locally supplied issue headers."
+      "publisher": "Spanish Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "es.wikisource.org",
+      "sha256": "4ad77928d106c21115ced18c1884112bb3c751ac1c8586d8975bedec9fbe44c8",
+      "review_evidence": "40 proofread level 3 Spanish Wikisource revisions (proofread by Ignacio Rodríguez, 2021–2022, Modernizacion=N) of Manuel Manquilef's Comentarios del Pueblo Araucano II (Santiago de Chile, 1914; Memoria Chilena 8193), matched to pinned Commons PDF leaves 31–147. Verified bit-identical across two independent downloads."
     },
-    "N9": {
+    "L36": {
       "gt_origin": "external-human-verified",
-      "publisher": "Korean Wikisource contributors",
-      "url_field": "item_url",
-      "host": "ko.wikisource.org",
-      "sha256": "d6f1096ba51936ace9385e0a658941b1228fed3b4bd0a914337f0d6a68f88eb1",
-      "review_evidence": "40 validated leaves. Rendered the published body without restored folios or running heads."
+      "publisher": "Turkish Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "tr.wikisource.org",
+      "sha256": "4a0595f1d4b55309e27d697cb65e9249fa2a87259f255af42f93ca22ed605f62",
+      "review_evidence": "24 pinned level 4 revisions, each validated by a contributor other than every contributor who marked the page proofread. Rendered the published headings and prose mechanically; pages with lists, images, tables, footnotes or unreviewed markup were excluded, not amended.",
+      "publisher_work": "https://tr.wikisource.org/wiki/Dizin:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf"
     },
     "N10": {
       "gt_origin": "external-human-verified",
@@ -380,6 +398,15 @@
       "host": "github.com",
       "sha256": "eed6a59660610f246654f65a2ce1bb1c0728c009583b78350c83c3e2ec9aa78e"
     },
+    "N42": {
+      "gt_origin": "external-human-verified",
+      "publisher": "DAILP (Northeastern University, Cherokees Writing the Keetoowah Way) with Yale Beinecke Library IIIF scans",
+      "url_field": "reference_url",
+      "host": "dailp.northeastern.edu",
+      "sha256": "b59ef51ac46f41ea1cc6656ad05e01004e0d07ba02366f26386eeafb5962e7da",
+      "review_evidence": "40 secular handwritten Cherokee syllabary pages (13 Yale Beinecke Letters, 9 Keetoowah/Cherokee Republican civic records, 18 Willie Jumper 1964 story notebook pages) from the Jack and Anna Kilpatrick Collection at Yale Beinecke Library, transcribed and double-proofed by Cherokee speakers and scholars in DAILP Cherokees Writing the Keetoowah Way. Pages with editorial uncertainty marks or omitted printed prison stationery headers were excluded, not amended.",
+      "publisher_work": "https://dailp.northeastern.edu/collections/cwkw/"
+    },
     "N44": {
       "gt_origin": "external-human-verified",
       "publisher": "Arabic Wikisource contributors",
@@ -403,6 +430,15 @@
       "host": "zenodo.org",
       "sha256": "59ee6f0379046c8d7374d841917126bfa978d12035ca3ba5db502d7c1686532d"
     },
+    "N49": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Arabic Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "ar.wikisource.org",
+      "sha256": "287251428e813d7ec9383eada919ec31f5249090862fbc8c61b287fe00e9b10c",
+      "review_evidence": "All 22 body leaves (7–28, printed pp. 3–24) of Ḥayāt al-lugha al-ʿArabiyya (Tunis, 1931) are pinned at Arabic Wikisource quality level 4, validated in December 2026 by a contributor other than every level-3 proofreader (JazarF / NANöR). Mechanical rendering only; zero scan-based edits.",
+      "publisher_work": "https://ar.wikisource.org/wiki/%D9%81%D9%87%D8%B1%D8%B3:%D8%AD%D9%8A%D8%A7%D8%A9_%D8%A7%D9%84%D9%84%D8%BA%D8%A9_%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9_-_%D8%A3%D8%AD%D9%85%D8%AF_%D8%A8%D9%8A%D8%B1%D9%85.pdf"
+    },
     "N7": {
       "gt_origin": "external-human-verified",
       "publisher": "Japanese Wikisource contributors",
@@ -411,51 +447,24 @@
       "sha256": "2ae8b5cc2f5a539746cb845ac91f55d0a8ebc3d7b8f64543e67f6a0f12fb3bdd",
       "review_evidence": "23 leaves of the 1905 Kokkaron: 10 validated and 13 proofread. Pinned revisions, used as published without the page-status wrapper."
     },
-    "L26": {
+    "N8": {
       "gt_origin": "external-human-verified",
-      "publisher": "Multilingual Wikisource contributors",
-      "url_field": "reference_url",
-      "host": "wikisource.org",
-      "sha256": "58047ccc5a29b36d0d7b6bdd933bb4331b3d74a188ec1c2c4cdfc3d8927b96e4",
-      "review_evidence": "21 proofread level 3 multilingual Wikisource revisions (April 2026) of the 1893 Santee Agency Dakota book, matched to pinned Commons PDF leaves 7–19 and 23–30. Verified bit-identical across two independent downloads."
+      "publisher": "Persian Wikisource contributors",
+      "url_field": "item_url",
+      "host": "fa.wikisource.org",
+      "sha256": "e8d5fbff448ea44e1bde6a82961b21e6c30ddbde35a9b18584e6f8eb5f93485b",
+      "review_evidence": "37 validated leaves. Excluded the three with locally supplied issue headers."
     },
-    "L31": {
+    "N9": {
       "gt_origin": "external-human-verified",
-      "publisher": "Nationaal Archief (The Hague), Zenodo 19450810 & 19549948",
-      "url_field": "reference_url",
-      "host": "zenodo.org",
-      "sha256": "f988a6edeb284452c11364d0bd0db31c0ee6e7386d5ef54b80f3899b7bb9fa48",
-      "review_evidence": "40 handwritten Dutch Gold Coast (Kust van Guinea / Elmina, Ghana) archival manuscript pages (1702–1865) across Nationaal Archief inventories 1.05.14 (10 pages), 1.05.01.02 (22 pages), and 2.10.01 inv. 3964–4027 (8 pages), verified against official Nationaal Archief EAD XML inventories. Human-transcribed PAGE XML ground truth published under CC BY 4.0; deterministic extraction in TextLine order with zero amendments.",
-      "publisher_work": "https://zenodo.org/records/19450810"
-    },
-    "L35": {
-      "gt_origin": "external-human-verified",
-      "publisher": "Spanish Wikisource contributors",
-      "url_field": "reference_url",
-      "host": "es.wikisource.org",
-      "sha256": "4ad77928d106c21115ced18c1884112bb3c751ac1c8586d8975bedec9fbe44c8",
-      "review_evidence": "40 proofread level 3 Spanish Wikisource revisions (proofread by Ignacio Rodríguez, 2021–2022, Modernizacion=N) of Manuel Manquilef's Comentarios del Pueblo Araucano II (Santiago de Chile, 1914; Memoria Chilena 8193), matched to pinned Commons PDF leaves 31–147. Verified bit-identical across two independent downloads."
-    },
-    "L36": {
-      "gt_origin": "external-human-verified",
-      "publisher": "Turkish Wikisource contributors",
-      "url_field": "reference_url",
-      "host": "tr.wikisource.org",
-      "sha256": "4a0595f1d4b55309e27d697cb65e9249fa2a87259f255af42f93ca22ed605f62",
-      "review_evidence": "24 pinned level 4 revisions, each validated by a contributor other than every contributor who marked the page proofread. Rendered the published headings and prose mechanically; pages with lists, images, tables, footnotes or unreviewed markup were excluded, not amended.",
-      "publisher_work": "https://tr.wikisource.org/wiki/Dizin:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf"
-    },
-    "N42": {
-      "gt_origin": "external-human-verified",
-      "publisher": "DAILP (Northeastern University, Cherokees Writing the Keetoowah Way) with Yale Beinecke Library IIIF scans",
-      "url_field": "reference_url",
-      "host": "dailp.northeastern.edu",
-      "sha256": "b59ef51ac46f41ea1cc6656ad05e01004e0d07ba02366f26386eeafb5962e7da",
-      "review_evidence": "40 secular handwritten Cherokee syllabary pages (13 Yale Beinecke Letters, 9 Keetoowah/Cherokee Republican civic records, 18 Willie Jumper 1964 story notebook pages) from the Jack and Anna Kilpatrick Collection at Yale Beinecke Library, transcribed and double-proofed by Cherokee speakers and scholars in DAILP Cherokees Writing the Keetoowah Way. Pages with editorial uncertainty marks or omitted printed prison stationery headers were excluded, not amended.",
-      "publisher_work": "https://dailp.northeastern.edu/collections/cwkw/"
+      "publisher": "Korean Wikisource contributors",
+      "url_field": "item_url",
+      "host": "ko.wikisource.org",
+      "sha256": "d6f1096ba51936ace9385e0a658941b1228fed3b4bd0a914337f0d6a68f88eb1",
+      "review_evidence": "40 validated leaves. Rendered the published body without restored folios or running heads."
     }
   },
-  "readme_sha256": "2af4e314e6ac72911e3d80bac563310f36b8aae987e86f0b5367ff84b70ef0b4",
+  "readme_sha256": "cd4babc47c616a4cfea666ac22924789f69fecb5ee479c63ab69e3de414c717b",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -496,6 +505,8 @@
     "l31_gold_coast_manuscripts.py": "ec7a1507fd3ee5dc955db515d3066fb6c89468335f6bad135860753cb776f6b0",
     "l33_agi_trinidad.py": "ca3ef1cae16313f65b8fd56943b3968e55446fb9d188f76e212c35458587fa0d",
     "l34_gunther_wordlist.py": "89d12cd1f253ea75fada28205844c543803c2f62485b933f34b4f0a37fb9a480",
+    "l35_manquilef_mapudungun.py": "6ab998782c20d9b6db0ef3955b0a7782a5c17bfcd3a392c16473b5bbbdd063db",
+    "l36_chp_yearbook.py": "4f992b7e8a1f7ea79502cc8862bbb0c1219f55777ece2779de69a0d964930ffd",
     "layout_photo_cluster.py": "2e8538aab7e31bd9ffccdfa6ed3e456ba91f8d2f49a63d046462c6d2a642d9e5",
     "logprob_cluster.py": "e59450ebb7c1dc4c4ac8ebcd765399b31551cfc6cf245b448aae0e6b5bcc3062",
     "logprob_setup.py": "34835093333357a9f52042ce78c12013a39f88c695699b18257a96ee86da563e",
@@ -524,9 +535,11 @@
     "n38_sinhala_acts.py": "2afe3d730f028f9c6b3853ac594b3d87224e4b57da09f878660eed6bcc3c0f02",
     "n39_tagalog_print.py": "1ff94791171b64502895f5677e1689bd4a4062fdc67c1386cdaad081abdcd7a3",
     "n40_rasam.py": "a3c8032e8727fd260c68fe4d245a97f39b4ef6fa22da25e23be9aecb2e97abcb",
+    "n42_kilpatrick_cherokee.py": "60dc262c05cef2fe15f4d9c4e5904d7e952cfe91de3b397a500104a81c2e13f0",
     "n44_mahdawi_diwan.py": "1dfdc4c74e118249ff41cb45b15bc48b7dd23b9704556f30816227238cf59c13",
     "n45_wolof_ajami.py": "e7caa37e0b2dd9c53b7e6157dea404bc89d3bdccd5f7b7287f7d5881062cbab6",
     "n48_wolof_touba.py": "2be71015f55b0e83b9d3b826650c0013eb9dd6f2287bb85813e2d9b3caa70163",
+    "n49_tunis_arabic_1931.py": "3b011d6ae9115517990323e04af4d38103acf04ed1289881bacc8ac300b7aeb1",
     "n7_kokkaron.py": "1529ea50a96c83700927833c127f7c7082d041f4d203fcd7156bb41069524cc6",
     "n7_sol.py": "8daf3af9bc17c127d0ed4573b58908cec9b1a46cab4c09fa977fa8b203e7e34d",
     "open_sweep_collect.py": "b1a8084aa2744e8ee5e47d83a5f16cb3445b3256655d3d1ed737ff5aafa27ff0",
@@ -605,9 +618,6 @@
     "test_src_tapus.py": "6e89a875b7a1cb1301ee387f4663fd4a3e0ae37228e2ecc178ad5e27a9680243",
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
-    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
-    "l35_manquilef_mapudungun.py": "6ab998782c20d9b6db0ef3955b0a7782a5c17bfcd3a392c16473b5bbbdd063db",
-    "l36_chp_yearbook.py": "4f992b7e8a1f7ea79502cc8862bbb0c1219f55777ece2779de69a0d964930ffd",
-    "n42_kilpatrick_cherokee.py": "60dc262c05cef2fe15f4d9c4e5904d7e952cfe91de3b397a500104a81c2e13f0"
+    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb"
   }
 }

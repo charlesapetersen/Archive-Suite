@@ -470,6 +470,13 @@
       "precision": "provenance",
       "basis": "The Arabic Wikisource index records the edition as printed in Benghazi in 1962; its foreword is signed by Libya’s Minister of Labour and Social Affairs, whose ministry published it. GeoNames 88319 supplies the city coordinates."
     },
+    "N49": {
+      "lon": 10.16579,
+      "lat": 36.81897,
+      "place": "Tunis, Tunisia",
+      "precision": "provenance",
+      "basis": "The title page and Arabic Wikisource index record the pamphlet as printed by al-Maṭbaʿa al-Tūnisiyya (57 Rue Souk el-Blat) in Tunis in December 1931. GeoNames 2464470 supplies the city coordinates."
+    },
     "N45": {
       "lon": -15.87532,
       "lat": 14.86229,
