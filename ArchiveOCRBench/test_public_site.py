@@ -241,11 +241,15 @@ class PublicPageTests(unittest.TestCase):
         self.assertIn("Hyderabad", urdu["place"])
         urdu_sol, = (row for row in self.global_public["public_corpus"]["extension_scores"]
                      if row["stratum"] == "N10" and "GPT-6.2 Sol" in row["reader"])
+        urdu_hydrogen, = (row for row in self.global_public["public_corpus"]["extension_scores"]
+                          if row["stratum"] == "N10" and "Gemini 4 Hydrogen" in row["reader"])
         urdu_vision, = (row for row in self.global_public["public_corpus"]["extension_scores"]
                         if row["stratum"] == "N10" and row["reader"] == "Apple Vision")
         self.assertEqual((urdu_sol["pages"], urdu_sol["setting"]),
                          (40, "Historical Urdu Nastaliq main text prompt, low effort"))
-        self.assertEqual(urdu["best_cloud"]["nes"], round(100 * urdu_sol["nes"], 2))
+        self.assertEqual(urdu_hydrogen["pages"], 40)
+        self.assertGreaterEqual(urdu["best_cloud"]["nes"], round(100 * urdu_sol["nes"], 2))
+        self.assertEqual(urdu["best_cloud"]["nes"], round(100 * max(urdu_sol["nes"], urdu_hydrogen["nes"]), 2))
         self.assertEqual(urdu_vision["pages"], 40)
         self.assertEqual(urdu["best_local"]["reader"], "Apple Vision")
         self.assertEqual(urdu["best_local"]["nes"], round(100 * urdu_vision["nes"], 2))

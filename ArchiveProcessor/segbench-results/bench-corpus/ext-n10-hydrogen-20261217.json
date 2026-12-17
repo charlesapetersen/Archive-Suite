@@ -1,0 +1,237 @@
+{
+  "report": "bench-corpus/ext-n10-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 40,
+  "selected_manifest_sha256": "20f430a4bd6295dd59c073838f7962f55a5d68fed47310d146ee14352548ce44",
+  "rows": [
+    {
+      "stratum": "N10",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Urdu Nastaliq historical print/lithograph body text prompt (matching DUTI convention), low effort",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.9398011712164479,
+      "nes_answered": 0.9398011712164479,
+      "word_f1": 0.8028044901389226,
+      "cer": 0.060427347941064066,
+      "nes_ci95": [
+        0.9339247382929315,
+        0.94582147500432
+      ],
+      "word_f1_ci95": [
+        0.7857185669202864,
+        0.8210805836455746
+      ],
+      "median_nes": 0.9375574296438194,
+      "chars_read": 51374,
+      "truth_chars": 51720,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 40,
+      "status_counts": {
+        "ok": 40
+      },
+      "report": "bench-corpus/ext-n10-hydrogen-20261217.md"
+    }
+  ],
+  "paired_vs_gpt_6_2_sol": {
+    "sol_nes": 0.9005401605388712,
+    "sol_word_f1": 0.7410519248998686,
+    "delta_nes": 0.039261010677576674,
+    "delta_nes_ci95": [
+      0.02981532845411182,
+      0.049147339651630303
+    ],
+    "delta_nes_p": 9.999000099990002e-05,
+    "higher_nes_pages": 38,
+    "lower_nes_pages": 2,
+    "tied_nes_pages": 0,
+    "delta_word_f1": 0.061752565239054064,
+    "delta_word_f1_ci95": [
+      0.049039938238433056,
+      0.07455295962243512
+    ],
+    "delta_word_f1_p": 9.999000099990002e-05,
+    "higher_word_f1_pages": 38,
+    "lower_word_f1_pages": 1,
+    "tied_word_f1_pages": 1
+  },
+  "by_book": {
+    "B106": {
+      "pages": 4,
+      "nes": 0.9351325723201804,
+      "median_nes": 0.9296599320520607,
+      "word_f1": 0.8126684464702942,
+      "cer": 0.06506221231599148,
+      "sol_nes": 0.8750203362610544,
+      "sol_word_f1": 0.7355002503454675,
+      "delta_nes": 0.06011223605912605
+    },
+    "B116": {
+      "pages": 5,
+      "nes": 0.9242770227129565,
+      "median_nes": 0.9299771167048055,
+      "word_f1": 0.780430765981231,
+      "cer": 0.07601986812150728,
+      "sol_nes": 0.840132808930236,
+      "sol_word_f1": 0.682127562924315,
+      "delta_nes": 0.08414421378272055
+    },
+    "B120": {
+      "pages": 4,
+      "nes": 0.9393377798326148,
+      "median_nes": 0.9397821356289485,
+      "word_f1": 0.8031981203677567,
+      "cer": 0.06066222016738513,
+      "sol_nes": 0.8945643790912168,
+      "sol_word_f1": 0.7484924527340804,
+      "delta_nes": 0.0447734007413981
+    },
+    "B165": {
+      "pages": 8,
+      "nes": 0.9263159683363996,
+      "median_nes": 0.9278680088202305,
+      "word_f1": 0.7616003124972252,
+      "cer": 0.07431218526849555,
+      "sol_nes": 0.8804411120784644,
+      "sol_word_f1": 0.6772979292842246,
+      "delta_nes": 0.04587485625793525
+    },
+    "B173": {
+      "pages": 7,
+      "nes": 0.9501759801366823,
+      "median_nes": 0.9528239202657808,
+      "word_f1": 0.8501243578472383,
+      "cer": 0.05001872009914722,
+      "sol_nes": 0.9377323986326789,
+      "sol_word_f1": 0.8159643746912386,
+      "delta_nes": 0.012443581504003345
+    },
+    "B175": {
+      "pages": 12,
+      "nes": 0.9509183932361649,
+      "median_nes": 0.9489678126640375,
+      "word_f1": 0.8085738752825066,
+      "cer": 0.049122360354960405,
+      "sol_nes": 0.9279123190365096,
+      "sol_word_f1": 0.7637778593285426,
+      "delta_nes": 0.023006074199655186
+    }
+  },
+  "by_era": {
+    "1860–1869": {
+      "pages": 13,
+      "nes": 0.9322512709366125,
+      "median_nes": 0.9303462321792261,
+      "word_f1": 0.7973553920967968,
+      "cer": 0.06792285158008021,
+      "sol_nes": 0.8676156081584818,
+      "sol_word_f1": 0.718969894379982,
+      "delta_nes": 0.06463566277813072
+    },
+    "1880–1889": {
+      "pages": 27,
+      "nes": 0.9434363083882205,
+      "median_nes": 0.9430979978925185,
+      "word_f1": 0.8054281299369832,
+      "cer": 0.05681840174450073,
+      "sol_nes": 0.9163927227960957,
+      "sol_word_f1": 0.7516840136687029,
+      "delta_nes": 0.027043585592124726
+    }
+  },
+  "by_kind": {
+    "Agricultural periodical": {
+      "pages": 8,
+      "nes": 0.9263159683363996,
+      "median_nes": 0.9278680088202305,
+      "word_f1": 0.7616003124972252,
+      "cer": 0.07431218526849555,
+      "sol_nes": 0.8804411120784644,
+      "sol_word_f1": 0.6772979292842246,
+      "delta_nes": 0.04587485625793525
+    },
+    "Farming manual": {
+      "pages": 12,
+      "nes": 0.9509183932361649,
+      "median_nes": 0.9489678126640375,
+      "word_f1": 0.8085738752825066,
+      "cer": 0.049122360354960405,
+      "sol_nes": 0.9279123190365096,
+      "sol_word_f1": 0.7637778593285426,
+      "delta_nes": 0.023006074199655186
+    },
+    "Land-survey instructions": {
+      "pages": 4,
+      "nes": 0.9393377798326148,
+      "median_nes": 0.9397821356289485,
+      "word_f1": 0.8031981203677567,
+      "cer": 0.06066222016738513,
+      "sol_nes": 0.8945643790912168,
+      "sol_word_f1": 0.7484924527340804,
+      "delta_nes": 0.0447734007413981
+    },
+    "Legal manual": {
+      "pages": 9,
+      "nes": 0.9291017114272783,
+      "median_nes": 0.9299771167048055,
+      "word_f1": 0.7947586239763702,
+      "cer": 0.07114979887461137,
+      "sol_nes": 0.8556383766328219,
+      "sol_word_f1": 0.7058487573337161,
+      "delta_nes": 0.07346333479445633
+    },
+    "Local history": {
+      "pages": 7,
+      "nes": 0.9501759801366823,
+      "median_nes": 0.9528239202657808,
+      "word_f1": 0.8501243578472383,
+      "cer": 0.05001872009914722,
+      "sol_nes": 0.9377323986326789,
+      "sol_word_f1": 0.8159643746912386,
+      "delta_nes": 0.012443581504003345
+    }
+  },
+  "diagnostics": {
+    "whitespace_stripped_nes": 0.9344237143097207,
+    "urdu_glyph_normalized_nes": 0.9399754972445628,
+    "urdu_glyph_normalized_word_f1": 0.8034324172193961,
+    "arabic_urdu_chars_total": 51294,
+    "latin_chars_total": 18,
+    "illegible_markers_total": 2,
+    "pages_with_arabic_urdu": 40,
+    "pages_over_90_nes": 39,
+    "pages_over_95_nes": 11
+  },
+  "scoring": {
+    "prompt_sha256": "40836287f73bedf429ee4e1d3e4326691b0d7b681f21621d19f128020df42dcb",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 40,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 16.035,
+    "sum_successful_request_s": 666.636,
+    "output_tokens": 65235,
+    "quota_checks": 16,
+    "quota_start": {
+      "weekly": 0.8819041848182678,
+      "5h": 0.8685817718505859
+    },
+    "quota_end": {
+      "weekly": 0.8814181089401245,
+      "5h": 0.8657273650169373
+    }
+  }
+}
