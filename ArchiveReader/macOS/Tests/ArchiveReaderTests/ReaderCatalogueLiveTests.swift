@@ -49,7 +49,7 @@ final class ReaderCatalogueLiveTests: XCTestCase {
 
     /// W50.beta2-proc-r6-reader-open-check: a Processor-shaped catalogue file (image page, then a text page whose header
     /// carries `Classification:`), opened as the UITest fixture launch opens a root, gives the list its Capture marker.
-    /// The model side is sound here; the off-screen Reader still showed none for the Round 6 batch (S-336).
+    /// The off-screen View ▸ Columns submenu fix is in `ColumnsMenu` (`W50.beta2-reader-s336-verify`).
     func testCatalogueRootShowsTheCaptureMarkerFromPageTwo() async throws {
         let root = try makeRoot()
         let identity = CataloguePDFIdentity(fileID: UUID(), contentRevision: UUID())

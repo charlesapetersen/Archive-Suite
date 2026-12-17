@@ -113,15 +113,7 @@ struct ArchiveReaderCommands: Commands {
             // ⌃⌘S is the Mac's Show/Hide Sidebar, and the tag cloud takes the T beside it. They were ⌥⌘S and ⌥⌘T
             // until W40.fix-suite-shortcuts; ⌥⌘T is the Mac's Show/Hide Toolbar.
             if let nav {
-                Menu("Columns") {
-                    ForEach(AppKitTableView.columnDefinitions, id: \.id) { column in
-                        Toggle(column.chooserTitle, isOn: Binding(
-                            get: { !nav.effectiveHiddenColumns.contains(column.id) },
-                            set: { nav.setColumn(column.id, visible: $0) }
-                        ))
-                        .disabled(column.id == "name" || !nav.isColumnAvailable(column.id))
-                    }
-                }
+                ColumnsMenu(nav: nav)
                 Button(ReaderCommand.showSidebar.title(showing: showingSidebar)) {
                     showingSidebar.toggle()
                 }
@@ -594,5 +586,27 @@ struct ArchiveReaderCommands: Commands {
 
     private func sortBy(_ field: SortField) -> [ARSortDescriptor] {
         [ARSortDescriptor(field: field, ascending: true), ARSortDescriptor(field: .name, ascending: true)]
+    }
+}
+
+/// View ▸ Columns submenu. Extracted as its own `View` with `@ObservedObject` and value-captured
+/// availability/visibility sets so SwiftUI re-evaluates `Toggle.disabled` when `classifications`
+/// (or other optional column data) arrives after launch instead of keeping the initial `ForEach`
+/// snapshot over the static `columnDefinitions` array (S-336).
+private struct ColumnsMenu: View {
+    @ObservedObject var nav: NavigationModel
+
+    var body: some View {
+        let hidden = nav.effectiveHiddenColumns
+        let available = Set(AppKitTableView.columnDefinitions.map(\.id).filter { nav.isColumnAvailable($0) })
+        Menu("Columns") {
+            ForEach(AppKitTableView.columnDefinitions, id: \.id) { column in
+                Toggle(column.chooserTitle, isOn: Binding(
+                    get: { !hidden.contains(column.id) },
+                    set: { nav.setColumn(column.id, visible: $0) }
+                ))
+                .disabled(column.id == "name" || !available.contains(column.id))
+            }
+        }
     }
 }

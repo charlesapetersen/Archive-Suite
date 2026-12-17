@@ -7,12 +7,14 @@ Fixed and closed entries, and the July–October 2026 fix logs, are archived in
 keeps the open limits, measured costs, verified facts, deferred hardening, open risks and environment notes,
 and any entry whose disposition is still `(queued: …)` or `(asked: …)`.
 
-## OPEN (2026-12-16) — The off-screen Reader showed no Capture marker for the Round 6 batch
+## FIXED (W50.beta2-reader-s336-verify, 2026-12-17) — The off-screen Reader showed no Capture marker for the Round 6 batch
 
-- Opening the 48 Round 6 Processor PDFs in the VM journey, every row's date, quality, read state and subjects matched,
-  but View ▸ Columns ▸ Capture marker stayed disabled and no row showed its marker, although the Reader's own index
-  held all 48 markers. The same model path gives the marker in a unit test, so the cause is still unknown.
-  [S-336](../verification/SUSPECTS.md). (queued: W50.beta2-reader-s336-verify)
+- Opening the 48 Round 6 Processor PDFs in the VM journey, `NavigationModel.classifications` populated all 48
+  markers 430 ms after `View ▸ Columns` first evaluated, but SwiftUI's inline `Menu("Columns") { ForEach(...) }`
+  inside `ArchiveReaderCommands` kept its initial snapshot over the static `columnDefinitions` array and never
+  re-evaluated `isColumnAvailable` after `classifications` arrived. Extracted `ColumnsMenu` as a dedicated `View`
+  observing `NavigationModel` with value-captured availability/visibility sets; the Round 6 VM journey now passes
+  48 of 48 rows with 0 mismatches. [S-336](../verification/SUSPECTS.md). (accepted: fixed by W50.beta2-reader-s336-verify)
 
 ## FIXED (W50.rc2-core-s201-verify, 2026-12-12) — Catalogue export could follow a moved folder into the archive
 
