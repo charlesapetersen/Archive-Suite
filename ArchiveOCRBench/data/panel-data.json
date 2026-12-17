@@ -42986,6 +42986,35 @@
     "terms": 0
    },
    {
+    "stratum": "E17",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "1870 Zanzibar Swahili printed book prompt (body text, in-text headings, inset verse and riddles, keep split-word fragments, omit running heads/folios/digitization marks), low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9954044116180809,
+    "nes_answered": 0.9954044116180809,
+    "word_f1": 0.9798100242372934,
+    "cer": 0.004621020107465157,
+    "nes_ci95": [
+     0.9944347380522927,
+     0.9963208887925658
+    ],
+    "word_f1_ci95": [
+     0.9748136928531634,
+     0.9844170462373735
+    ],
+    "median_nes": 0.9957362942401111,
+    "chars_read": 45039,
+    "truth_chars": 44954,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    },
+    "report": "bench-corpus/ext-e17-hydrogen-20261217.md"
+   },
+   {
     "stratum": "E18",
     "reader": "Apple Vision",
     "setting": "Automatic language (macOS 27.2.1)",
@@ -67574,6 +67603,12 @@
        {
         "nes": 99.67,
         "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 99.54,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
         "scope": "stratum",
         "parent_stratum": null
        }
