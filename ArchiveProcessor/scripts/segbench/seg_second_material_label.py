@@ -63,6 +63,49 @@ def _collections(work):
     return {c.name: c for c in R.collections(work)}
 
 
+def request_claude(work, col, start, end):
+    """Claude Sonnet 5.5 (`claude -p`, subscription) on the same window, prompt and image bytes as the cloud pair
+    (seg_general_replay.request_cloud's Gemini branch: the images are files the model reads), the receipt in the same
+    form. Used where Codex's weekly window ran out (2026-12-17, resets 2026-12-19)."""
+    import tempfile
+    from PIL import Image
+    import method_window as window
+    import method_window_cues as cues
+    import seg_general_replay as R
+    from seg_general_eval import checksum, encoded, read
+    with R.THUMBNAIL_LOCK:
+        prompt, thumbs, nums = cues.build_request("claude", col, start, end)
+    prompt = R.c3_prompt(prompt) + "\nUse only the listed files."
+    receipt = work / "cloud" / "claude" / col.name / f"{nums[0]:04}-{nums[-1]:04}.json"
+    with tempfile.TemporaryDirectory(prefix="cloud-window-", dir=work) as temp:
+        directory = Path(temp)
+        files = []
+        for thumb, num in zip(thumbs, nums, strict=True):
+            path = directory / window.fname(num)
+            with Image.open(thumb) as original:
+                Image.frombytes("RGB", original.size, original.convert("RGB").tobytes()).save(path, "JPEG", quality=92)
+            files.append(path)
+        identity = __import__("data").response_cache_key("claude", window.MODEL, prompt, [checksum(f) for f in files])
+        if receipt.exists():
+            if read(receipt)["identity"] != identity:
+                raise ValueError(f"changed claude request {col.name} {nums}")
+            return False
+        import time
+        then = time.monotonic()
+        raw = window.call_claude(prompt, directory)["result"]
+    try:
+        answer = window.parse_answer(raw, nums)
+    except (KeyError, TypeError, ValueError):
+        answer = None
+    receipt.parent.mkdir(parents=True, exist_ok=True)
+    record = {"identity": identity, "window": nums, "answer": answer, "model": window.MODEL,
+              "wall_seconds": time.monotonic() - then}
+    pending = receipt.with_suffix(".tmp")
+    pending.write_bytes(encoded(record) + b"\n")
+    pending.replace(receipt)
+    return True
+
+
 def collect(a):
     import method_window as window
     import seg_general_replay as R
@@ -79,6 +122,8 @@ def collect(a):
     def one(job):
         col, s, e = job
         try:
+            if a.route == "claude":
+                return request_claude(a.work, col, s, e)
             return R.request_cloud(a.work, a.route, col, s, e)
         except Exception as exc:   # one window's transport failure must not stop the others; rerun resumes it
             print(f"{a.route} {col.name} {s}-{e}: {type(exc).__name__}: {str(exc)[:160]}", flush=True)
@@ -97,14 +142,16 @@ def truth(a):
     import method_window as window
     from seg_general_eval import read
     cols = _collections(a.work)
-    out = {"routes": ["codex", "gemini"], "boxes": {}}
+    second = {PREFIX + "A": a.second_a, PREFIX + "B": a.second_b}
+    out = {"routes": {name: ["gemini", r] for name, r in second.items()}, "boxes": {}}
     for name, col in cols.items():
+        pair = ("gemini", second[name])
         n = len(col.pages)
         kinds = defaultdict(lambda: defaultdict(set))     # page -> route -> kinds
         calls = defaultdict(lambda: defaultdict(set))     # gap x (between x, x+1) -> route -> decisions
         covered = defaultdict(set)
         missing = 0
-        for route in ("codex", "gemini"):
+        for route in pair:
             for s, e in window.windows(n):
                 nums = [col.pages[i].n for i in range(s, e)]
                 path = a.work / "cloud" / route / name / f"{nums[0]:04}-{nums[-1]:04}.json"
@@ -120,19 +167,20 @@ def truth(a):
         page_kind = {}
         for k in range(1, n + 1):
             seen = kinds[k]
-            if seen["codex"] == {"document"} and seen["gemini"] == {"document"}:
+            x, y = seen[pair[0]], seen[pair[1]]
+            if x == {"document"} and y == {"document"}:
                 page_kind[k] = "document"
-            elif seen["codex"] and seen["gemini"]:
-                page_kind[k] = "not-page" if not (seen["codex"] | seen["gemini"]) <= {"document"} else "unsure"
+            elif x and y:
+                page_kind[k] = "not-page" if not (x | y) <= {"document"} else "unsure"
             else:
                 page_kind[k] = "unanswered"
         gaps = []
         for x in range(1, n):
             left, right = page_kind[x], page_kind[x + 1]
-            c, g = calls[x]["codex"], calls[x]["gemini"]
+            c, g = calls[x][pair[1]], calls[x][pair[0]]
             if left != "document" or right != "document":
                 state = "split"
-            elif covered[x] != {"codex", "gemini"}:
+            elif covered[x] != set(pair):
                 state = "unanswered"
             elif len(c) == 1 and c == g:
                 state = next(iter(c))
@@ -143,7 +191,7 @@ def truth(a):
                 prev = page_kind.get(x - 1)
                 kind = "catalogue" if x == 1 or prev == "not-page" else "internal"
             gaps.append({"gap": x, "left": x, "right": x + 1, "truth": state, "start": kind,
-                         "codex": sorted(c), "gemini": sorted(g)})
+                         pair[1]: sorted(c), "gemini": sorted(g)})
         tally = defaultdict(int)
         for gp in gaps:
             tally[gp["truth"]] += 1
@@ -193,12 +241,14 @@ def main(argv=None):
     p.add_argument("--work", type=Path, required=True)
     p = sub.add_parser("collect")
     p.add_argument("--work", type=Path, required=True)
-    p.add_argument("--route", choices=("codex", "gemini"), required=True)
+    p.add_argument("--route", choices=("codex", "gemini", "claude"), required=True)
     p.add_argument("--box", choices=("A", "B"))
     p.add_argument("--first", type=int, default=0)
     p.add_argument("--workers", type=int, default=3)
     p = sub.add_parser("truth")
     p.add_argument("--work", type=Path, required=True)
+    p.add_argument("--second-a", choices=("codex", "claude"), default="codex")
+    p.add_argument("--second-b", choices=("codex", "claude"), default="codex")
     p.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("records")
     p.add_argument("--work", type=Path, required=True)
