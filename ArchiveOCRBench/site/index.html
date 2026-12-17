@@ -44063,6 +44063,35 @@ true,
 "report":"bench-corpus/ext-l34-hydrogen-20261217.md"
 },
 {
+"stratum":"L36",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Printed 1938 Turkish party yearbook prompt (circumflexes/1930s spelling), low effort",
+"pages":24,
+"with_text":24,
+"nes":0.9927230888103583,
+"nes_answered":0.9927230888103583,
+"word_f1":0.962884030726348,
+"cer":0.007285257713481659,
+"nes_ci95":[
+0.990783013958413,
+0.9945098336672011
+],
+"word_f1_ci95":[
+0.9534048283880578,
+0.9719909436553024
+],
+"median_nes":0.9931065720286543,
+"chars_read":53141,
+"truth_chars":53123,
+"terms_found":0,
+"terms":0,
+"target_script_pages":24,
+"status_counts":{
+"ok":24
+},
+"report":"bench-corpus/ext-l36-hydrogen-20261217.md"
+},
+{
 "stratum":"N10",
 "reader":"Apple Vision",
 "setting":"Automatic language (macOS 27.2.1)",
@@ -71231,7 +71260,7 @@ true,
 {
 "id":"L36",
 "corpus":"extension",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"mena",
 "region_label":"Middle East & North Africa",
 "era":"1900_present",
@@ -71253,16 +71282,28 @@ true,
 "lat":39.91987,
 "x":559.27,
 "y":127.32,
-"best_cloud":null,
+"best_cloud":{
+"nes":99.27,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "best_local":null,
 "score_scope":"stratum",
 "score_details":{
-"cloud":[],
+"cloud":[
+{
+"nes":99.27,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+}
+],
 "local":[]
 },
 "parent_stratum":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"awaiting_local",
 "note":"Twenty-four pages of the Republican People\u2019s Party yearbook for the Turkish Republic\u2019s fifteenth anniversary, in 1930s Latin-script Turkish with circumflexes. The references are Turkish Wikisource pages validated by a second contributor. The map pin anchors the party\u2019s seat in Ankara.",
 "source_links":[
 {
@@ -78661,7 +78702,7 @@ true,
 "local_ready":25,
 "cloud_leads":13,
 "both_struggle":20,
-"awaiting_local":16
+"awaiting_local":17
 }
 }
 },

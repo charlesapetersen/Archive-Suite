@@ -1,0 +1,68 @@
+{
+  "report": "bench-corpus/ext-l36-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 24,
+  "selected_manifest_sha256": "ad5b0d1eb7a9ae9a9af244c9c05b8c5eac49d5df394bdfbf8c56d75c8b62ab9e",
+  "rows": [
+    {
+      "stratum": "L36",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Printed 1938 Turkish party yearbook prompt (circumflexes/1930s spelling), low effort",
+      "pages": 24,
+      "with_text": 24,
+      "nes": 0.9927230888103583,
+      "nes_answered": 0.9927230888103583,
+      "word_f1": 0.962884030726348,
+      "cer": 0.007285257713481659,
+      "nes_ci95": [
+        0.990783013958413,
+        0.9945098336672011
+      ],
+      "word_f1_ci95": [
+        0.9534048283880578,
+        0.9719909436553024
+      ],
+      "median_nes": 0.9931065720286543,
+      "chars_read": 53141,
+      "truth_chars": 53123,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 24,
+      "status_counts": {
+        "ok": 24
+      },
+      "report": "bench-corpus/ext-l36-hydrogen-20261217.md"
+    }
+  ],
+  "scoring": {
+    "prompt_sha256": "ff3a6ad08b73103c2d3f354511ad74dce1cc11cc8a06fc5ebaa8f43ab8d56f15",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 24,
+    "workers": 3,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 18.52,
+    "sum_successful_request_s": 453.004,
+    "output_tokens": 42424,
+    "quota_checks": 11,
+    "quota_start": {
+      "weekly": 0.9180797934532166,
+      "5h": 0.8034588098526001
+    },
+    "quota_end": {
+      "weekly": 0.9175931811332703,
+      "5h": 0.9998551607131958
+    }
+  }
+}
