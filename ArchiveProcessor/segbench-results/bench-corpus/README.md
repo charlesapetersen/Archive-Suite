@@ -1854,3 +1854,14 @@ python3 "$corpus/l26_dakota_santee.py" \
 ```
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-expand-slices/20261216-W52.bench-expand-strata-americas-oceania-l26-dakota-freeze.md) · [CHURRO-DS audit](l26-dakota-churro-audit.json).
+
+### L35 — Mapudungun and Spanish printed bilingual ethnography (Santiago, Chile, 1914)
+
+Forty parallel-column Mapudungun and Spanish pages (leaves 31, 33–34, 36–43, 51, 56, 58–61, 63, 65, 67, 72, 75–79, 81, 83, 86–88, 132–136, 138–139, 145, 147) from Manuel Manquilef’s *Comentarios del Pueblo Araucano II: La Jimnasia Nacional (Juegos, Ejercicios y Bailes)* (Santiago de Chile: Imprenta, Litografia i Encuadernacion Barcelona, 1914; *Revista de Folklore Chileno*, tomo IV / *Anales de la Universidad de Chile*, tomo CXXXIV; Memoria Chilena 8193). References come from pinned Spanish Wikisource `Página:` revisions (`quality=3`, Proofread by Ignacio Rodríguez, 2021–2022, `Modernizacion=N`); page scans are rendered at 300 DPI from the pinned Wikimedia Commons PDF (`5997e646…`). Two-column parallel blocks separated by a vertical rule are read left column top to bottom, then right column top to bottom; running heads, folios and decorative rules are omitted, and the 1914 Mapudungun orthography (`ņ`, `ü`, `ñ`) and Chilean Spanish spelling (*ortografía de Bello*) are retained as published. Pinned CHURRO-DS (`cbeaba69`, 107 shards): 0 image-byte matches in 3.98M comparisons, 0 exact 64-char passage hits across 71,718 anchors, 0 qualified metadata hits, and 1 coincidental English-language mention of the Mapuche in IMPACT.
+
+```bash
+python3 "$corpus/l35_manquilef_mapudungun.py" \
+  "$pdf" "$revisions_json" "$stage"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-americas-oceania-l35-mapudungun-freeze.md) · [CHURRO-DS audit](l35-mapudungun-churro-audit.json).

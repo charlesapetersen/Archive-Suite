@@ -427,9 +427,17 @@
       "sha256": "f988a6edeb284452c11364d0bd0db31c0ee6e7386d5ef54b80f3899b7bb9fa48",
       "review_evidence": "40 handwritten Dutch Gold Coast (Kust van Guinea / Elmina, Ghana) archival manuscript pages (1702–1865) across Nationaal Archief inventories 1.05.14 (10 pages), 1.05.01.02 (22 pages), and 2.10.01 inv. 3964–4027 (8 pages), verified against official Nationaal Archief EAD XML inventories. Human-transcribed PAGE XML ground truth published under CC BY 4.0; deterministic extraction in TextLine order with zero amendments.",
       "publisher_work": "https://zenodo.org/records/19450810"
+    },
+    "L35": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Spanish Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "es.wikisource.org",
+      "sha256": "4ad77928d106c21115ced18c1884112bb3c751ac1c8586d8975bedec9fbe44c8",
+      "review_evidence": "40 proofread level 3 Spanish Wikisource revisions (proofread by Ignacio Rodríguez, 2021–2022, Modernizacion=N) of Manuel Manquilef's Comentarios del Pueblo Araucano II (Santiago de Chile, 1914; Memoria Chilena 8193), matched to pinned Commons PDF leaves 31–147. Verified bit-identical across two independent downloads."
     }
   },
-  "readme_sha256": "3e17c1c8d0a6ae589c1fad8fa024ede1765d2d7c12485d15f1adde88e24425d2",
+  "readme_sha256": "22a684586b04bda0c01ef211e29790af53370e03c5e431cadefcc6c093ef8c30",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -579,6 +587,7 @@
     "test_src_tapus.py": "6e89a875b7a1cb1301ee387f4663fd4a3e0ae37228e2ecc178ad5e27a9680243",
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
-    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb"
+    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
+    "l35_manquilef_mapudungun.py": "6ab998782c20d9b6db0ef3955b0a7782a5c17bfcd3a392c16473b5bbbdd063db"
   }
 }

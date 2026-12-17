@@ -1,0 +1,33 @@
+{
+ "stratum": "L35",
+ "date": "2026-12-17",
+ "source": "Manuel Manquilef, Comentarios del Pueblo Araucano II: La Jimnasia Nacional (Santiago de Chile, 1914; Memoria Chilena 8193; Wikimedia Commons / Spanish Wikisource)",
+ "draw_sha256": "4ad77928d106c21115ced18c1884112bb3c751ac1c8586d8975bedec9fbe44c8",
+ "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+ "shards": 107,
+ "records_by_split": {
+  "dev": 1170,
+  "test": 1170,
+  "train": 97151
+ },
+ "sources": 155,
+ "anchor_characters": 64,
+ "anchors": 71718,
+ "exact_anchor_hits": 0,
+ "byte_comparisons": 3979640,
+ "exact_byte_matches": 0,
+ "identifier_and_metadata_hits": 0,
+ "metadata_hit_note": "An initial broad regex matching bare '8193' flagged 28 substring hits in unrelated German DTA filenames (e.g. dta/508193_page_*). Re-running with qualified identifiers (manquilef, mapudungun, mapuche, araucano, jimnasia, palitun, trutruka, memoriachilena, mc0*8193, rodolfo lenz) returned 0 hits.",
+ "text_alias_hits": {
+  "total": 1,
+  "by_collection_and_alias": {
+   "impact:mapuche": 1
+  },
+  "disposition": "Coincidental English-language mention of the Mapuche in IMPACT ('vents involving Spaniards and Mapuche, specifically the role of Lau...'). Zero Manquilef, Mapudungun, Araucano, or 1914 Chile records."
+ },
+ "transkribus_public_dataset_snapshot": {
+  "date": "2026-12-14",
+  "hits": [],
+  "disposition": "No Manquilef, Mapudungun, Mapuche, Araucano, or Chile dataset in the Transkribus public snapshot."
+ }
+}

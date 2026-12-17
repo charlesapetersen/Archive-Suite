@@ -581,6 +581,13 @@
       "place": "Elmina, Ghana",
       "precision": "provenance",
       "basis": "Forty handwritten Dutch Gold Coast archival pages from Nationaal Archief inventories 1.05.14, 1.05.01.02 (Kust van Guinea), and 2.10.01 (inv. 3964–4027), centered on Fort St. George d’Elmina and its outforts (Accra, Axim, Butre, Shama, Sekondi, Kumasi) in present-day Ghana, 1702–1865."
+    },
+    "L35": {
+      "lon": -70.6693,
+      "lat": -33.4489,
+      "place": "Santiago, Chile",
+      "precision": "provenance",
+      "basis": "The 1914 title page states that Comentarios del Pueblo Araucano II (Revista de Folklore Chileno, tomo IV / Anales de la Universidad de Chile, tomo CXXXIV) was printed by Imprenta, Litografia i Encuadernacion Barcelona in Santiago de Chile. The pin uses standard Santiago coordinates (UNGEGN / GeoNames 3871336)."
     }
   }
 }
