@@ -65,6 +65,7 @@ def pack_type(pdir: Path) -> tuple[str, dict]:
 def install_deps(selected_packs: list[str]) -> None:
     need_vllm = False
     need_mineru = False
+    need_peft = False
     need_yolo = False
     need_note_vlm = False
     for pname in selected_packs:
@@ -74,6 +75,8 @@ def install_deps(selected_packs: list[str]) -> None:
             need_vllm = True
             if meta.get("needs_mineru"):
                 need_mineru = True
+            if ptype == "vllm-seg" and any(c.get("adapter_rel") for c in meta.get("candidates", [])):
+                need_peft = True
         elif ptype == "yolo-marks":
             need_yolo = True
         elif ptype == "note-link-vlm":
@@ -92,6 +95,8 @@ def install_deps(selected_packs: list[str]) -> None:
         subprocess.check_call(
             [sys.executable, "-m", "pip", "install", "-q", f"vllm=={VLLM_VERSION}", "huggingface_hub", "pillow"]
         )
+        if need_peft:
+            subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "peft", "accelerate"])
         if need_mineru:
             subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "mineru-vl-utils"])
         import torch  # noqa: PLC0415
@@ -392,10 +397,46 @@ def wait_for_server(proc: subprocess.Popen, url: str, timeout_s: int) -> bool:
     return False
 
 
+def _merge_vllm_seg_adapter(base_model: str, base_revision: str | None, adapter_dir: Path, out_dir: Path) -> float:
+    """Merge a PEFT LoRA adapter onto its pinned base model on Colab local NVMe in bf16 for vllm serve."""
+    import gc  # noqa: PLC0415
+    import torch  # noqa: PLC0415
+    from peft import PeftModel  # noqa: PLC0415
+    from transformers import AutoModelForImageTextToText, AutoProcessor  # noqa: PLC0415
+
+    t0 = time.time()
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    base = AutoModelForImageTextToText.from_pretrained(base_model, revision=base_revision, dtype=torch.bfloat16)
+    peft_model = PeftModel.from_pretrained(base, str(adapter_dir))
+    merged = peft_model.merge_and_unload()
+    merged.save_pretrained(str(out_dir), safe_serialization=True)
+    AutoProcessor.from_pretrained(base_model, revision=base_revision).save_pretrained(str(out_dir))
+    del merged, peft_model, base
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+    return round(time.time() - t0, 2)
+
+
+def _gpu_info() -> dict[str, Any]:
+    try:
+        out = subprocess.check_output(
+            ["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"],
+            text=True,
+        ).strip().splitlines()[0]
+        name, mem = [x.strip() for x in out.split(",", 1)]
+        return {"gpu_name": name, "gpu_mem_total_mib": int(mem)}
+    except Exception:
+        return {"gpu_name": "unknown", "gpu_mem_total_mib": None}
+
+
 def run_vllm_seg_pack(pack_dir: Path, res_dir: Path) -> None:
-    """W47.wh-seg-kit-c3: each candidate's segmentation windows (seg_kit_c3_teacher.py pack) against its own vLLM
+    """W47.wh-seg-kit-c3 / W46.seg-scale-96win-probe: each candidate's segmentation windows against its own vLLM
     server, sent by the bench's institutional-compute/cluster_seg.py run (resumable: a rerun skips answered windows).
-    A candidate whose server will not start or whose run fails is recorded and the next one still runs."""
+    Supports optional PEFT LoRA adapter merge (adapter_rel + base_model + base_revision) and records per-candidate
+    load time, GPU memory, and wall time in <key>-metrics.json."""
     cfg = json.loads((pack_dir / "pack-type.json").read_text())
     code = Path("/content/seg_runners") / pack_dir.name
     if code.exists():
@@ -403,21 +444,47 @@ def run_vllm_seg_pack(pack_dir: Path, res_dir: Path) -> None:
     shutil.copytree(pack_dir / "segbench", code)
     url = "http://127.0.0.1:8000"
     vllm_bin = shutil.which("vllm")
+    gpu_meta = _gpu_info()
     failed = []
     for c in cfg["candidates"]:
         key, model = c["key"], c["model"]
         print(f"=== Segmentation candidate {key} ({model}) ===", flush=True)
-        serve = ([vllm_bin, "serve", model] if vllm_bin else
-                 [sys.executable, "-m", "vllm.entrypoints.openai.api_server", "--model", model])
+        merge_s = 0.0
+        served_path = model
+        extra_serve: list[str] = []
+        if c.get("adapter_rel"):
+            merged_dir = Path("/content/seg_merged") / pack_dir.name / key
+            print(f"Merging adapter {c['adapter_rel']} onto {c['base_model']}@{c.get('base_revision')} -> {merged_dir}", flush=True)
+            merge_s = _merge_vllm_seg_adapter(
+                c["base_model"], c.get("base_revision"), pack_dir / c["adapter_rel"], merged_dir
+            )
+            served_path = str(merged_dir)
+            extra_serve = ["--served-model-name", model]
+            print(f"Merged {key} in {merge_s}s", flush=True)
+        serve = ([vllm_bin, "serve", served_path] if vllm_bin else
+                 [sys.executable, "-m", "vllm.entrypoints.openai.api_server", "--model", served_path])
         serve += ["--port", "8000", "--max-model-len", str(c.get("max_model_len", 32768)),
-                  "--limit-mm-per-prompt", json.dumps({"image": 8}), *c.get("args", [])]
+                  "--limit-mm-per-prompt", json.dumps({"image": 8}), *extra_serve, *c.get("args", [])]
+        metrics: dict[str, Any] = {
+            "key": key,
+            "model": model,
+            "served_path": served_path,
+            "merge_s": merge_s,
+            **gpu_meta,
+        }
         with (res_dir / f"{key}-vllm.log").open("a") as log:
+            t_load = time.time()
             proc = subprocess.Popen(serve, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
             try:
                 if not wait_for_server(proc, url, 3600):
+                    metrics["load_s"] = round(time.time() - t_load, 2)
+                    metrics["status"] = "server_failed"
+                    (res_dir / f"{key}-metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
                     print(f"!!! {key}: the vLLM server did not come up (see {key}-vllm.log)", flush=True)
                     failed.append(key)
                     continue
+                metrics["load_s"] = round(time.time() - t_load, 2)
+                metrics["gpu_mem_after_load_mib"] = gpu_used_mib()
                 # cluster_seg.py reads <pack>/images: one shared image set, linked beside each candidate's requests
                 local = Path("/content/seg_packs") / pack_dir.name / key
                 if local.exists():
@@ -427,14 +494,24 @@ def run_vllm_seg_pack(pack_dir: Path, res_dir: Path) -> None:
                     shutil.copy2(pack_dir / key / name, local / name)
                 (local / "images").symlink_to(pack_dir / "images", target_is_directory=True)
                 env = dict(os.environ, IC_SEG_KEY=key, PYTHONPATH=str(code))
+                t_run = time.time()
                 r = subprocess.run([sys.executable, str(code / "institutional-compute" / "cluster_seg.py"), "run",
                                     "--pack", str(local), "--out", str(res_dir), "--label", key,
                                     "--model", model, "--url", url, "--concurrency", str(c.get("concurrency", 8)),
                                     "--warmup"], env=env)
+                metrics["run_s"] = round(time.time() - t_run, 2)
+                metrics["gpu_mem_after_run_mib"] = gpu_used_mib()
+                metrics["rc"] = r.returncode
+                metrics["status"] = "ok" if r.returncode == 0 else "run_failed"
+                (res_dir / f"{key}-metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
                 if r.returncode:
                     failed.append(key)
             finally:
                 stop_server(proc)
+                if c.get("adapter_rel"):
+                    merged_dir = Path("/content/seg_merged") / pack_dir.name / key
+                    if merged_dir.exists():
+                        shutil.rmtree(merged_dir, ignore_errors=True)
     if failed:
         raise RuntimeError(f"Segmentation candidates needing inspection: {', '.join(failed)}")
 

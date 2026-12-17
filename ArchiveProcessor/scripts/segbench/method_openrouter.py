@@ -120,6 +120,11 @@ FARMSHARE = {
     "colab-qwen3.5-27b-c3": ("Qwen/Qwen3.5-27B-FP8", "Qwen3.5 27B, prompt c3", "Colab vLLM", "fp8", "27B dense", 17),
     "colab-qwen3.6-27b-c3": ("Qwen/Qwen3.6-27B-FP8", "Qwen3.6 27B, prompt c3", "Colab vLLM", "fp8", "27B dense", 17),
     "colab-qwen3.8-27b-c3": ("Qwen/Qwen3.8-27B-FP8", "Qwen3.8 27B, prompt c3", "Colab vLLM", "fp8", "27B dense", 17),
+    # W46.seg-scale-96win-probe (1C-3): 96-window scale diagnostic (2B vs 9B vs 27B-FP8) on Colab G4/A100
+    "scale-seg-2b-shipped": ("scale-seg-2b-shipped", "Qwen3.5 2B, shipped-c1 adapter", "Colab vLLM", "bf16", "2B dense", 1.5),
+    "scale-seg-2b-strict-all": ("scale-seg-2b-strict-all", "Qwen3.5 2B, strict-all adapter", "Colab vLLM", "bf16", "2B dense", 1.5),
+    "scale-qwen3.5-9b": ("Qwen/Qwen3.5-9B", "Qwen3.5 9B, base", "Colab vLLM", "bf16", "9B dense", 6),
+    "scale-qwen3.6-27b-fp8": ("Qwen/Qwen3.6-27B-FP8", "Qwen3.6 27B FP8, base", "Colab vLLM", "fp8", "27B dense", 17),
 }
 
 
