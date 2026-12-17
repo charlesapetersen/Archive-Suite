@@ -1,0 +1,20 @@
+[
+  {
+    "key": "paddle-vl16",
+    "model": "PaddlePaddle/PaddleOCR-VL-1.6",
+    "ref": "c5630abae1d940eafe0697512a0325494b02ab42",
+    "expected_sha": "c5630abae1d940eafe0697512a0325494b02ab42",
+    "licence": "Apache-2.0",
+    "adapter": "vllm",
+    "mode": "chat",
+    "prompt": "OCR:",
+    "reduce": "plain",
+    "card": "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.6 (1.92 GB, ~0.9B; verified on vLLM 0.31.0 in W46.ocr-new-open; core laptop-scale generalist #3 per 2026-12-17 cap)",
+    "pip": [],
+    "weight_limit_bytes": 3000000000,
+    "vllm": {
+      "max_num_seqs": 8
+    },
+    "pilot_min_ok": 1
+  }
+]
