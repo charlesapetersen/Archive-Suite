@@ -1,0 +1,87 @@
+[
+  {
+    "key": "chandra-ocr-2",
+    "model": "datalab-to/chandra-ocr-2",
+    "ref": "af93b47dba1b47b6640c86ccf487ed2260ab9a09",
+    "expected_sha": "af93b47dba1b47b6640c86ccf487ed2260ab9a09",
+    "licence": "modified OpenRAIL-M (weights); allowed as an optional download by the owner's licence call, 2026-11-17",
+    "adapter": "vllm",
+    "mode": "chat",
+    "prompt": null,
+    "prompt_from": {
+      "pypi": "chandra-ocr",
+      "file": "chandra/prompts.py",
+      "expr": "OCR_PROMPT"
+    },
+    "vllm": {
+      "mm_processor_kwargs": {
+        "min_pixels": 3136,
+        "max_pixels": 6291456
+      }
+    },
+    "reduce": "chandra",
+    "card": "https://huggingface.co/datalab-to/chandra-ocr-2 (chandra/scripts/vllm.py: max_pixels 6291456; the plain `ocr` prompt, HTML without layout boxes)",
+    "pip": [],
+    "weight_limit_bytes": 14000000000,
+    "pilot_min_ok": 1
+  },
+  {
+    "key": "olmocr-2-7b-fp8",
+    "model": "allenai/olmOCR-2-7B-1025-FP8",
+    "ref": "40bd7202494b8264ee17ada08b401b5aab7a9ce1",
+    "expected_sha": "40bd7202494b8264ee17ada08b401b5aab7a9ce1",
+    "licence": "Apache-2.0",
+    "adapter": "vllm",
+    "mode": "chat",
+    "prompt": "Attached is one page of a document that you must process. Just return the plain text representation of this document as if you were reading it naturally. Convert equations to LateX and tables to HTML.\nIf there are any figures or charts, label them with the following markdown syntax ![Alt text describing the contents of the figure](page_startx_starty_width_height.png)\nReturn your output as markdown, with a front matter section on top specifying values for the primary_language, is_rotation_valid, rotation_correction, is_table, and is_diagram parameters.",
+    "prompt_from": {
+      "pypi": "olmocr",
+      "file": "olmocr/prompts/prompts.py",
+      "expr": "build_no_anchoring_v4_yaml_prompt()"
+    },
+    "max_side": 1288,
+    "reduce": "olmocr",
+    "card": "https://huggingface.co/allenai/olmOCR-2-7B-1025-FP8 (the olmocr pipeline's default model; pipeline.py: target_longest_image_dim 1288, max_tokens 8000); build_page_query sends the prompt, then the image",
+    "pip": [],
+    "weight_limit_bytes": 13000000000,
+    "text_first": true,
+    "upscale": true,
+    "pilot_min_ok": 1
+  },
+  {
+    "key": "deepseek-ocr-2",
+    "model": "deepseek-ai/DeepSeek-OCR-2",
+    "ref": "aaa02f3811945a91062062994c5c4a3f4c0af2b0",
+    "expected_sha": "aaa02f3811945a91062062994c5c4a3f4c0af2b0",
+    "licence": "Apache-2.0",
+    "adapter": "vllm",
+    "mode": "generate",
+    "prompt": "<image>\nFree OCR.",
+    "disable_v2_runner": true,
+    "vllm": {
+      "trust_remote_code": true,
+      "enable_prefix_caching": false,
+      "mm_processor_cache_gb": 0,
+      "logits_processors": [
+        "vllm.model_executor.models.deepseek_ocr:NGramPerReqLogitsProcessor"
+      ]
+    },
+    "sampling": {
+      "skip_special_tokens": false,
+      "extra_args": {
+        "ngram_size": 30,
+        "window_size": 90,
+        "whitelist_token_ids": [
+          128821,
+          128822
+        ]
+      }
+    },
+    "reduce": "deepseek",
+    "card": "https://recipes.vllm.ai/deepseek-ai/DeepSeek-OCR-2 (vLLM 0.16 or later; its n-gram logits processor and per-request extra_args; the plain-text prompt)",
+    "pip": [],
+    "weight_limit_bytes": 8000000000,
+    "check_processor": false,
+    "pilot_min_ok": 1
+  }
+]
