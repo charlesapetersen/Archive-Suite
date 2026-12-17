@@ -1517,6 +1517,324 @@ def generate_jittered_train_copies(
 
 
 # ---------------------------------------------------------------------------
+# Train-only synthetic rare-symbol strips (plan §3.3: <= 10% audited synthetic
+# dense-table strips when real scans under-supply, never in val/test, full lineage)
+# ---------------------------------------------------------------------------
+
+SYNTHETIC_GLYPH_KIND = "synthetic_glyph"
+SYNTHETIC_GLYPH_MAX_TRAIN_FRACTION = 0.10
+_SYNTHETIC_MIN_INK_W_PT = 1.2  # plan §3.3 MIN_INK_W_PT; narrow superscript daggers are ~1.5-2 pt wide
+
+
+def row_augmentations(row: dict[str, Any]) -> list[Any]:
+    """Return every non-null `augmentation` recorded in a row's parent transformation lineage."""
+    lineage = row.get("parent_transformation_lineage") or ()
+    if not isinstance(lineage, (list, tuple)):
+        return ["<malformed lineage>"]
+    return [entry.get("augmentation") if isinstance(entry, dict) else "<malformed entry>"
+            for entry in lineage
+            if not isinstance(entry, dict) or entry.get("augmentation") is not None]
+
+
+def _validate_synthetic_glyph_lineage(row: dict[str, Any], aug: dict[str, Any], where: str) -> None:
+    donor, background = aug.get("donor"), aug.get("background")
+    if not isinstance(donor, dict) or not isinstance(background, dict):
+        raise ValueError(f"{where}: synthetic_glyph lineage needs donor and background records")
+    glyph = donor.get("glyph")
+    if glyph not in common.VALID_SYMBOLS:
+        raise ValueError(f"{where}: synthetic_glyph donor glyph {glyph!r} is not a valid symbol")
+    if not str(donor.get("font") or "").strip() or not re.fullmatch(r"[0-9a-f]{64}", str(donor.get("font_sha256", ""))):
+        raise ValueError(f"{where}: synthetic_glyph donor needs a font path and its sha256")
+    if not str(background.get("strip_id") or "").strip() or \
+            not re.fullmatch(r"[0-9a-f]{64}", str(background.get("image_sha256", ""))):
+        raise ValueError(f"{where}: synthetic_glyph background needs strip_id and image_sha256")
+    if not isinstance(aug.get("seed"), int) or isinstance(aug.get("seed"), bool):
+        raise ValueError(f"{where}: synthetic_glyph lineage needs an integer seed")
+    placements = aug.get("placements")
+    if not isinstance(placements, list) or not placements:
+        raise ValueError(f"{where}: synthetic_glyph lineage needs at least one placement")
+    labelled = {(str(m.get("label")), tuple(float(v) for v in m.get("bbox_2d", ()))) for m in row.get("crop_px_markers") or ()}
+    for p in placements:
+        key = (str(p.get("label")), tuple(float(v) for v in p.get("bbox_2d", ())))
+        if key[0] != glyph or key not in labelled:
+            raise ValueError(f"{where}: synthetic_glyph placement {p!r} is not a {glyph!r} marker of the row")
+
+
+def validate_synthetic_glyph_rows(
+    split_rows: dict[str, Sequence[dict[str, Any]]],
+    *,
+    max_train_fraction: float = SYNTHETIC_GLYPH_MAX_TRAIN_FRACTION,
+) -> dict[str, Any]:
+    """Refuse synthetic glyph rows outside train, over the train cap, or without full lineage.
+
+    Every synthetic row's background must be a real (non-synthetic) train row of the same work, so no
+    validation, parity or test pixels can reach training through a background. Unknown augmentation
+    kinds are refused rather than passed through unchecked.
+    """
+    train = list(split_rows.get("train") or ())
+    real_train = {str(r.get("image_sha256", "")).lower(): r for r in train if not row_augmentations(r)}
+    synthetic = 0
+    for split, rows in split_rows.items():
+        for idx, row in enumerate(rows or ()):
+            where = f"{split}[{idx}] ({v2_train.row_strip_id(row, idx)})"
+            augs = row_augmentations(row)
+            for aug in augs:
+                kind = aug.get("kind") if isinstance(aug, dict) else None
+                if kind != SYNTHETIC_GLYPH_KIND:
+                    raise ValueError(f"{where}: unsupported augmentation {aug!r}")
+                if split != "train":
+                    raise ValueError(f"{where}: synthetic_glyph rows are train-only, found in {split!r}")
+                _validate_synthetic_glyph_lineage(row, aug, where)
+                bg = real_train.get(str(aug["background"]["image_sha256"]).lower())
+                if bg is None or str(bg.get("strip_id")) != str(aug["background"]["strip_id"]):
+                    raise ValueError(f"{where}: synthetic_glyph background is not a real train row of this pack")
+                if str(bg.get("work_key") or bg.get("key")) != str(row.get("work_key") or row.get("key")):
+                    raise ValueError(f"{where}: synthetic_glyph row must keep its background's work_key")
+            if split == "train" and augs:
+                synthetic += 1
+    if train and synthetic > max_train_fraction * len(train) + 1e-9:
+        raise ValueError(
+            f"synthetic_glyph rows {synthetic}/{len(train)} exceed the {max_train_fraction:.0%} train cap"
+        )
+    return {
+        "kind": SYNTHETIC_GLYPH_KIND,
+        "train_rows": len(train),
+        "synthetic_train_rows": synthetic,
+        "fraction": round(synthetic / len(train), 6) if train else 0.0,
+        "max_train_fraction": float(max_train_fraction),
+    }
+
+
+def _font_has_glyph(font: ImageFont.FreeTypeFont, glyph: str) -> bool:
+    mask = font.getmask(glyph)
+    if mask.getbbox() is None:
+        return False
+    tofu = font.getmask("\U0010fffd")
+    return not (mask.size == tofu.size and bytes(mask) == bytes(tofu))
+
+
+def _render_glyph_alpha(font_path: str, font_index: int, glyph: str, height_px: int,
+                        blur: float) -> np.ndarray | None:
+    """Render `glyph` large, crop to ink, downsample to `height_px` rows; return coverage 0..1."""
+    from PIL import ImageFilter
+
+    font = ImageFont.truetype(font_path, size=max(8, height_px * 8), index=font_index)
+    if not _font_has_glyph(font, glyph):
+        return None
+    l, t, r, b = font.getbbox(glyph)
+    canvas = Image.new("L", (r - l + 8, b - t + 8), 0)
+    ImageDraw.Draw(canvas).text((4 - l, 4 - t), glyph, font=font, fill=255)
+    bbox = canvas.getbbox()
+    if bbox is None:
+        return None
+    big = canvas.crop(bbox)
+    width = max(1, round(big.width * height_px / big.height))
+    small = big.resize((width, height_px), Image.Resampling.LANCZOS)
+    if blur > 0:
+        small = small.filter(ImageFilter.GaussianBlur(blur))
+    return np.asarray(small, dtype=np.float32) / 255.0
+
+
+def _strip_text_lines(gray: np.ndarray, threshold: float) -> tuple[list[list[tuple[int, int, int, int]]], float]:
+    """Group plausible letter components into text lines; return (lines sorted by x, x-height px)."""
+    comps = [(x0, y0, x1, y1) for x0, y0, x1, y1, n in _ink_components(gray <= threshold)
+             if 5 <= y1 - y0 <= 70 and x1 - x0 <= 90 and n >= 8]
+    if len(comps) < 12:
+        return [], 0.0
+    xh = float(np.clip(np.percentile([c[3] - c[1] for c in comps], 40), 8, 40))
+    lines: list[list[tuple[int, int, int, int]]] = []
+    centers: list[float] = []
+    for c in sorted(comps, key=lambda c: (c[1] + c[3]) / 2):
+        cy = (c[1] + c[3]) / 2
+        if centers and abs(cy - centers[-1]) <= 0.6 * xh:
+            lines[-1].append(c)
+            centers[-1] = float(np.median([(d[1] + d[3]) / 2 for d in lines[-1]]))
+        else:
+            lines.append([c])
+            centers.append(cy)
+    return [sorted(line) for line in lines if len(line) >= 3], xh
+
+
+def _word_end_slots(line: list[tuple[int, int, int, int]], xh: float) -> list[tuple[int, int, int, int]]:
+    """Return (word_right, word_top, baseline, next_left) for each word end on a line."""
+    baseline = int(np.median([c[3] for c in line if c[3] - c[1] <= 1.3 * xh] or [c[3] for c in line]))
+    slots, word_top = [], line[0][1]
+    for i, c in enumerate(line):
+        word_top = min(word_top, c[1])
+        nxt = line[i + 1][0] if i + 1 < len(line) else 10**9
+        if nxt - c[2] > 0.5 * xh:
+            slots.append((c[2], word_top, baseline, nxt))
+            if i + 1 < len(line):
+                word_top = line[i + 1][1]
+    return slots
+
+
+def synthesize_rare_symbol_strips(
+    background_rows: Sequence[dict[str, Any]],
+    base_dir: Path,
+    out_dir: Path,
+    fonts: Sequence[tuple[str, int]],
+    *,
+    glyphs: Sequence[str] = common.VALID_SYMBOLS,
+    per_glyph: int = 90,
+    max_per_strip: int = 3,
+    seed: int = 52_013,
+    dpi: float = 300.0,
+) -> list[dict[str, Any]]:
+    """Composite rendered `*`, `†`, `‡`, `§` marks after word ends on real train strips.
+
+    Backgrounds are real train rows (each used at most once); donors are installed fonts, never cut
+    from validation or parity crops. A placement needs clear paper around it, must snap back to a lone
+    ink component (`snap_consensus_ink_box`, MIN_INK_W 1.2 pt) and keeps the background's existing
+    markers. Labels are the snapped boxes, converted to PDF points with `crop_px_to_pdf`. Each row
+    carries `augmentation={kind:'synthetic_glyph', donor, background, seed, placements}`.
+    """
+    out_root = Path(out_dir)
+    (out_root / "images").mkdir(parents=True, exist_ok=True)
+    font_records = [{"font": str(path), "font_index": int(index), "font_sha256": file_sha256(Path(path))}
+                    for path, index in fonts]
+    if not font_records:
+        raise ValueError("synthesize_rare_symbol_strips needs at least one font")
+    for g in glyphs:
+        if g not in common.VALID_SYMBOLS:
+            raise ValueError(f"Unsupported glyph {g!r}")
+    rng = random.Random(seed)
+    pool = [r for r in background_rows if str(r.get("split", "train")) == "train" and not row_augmentations(r)]
+    rng.shuffle(pool)
+    pool_iter = iter(pool)
+    out_rows: list[dict[str, Any]] = []
+    for glyph in [g for g in glyphs for _ in range(per_glyph)]:
+        while True:
+            bg_row = next(pool_iter, None)
+            if bg_row is None:
+                raise ValueError(f"ran out of background strips after {len(out_rows)} synthetic rows")
+            made = _compose_synthetic_row(bg_row, Path(base_dir), out_root, glyph, rng.choice(font_records),
+                                          rng.randrange(2**31), max_per_strip=max_per_strip, dpi=dpi)
+            if made is not None:
+                out_rows.append(made)
+                break
+    return out_rows
+
+
+def _compose_synthetic_row(
+    bg_row: dict[str, Any], base_dir: Path, out_root: Path, glyph: str, font: dict[str, Any], row_seed: int,
+    *, max_per_strip: int, dpi: float,
+) -> dict[str, Any] | None:
+    rng = random.Random(row_seed)
+    src = v2_train.resolve_image_path(base_dir, bg_row)
+    if file_sha256(src) != str(bg_row.get("image_sha256")):
+        raise ValueError(f"background hash drift: {bg_row.get('strip_id')}")
+    with Image.open(src) as im:
+        rgb = np.asarray(im.convert("RGB"), dtype=np.float32)
+    gray = rgb.mean(axis=2)
+    paper = float(np.percentile(gray, 90))
+    threshold = min(common._otsu_threshold(gray.astype(np.uint8)), paper - 30)
+    lines, xh = _strip_text_lines(gray, threshold)
+    if not lines:
+        return None
+    ink_mask = gray <= threshold
+    ink_rgb = np.median(rgb[ink_mask & (gray <= np.percentile(gray[ink_mask], 30))], axis=0)
+    paper_sigma = float(np.clip(np.std(gray[gray > threshold]), 1.0, 6.0))
+    taken = [list(m["bbox_2d"]) for m in bg_row.get("crop_px_markers") or ()]
+    slots = [(li, s) for li, line in enumerate(lines) for s in _word_end_slots(line, xh)]
+    rng.shuffle(slots)
+    want = rng.randint(1, max_per_strip)
+    superscript = rng.random() < 0.75
+    blur = rng.uniform(0.2, 0.6)
+    lo, hi = {("*", True): (0.6, 0.85), ("*", False): (0.8, 1.0)}.get(
+        (glyph, superscript), (0.8, 1.15) if superscript else (1.3, 1.7))
+    height = int(round(rng.uniform(lo, hi) * xh))
+    alpha = _render_glyph_alpha(font["font"], font["font_index"], glyph, height, blur)
+    if alpha is None or alpha.max() < 0.5:
+        return None
+    gh, gw = alpha.shape
+    out = rgb.copy()
+    placements: list[dict[str, Any]] = []
+    used_lines: set[int] = set()
+    first_x: int | None = None
+    remaining = list(slots)
+    while remaining and len(placements) < want:
+        # Repeated identical marks in adjacent rows/columns: later marks prefer the first mark's column.
+        if first_x is not None:
+            remaining.sort(key=lambda s: abs(s[1][0] - first_x))
+        li, (right, top, baseline, nxt) = remaining.pop(0)
+        if li in used_lines:
+            continue
+        x0 = right + rng.randint(1, max(2, int(0.15 * xh)))
+        # Superscripts hang from the ascender line (about 1.45 x-heights above the baseline), not
+        # from the word's own top, which is the x-height for words without ascenders.
+        ascender = min(top, baseline - int(round(1.45 * xh)))
+        y0 = (ascender + rng.randint(-2, 1)) if (superscript or glyph == "*") else baseline - gh
+        x1, y1 = x0 + gw, y0 + gh
+        if x0 < 4 or y0 < 4 or x1 > gray.shape[1] - 4 or y1 > gray.shape[0] - 4 or x1 + 0.35 * xh > nxt:
+            continue
+        if ink_mask[y0 - 3 : y1 + 3, x0 - 2 : x1 + 3].any():
+            continue
+        if any(_box_intersects_rect((x0, y0, x1, y1), b, pad=4.0) for b in taken):
+            continue
+        noise = np.random.default_rng(row_seed + len(placements)).normal(0, paper_sigma, alpha.shape)
+        patch = out[y0:y1, x0:x1].copy()
+        a = alpha[..., None]
+        out[y0:y1, x0:x1] = np.clip(patch * (1 - a) + ink_rgb * a + (noise * (alpha > 0.05))[..., None], 0, 255)
+        ys, xs = np.nonzero(alpha > 0.35)
+        placed = [x0 + int(xs.min()), y0 + int(ys.min()), x0 + int(xs.max()) + 1, y0 + int(ys.max()) + 1]
+        snapped, _why = snap_consensus_ink_box(
+            Image.fromarray(np.rint(out.mean(axis=2)).astype(np.uint8)), glyph, placed, placed, dpi=dpi,
+            min_w_pt=_SYNTHETIC_MIN_INK_W_PT,
+        )
+        if snapped is None or _iou(snapped, placed) < 0.6:
+            out[y0:y1, x0:x1] = patch  # undo this placement
+            continue
+        box = [float(v) for v in snapped]
+        placements.append({"label": glyph, "bbox_2d": box, "mode": "superscript" if superscript else "full"})
+        taken.append(box)
+        used_lines.add(li)
+        first_x = x0 if first_x is None else first_x
+    if not placements:
+        return None
+    img = Image.fromarray(np.rint(out).astype(np.uint8), "RGB")
+    strip_id = hashlib.sha256(
+        f"{SYNTHETIC_GLYPH_KIND}:{bg_row['strip_id']}:{glyph}:{font['font_sha256']}:{row_seed}".encode()).hexdigest()
+    rel = f"images/{strip_id}.png"
+    img.save(out_root / rel, format="PNG")
+    markers = common.sort_markers_canonical(
+        [dict(m) for m in bg_row.get("crop_px_markers") or ()]
+        + [{"label": p["label"], "bbox_2d": p["bbox_2d"]} for p in placements])
+    geometry = (bg_row["crop_bounds"], bg_row["scan_size"], bg_row["frame"], bg_row["to_pdf"])
+    gt = [{"label": m["label"], "bbox_2d": [round(v, 4) for v in crop_px_to_pdf(m["bbox_2d"], *geometry)]}
+          for m in markers]
+    augmentation = {
+        "kind": SYNTHETIC_GLYPH_KIND,
+        "donor": {"font": font["font"], "font_index": font["font_index"], "font_sha256": font["font_sha256"],
+                  "glyph": glyph, "size_px": int(height), "size_pt": round(height * 72.0 / dpi, 3),
+                  "blur_px": round(blur, 4), "ink_rgb": [round(float(v), 2) for v in ink_rgb],
+                  "noise_sigma": round(paper_sigma, 4)},
+        "background": {"strip_id": str(bg_row["strip_id"]), "image_sha256": str(bg_row["image_sha256"]),
+                       "stratum": bg_row.get("stratum"), "x_height_px": round(xh, 2)},
+        "seed": int(row_seed),
+        "placements": placements,
+    }
+    lineage = [dict(entry, augmentation=augmentation) for entry in (bg_row.get("parent_transformation_lineage") or [{}])]
+    row = {k: v for k, v in bg_row.items() if k not in ("pixel_review", "consensus_status", "consensus_reason")}
+    row.update(
+        strip_id=strip_id, source_strip_id=str(bg_row["strip_id"]), augmented=True, image_rel=rel,
+        image_sha256=file_sha256(out_root / rel), decoded_rgb_sha256=decoded_rgb_sha256(out_root / rel),
+        dhash=common.dhash_image(img), parent_transformation_lineage=lineage, crop_px_markers=markers,
+        gt_pdf_markers=gt, sample_mode=SYNTHETIC_GLYPH_KIND, sample_bucket=glyph,
+        consensus_status=SYNTHETIC_GLYPH_KIND, consensus_reason="placed_glyph_snapped_to_ink", split="train",
+    )
+    return sanitize_row_privacy(row)
+
+
+def _iou(a: Sequence[float], b: Sequence[float]) -> float:
+    ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+    iy = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+    inter = ix * iy
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return inter / union if union > 0 else 0.0
+
+
+# ---------------------------------------------------------------------------
 # Teacher-only pixel ruler copy, dual-teacher reconciliation, audit sheets
 # ---------------------------------------------------------------------------
 
@@ -3056,6 +3374,15 @@ def build_pack(
             {str(k).strip() for k in reserved_holdout_keys if str(k).strip()} - set(fresh_keys) - set(diag_keys)
         )
         all_forbidden_for_data = set(fresh_keys) | set(holdout_keys)
+        # Synthetic glyph rows may enter only train_full's train split (plan §3.3).
+        synthetic_summary = validate_synthetic_glyph_rows({
+            ("train" if mode == "train_full" else f"{mode}_train"): train_rows or (),
+            "shifted": shifted_rows or (),
+            "unseen": unseen_rows or (),
+            "val": val_rows or (),
+            "parity": parity_rows or (),
+            "probe": probe_rows or (),
+        })
 
         pack_meta: dict[str, Any] = {
             "pack_type": "note-link-vlm-v2",
@@ -3269,6 +3596,7 @@ def build_pack(
                 "dhash_checked": True,
                 "dhash_threshold": int(dhash_threshold),
                 "overlaps": ov_tv["overlaps"],
+                "synthetic_glyph": synthetic_summary,
                 "splits": {
                     "train": ov_tv["per_split"]["train"],
                     "val": merged_val_split,

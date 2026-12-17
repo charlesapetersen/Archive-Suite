@@ -1575,5 +1575,109 @@ class BuildPackRoundTripTests(unittest.TestCase):
             self.assertEqual(rel_map2[rewritten2[0][0]["image_rel"]], ds.file_sha256(img_path))
 
 
+SERIF_FONT = "/System/Library/Fonts/Supplemental/Times New Roman.ttf"
+
+
+def _text_strip_row(base_dir: Path, *, strip_id: str, work_key: str, seed: int, split: str = "train") -> dict:
+    """A real-text train strip (rendered serif prose) so word ends and x-height are measurable."""
+    from PIL import ImageFont
+
+    rng = random.Random(seed)
+    words = ["the", "amount", "of", "surplus", "labour", "was", "equal", "to", "profit", "and", "wages"]
+    font = ImageFont.truetype(SERIF_FONT, 36)
+    img = Image.new("RGB", (760, 380), (246, 242, 235))
+    draw = ImageDraw.Draw(img)
+    for line in range(5):
+        draw.text((14, 30 + line * 68), " ".join(rng.choice(words) for _ in range(6)), font=font, fill=(30, 28, 26))
+    img_dir = base_dir / "images"
+    img_dir.mkdir(parents=True, exist_ok=True)
+    path = img_dir / f"{strip_id}.png"
+    img.save(path, format="PNG")
+    return {
+        "strip_id": strip_id, "work_key": work_key, "key": work_key, "page_index": seed,
+        "image_rel": f"images/{strip_id}.png", "crop_bounds": [100, 200, 860, 580],
+        "scan_size": list(DEFAULT_SCAN_SIZE), "frame": [0.0, 0.0, 1.0, 1.0], "to_pdf": list(DEFAULT_TO_PDF),
+        "crop_px_markers": [], "gt_pdf_markers": [], "image_sha256": ds.file_sha256(path),
+        "dhash": common.dhash_image(img), "split": split, "stratum": "footnote",
+        "parent_transformation_lineage": [{"physical_page": seed + 1, "augmentation": None}],
+    }
+
+
+@unittest.skipUnless(Path(SERIF_FONT).is_file(), "needs an installed serif font")
+class SyntheticRareSymbolTests(unittest.TestCase):
+    def _synth(self, root: Path, n_bg: int = 16, per_glyph: int = 1):
+        src = root / "src"
+        bgs = [_text_strip_row(src, strip_id=f"{i:064x}", work_key=f"TR{i % 2}", seed=i) for i in range(n_bg)]
+        rows = ds.synthesize_rare_symbol_strips(bgs, src, src, [(SERIF_FONT, 0)], per_glyph=per_glyph, seed=3)
+        return src, bgs, rows
+
+    def test_synthesis_labels_placed_ink_and_records_full_lineage(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            src, bgs, rows = self._synth(Path(tmp))
+            self.assertEqual([r["sample_bucket"] for r in rows], list(common.VALID_SYMBOLS))
+            by_id = {b["strip_id"]: b for b in bgs}
+            for row in rows:
+                (aug,) = ds.row_augmentations(row)
+                bg = by_id[aug["background"]["strip_id"]]
+                self.assertEqual(aug["background"]["image_sha256"], bg["image_sha256"])
+                self.assertEqual(aug["donor"]["font_sha256"], ds.file_sha256(Path(SERIF_FONT)))
+                self.assertEqual(row["work_key"], bg["work_key"])
+                self.assertNotEqual(row["image_sha256"], bg["image_sha256"])
+                self.assertEqual(row["image_sha256"], ds.file_sha256(src / row["image_rel"]))
+                self.assertTrue(aug["placements"])
+                gray = Image.open(src / row["image_rel"]).convert("L")
+                clean = Image.open(src / bg["image_rel"]).convert("L")
+                for p in aug["placements"]:
+                    self.assertEqual(p["label"], aug["donor"]["glyph"])
+                    self.assertIn({"label": p["label"], "bbox_2d": p["bbox_2d"]}, row["crop_px_markers"])
+                    box = tuple(int(v) for v in p["bbox_2d"])
+                    self.assertLess(gray.crop(box).getextrema()[0], 140)  # the mark is inked
+                    self.assertGreater(clean.crop(box).getextrema()[0], 200)  # on clear paper
+                for m, g in zip(row["crop_px_markers"], row["gt_pdf_markers"]):
+                    back = ds.crop_px_to_pdf(m["bbox_2d"], row["crop_bounds"], row["scan_size"], row["frame"], row["to_pdf"])
+                    self.assertTrue(all(abs(a - b) < 0.01 for a, b in zip(back, g["bbox_2d"])))
+            summary = ds.validate_synthetic_glyph_rows({"train": bgs * 10 + rows})
+            self.assertEqual(summary["synthetic_train_rows"], 4)
+
+    def test_synthetic_rows_refused_outside_train_over_cap_and_without_lineage(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            _src, bgs, rows = self._synth(Path(tmp))
+            train = bgs * 10 + rows
+            with self.assertRaisesRegex(ValueError, "train-only"):
+                ds.validate_synthetic_glyph_rows({"train": train, "val": rows[:1]})
+            with self.assertRaisesRegex(ValueError, "train-only"):
+                ds.validate_synthetic_glyph_rows({"train": train, "parity": rows[:1]})
+            with self.assertRaisesRegex(ValueError, "train cap"):
+                ds.validate_synthetic_glyph_rows({"train": bgs + rows})
+            with self.assertRaisesRegex(ValueError, "not a real train row"):
+                ds.validate_synthetic_glyph_rows({"train": rows * 30, "val": bgs})
+
+            def tampered(mutate):
+                row = json.loads(json.dumps(rows[0]))
+                mutate(row["parent_transformation_lineage"][0]["augmentation"], row)
+                return {"train": bgs * 10 + [row]}
+
+            with self.assertRaisesRegex(ValueError, "font path and its sha256"):
+                ds.validate_synthetic_glyph_rows(tampered(lambda a, r: a["donor"].pop("font_sha256")))
+            with self.assertRaisesRegex(ValueError, "integer seed"):
+                ds.validate_synthetic_glyph_rows(tampered(lambda a, r: a.update(seed="7")))
+            with self.assertRaisesRegex(ValueError, "is not a"):
+                ds.validate_synthetic_glyph_rows(tampered(lambda a, r: r.update(crop_px_markers=[])))
+            with self.assertRaisesRegex(ValueError, "background's work_key"):
+                ds.validate_synthetic_glyph_rows(tampered(lambda a, r: r.update(work_key="OTHER", key="OTHER")))
+            with self.assertRaisesRegex(ValueError, "unsupported augmentation"):
+                ds.validate_synthetic_glyph_rows(tampered(lambda a, r: a.update(kind="degraded")))
+
+    def test_build_pack_refuses_synthetic_rows_in_val_and_outside_train_full(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            src, bgs, rows = self._synth(Path(tmp))
+            for mode, kwargs in (
+                ("train_full", {"train_rows": bgs * 10, "train_base_dir": src, "val_rows": rows, "val_base_dir": src}),
+                ("dry_run_overfit", {"train_rows": bgs * 10 + rows, "train_base_dir": src}),
+            ):
+                with self.assertRaisesRegex(ValueError, "train-only"):
+                    ds.build_pack(mode=mode, out_dir=Path(tmp) / f"pack-{mode}", **kwargs)
+
+
 if __name__ == "__main__":
     unittest.main()
