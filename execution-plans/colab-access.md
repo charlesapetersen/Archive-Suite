@@ -25,6 +25,17 @@ Use the owner’s personal Google account for Colab and private Drive, as record
   writes.
 - **Keep weights off Drive.** `HF_HOME` and `XDG_CACHE_HOME` live on Colab's fast local NVMe (`/content/hf`), never on
   Google Drive. Only manifests, pack configs, and results live on Drive.
+- **Slicing & interrupt-safe resume (owner, 2026-12-16).** Every new Colab runtime pays ~2–5 minutes of cold-start
+  overhead (boot, Drive mount, `pip install`, and downloading model weights to `/content/hf`), so never chop packs into
+  tiny sub-5-minute slices. Instead:
+  - **Training and multi-hour packs (>45–60 min):** Always structure as **15–45 minute slices** with checkpoint/resume
+    (`resume.pt` / `PAUSED_SLICE`) between slices so Travel mode or a disconnect loses at most one in-flight slice.
+  - **OCR / VLM benchmark packs:** Rely on **per-page resume-safe JSONL** written straight to Drive, sized into
+    **15–60 minute batches** to amortize cold-start while keeping interruption blast radius small.
+  - **Travel-mode teardown contract:** When the owner enables Travel mode, Agent Manager sends `SIGTERM` immediately
+    and waits up to **120 s** before `SIGKILL` (`colab_cli_run.py` converts `SIGTERM` to `KeyboardInterrupt`, downloads
+    partial results + `resume.pt`, and calls `colab stop`). Keep all new Colab runners checkpoint- and resume-safe under
+    that contract (and use **Drain for travel** / `manager.py drive-out` when letting running slices finish naturally).
 - **20x plan capacity & expiry (owner, 2026-12-16):** Upgraded to the full 20x Google AI Ultra plan (~2,529 compute units live on 2026-12-16; **2,000 new units expiring January 15, 2027**). All five GPU tiers are eligible (`["H100", "G4", "A100", "L4", "T4"]`, plus TPUs `V6E1`/`V5E1`). Empirical 20x concurrency test (2026-12-16): Colab enforces **one active session per `(GPU, machine shape)` pair** — `T4 Standard` (`--no-high-mem`) allocated alongside `T4 High-RAM` + `L4 Standard`, while a 2nd `L4 Standard` and 2nd `T4 High-RAM` returned `412 Precondition Failed`. Agent Manager's detached Colab lane (`Agent Manager/bin/colab-job`, `colab.max_running: 6` in `projects.json`) tracks concurrency and fast-fail backoff **per `(GPU, shape)` slot** (keeping global backoff only for auth failures), so `T4:standard`, `T4:high-mem`, `L4`, `G4`, `A100`, and `H100` can run concurrently without one congested GPU stalling the others. Continue offloading heavy GPU/Torch/vLLM sweeps, training, and evaluations to Colab so this Mac's `heavy-lock` focuses on Mac-only work (Xcode builds, off-screen Tart VM GUI checks, Apple Silicon/Core ML/MLX parity, and host memory checks).
 - **GPU & model selection (Google AI Ultra 20x — breadth over depth; personal-computer-sized models first):**
   - **Do not gratuitously benchmark huge datacenter-only models** on A100/H100 that most historians cannot run locally and that are unlikely to beat frontier models. Focus the benchmark budget on **breadth of coverage** (languages, scripts, eras, genres, and compact specialist readers) using **personal-computer-sized open models** (16–64 GB Mac/PC class).
