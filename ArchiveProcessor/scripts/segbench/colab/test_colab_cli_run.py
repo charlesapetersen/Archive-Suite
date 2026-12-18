@@ -366,6 +366,27 @@ raise SystemExit(0)
         self.assertEqual((remote_root / "packs" / "demo-pack" / "binary.dat").read_bytes(), payload)
         self.assertEqual(list(remote_content.glob("_up_*")), [])
 
+    def test_upload_pack_failure_does_not_reflush_on_tar_close(self) -> None:
+        pack = self.dest / "packs" / "fail-pack"
+        pack.mkdir()
+        (pack / "binary.dat").write_bytes(b"x" * 10000)
+        attempts = 0
+
+        def fail_upload(_bin, _session, _chunk):
+            nonlocal attempts
+            attempts += 1
+            raise subprocess.CalledProcessError(1, ["colab", "upload"])
+
+        with (
+            patch.object(colab_cli_run, "CHUNK_BYTES", 4096),
+            patch.object(colab_cli_run, "upload_chunk_via_contents", side_effect=fail_upload),
+            patch.object(colab_cli_run.time, "sleep"),
+            self.assertRaises(subprocess.CalledProcessError),
+        ):
+            colab_cli_run.upload_pack_to_session("colab", "demo", self.dest, "fail-pack", str(self.root / "remote"))
+
+        self.assertEqual(attempts, 4)
+
     def test_arm_a_slices_download_and_resume_before_confirmed_teardown(self) -> None:
         name = "seg-1c1-arm-a-20261213"
         staged = self.dest / "packs" / name

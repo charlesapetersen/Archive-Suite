@@ -54,7 +54,7 @@ DEFAULT_LOCAL_ROOT = "/content/ArchiveSuite-Colab"
 DEFAULT_DRIVE_ROOT = "/content/drive/MyDrive/ArchiveSuite-Colab"
 VALID_GPUS = ("L4", "A100", "H100", "T4", "G4", "none")
 SINGLE_SHAPE_GPUS = {"L4", "G4"}
-CHUNK_BYTES = 16 * 1024 * 1024  # 16 MiB chunks keep Jupyter Contents API uploads/downloads reliable.
+CHUNK_BYTES = 4 * 1024 * 1024  # 4 MiB chunks keep base64 JSON Contents API uploads/downloads reliable.
 EXEC_UPLOAD_BYTES = 4 * 1024 * 1024  # Bound each base64-encoded kernel message.
 EXEC_ERROR_TAIL_CHARS = 4096  # Per output stream.
 UPLOAD_SETTLE_S = 5
@@ -591,9 +591,10 @@ def upload_pack_to_session(colab_bin: str, session: str, dest: Path, pack_name: 
         total_bytes = 0
         buf = bytearray()
         use_contents_api = True
+        upload_failed = False
 
         def flush_chunk(data: bytes) -> None:
-            nonlocal total_bytes, use_contents_api
+            nonlocal total_bytes, use_contents_api, upload_failed
             idx = len(chunk_names)
             chunk_name = f"_up_{slug}_{idx:04d}.part"
             chunk_local = Path(tmpdir) / chunk_name
@@ -614,6 +615,7 @@ def upload_pack_to_session(colab_bin: str, session: str, dest: Path, pack_name: 
                         break
                     except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
                         if attempt == 3:
+                            upload_failed = True
                             raise
                         time.sleep(5 * (attempt + 1))
             finally:
@@ -623,16 +625,18 @@ def upload_pack_to_session(colab_bin: str, session: str, dest: Path, pack_name: 
 
         class _ChunkStream:
             def write(self, b: bytes) -> int:
+                if upload_failed:
+                    return len(b)
                 buf.extend(b)
                 while len(buf) >= CHUNK_BYTES:
                     flush_chunk(bytes(buf[:CHUNK_BYTES]))
                     del buf[:CHUNK_BYTES]
                 return len(b)
 
-        # Stream an uncompressed tar directly into 16 MiB chunks (peak temp disk = 16 MiB, fast for JPEGs).
+        # Stream an uncompressed tar directly into 4 MiB chunks (peak temp disk = 4 MiB, fast for JPEGs).
         with tarfile.open(fileobj=_ChunkStream(), mode="w|") as tf:
             tf.add(local_pack, arcname=pack_name)
-        if buf or not chunk_names:
+        if not upload_failed and (buf or not chunk_names):
             flush_chunk(bytes(buf))
             buf.clear()
         print(f"Uploaded {total_bytes / 1e6:.1f} MB in {len(chunk_names)} chunk(s)", flush=True)
@@ -655,9 +659,10 @@ def upload_results_to_session(colab_bin: str, session: str, dest: Path, pack_nam
         total_bytes = 0
         buf = bytearray()
         use_contents_api = True
+        upload_failed = False
 
         def flush_chunk(data: bytes) -> None:
-            nonlocal total_bytes, use_contents_api
+            nonlocal total_bytes, use_contents_api, upload_failed
             idx = len(chunk_names)
             chunk_name = f"_ur_{slug}_{idx:04d}.part"
             chunk_local = Path(tmpdir) / chunk_name
@@ -673,6 +678,7 @@ def upload_results_to_session(colab_bin: str, session: str, dest: Path, pack_nam
                         break
                     except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
                         if attempt == 3:
+                            upload_failed = True
                             raise
                         time.sleep(5 * (attempt + 1))
             finally:
@@ -682,6 +688,8 @@ def upload_results_to_session(colab_bin: str, session: str, dest: Path, pack_nam
 
         class _ChunkStream:
             def write(self, b: bytes) -> int:
+                if upload_failed:
+                    return len(b)
                 buf.extend(b)
                 while len(buf) >= CHUNK_BYTES:
                     flush_chunk(bytes(buf[:CHUNK_BYTES]))
@@ -696,7 +704,7 @@ def upload_results_to_session(colab_bin: str, session: str, dest: Path, pack_nam
 
         with tarfile.open(fileobj=_ChunkStream(), mode="w|gz") as tf:
             tf.add(local_results, arcname=pack_name, filter=_upload_filter)
-        if buf or not chunk_names:
+        if not upload_failed and (buf or not chunk_names):
             flush_chunk(bytes(buf))
             buf.clear()
         print(f"Uploaded resume results {total_bytes / 1e6:.1f} MB in {len(chunk_names)} chunk(s)", flush=True)
