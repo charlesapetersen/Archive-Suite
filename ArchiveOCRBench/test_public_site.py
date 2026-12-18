@@ -388,11 +388,15 @@ class PublicPageTests(unittest.TestCase):
                               if row["stratum"] == "L19")
         self.assertEqual((bambarre_coverage["language"], bambarre_coverage["script"],
                           bambarre_coverage["pages"]), ("English", "Latin", 40))
-        bambarre_score, = (row for row in self.global_public["public_corpus"]["extension_scores"]
-                           if row["stratum"] == "L19")
-        self.assertEqual((bambarre_score["pages"], bambarre_score["with_text"], bambarre_score["setting"]),
+        bambarre_sol, = (row for row in self.global_public["public_corpus"]["extension_scores"]
+                         if row["stratum"] == "L19" and "GPT-6.2 Sol" in row["reader"])
+        bambarre_hydrogen, = (row for row in self.global_public["public_corpus"]["extension_scores"]
+                              if row["stratum"] == "L19" and "Gemini 4 Hydrogen" in row["reader"])
+        self.assertEqual((bambarre_sol["pages"], bambarre_sol["with_text"], bambarre_sol["setting"]),
                          (40, 40, "Handwritten diary overtext prompt, low effort"))
-        self.assertEqual(bambarre["best_cloud"]["nes"], round(100 * bambarre_score["nes"], 2))
+        self.assertEqual((bambarre_hydrogen["pages"], bambarre_hydrogen["with_text"]), (40, 40))
+        self.assertEqual(bambarre["best_cloud"]["nes"],
+                         round(100 * max(bambarre_sol["nes"], bambarre_hydrogen["nes"]), 2))
         hassall = next(row for row in world_era["items"] if row["id"] == "L21")
         self.assertEqual((hassall["pages"], hassall["corpus"], hassall["region"], hassall["era"],
                           hassall["medium"], hassall["countries"], hassall["place_precision"]),
