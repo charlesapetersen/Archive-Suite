@@ -15,13 +15,18 @@ the Vision OCR lab's handwriting figures in data/vision-ocr-handwriting.json, an
 Run from anywhere:  python3 ArchiveOCRBench/build.py
 Add --check to fail instead of writing when either output is out of date.
 """
+import copy
 import csv
+import hashlib
+import inspect
 import io
 import json
 import math
+import os
 import random
 import re
 import sys
+import tempfile
 from collections import Counter, defaultdict
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
@@ -959,18 +964,162 @@ PUBLIC_TWIN = {
     "gemma3-12b-mlx4": ("gemma3-12b-mlx4", "Mac local"),  # W46.ocr-gemma3-12b, the same Mac build on both sets
 }
 LOGPROB_PAGES = RESULTS / "ocr-logprob-pages.csv"
+DEFAULT_BASELINE_CACHE = Path.home() / "Library" / "Caches" / "ArchiveSuiteRehearsal" / "archiveocrbench-baseline-cache.json"
+BASELINE_CACHE_VERSION = 1
+_BOOTSTRAP_SOURCE_HASH = None
 
 
-def bootstrap(d, rounds=10000, seed=0):
-    """Mean of paired per-page differences and its 95% bootstrap interval, the interval ocr_panel_score.paired
-    computes (seeded alike but drawn differently, so an end can differ from its figure in the second decimal)."""
+def baseline_cache_path():
+    """Return the disk cache path, or None when ARCHIVE_OCRBENCH_CACHE disables caching."""
+    raw = os.environ.get("ARCHIVE_OCRBENCH_CACHE")
+    if raw is None or not raw.strip():
+        return DEFAULT_BASELINE_CACHE
+    if raw.strip().lower() in ("0", "false", "off", "no"):
+        return None
+    return Path(raw.strip()).expanduser()
+
+
+class _BaselineCache:
+    """Input-hash-keyed JSON cache for expensive frozen-baseline computations."""
+
+    def __init__(self, path):
+        self.path = Path(path) if path is not None else None
+        self._data = {"version": BASELINE_CACHE_VERSION, "difficulty_analyse": {}, "bootstrap": {}}
+        self._dirty = False
+        if self.path is not None and self.path.exists():
+            try:
+                loaded = json.loads(self.path.read_text(encoding="utf-8"))
+                if (isinstance(loaded, dict)
+                        and loaded.get("version") == BASELINE_CACHE_VERSION
+                        and isinstance(loaded.get("difficulty_analyse"), dict)
+                        and isinstance(loaded.get("bootstrap"), dict)):
+                    self._data = loaded
+            except (OSError, ValueError, TypeError):
+                pass
+
+    def get(self, section, key):
+        if self.path is None:
+            return None
+        val = self._data.get(section, {}).get(key)
+        return copy.deepcopy(val) if val is not None else None
+
+    def set(self, section, key, value):
+        if self.path is None:
+            return
+        self._data.setdefault(section, {})[key] = copy.deepcopy(value)
+        self._dirty = True
+
+    def save(self):
+        if self.path is None or not self._dirty:
+            return
+        tmp_path = None
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(
+                "w",
+                dir=self.path.parent,
+                prefix=".archiveocrbench-cache-",
+                suffix=".tmp",
+                delete=False,
+                encoding="utf-8",
+            ) as tmp:
+                tmp_path = Path(tmp.name)
+                json.dump(self._data, tmp, separators=(",", ":"))
+            os.replace(tmp_path, self.path)
+            self._dirty = False
+        except OSError:
+            if tmp_path is not None:
+                try:
+                    tmp_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+
+
+def _hash_file(path):
+    p = Path(path)
+    if not p.exists():
+        return None
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def _bootstrap_compute(d, rounds=10000, seed=0):
     rng, n = random.Random(seed), len(d)
     boots = sorted(sum(rng.choices(d, k=n)) / n for _ in range(rounds))
     return {"n": n, "delta": round(100 * sum(d) / n, 2), "lo": round(100 * boots[int(.025 * rounds)], 2),
             "hi": round(100 * boots[int(.975 * rounds) - 1], 2)}
 
 
-def headline(routes, family_rerun, printed_pilot=None):
+def _bootstrap_source_hash():
+    global _BOOTSTRAP_SOURCE_HASH
+    if _BOOTSTRAP_SOURCE_HASH is None:
+        _BOOTSTRAP_SOURCE_HASH = hashlib.sha256(inspect.getsource(_bootstrap_compute).encode("utf-8")).hexdigest()
+    return _BOOTSTRAP_SOURCE_HASH
+
+
+def _bootstrap_cache_key(d, rounds, seed):
+    payload = {
+        "v": BASELINE_CACHE_VERSION,
+        "py": [sys.version_info.major, sys.version_info.minor],
+        "code": _bootstrap_source_hash(),
+        "d": [float(x).hex() for x in d],
+        "rounds": rounds,
+        "seed": seed,
+    }
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def _difficulty_cache_key(prices, names, app_routes, fitted):
+    payload = {
+        "v": BASELINE_CACHE_VERSION,
+        "py": [sys.version_info.major, sys.version_info.minor],
+        "difficulty_py": _hash_file(Path(difficulty.__file__).resolve()),
+        "files": {
+            "pages_csv": _hash_file(difficulty.PAGES_CSV),
+            "agree_csv": _hash_file(difficulty.AGREE_CSV),
+            "bulk": _hash_file(difficulty.BULK),
+            "bulk_pages": _hash_file(difficulty.BULK_PAGES),
+            "bulk_vision": _hash_file(difficulty.BULK_VISION),
+        },
+        "prices": [[k, None if v is None else float(v).hex()] for k, v in sorted(prices.items())],
+        "names": sorted(names.items()),
+        "app_routes": list(app_routes),
+        "fitted": sorted(fitted) if fitted is not None else None,
+    }
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def cached_difficulty_analyse(prices, names, app_routes, fitted=None, cache=None):
+    own_cache = cache is None
+    if own_cache:
+        cache = _BaselineCache(baseline_cache_path())
+    if cache.path is None:
+        return difficulty.analyse(prices, names, app_routes, fitted=fitted)
+    key = _difficulty_cache_key(prices, names, app_routes, fitted)
+    hit = cache.get("difficulty_analyse", key)
+    if hit is not None:
+        return hit
+    result = difficulty.analyse(prices, names, app_routes, fitted=fitted)
+    cache.set("difficulty_analyse", key, result)
+    if own_cache:
+        cache.save()
+    return result
+
+
+def bootstrap(d, rounds=10000, seed=0, cache=None):
+    """Mean of paired per-page differences and its 95% bootstrap interval, the interval ocr_panel_score.paired
+    computes (seeded alike but drawn differently, so an end can differ from its figure in the second decimal)."""
+    if cache is not None and cache.path is not None:
+        key = _bootstrap_cache_key(d, rounds, seed)
+        hit = cache.get("bootstrap", key)
+        if hit is not None:
+            return hit
+        result = _bootstrap_compute(d, rounds=rounds, seed=seed)
+        cache.set("bootstrap", key, result)
+        return result
+    return _bootstrap_compute(d, rounds=rounds, seed=seed)
+
+
+def headline(routes, family_rerun, printed_pilot=None, cache=None):
     """Every whole-page route on the 96: NES on the pages it answered as the headline, its failures beside it, split
     into the provider's (transport) and the model's own (caps, refusals, empty answers); strict NES with failures as 0;
     the paired difference from Qwen3.6 27B on pages both answered; p081 apart; and whether it read the 895."""
@@ -1012,7 +1161,7 @@ def headline(routes, family_rerun, printed_pilot=None):
                     "word_f1_answered": round(100 * sum(pp[p][3] for p in ans) / len(ans), 2) if rescored else None,
                     "transport": fails["transport"], "model": sum(fails[k] for k in MODEL_FAILURES),
                     **{k: fails[k] for k in MODEL_FAILURES},
-                    "vs_baseline": bootstrap([pp[p][1] - base[p][1] for p in both])
+                    "vs_baseline": bootstrap([pp[p][1] - base[p][1] for p in both], cache=cache)
                     if r["id"] != BASELINE and rescored == (base[UNCORRECTABLE][3] is not None) else None,
                     "p081": [pp[UNCORRECTABLE][0], round(100 * pp[UNCORRECTABLE][1], 2)],
                     "public_pages": public.get(twin, 0) if twin else 0})
@@ -3060,8 +3209,9 @@ def main():
     with OCR_PAGES.open(newline="") as source:
         reader = csv.DictReader(source)
         prior_truth = {r["route"] for r in reader if "word_f1" in r and not r["word_f1"]}
-    diff = difficulty.analyse({r["id"]: r["std"] for r in routes}, {r["id"]: r["name"] for r in routes},
-                              app_routes, fitted=fitted - prior_truth)
+    cache = _BaselineCache(baseline_cache_path())
+    diff = cached_difficulty_analyse({r["id"]: r["std"] for r in routes}, {r["id"]: r["name"] for r in routes},
+                                     app_routes, fitted=fitted - prior_truth, cache=cache)
     dating = json.loads(DATING.read_text()) if DATING.exists() else None
     if dating:  # FarmShare dating runs too large for the Mac, at OpenRouter's rate for their cached token means
         for k, m in dating.get("open_models", {}).items():
@@ -3153,7 +3303,8 @@ def main():
             if row["n"] != chart["n"]:
                 sys.exit(f"{rid}: wrong panel size for {chart['key']}")
             chart["scores"][rid] = [round(100 * row["nes"], 2), row["ok"], row["n"]]
-    ranking = headline(routes, family_rerun, printed_pilot)
+    ranking = headline(routes, family_rerun, printed_pilot, cache=cache)
+    cache.save()
     refreshed = {r["id"] for r in ranking["rows"] if r.get("word_f1") is not None}
     if fm96 and fm96.get("word_f1") is not None:
         refreshed.add("apple-fm-27")

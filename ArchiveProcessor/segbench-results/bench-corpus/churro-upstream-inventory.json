@@ -1,0 +1,2073 @@
+{
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "total_shards": 107,
+  "total_records": 99491,
+  "dataset_count": 155,
+  "by_region_bucket": {
+    "africa_sub_saharan": {
+      "datasets": 0,
+      "rows": 0
+    },
+    "africa_north_sahel": {
+      "datasets": 3,
+      "rows": 494
+    },
+    "americas_oceania": {
+      "datasets": 4,
+      "rows": 619
+    },
+    "asia_mena": {
+      "datasets": 22,
+      "rows": 12674
+    },
+    "europe_diaspora": {
+      "datasets": 126,
+      "rows": 85704
+    },
+    "other": {
+      "datasets": 0,
+      "rows": 0
+    }
+  },
+  "datasets": [
+    {
+      "dataset_id": "rasam",
+      "main_language": "Arabic",
+      "main_script": "Arabic",
+      "splits": {
+        "train": 355,
+        "dev": 4,
+        "test": 4
+      },
+      "total_rows": 363,
+      "region_bucket": "africa_north_sahel",
+      "tapped_strata": [
+        "N40"
+      ]
+    },
+    {
+      "dataset_id": "tarima",
+      "main_language": "Arabic",
+      "main_script": "Arabic",
+      "splits": {
+        "train": 97,
+        "dev": 4,
+        "test": 4
+      },
+      "total_rows": 105,
+      "region_bucket": "africa_north_sahel",
+      "tapped_strata": [
+        "N53"
+      ]
+    },
+    {
+      "dataset_id": "papyri",
+      "main_language": "Greek",
+      "main_script": "Greek",
+      "splits": {
+        "train": 15,
+        "dev": 5,
+        "test": 6
+      },
+      "total_rows": 26,
+      "region_bucket": "africa_north_sahel",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "hisclima",
+      "main_language": "English",
+      "main_script": "Latin",
+      "splits": {
+        "train": 513,
+        "dev": 4,
+        "test": 4
+      },
+      "total_rows": 521,
+      "region_bucket": "americas_oceania",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "domingue",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 56,
+        "dev": 0,
+        "test": 1
+      },
+      "total_rows": 57,
+      "region_bucket": "americas_oceania",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "hn-stanford-hw",
+      "main_language": "English",
+      "main_script": "Latin",
+      "splits": {
+        "train": 18,
+        "dev": 4,
+        "test": 4
+      },
+      "total_rows": 26,
+      "region_bucket": "americas_oceania",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "hn-stanford-print",
+      "main_language": "English",
+      "main_script": "Latin",
+      "splits": {
+        "train": 10,
+        "dev": 2,
+        "test": 3
+      },
+      "total_rows": 15,
+      "region_bucket": "americas_oceania",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "mth2",
+      "main_language": "Chinese",
+      "main_script": "Han (Hanzi, Kanji, Hanja)",
+      "splits": {
+        "train": 2118,
+        "dev": 9,
+        "test": 6
+      },
+      "total_rows": 2133,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "magazine",
+      "main_language": "Japanese",
+      "main_script": "Japanese (alias for Han + Hiragana + Katakana)",
+      "splits": {
+        "train": 1894,
+        "dev": 30,
+        "test": 30
+      },
+      "total_rows": 1954,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "muharaf",
+      "main_language": "Arabic",
+      "main_script": "Arabic",
+      "splits": {
+        "train": 1180,
+        "dev": 15,
+        "test": 15
+      },
+      "total_rows": 1210,
+      "region_bucket": "asia_mena",
+      "tapped_strata": [
+        "N1"
+      ]
+    },
+    {
+      "dataset_id": "hdrc",
+      "main_language": "Chinese",
+      "main_script": "Han (Traditional variant)",
+      "splits": {
+        "train": 1128,
+        "dev": 6,
+        "test": 6
+      },
+      "total_rows": 1140,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "tkh",
+      "main_language": "Chinese",
+      "main_script": "Han (Hanzi, Kanji, Hanja)",
+      "splits": {
+        "train": 929,
+        "dev": 6,
+        "test": 6
+      },
+      "total_rows": 941,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "books-ja",
+      "main_language": "Japanese",
+      "main_script": "Japanese (alias for Han + Hiragana + Katakana)",
+      "splits": {
+        "train": 832,
+        "dev": 30,
+        "test": 30
+      },
+      "total_rows": 892,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "m5hisdoc",
+      "main_language": "Chinese",
+      "main_script": "Han (Hanzi, Kanji, Hanja)",
+      "splits": {
+        "train": 801,
+        "dev": 6,
+        "test": 6
+      },
+      "total_rows": 813,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "sleuk",
+      "main_language": "Khmer",
+      "main_script": "Khmer",
+      "splits": {
+        "train": 564,
+        "dev": 30,
+        "test": 30
+      },
+      "total_rows": 624,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "vml",
+      "main_language": "Arabic",
+      "main_script": "Arabic",
+      "splits": {
+        "train": 538,
+        "dev": 4,
+        "test": 4
+      },
+      "total_rows": 546,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "nomnaocr",
+      "main_language": "Vietnamese",
+      "main_script": "Han (Hanzi, Kanji, Hanja)",
+      "splits": {
+        "train": 433,
+        "dev": 36,
+        "test": 36
+      },
+      "total_rows": 505,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "postocr",
+      "main_language": "Sanskrit",
+      "main_script": "Devanagari (Nagari)",
+      "splits": {
+        "train": 432,
+        "dev": 17,
+        "test": 15
+      },
+      "total_rows": 464,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "safavi",
+      "main_language": "Persian",
+      "main_script": "Arabic",
+      "splits": {
+        "train": 357,
+        "dev": 29,
+        "test": 30
+      },
+      "total_rows": 416,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "osman",
+      "main_language": "Turkish",
+      "main_script": "Arabic",
+      "splits": {
+        "train": 177,
+        "dev": 29,
+        "test": 30
+      },
+      "total_rows": 236,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "devanagari",
+      "main_language": "Hindi",
+      "main_script": "Devanagari (Nagari)",
+      "splits": {
+        "train": 145,
+        "dev": 43,
+        "test": 45
+      },
+      "total_rows": 233,
+      "region_bucket": "asia_mena",
+      "tapped_strata": [
+        "N6"
+      ]
+    },
+    {
+      "dataset_id": "pracalit",
+      "main_language": "Sanskrit",
+      "main_script": "Newa, Newar, Newari, Nepāla lipi",
+      "splits": {
+        "train": 141,
+        "dev": 28,
+        "test": 30
+      },
+      "total_rows": 199,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "rasm2019",
+      "main_language": "Arabic",
+      "main_script": "Arabic",
+      "splits": {
+        "train": 74,
+        "dev": 5,
+        "test": 5
+      },
+      "total_rows": 84,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "hadara",
+      "main_language": "Arabic",
+      "main_script": "Arabic",
+      "splits": {
+        "train": 69,
+        "dev": 5,
+        "test": 5
+      },
+      "total_rows": 79,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "ecpo",
+      "main_language": "Chinese",
+      "main_script": "Han (Traditional variant)",
+      "splits": {
+        "train": 6,
+        "dev": 30,
+        "test": 30
+      },
+      "total_rows": 66,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "malayalam",
+      "main_language": "Malayalam",
+      "main_script": "Malayalam",
+      "splits": {
+        "train": 48,
+        "dev": 0,
+        "test": 0
+      },
+      "total_rows": 48,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "reid2019",
+      "main_language": "Bangla",
+      "main_script": "Bengali (Bangla)",
+      "splits": {
+        "train": 2,
+        "dev": 17,
+        "test": 22
+      },
+      "total_rows": 41,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "reid2017",
+      "main_language": "Bangla",
+      "main_script": "Bengali (Bangla)",
+      "splits": {
+        "train": 0,
+        "dev": 17,
+        "test": 8
+      },
+      "total_rows": 25,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "scarce",
+      "main_language": "Arabic",
+      "main_script": "Arabic",
+      "splits": {
+        "train": 17,
+        "dev": 4,
+        "test": 4
+      },
+      "total_rows": 25,
+      "region_bucket": "asia_mena",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "impact",
+      "main_language": "Spanish",
+      "main_script": "Latin",
+      "splits": {
+        "train": 19226,
+        "dev": 107,
+        "test": 108
+      },
+      "total_rows": 19441,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "dta",
+      "main_language": "German",
+      "main_script": "Latin (Fraktur variant)",
+      "splits": {
+        "train": 19203,
+        "dev": 7,
+        "test": 9
+      },
+      "total_rows": 19219,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "laliberte",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 7471,
+        "dev": 2,
+        "test": 2
+      },
+      "total_rows": 7475,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "salamanca",
+      "main_language": "Latin",
+      "main_script": "Latin",
+      "splits": {
+        "train": 4917,
+        "dev": 10,
+        "test": 10
+      },
+      "total_rows": 4937,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "codea",
+      "main_language": "Spanish",
+      "main_script": "Latin",
+      "splits": {
+        "train": 3446,
+        "dev": 6,
+        "test": 7
+      },
+      "total_rows": 3459,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "setaf",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 2408,
+        "dev": 2,
+        "test": 1
+      },
+      "total_rows": 2411,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "voc",
+      "main_language": "Dutch",
+      "main_script": "Latin",
+      "splits": {
+        "train": 1948,
+        "dev": 10,
+        "test": 9
+      },
+      "total_rows": 1967,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": [
+        "L5"
+      ]
+    },
+    {
+      "dataset_id": "jcsr",
+      "main_language": "English",
+      "main_script": "Latin",
+      "splits": {
+        "train": 1910,
+        "dev": 7,
+        "test": 5
+      },
+      "total_rows": 1922,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "reichenau",
+      "main_language": "Latin",
+      "main_script": "Latin",
+      "splits": {
+        "train": 1871,
+        "dev": 4,
+        "test": 5
+      },
+      "total_rows": 1880,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "fondue-cat",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 1285,
+        "dev": 2,
+        "test": 1
+      },
+      "total_rows": 1288,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "arletta",
+      "main_language": "Dutch",
+      "main_script": "Latin",
+      "splits": {
+        "train": 1026,
+        "dev": 6,
+        "test": 7
+      },
+      "total_rows": 1039,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "fondue-fr-print-16",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 741,
+        "dev": 3,
+        "test": 1
+      },
+      "total_rows": 745,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "valais",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 660,
+        "dev": 3,
+        "test": 3
+      },
+      "total_rows": 666,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "germany",
+      "main_language": "German",
+      "main_script": "Latin",
+      "splits": {
+        "train": 653,
+        "dev": 2,
+        "test": 2
+      },
+      "total_rows": 657,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "finlam",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 641,
+        "dev": 3,
+        "test": 4
+      },
+      "total_rows": 648,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "charters",
+      "main_language": "German",
+      "main_script": "Latin",
+      "splits": {
+        "train": 631,
+        "dev": 3,
+        "test": 3
+      },
+      "total_rows": 637,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": [
+        "L7"
+      ]
+    },
+    {
+      "dataset_id": "bln",
+      "main_language": "English",
+      "main_script": "Latin",
+      "splits": {
+        "train": 594,
+        "dev": 2,
+        "test": 3
+      },
+      "total_rows": 599,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "fcr",
+      "main_language": "Swedish",
+      "main_script": "Latin",
+      "splits": {
+        "train": 537,
+        "dev": 30,
+        "test": 30
+      },
+      "total_rows": 597,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "notarial",
+      "main_language": "Spanish",
+      "main_script": "Latin",
+      "splits": {
+        "train": 577,
+        "dev": 6,
+        "test": 5
+      },
+      "total_rows": 588,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "barye",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 573,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 575,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "endp",
+      "main_language": "Latin",
+      "main_script": "Latin",
+      "splits": {
+        "train": 502,
+        "dev": 3,
+        "test": 3
+      },
+      "total_rows": 508,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "europeana",
+      "main_language": "German",
+      "main_script": "Latin",
+      "splits": {
+        "train": 397,
+        "dev": 57,
+        "test": 47
+      },
+      "total_rows": 501,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "icdar2017",
+      "main_language": "German",
+      "main_script": "Latin",
+      "splits": {
+        "train": 476,
+        "dev": 7,
+        "test": 3
+      },
+      "total_rows": 486,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "norhand",
+      "main_language": "Norwegian",
+      "main_script": "Latin",
+      "splits": {
+        "train": 383,
+        "dev": 33,
+        "test": 30
+      },
+      "total_rows": 446,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "icdar2015",
+      "main_language": "English",
+      "main_script": "Latin",
+      "splits": {
+        "train": 424,
+        "dev": 5,
+        "test": 4
+      },
+      "total_rows": 433,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "slovensky",
+      "main_language": "Czech",
+      "main_script": "Latin",
+      "splits": {
+        "train": 378,
+        "dev": 14,
+        "test": 15
+      },
+      "total_rows": 407,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "dahn",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 393,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 395,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "entangled",
+      "main_language": "Dutch",
+      "main_script": "Latin",
+      "splits": {
+        "train": 369,
+        "dev": 10,
+        "test": 8
+      },
+      "total_rows": 387,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "icfhr2016",
+      "main_language": "German",
+      "main_script": "Latin",
+      "splits": {
+        "train": 377,
+        "dev": 2,
+        "test": 2
+      },
+      "total_rows": 381,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "hooker",
+      "main_language": "English",
+      "main_script": "Latin",
+      "splits": {
+        "train": 325,
+        "dev": 4,
+        "test": 4
+      },
+      "total_rows": 333,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "konzils",
+      "main_language": "German",
+      "main_script": "Latin",
+      "splits": {
+        "train": 324,
+        "dev": 3,
+        "test": 3
+      },
+      "total_rows": 330,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "books",
+      "main_language": "English",
+      "main_script": "Latin",
+      "splits": {
+        "train": 316,
+        "dev": 3,
+        "test": 2
+      },
+      "total_rows": 321,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "siecle-imprime-17",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 313,
+        "dev": 3,
+        "test": 4
+      },
+      "total_rows": 320,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "castilian",
+      "main_language": "Spanish",
+      "main_script": "Latin",
+      "splits": {
+        "train": 292,
+        "dev": 5,
+        "test": 5
+      },
+      "total_rows": 302,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": [
+        "L5"
+      ]
+    },
+    {
+      "dataset_id": "cremma-medieval",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 275,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 277,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "newseye-fre",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 255,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 257,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "newseye-swe",
+      "main_language": "Swedish",
+      "main_script": "Latin",
+      "splits": {
+        "train": 210,
+        "dev": 16,
+        "test": 26
+      },
+      "total_rows": 252,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "newseye-fin",
+      "main_language": "Finnish",
+      "main_script": "Latin",
+      "splits": {
+        "train": 222,
+        "dev": 14,
+        "test": 15
+      },
+      "total_rows": 251,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "aldicam",
+      "main_language": "Spanish",
+      "main_script": "Latin",
+      "splits": {
+        "train": 237,
+        "dev": 5,
+        "test": 5
+      },
+      "total_rows": 247,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "timeus",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 241,
+        "dev": 0,
+        "test": 1
+      },
+      "total_rows": 242,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "fondue-fr-mss-18",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 225,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 227,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "popp",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 214,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 216,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "repertoires",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 206,
+        "dev": 0,
+        "test": 1
+      },
+      "total_rows": 207,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "fondue-art",
+      "main_language": "German",
+      "main_script": "Latin",
+      "splits": {
+        "train": 200,
+        "dev": 3,
+        "test": 3
+      },
+      "total_rows": 206,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "fraktur",
+      "main_language": "German",
+      "main_script": "Latin (Fraktur variant)",
+      "splits": {
+        "train": 194,
+        "dev": 5,
+        "test": 2
+      },
+      "total_rows": 201,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "fondue-chapbooks",
+      "main_language": "Spanish",
+      "main_script": "Latin",
+      "splits": {
+        "train": 180,
+        "dev": 8,
+        "test": 8
+      },
+      "total_rows": 196,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "scribble",
+      "main_language": "Dutch",
+      "main_script": "Latin",
+      "splits": {
+        "train": 181,
+        "dev": 6,
+        "test": 6
+      },
+      "total_rows": 193,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "sloane",
+      "main_language": "English",
+      "main_script": "Latin",
+      "splits": {
+        "train": 177,
+        "dev": 6,
+        "test": 7
+      },
+      "total_rows": 190,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "stabs",
+      "main_language": "German",
+      "main_script": "Latin",
+      "splits": {
+        "train": 184,
+        "dev": 3,
+        "test": 3
+      },
+      "total_rows": 190,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "cremma-testament",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 187,
+        "dev": 0,
+        "test": 0
+      },
+      "total_rows": 187,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "ocrd",
+      "main_language": "German",
+      "main_script": "Latin (Fraktur variant)",
+      "splits": {
+        "train": 177,
+        "dev": 5,
+        "test": 5
+      },
+      "total_rows": 187,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": [
+        "L8"
+      ]
+    },
+    {
+      "dataset_id": "doucet",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 181,
+        "dev": 3,
+        "test": 1
+      },
+      "total_rows": 185,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "lidi",
+      "main_language": "Italian",
+      "main_script": "Latin",
+      "splits": {
+        "train": 167,
+        "dev": 8,
+        "test": 8
+      },
+      "total_rows": 183,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "faithful",
+      "main_language": "German",
+      "main_script": "Latin",
+      "splits": {
+        "train": 156,
+        "dev": 10,
+        "test": 11
+      },
+      "total_rows": 177,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "iforal",
+      "main_language": "Latin",
+      "main_script": "Latin",
+      "splits": {
+        "train": 115,
+        "dev": 31,
+        "test": 31
+      },
+      "total_rows": 177,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": [
+        "L5"
+      ]
+    },
+    {
+      "dataset_id": "siecle-imprime-16",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 163,
+        "dev": 3,
+        "test": 2
+      },
+      "total_rows": 168,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "roman",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 159,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 161,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "siecle-imprime-18",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 153,
+        "dev": 3,
+        "test": 3
+      },
+      "total_rows": 159,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "nzz",
+      "main_language": "German",
+      "main_script": "Latin",
+      "splits": {
+        "train": 153,
+        "dev": 2,
+        "test": 2
+      },
+      "total_rows": 157,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "transitional",
+      "main_language": "Romanian",
+      "main_script": "Cyrillic",
+      "splits": {
+        "train": 94,
+        "dev": 30,
+        "test": 30
+      },
+      "total_rows": 154,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "newseye-aus",
+      "main_language": "German",
+      "main_script": "Latin",
+      "splits": {
+        "train": 142,
+        "dev": 2,
+        "test": 2
+      },
+      "total_rows": 146,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "siecle-incunable-15",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 142,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 144,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "gwalther",
+      "main_language": "Latin",
+      "main_script": "Latin",
+      "splits": {
+        "train": 138,
+        "dev": 2,
+        "test": 2
+      },
+      "total_rows": 142,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "medieval-lat",
+      "main_language": "Latin",
+      "main_script": "Latin",
+      "splits": {
+        "train": 135,
+        "dev": 2,
+        "test": 1
+      },
+      "total_rows": 138,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "stavronikita",
+      "main_language": "Greek",
+      "main_script": "Greek",
+      "splits": {
+        "train": 125,
+        "dev": 6,
+        "test": 6
+      },
+      "total_rows": 137,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "leopardi",
+      "main_language": "Italian",
+      "main_script": "Latin",
+      "splits": {
+        "train": 124,
+        "dev": 5,
+        "test": 6
+      },
+      "total_rows": 135,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "eutyches",
+      "main_language": "Latin",
+      "main_script": "Latin",
+      "splits": {
+        "train": 132,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 134,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "tapus",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 130,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 132,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": [
+        "L3"
+      ]
+    },
+    {
+      "dataset_id": "biblia",
+      "main_language": "Hebrew",
+      "main_script": "Hebrew",
+      "splits": {
+        "train": 95,
+        "dev": 14,
+        "test": 19
+      },
+      "total_rows": 128,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": [
+        "N4"
+      ]
+    },
+    {
+      "dataset_id": "cremma-mss-18",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 119,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 121,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "cremma-medieval-lat",
+      "main_language": "Latin",
+      "main_script": "Latin",
+      "splits": {
+        "train": 117,
+        "dev": 2,
+        "test": 1
+      },
+      "total_rows": 120,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "eparchos",
+      "main_language": "Greek",
+      "main_script": "Greek",
+      "splits": {
+        "train": 108,
+        "dev": 6,
+        "test": 6
+      },
+      "total_rows": 120,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": [
+        "N3"
+      ]
+    },
+    {
+      "dataset_id": "iehhr2017",
+      "main_language": "Catalan",
+      "main_script": "Latin",
+      "splits": {
+        "train": 85,
+        "dev": 14,
+        "test": 21
+      },
+      "total_rows": 120,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "ocr-data",
+      "main_language": "German",
+      "main_script": "Latin",
+      "splits": {
+        "train": 111,
+        "dev": 4,
+        "test": 5
+      },
+      "total_rows": 120,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "ahisto",
+      "main_language": "Czech",
+      "main_script": "Latin",
+      "splits": {
+        "train": 80,
+        "dev": 14,
+        "test": 15
+      },
+      "total_rows": 109,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "bronod",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 96,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 98,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "cremma-mss-17",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 94,
+        "dev": 2,
+        "test": 1
+      },
+      "total_rows": 97,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "gado",
+      "main_language": "Dutch",
+      "main_script": "Latin",
+      "splits": {
+        "train": 79,
+        "dev": 9,
+        "test": 9
+      },
+      "total_rows": 97,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "mariages",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 94,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 96,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "cremma-16-17-print",
+      "main_language": "Latin",
+      "main_script": "Latin",
+      "splits": {
+        "train": 79,
+        "dev": 3,
+        "test": 3
+      },
+      "total_rows": 85,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "siecle-mss-15",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 83,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 85,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "spain",
+      "main_language": "Spanish",
+      "main_script": "Latin",
+      "splits": {
+        "train": 50,
+        "dev": 20,
+        "test": 14
+      },
+      "total_rows": 84,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "ftd",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 74,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 76,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "peraire",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 73,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 75,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "greek-century",
+      "main_language": "Greek",
+      "main_script": "Greek",
+      "splits": {
+        "train": 59,
+        "dev": 5,
+        "test": 6
+      },
+      "total_rows": 70,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "heidelberg",
+      "main_language": "Greek",
+      "main_script": "Greek",
+      "splits": {
+        "train": 58,
+        "dev": 6,
+        "test": 6
+      },
+      "total_rows": 70,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "reichsanzeiger",
+      "main_language": "German",
+      "main_script": "Latin (Fraktur variant)",
+      "splits": {
+        "train": 65,
+        "dev": 3,
+        "test": 2
+      },
+      "total_rows": 70,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "cremma-mss-19",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 67,
+        "dev": 0,
+        "test": 0
+      },
+      "total_rows": 67,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "klostern",
+      "main_language": "German",
+      "main_script": "Latin",
+      "splits": {
+        "train": 62,
+        "dev": 2,
+        "test": 3
+      },
+      "total_rows": 67,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "medieval-it",
+      "main_language": "Italian",
+      "main_script": "Latin",
+      "splits": {
+        "train": 49,
+        "dev": 5,
+        "test": 6
+      },
+      "total_rows": 60,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "saintgall",
+      "main_language": "Latin",
+      "main_script": "Latin",
+      "splits": {
+        "train": 56,
+        "dev": 2,
+        "test": 2
+      },
+      "total_rows": 60,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "verard",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 58,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 60,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "paderov",
+      "main_language": "Czech",
+      "main_script": "Latin",
+      "splits": {
+        "train": 59,
+        "dev": 0,
+        "test": 0
+      },
+      "total_rows": 59,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "nubis",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 52,
+        "dev": 2,
+        "test": 3
+      },
+      "total_rows": 57,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "expositions",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 52,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 54,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "fondue-fr-print-20",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 47,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 49,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "fondue-es-print-19",
+      "main_language": "Spanish",
+      "main_script": "Latin",
+      "splits": {
+        "train": 34,
+        "dev": 7,
+        "test": 7
+      },
+      "total_rows": 48,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "celestino",
+      "main_language": "Italian",
+      "main_script": "Latin",
+      "splits": {
+        "train": 36,
+        "dev": 5,
+        "test": 6
+      },
+      "total_rows": 47,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "parzival",
+      "main_language": "German",
+      "main_script": "Latin",
+      "splits": {
+        "train": 41,
+        "dev": 3,
+        "test": 3
+      },
+      "total_rows": 47,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "hn-pontenovu",
+      "main_language": "Corsican",
+      "main_script": "Latin",
+      "splits": {
+        "train": 41,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 43,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "wien",
+      "main_language": "Latin",
+      "main_script": "Latin",
+      "splits": {
+        "train": 37,
+        "dev": 2,
+        "test": 2
+      },
+      "total_rows": 41,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "boccace",
+      "main_language": "Latin",
+      "main_script": "Latin",
+      "splits": {
+        "train": 30,
+        "dev": 3,
+        "test": 4
+      },
+      "total_rows": 37,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "assisi",
+      "main_language": "Latin",
+      "main_script": "Latin",
+      "splits": {
+        "train": 34,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 36,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "liber",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 30,
+        "dev": 3,
+        "test": 3
+      },
+      "total_rows": 36,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "clarysse",
+      "main_language": "Dutch",
+      "main_script": "Latin",
+      "splits": {
+        "train": 22,
+        "dev": 5,
+        "test": 6
+      },
+      "total_rows": 33,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "fondue-en-print-20",
+      "main_language": "English",
+      "main_script": "Latin",
+      "splits": {
+        "train": 24,
+        "dev": 2,
+        "test": 3
+      },
+      "total_rows": 29,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "fondue-it-print-20",
+      "main_language": "Italian",
+      "main_script": "Latin",
+      "splits": {
+        "train": 26,
+        "dev": 0,
+        "test": 0
+      },
+      "total_rows": 26,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "hn-kovalewsky",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 24,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 26,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "pinkas",
+      "main_language": "Hebrew",
+      "main_script": "Hebrew",
+      "splits": {
+        "train": 1,
+        "dev": 14,
+        "test": 11
+      },
+      "total_rows": 26,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "fabliaux",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 22,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 24,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "bible",
+      "main_language": "Latin",
+      "main_script": "Latin",
+      "splits": {
+        "train": 14,
+        "dev": 2,
+        "test": 2
+      },
+      "total_rows": 18,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "caroline",
+      "main_language": "Latin",
+      "main_script": "Latin",
+      "splits": {
+        "train": 14,
+        "dev": 1,
+        "test": 2
+      },
+      "total_rows": 17,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "episearch",
+      "main_language": "Italian",
+      "main_script": "Latin",
+      "splits": {
+        "train": 3,
+        "dev": 6,
+        "test": 6
+      },
+      "total_rows": 15,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "onb",
+      "main_language": "Latin",
+      "main_script": "Latin",
+      "splits": {
+        "train": 10,
+        "dev": 1,
+        "test": 2
+      },
+      "total_rows": 13,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "berlioz",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 10,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 12,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "cremma-mss-20",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 10,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 12,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "medieval-literary",
+      "main_language": "Latin",
+      "main_script": "Latin",
+      "splits": {
+        "train": 7,
+        "dev": 4,
+        "test": 1
+      },
+      "total_rows": 12,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "notredam",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 10,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 12,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "annotationdb",
+      "main_language": "German",
+      "main_script": "Latin",
+      "splits": {
+        "train": 6,
+        "dev": 2,
+        "test": 2
+      },
+      "total_rows": 10,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "argus",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 8,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 10,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "kurfurst",
+      "main_language": "German",
+      "main_script": "Latin",
+      "splits": {
+        "train": 4,
+        "dev": 3,
+        "test": 3
+      },
+      "total_rows": 10,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "cremma-mss-16",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 7,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 9,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "decameron",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 7,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 9,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "stories",
+      "main_language": "English",
+      "main_script": "Latin",
+      "splits": {
+        "train": 3,
+        "dev": 2,
+        "test": 3
+      },
+      "total_rows": 8,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "hn-chavigny",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 4,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 6,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    },
+    {
+      "dataset_id": "celestine",
+      "main_language": "French",
+      "main_script": "Latin",
+      "splits": {
+        "train": 1,
+        "dev": 1,
+        "test": 1
+      },
+      "total_rows": 3,
+      "region_bucket": "europe_diaspora",
+      "tapped_strata": []
+    }
+  ]
+}
