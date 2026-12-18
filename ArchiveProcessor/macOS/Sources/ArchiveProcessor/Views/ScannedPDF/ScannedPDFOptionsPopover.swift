@@ -1,0 +1,98 @@
+import ProcessorCore
+import SwiftUI
+import VisionOCRKit
+
+/// Compact popover for Scanned PDFs mode's processing options and extras (W52.proc-pdf-ui).
+/// Edits `settings` directly; the parent view persists changes automatically.
+struct ScannedPDFOptionsPopover: View {
+    @Binding var settings: ScannedPDFSettings
+    let isRunning: Bool
+    @State private var presetNote: String?
+    @State private var showsExtras: Bool
+
+    init(settings: Binding<ScannedPDFSettings>, isRunning: Bool) {
+        _settings = settings
+        self.isRunning = isRunning
+        let s = settings.wrappedValue
+        _showsExtras = State(initialValue: s.preserveAnnotations || s.linkPrintedNotes
+                             || s.linkPrintedNavigation || s.splitFacingSpreads)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Form {
+                Section {
+                    HStack(spacing: 6) {
+                        ForEach([Prefs.Preset.bookScan, .newspaper, .typescript, .photographs]) { preset in
+                            Button(preset.label) {
+                                let changed = settings.apply(preset)
+                                presetNote = preset.summary(afterChanging: changed)
+                            }
+                            .help(preset.blurb)
+                            .accessibilityIdentifier("ap.scannedPDF.options.preset.\(preset.rawValue)")
+                        }
+                    }
+                    if let presetNote {
+                        Text(presetNote)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("ap.scannedPDF.options.presetNote")
+                    }
+                } header: {
+                    Text("Start from the kind of material")
+                }
+
+                Section {
+                    Toggle("Replace old selectable text", isOn: $settings.rebuildImages)
+                        .accessibilityIdentifier("ap.scannedPDF.options.rebuildImages")
+                    Toggle("Ask first if a PDF already has selectable text", isOn: $settings.warnDigitalText)
+                        .accessibilityIdentifier("ap.scannedPDF.options.warnDigitalText")
+                    Toggle("Make text pages smaller", isOn: $settings.useJBIG2)
+                        .accessibilityIdentifier("ap.scannedPDF.options.useJBIG2")
+                    Picker("Photo detail", selection: $settings.photoDetail) {
+                        ForEach(Prefs.PhotoDetail.allCases) { Text($0.label).tag($0) }
+                    }
+                    .accessibilityIdentifier("ap.scannedPDF.options.photoDetail")
+                    Picker("Page appearance", selection: $settings.rebuildMode) {
+                        ForEach(Flattener.Mode.allCases) { Text($0.label).tag($0) }
+                    }
+                    .accessibilityIdentifier("ap.scannedPDF.options.rebuildMode")
+                    Picker("Photographed pages", selection: $settings.imageDetail) {
+                        ForEach(Prefs.ImageDetail.allCases) { Text($0.label).tag($0) }
+                    }
+                    .accessibilityIdentifier("ap.scannedPDF.options.imageDetail")
+                    Toggle("Find words broken across two lines", isOn: $settings.joinHyphenated)
+                        .accessibilityIdentifier("ap.scannedPDF.options.joinHyphenated")
+                    Toggle("Use spelling and context to help", isOn: $settings.languageCorrection)
+                        .accessibilityIdentifier("ap.scannedPDF.options.languageCorrection")
+                }
+
+                Section {
+                    FormDisclosure(title: "More options", identifier: "ap.scannedPDF.options.moreOptions",
+                                   isExpanded: $showsExtras) {
+                        Toggle("Keep highlights and notes", isOn: $settings.preserveAnnotations)
+                            .accessibilityIdentifier("ap.scannedPDF.options.preserveAnnotations")
+                        Toggle("Link printed footnotes and endnotes", isOn: $settings.linkPrintedNotes)
+                            .accessibilityIdentifier("ap.scannedPDF.options.linkPrintedNotes")
+                        Toggle("Link printed contents and indexes", isOn: $settings.linkPrintedNavigation)
+                            .accessibilityIdentifier("ap.scannedPDF.options.linkPrintedNavigation")
+                        Toggle("Split facing-page spreads", isOn: $settings.splitFacingSpreads)
+                            .accessibilityIdentifier("ap.scannedPDF.options.splitFacingSpreads")
+                        if settings.splitFacingSpreads {
+                            Picker("Page order", selection: $settings.facingSpreadOrder) {
+                                ForEach(FacingSpread.Order.allCases, id: \.self) { Text($0.title).tag($0) }
+                            }
+                            .accessibilityIdentifier("ap.scannedPDF.options.facingSpreadOrder")
+                        }
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .disabled(isRunning)
+        }
+        .frame(width: 440, height: 480)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("ap.scannedPDF.optionsPopover")
+    }
+}

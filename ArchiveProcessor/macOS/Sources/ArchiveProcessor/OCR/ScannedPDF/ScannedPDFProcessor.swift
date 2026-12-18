@@ -118,6 +118,8 @@ final class ScannedPDFProcessor: ObservableObject {
         }
     }
 
+    func password(for id: UUID) -> String? { passwords[id] }
+
     // MARK: Running
 
     /// Processes every queued file with `settings`.

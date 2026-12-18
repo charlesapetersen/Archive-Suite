@@ -7,10 +7,15 @@ struct ContentView: View {
     static let windowID = "archive-processor-main"
 
     @StateObject private var processor = OCRProcessor()
+    @StateObject private var scannedPDFProcessor = ScannedPDFProcessor()
     @ObservedObject var capture: CaptureSession
     @Binding var firstLaunchOnboarding: FirstLaunchOnboarding
     @ObservedObject private var gemma = ManagedGemma.shared
     @AppStorage(DefaultsKeys.readContainerLabels) private var readContainerLabels = true
+    @State private var workspace: WorkspaceMode = .archivalPhotos
+    @State private var hasShownScannedPDFs = false
+    @State private var scannedPDFSettings: ScannedPDFSettings = ScannedPDFSettings.load()
+    @State private var showsScannedPDFWizard = false
 #if DEBUG
     @State private var shortcutTestDialog = ""
     @State private var showsScannedPDFSetup = ProcessorUITestConfiguration.showsScannedPDFSetup
@@ -39,6 +44,11 @@ struct ContentView: View {
     private var claudeBinary: String? {
         if KeychainHelper.isHeadlessTestMode && localAgentBinaryPath.isEmpty { return nil }
         return ClaudeCLIBilling.binaryPath(tool: localAgentTool, override: localAgentBinaryPath)
+    }
+
+    enum WorkspaceMode: String, CaseIterable {
+        case archivalPhotos = "Archival Photos"
+        case scannedPDFs = "Scanned PDFs"
     }
 
     enum Mode: String, CaseIterable { case files = "Process Files", live = "Live Capture" }
@@ -227,11 +237,29 @@ struct ContentView: View {
             // W44: a hand-off from the Reader only opens the Improve OCR dialog, on the Process Files tab.
             guard url.scheme == ImproveOCRRequest.scheme else { return }
             ImproveOCRHandoff.pending = url
+            workspace = .archivalPhotos
             mode = .files
             DispatchQueue.main.async { NotificationCenter.default.post(name: .improveOCRHandoff, object: nil) }
         }
+        .onChange(of: workspace) { _, currentWorkspace in
+            if currentWorkspace == .scannedPDFs {
+                hasShownScannedPDFs = true
+                scannedPDFSettings = ScannedPDFSettings.load()
+                if !scannedPDFSettings.hasCompletedSetup {
+                    showsScannedPDFWizard = true
+                }
+            } else if mode == .files {
+                presentNextOnboardingSheet()
+            }
+        }
         .onChange(of: mode) { _, currentMode in
-            if currentMode == .files { presentNextOnboardingSheet() }
+            if workspace == .archivalPhotos && currentMode == .files { presentNextOnboardingSheet() }
+        }
+        .sheet(isPresented: $showsScannedPDFWizard) {
+            ScannedPDFSetupWizard(initial: scannedPDFSettings) { saved in
+                showsScannedPDFWizard = false
+                if let saved { scannedPDFSettings = saved }
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .reviewCatalogueSyncConflicts)) { _ in
             guard NSApp.keyWindow?.isMainWindow == true, cloudSyncLocation == nil else { return }
@@ -266,6 +294,7 @@ struct ContentView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .processorShortcutShowFiles)) { _ in
+            workspace = .archivalPhotos
             mode = .files
         }
         .onReceive(NotificationCenter.default.publisher(for: .cycleProviderRequested)) { _ in
@@ -278,68 +307,95 @@ struct ContentView: View {
 
     private var mainContent: some View {
         VStack(spacing: 0) {
-            HStack {
-                Picker("", selection: $mode) {
-                    ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            HStack(spacing: 10) {
+                Picker("", selection: $workspace) {
+                    ForEach(WorkspaceMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 240)
-                .accessibilityIdentifier("ap.mode.picker")   // finds the main window in every mode (UI tests)
+                .frame(width: 260)
+                .accessibilityIdentifier("ap.workspace.picker")
+
+                if workspace == .archivalPhotos {
+                    Divider()
+                        .frame(height: 18)
+                    Picker("", selection: $mode) {
+                        ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: 240)
+                    .accessibilityIdentifier("ap.mode.picker")   // finds the main window in every mode (UI tests)
 #if DEBUG
-                if let url = ProcessorUITestConfiguration.shortcutInput {
-                    Button("Send Shortcut Input") {
-                        Task {
-                            if ProcessorUITestConfiguration.shortcutsImproveOCR {
-                                let files = (try? FileManager.default.contentsOfDirectory(
-                                    at: url, includingPropertiesForKeys: nil)) ?? []
-                                shortcutTestDialog = await ImproveOCRFilesIntent.submit(
-                                    files.sorted { $0.lastPathComponent < $1.lastPathComponent })
-                            } else {
-                                shortcutTestDialog = await ProcessorShortcutBridge.enqueueURLs([url]).dialog
+                    if let url = ProcessorUITestConfiguration.shortcutInput {
+                        Button("Send Shortcut Input") {
+                            Task {
+                                if ProcessorUITestConfiguration.shortcutsImproveOCR {
+                                    let files = (try? FileManager.default.contentsOfDirectory(
+                                        at: url, includingPropertiesForKeys: nil)) ?? []
+                                    shortcutTestDialog = await ImproveOCRFilesIntent.submit(
+                                        files.sorted { $0.lastPathComponent < $1.lastPathComponent })
+                                } else {
+                                    shortcutTestDialog = await ProcessorShortcutBridge.enqueueURLs([url]).dialog
+                                }
                             }
                         }
+                        .accessibilityIdentifier("ap.uitest.shortcutInput")
+                        Text(shortcutTestDialog).accessibilityIdentifier("ap.uitest.shortcutDialog")
                     }
-                    .accessibilityIdentifier("ap.uitest.shortcutInput")
-                    Text(shortcutTestDialog).accessibilityIdentifier("ap.uitest.shortcutDialog")
-                }
 #endif
-                if mode == .live && capture.serverRunning {
-                    Label("Live", systemImage: "dot.radiowaves.left.and.right")
-                        .font(.caption).foregroundStyle(.green)
+                    if mode == .live && capture.serverRunning {
+                        Label("Live", systemImage: "dot.radiowaves.left.and.right")
+                            .font(.caption).foregroundStyle(.green)
+                    }
                 }
                 Spacer()
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
 
-            if mode == .live && readContainerLabels && (gemma.offerVisible || gemma.installStatus != nil) {
+            if workspace == .archivalPhotos && mode == .live && readContainerLabels
+                && (gemma.offerVisible || gemma.installStatus != nil) {
                 ManagedGemmaBanner(reader: gemma)
             }
             Divider()
 
             ZStack {
-                if mode == .files || hasShownFiles {
-                    // Keep the file list and any in-flight intake alive when looking at Live Capture.
-                    OCRView(processor: processor, capture: capture, isActive: mode == .files)
-                        .opacity(mode == .files ? 1 : 0)
-                        .accessibilityHidden(mode != .files)
-                        .disabled(mode != .files)
-                        .allowsHitTesting(mode == .files)
+                if (workspace == .archivalPhotos && mode == .files) || hasShownFiles {
+                    // Keep the file list and any in-flight intake alive when looking at Live Capture or Scanned PDFs.
+                    let filesActive = workspace == .archivalPhotos && mode == .files
+                    OCRView(processor: processor, capture: capture, isActive: filesActive)
+                        .opacity(filesActive ? 1 : 0)
+                        .accessibilityHidden(!filesActive)
+                        .disabled(!filesActive)
+                        .allowsHitTesting(filesActive)
                         .onAppear { hasShownFiles = true }
                 }
-                if mode == .live {
+                if workspace == .archivalPhotos && mode == .live {
                     LiveCaptureView(session: capture, processor: processor, liveProc: capture.liveProcessor,
                                     onProcess: { mode = .files })
+                }
+                if workspace == .scannedPDFs || hasShownScannedPDFs {
+                    let pdfsActive = workspace == .scannedPDFs
+                    ScannedPDFView(
+                        processor: scannedPDFProcessor,
+                        settings: $scannedPDFSettings,
+                        isActive: pdfsActive,
+                        onOpenSetup: { showsScannedPDFWizard = true }
+                    )
+                    .opacity(pdfsActive ? 1 : 0)
+                    .accessibilityHidden(!pdfsActive)
+                    .disabled(!pdfsActive)
+                    .allowsHitTesting(pdfsActive)
+                    .onAppear { hasShownScannedPDFs = true }
                 }
             }
         }
         .frame(minWidth: 820, minHeight: 480, maxHeight: .infinity)
         .background(MainWindowSetup(identifier: Self.windowID))
         .windowNavigation([
-            .showSection(0): { mode = .files },
-            .showSection(1): { mode = .live },
-            .previousSection: { cycleMode(-1) },
-            .nextSection: { cycleMode(1) },
+            .showSection(0): { workspace = .archivalPhotos; mode = .files },
+            .showSection(1): { workspace = .archivalPhotos; mode = .live },
+            .previousSection: { if workspace == .archivalPhotos { cycleMode(-1) } },
+            .nextSection: { if workspace == .archivalPhotos { cycleMode(1) } },
         ])
     }
 

@@ -393,6 +393,12 @@ enum ProcessorUITestConfiguration {
         return syntheticMultiPagePDF()
     }
 
+    /// W52.proc-pdf-ui: a scratch two-page PDF for Scanned PDFs mode's Choose Files… button in the VM UI suite.
+    static var scannedPDFSampleURL: URL? {
+        guard isActive, arguments.contains("-APUITestScannedPDFSample") else { return nil }
+        return syntheticMultiPagePDF()
+    }
+
     /// W40.e12: realistic volume for the visual review — 60 synthetic page images, some with long archival
     /// file names, built in this app's own temporary directory and admitted like a drop. Never a corpus file.
     static var droppedVolume: [URL]? {
