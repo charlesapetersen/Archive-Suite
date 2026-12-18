@@ -77,6 +77,26 @@ class Phase2RotationTest(unittest.TestCase):
             third = R.run(mfile, state, tool_dir, limit=None, batch=4, workers=1)
             self.assertEqual(third["error"], 1)
 
+    def test_stall_keeps_answers_and_retries_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            marker = tmp / "first-run"
+            stub = tmp / "stub"
+            # First run answers page 0, then hangs; the retry answers the rest.
+            stub.write_text(f"""#!/usr/bin/env python3
+import json, os, sys, time
+rows = [l.rstrip("\\n").split("\\t") for l in open(sys.argv[2])]
+first = not os.path.exists({str(marker)!r})
+open({str(marker)!r}, "a").close()
+for n, (i, p) in enumerate(rows):
+    if first and n == 1:
+        sys.stdout.flush(); time.sleep(30)
+    print(json.dumps({{"id": i, "vision": 0, "lcnet": 0}}), flush=True)
+""")
+            stub.chmod(0o755)
+            got = R.detect_with_retry(stub, tmp, tmp, ["0", "1", "2"], ["a", "b", "c"], stall=2)
+            self.assertEqual(sorted(got), ["0", "1", "2"])
+
     def test_decision_rule(self):
         self.assertEqual(R.decision(90, 90, None), {"clockwise": 90, "escalate": False})
         self.assertEqual(R.decision(None, 90, None), {"clockwise": 0, "escalate": True})

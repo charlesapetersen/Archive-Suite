@@ -85,18 +85,58 @@ def render(job: tuple[str, int, str, int, str]) -> str | None:
         return f"render: {type(error).__name__}: {error}"[:300]
 
 
-def detect(tool: Path, model: Path, listing: Path) -> dict[str, tuple]:
-    result = subprocess.run([str(tool), str(model), str(listing)], check=True, capture_output=True, text=True,
-                            timeout=3600)
+# Vision's text recognizer can stall inside the OS (seen 2026-12-17: a semaphore wait in VNCRImageReaderDetector,
+# 0% CPU for minutes). The harness prints each page as it finishes, so a long silence means a stall.
+STALL_SECONDS = 120
+
+
+def detect(tool: Path, model: Path, listing: Path, *, stall: float = STALL_SECONDS) -> dict[str, tuple]:
+    """The harness's answers; on a stall the harness is killed and the answers so far are returned."""
+    import queue
+    import threading
+
+    proc = subprocess.Popen([str(tool), str(model), str(listing)], stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL, text=True)
+    lines: queue.Queue = queue.Queue()
+
+    def pump():
+        for line in proc.stdout:
+            lines.put(line)
+        lines.put(None)
+
+    threading.Thread(target=pump, daemon=True).start()
     out = {}
-    for line in result.stdout.splitlines():
+    while True:
+        try:
+            line = lines.get(timeout=stall)
+        except queue.Empty:
+            proc.kill()
+            break
+        if line is None:
+            break
         row = json.loads(line)
         out[row["id"]] = (row["vision"], row["lcnet"])
+    proc.wait()
     return out
 
 
+def detect_with_retry(tool: Path, model: Path, folder: Path, names: list[str], paths: list[str],
+                      *, stall: float = STALL_SECONDS) -> dict[str, tuple]:
+    """Ask the harness; the pages a stall left unanswered get one fresh harness before they count as failed."""
+    answers: dict[str, tuple] = {}
+    pending = list(zip(names, paths))
+    for attempt in range(2):
+        if not pending:
+            break
+        listing = folder / f"list-{attempt}.tsv"
+        listing.write_text("".join(f"{n}\t{p}\n" for n, p in pending), encoding="utf-8")
+        answers.update(detect(tool, model, listing, stall=stall))
+        pending = [(n, p) for n, p in pending if n not in answers]
+    return answers
+
+
 def run(manifest_file: Path, state: Path, tool_dir: Path, *, limit: int | None, batch: int, workers: int,
-        retry_errors: bool = False) -> dict:
+        retry_errors: bool = False, stall: float = STALL_SECONDS) -> dict:
     tool, model = tool_dir / "phase2-rotation", tool_dir / "PPLCNetDocOri.mlmodelc"
     if not tool.is_file() or not model.is_dir():
         raise SystemExit("run `phase2_rotation.py build` first")
@@ -134,15 +174,14 @@ def run(manifest_file: Path, state: Path, tool_dir: Path, *, limit: int | None, 
                 errors = list(futures)
                 # Render the next batch while the detectors read this one.
                 pending = submit(chunks[k + 1]) if k + 1 < len(chunks) else None
-                listing = folder / "list.tsv"
-                listing.write_text("".join(f"{n}\t{job[4]}\n" for n, (job, err) in enumerate(zip(jobs, errors))
-                                           if err is None), encoding="utf-8")
-                answers = detect(tool, model, listing) if any(e is None for e in errors) else {}
+                ready = [(str(n), job[4]) for n, (job, err) in enumerate(zip(jobs, errors)) if err is None]
+                answers = detect_with_retry(tool, model, folder, [n for n, _ in ready], [p for _, p in ready],
+                                            stall=stall) if ready else {}
                 now = time.time()
                 rows = []
                 for n, (job, err) in enumerate(zip(jobs, errors)):
                     if err is None and str(n) not in answers:
-                        err = "detector gave no answer"
+                        err = "detector stalled or gave no answer"
                     vision, lcnet = answers.get(str(n), (None, None))
                     rows.append((job[0], job[1], vision, lcnet, err, now))
                 db.executemany("INSERT OR REPLACE INTO pages VALUES (?, ?, ?, ?, ?, ?)", rows)
