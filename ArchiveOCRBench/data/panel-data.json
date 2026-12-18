@@ -40900,6 +40900,14 @@
     "pages": 20
    },
    {
+    "stratum": "N54",
+    "language": "Malay (Jawi)",
+    "script": "Arab",
+    "era": "19th century (1837)",
+    "kind": "Jawi book in a calligraphic hand",
+    "pages": 40
+   },
+   {
     "stratum": "N7",
     "language": "Japanese",
     "script": "Jpan",
@@ -85108,6 +85116,218 @@
      "sample_image_url": null
     },
     {
+     "id": "N54",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "frozen_unscored",
+     "region": "se_asia_other",
+     "region_label": "Southeast Asia & Other",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1837",
+     "script": "Arabic (Jawi)",
+     "languages": "Malay (Jawi)",
+     "kind": "Jawi book in a calligraphic hand",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 40,
+     "countries": [
+      "SG"
+     ],
+     "place": "Singapore",
+     "place_precision": "regional_anchor",
+     "place_basis": "The Malay Wikisource index files the volume under manuscripts copied in Singapore and the Commons description dates it to 1837 and credits Abdullah bin Abdul Kadir, who worked in Singapore. The scan shows no imprint, so the pin anchors Singapore (GeoNames 1880252).",
+     "lon": 103.85007,
+     "lat": 1.28967,
+     "x": 751.42,
+     "y": 244.1,
+     "best_cloud": null,
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Forty pages of a Jawi volume on the customs of the Malay kings, credited on Commons to Abdullah bin Abdul Kadir and dated 1837, from a Google/HathiTrust scan. The references are Validated Malay Wikisource pages. The map pin anchors Singapore.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:The_customs_of_the_Malay_kings_especially_concerning_child_birth.pdf"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/21620"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/22236"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/22254"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/21036"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/21041"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/21692"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/21617"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/21052"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/21059"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/21123"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/21140"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/21164"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/21352"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/21385"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/21519"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/21590"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/12723"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/15025"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/12948"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/13645"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/14784"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/15751"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/15961"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/16203"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/16766"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/16853"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/17631"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/20030"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/20435"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/20487"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/20805"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/20940"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/21017"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/21169"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/21611"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/8744"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/8795"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/20324"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/8797"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://ms.wikisource.org/wiki/Special:PermanentLink/8799"
+      }
+     ],
+     "licences": [
+      "Public domain (PD-US-expired) Google/HathiTrust scan of the 1837 volume. Malay Wikisource contributors, pinned validated revision under CC BY-SA 4.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "N40",
      "corpus": "extension",
      "gt_origin": "external-human-verified",
@@ -85736,11 +85956,11 @@
     }
    ],
    "summary": {
-    "captured_strata": 91,
-    "captured_pages": 3547,
+    "captured_strata": 92,
+    "captured_pages": 3587,
     "frozen_pages": 895,
-    "extension_pages": 2657,
-    "total_pages": 3552,
+    "extension_pages": 2697,
+    "total_pages": 3592,
     "local_ready": 27,
     "open_ready": 7,
     "cloud_leads": 18,
