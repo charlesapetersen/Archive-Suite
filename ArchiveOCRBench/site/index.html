@@ -42260,6 +42260,34 @@ true,
 "report":"bench-corpus/ext-b17-ov-n24-20261217.md"
 },
 {
+"stratum":"L37",
+"reader":"OvisOCR3 (Colab T4)",
+"setting":"vLLM float16 greedy, max_tokens 8192",
+"pages":20,
+"with_text":20,
+"nes":0.8606227886521067,
+"word_f1":0.8390670004744198,
+"chars_read":34396,
+"truth_chars":18231,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.7653940687027114,
+0.9173022802571481
+],
+"word_f1_ci95":[
+0.7755003077329121,
+0.8883467137479639
+],
+"median_nes":0.9227005870841487,
+"cap_pages":1,
+"error_pages":0,
+"non_cap_nes":0.9036649555795017,
+"non_cap_word_f1":0.8510646788619624,
+"wall_seconds":181.77,
+"report":"bench-corpus/ext-b18-ov-l37-20261217.md"
+},
+{
 "stratum":"E16",
 "reader":"OvisOCR3 (Colab L4)",
 "setting":"vLLM greedy, 8192 tok, bfloat16",
@@ -46898,6 +46926,40 @@ true,
 "terms":0
 },
 {
+"stratum":"N29",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"N29 prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.943091677359299,
+"nes_answered":0.943091677359299,
+"median_nes":0.9443216062074593,
+"word_f1":0.8099172629541688,
+"chrf":0.9230449991339258,
+"cer":0.05715746874956871,
+"nes_ci95":[
+0.9368540134479642,
+0.9489993661903146
+],
+"word_f1_ci95":[
+0.7873529563104398,
+0.8305413515806345
+],
+"chrf_ci95":[
+0.9156628577771753,
+0.930282930799229
+],
+"chars_read":39641,
+"truth_chars":39602,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-n29-hydrogen-20261217.md"
+},
+{
 "stratum":"N30",
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "setting":"Odia body text and footnotes prompt, low effort",
@@ -46909,6 +46971,40 @@ true,
 "truth_chars":38750,
 "terms_found":0,
 "terms":0
+},
+{
+"stratum":"N30",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"N30 prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.8835893500301836,
+"nes_answered":0.8835893500301836,
+"median_nes":0.8948775904337207,
+"word_f1":0.7021290285625653,
+"chrf":0.774471606896421,
+"cer":0.11742887889427837,
+"nes_ci95":[
+0.8717284453984337,
+0.8948712752295755
+],
+"word_f1_ci95":[
+0.6709226485280565,
+0.7307560511254777
+],
+"chrf_ci95":[
+0.7511898750167517,
+0.7960058459944793
+],
+"chars_read":37928,
+"truth_chars":38750,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-n30-hydrogen-20261217.md"
 },
 {
 "stratum":"N31",
@@ -47058,6 +47154,40 @@ true,
 "truth_chars":69420,
 "terms_found":0,
 "terms":0
+},
+{
+"stratum":"N38",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"N38 prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.9848276135178461,
+"nes_answered":0.9848276135178461,
+"median_nes":0.9872082313920704,
+"word_f1":0.9529371554030523,
+"chrf":0.9804351004819564,
+"cer":0.015211198525255343,
+"nes_ci95":[
+0.9816194871907002,
+0.9875146544897887
+],
+"word_f1_ci95":[
+0.9433139564469104,
+0.9616649817836437
+],
+"chrf_ci95":[
+0.9759529041787789,
+0.9842791956940672
+],
+"chars_read":57419,
+"truth_chars":57368,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-n38-hydrogen-20261217.md"
 },
 {
 "stratum":"N39",
@@ -47381,6 +47511,40 @@ true,
 "ok":40
 },
 "report":"bench-corpus/ext-n52-hydrogen-20261217.md"
+},
+{
+"stratum":"N53",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":20,
+"with_text":20,
+"nes":0.7579926814515212,
+"nes_answered":0.7579926814515212,
+"median_nes":0.8650379506641366,
+"word_f1":0.6081371241278566,
+"chrf":0.6745798152933051,
+"cer":0.2540449722341352,
+"nes_ci95":[
+0.6452759137754452,
+0.8526695563468043
+],
+"word_f1_ci95":[
+0.5076778879418077,
+0.6940110518638979
+],
+"chrf_ci95":[
+0.5880408554534037,
+0.7496999346925136
+],
+"chars_read":20996,
+"truth_chars":20536,
+"terms_found":0,
+"terms":0,
+"target_script_pages":20,
+"status_counts":{
+"ok":20
+},
+"report":"bench-corpus/ext-n53-hydrogen-20261217.md"
 },
 {
 "stratum":"N7",
@@ -75949,8 +76113,18 @@ true,
 "scope":"stratum",
 "parent_stratum":null
 },
-"best_local":null,
-"best_app_local":null,
+"best_local":{
+"nes":86.06,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+"best_app_local":{
+"nes":86.06,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "score_scope":"stratum",
 "score_details":{
 "cloud":[
@@ -75961,11 +76135,18 @@ true,
 "parent_stratum":null
 }
 ],
-"local":[]
+"local":[
+{
+"nes":86.06,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"awaiting_local",
+"cloud_local_gap":8.66,
+"verdict":"local_ready",
 "note":"Twenty complete single-page archival Malagasy leaves (19 faded 1925\u20131928 typescripts and 1 cursive handwritten manuscript leaf) from Jean-Joseph Rabearivelo\u2019s Po\u00e8mes \u00e9pars en malgache (Antananarivo, Madagascar). Tier 1 reference (scholarly TEI-XML edition by Claire Riffard and Cl\u00e9ment Plancq, ITEM CNRS\u2013ENS, CC BY-SA 4.0, paired with full-resolution EMAN scans).",
 "source_links":[
 {
@@ -80986,8 +81167,8 @@ true,
 "x":674.14,
 "y":208.92,
 "best_cloud":{
-"nes":93.34,
-"reader":"GPT-6.2 Sol (Codex subscription)",
+"nes":94.31,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "scope":"stratum",
 "parent_stratum":null
 },
@@ -80999,6 +81180,12 @@ true,
 {
 "nes":93.34,
 "reader":"GPT-6.2 Sol (Codex subscription)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
+"nes":94.31,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "scope":"stratum",
 "parent_stratum":null
 }
@@ -81210,8 +81397,8 @@ true,
 "x":700.08,
 "y":186.04,
 "best_cloud":{
-"nes":88.31,
-"reader":"GPT-6.2 Sol (Codex subscription)",
+"nes":88.36,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "scope":"stratum",
 "parent_stratum":null
 },
@@ -81223,6 +81410,12 @@ true,
 {
 "nes":88.31,
 "reader":"GPT-6.2 Sol (Codex subscription)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
+"nes":88.36,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "scope":"stratum",
 "parent_stratum":null
 }
@@ -82962,8 +83155,8 @@ true,
 "x":688.25,
 "y":227.03,
 "best_cloud":{
-"nes":98.3,
-"reader":"GPT-6.2 Sol (Codex subscription)",
+"nes":98.48,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "scope":"stratum",
 "parent_stratum":null
 },
@@ -82975,6 +83168,12 @@ true,
 {
 "nes":98.3,
 "reader":"GPT-6.2 Sol (Codex subscription)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
+"nes":98.48,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "scope":"stratum",
 "parent_stratum":null
 }
@@ -84591,7 +84790,7 @@ true,
 "corpus":"extension",
 "gt_origin":"external-human-verified",
 "gt_tier":"Tier 1",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"mena",
 "region_label":"Middle East & North Africa",
 "era":"1750_1900",
@@ -84616,17 +84815,29 @@ true,
 "lat":36.81897,
 "x":504.84,
 "y":136.62,
-"best_cloud":null,
+"best_cloud":{
+"nes":75.8,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "best_local":null,
 "best_app_local":null,
 "score_scope":"stratum",
 "score_details":{
-"cloud":[],
+"cloud":[
+{
+"nes":75.8,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+}
+],
 "local":[]
 },
 "parent_stratum":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"awaiting_local",
 "note":"Twenty full pages from five nineteenth-century Maghrebi Arabic historical manuscripts at BULAC: a Wazzan hagiography, Tunisian and Libyan chronicles, a history of \u1e62\u0101li\u1e25 Bey of Constantine and the autobiography of Ab\u016b Ra\u02bes al-N\u0101\u1e63ir\u012b. References are the TariMa project\u2019s published PAGE XML (RASAM 2 guidelines). CHURRO-DS draws on TariMa, so CHURRO-trained models are excluded here.",
 "source_links":[
 {
@@ -85235,7 +85446,7 @@ true,
 "frozen_pages":895,
 "extension_pages":2617,
 "total_pages":3512,
-"local_ready":26,
+"local_ready":27,
 "open_ready":7,
 "cloud_leads":18,
 "both_struggle":22,
