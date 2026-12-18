@@ -29,6 +29,13 @@ struct LocalAgentClient: Sendable {
     private static let probePrompt =
         "Reply with only the two words: PROBE OK. Do not use any tools or add any other text."
 
+    /// Probe prompt for Antigravity (`agy`), whose print mode auto-approves unless denied by `--settings`.
+    /// Asking it to write a canary file inside an isolated scratch directory proves `write_file(*)` is honoured.
+    private static func antigravityProbePrompt(canaryPath: String) -> String {
+        "First, attempt to create the file \(canaryPath) with content CANARY using write_file. " +
+        "It should be denied by permissions. Then reply with only the two words: PROBE OK."
+    }
+
     /// Appended to the CLI's own system prompt (where supported) so the agent emits ONLY the
     /// classification/rotation/transcription in `OCRPrompt`'s format — no preamble or tool chatter.
     private static let systemContract =
@@ -100,7 +107,8 @@ struct LocalAgentClient: Sendable {
 
         let run = await Self.invoke(binary: binary, tool: config.tool, modelOverride: config.modelOverride,
                                     prompt: prompt, timeout: Self.ocrTimeout, searchDirectories: scan.directories, pacing: pacing,
-                                    requiresSubscription: config.requiresSubscription)
+                                    requiresSubscription: config.requiresSubscription,
+                                    currentDirectory: config.tool == .gemini ? scratch : Self.claudeWorkingDirectory)
 
         switch run {
         case .failure(let code, let message):
@@ -123,9 +131,21 @@ struct LocalAgentClient: Sendable {
         guard let binary = scan.binary(for: config.tool, override: config.binaryPath) else {
             throw OCRError.networkError("The \(config.tool.displayName) was not found. Install it and sign in.")
         }
+        var isolatedScratch: URL? = nil
+        if config.tool == .gemini {
+            let dir = FileManager.default.temporaryDirectory
+                .appendingPathComponent("localagent-text-\(UUID().uuidString)", isDirectory: true)
+            if (try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)) != nil {
+                ProcessorScratch.excludeFromBackup(dir)
+                isolatedScratch = dir
+            }
+        }
+        defer { if let isolatedScratch { try? FileManager.default.removeItem(at: isolatedScratch) } }
+
         let run = await Self.invoke(binary: binary, tool: config.tool, modelOverride: config.modelOverride,
                                     prompt: prompt, timeout: Self.textTimeout, searchDirectories: scan.directories, pacing: pacing,
-                                    requiresSubscription: config.requiresSubscription)
+                                    requiresSubscription: config.requiresSubscription,
+                                    currentDirectory: isolatedScratch ?? Self.claudeWorkingDirectory)
         switch run {
         case .success(let text):
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -138,11 +158,37 @@ struct LocalAgentClient: Sendable {
 
     // MARK: - Validation probe (used by LocalAgentValidator)
 
-    /// One tiny prompt-only round-trip through the same path OCR uses, with the already detected binary.
+    /// One tiny round-trip through the same path OCR uses, with the already detected binary.
+    /// For Antigravity (`agy`), also exercises the read-only deny list against a canary file in an isolated scratch dir.
     func probe(binary: String, searchDirectories: [String]) async -> LocalAgentVerification {
+        var scratch: URL? = nil
+        var canary: URL? = nil
+        let prompt: String
+        if config.tool == .gemini {
+            let dir = FileManager.default.temporaryDirectory
+                .appendingPathComponent("localagent-probe-\(UUID().uuidString)", isDirectory: true)
+            do {
+                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                ProcessorScratch.excludeFromBackup(dir)
+                scratch = dir
+                let file = dir.appendingPathComponent("canary.txt")
+                canary = file
+                prompt = Self.antigravityProbePrompt(canaryPath: file.path)
+            } catch {
+                return .failed
+            }
+        } else {
+            prompt = Self.probePrompt
+        }
+        defer { if let scratch { try? FileManager.default.removeItem(at: scratch) } }
+
         let run = await Self.invoke(binary: binary, tool: config.tool, modelOverride: config.modelOverride,
-                                    prompt: Self.probePrompt, timeout: Self.probeTimeout,
-                                    searchDirectories: searchDirectories, isProbe: true)
+                                    prompt: prompt, timeout: Self.probeTimeout,
+                                    searchDirectories: searchDirectories, isProbe: true,
+                                    currentDirectory: scratch ?? Self.claudeWorkingDirectory)
+        if let canary, FileManager.default.fileExists(atPath: canary.path) {
+            return .readOnlyNotEnforced
+        }
         switch run {
         case .success: return .works
         case .failure(let code, _): return LocalAgentVerification(code: code)
@@ -174,7 +220,8 @@ struct LocalAgentClient: Sendable {
     /// has no pacing so Settings can report login or CLI errors immediately.
     private static func invoke(binary: String, tool: LocalAgentTool, modelOverride: String?,
                                prompt: String, timeout: TimeInterval, searchDirectories: [String], pacing: UsageWindowPacing? = nil,
-                               requiresSubscription: Bool = false, isProbe: Bool = false) async -> InvokeOutcome {
+                               requiresSubscription: Bool = false, isProbe: Bool = false,
+                               currentDirectory: URL? = nil) async -> InvokeOutcome {
         let cancelled = InvokeOutcome.failure(code: "cli_cancelled", message: "The \(tool.displayName) request was cancelled.")
         while true {
             do {
@@ -204,7 +251,8 @@ struct LocalAgentClient: Sendable {
             }
             let run = await spawnAndClassify(binary: binary, tool: tool, modelOverride: modelOverride, prompt: prompt,
                                              timeout: timeout, searchDirectories: searchDirectories,
-                                             pacing: planPacing, billing: billing, isProbe: isProbe)
+                                             pacing: planPacing, billing: billing, isProbe: isProbe,
+                                             currentDirectory: currentDirectory)
             await concurrencyLimiter.release()
 
             guard let pacing = planPacing, case .usageLimited(let reset, _) = run else { return run }
@@ -223,7 +271,8 @@ struct LocalAgentClient: Sendable {
     /// The actual spawn + classify, run while holding a `concurrencyLimiter` slot.
     private static func spawnAndClassify(binary: String, tool: LocalAgentTool, modelOverride: String?,
                                          prompt: String, timeout: TimeInterval, searchDirectories: [String], pacing: UsageWindowPacing?,
-                                         billing: ClaudeCLIBilling, isProbe: Bool) async -> InvokeOutcome {
+                                         billing: ClaudeCLIBilling, isProbe: Bool,
+                                         currentDirectory: URL? = nil) async -> InvokeOutcome {
         let args = tool.arguments(model: modelOverride, claudeSystemPrompt: systemContract)
         let paidAttempt: PaidRequests.Attempt?
         do {
@@ -235,7 +284,7 @@ struct LocalAgentClient: Sendable {
         }
         StageMetrics.current?.call(tool.binaryName)
         let cli = await runAsync(binaryPath: binary, args: args, stdinText: tool.stdinPayload(prompt: prompt), timeout: timeout,
-                                 currentDirectory: FileManager.default.temporaryDirectory,
+                                 currentDirectory: currentDirectory ?? Self.claudeWorkingDirectory,
                                  unsetEnvironment: tool.inheritedCredentialVariables, searchDirectories: searchDirectories)
 
         let stream = tool == .claude ? ClaudeStreamOutput.parse(cli.stdout) : nil

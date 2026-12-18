@@ -36,11 +36,12 @@ enum ClaudeCLIBilling: Sendable {
         return binaryPath(tool: tool, override: defaults.string(forKey: DefaultsKeys.localAgentBinaryPath) ?? "")
     }
 
-    static func detect(binary: String) async -> Self {
+    static func detect(binary: String, searchDirectories: [String] = LocalAgentDiscovery.currentSearchDirectories()) async -> Self {
         let result = await LocalAgentClient.runAsync(binaryPath: binary, args: ["auth", "status", "--json"],
                                                      stdinText: "", timeout: 5,
                                                      currentDirectory: LocalAgentClient.claudeWorkingDirectory,
-                                                     unsetEnvironment: LocalAgentClient.claudeAPICredentialVariables)
+                                                     unsetEnvironment: LocalAgentClient.claudeAPICredentialVariables,
+                                                     searchDirectories: searchDirectories)
         guard result.exitCode == 0, !result.cancelled, !result.timedOut else { return .unknown }
         return parse(status: result.stdout)
     }
@@ -58,7 +59,9 @@ final class ClaudeCLIUsage: ObservableObject {
 
     func refresh(config: LocalAgentConfig?) async -> ClaudeCLIBilling {
         guard let config, config.tool == .claude else { return .unknown }
-        return await refresh(binary: ClaudeCLIBilling.binaryPath(tool: config.tool, override: config.binaryPath), force: true)
+        let scan = await LocalAgentDiscovery.shared.scan()
+        return await refresh(binary: scan.binary(for: .claude, override: config.binaryPath), force: true,
+                             searchDirectories: scan.directories)
     }
 
     func billing(for binary: String?) -> ClaudeCLIBilling {
@@ -66,13 +69,19 @@ final class ClaudeCLIUsage: ObservableObject {
     }
 
     @discardableResult
-    func refresh(binary: String?, force: Bool = false) async -> ClaudeCLIBilling {
+    func refresh(binary: String?, force: Bool = false, searchDirectories: [String]? = nil) async -> ClaudeCLIBilling {
         guard let binary else { return .unknown }
         if let check = checks[binary] { return await check.value }
         if !force, let checkedAt = checkedAt[binary], Date().timeIntervalSince(checkedAt) < 30 {
             return billing(for: binary)
         }
-        let check = Task { await ClaudeCLIBilling.detect(binary: binary) }
+        let directories: [String]
+        if let searchDirectories {
+            directories = searchDirectories
+        } else {
+            directories = await LocalAgentDiscovery.shared.scan().directories
+        }
+        let check = Task { await ClaudeCLIBilling.detect(binary: binary, searchDirectories: directories) }
         checks[binary] = check
         let billing = await check.value
         if methods[binary] != billing { methods[binary] = billing }

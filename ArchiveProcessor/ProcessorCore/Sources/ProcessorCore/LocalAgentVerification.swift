@@ -13,6 +13,7 @@ public enum LocalAgentVerification: Equatable, Sendable {
     case providerBusy
     case modelUnavailable
     case unsupportedArguments
+    case readOnlyNotEnforced
     case badResponse
     case cancelled
     case failed
@@ -31,6 +32,7 @@ public enum LocalAgentVerification: Equatable, Sendable {
         case "cli_timeout": self = .providerBusy
         case "cli_model_unavailable": self = .modelUnavailable
         case "cli_unsupported_arguments": self = .unsupportedArguments
+        case "cli_read_only_not_enforced": self = .readOnlyNotEnforced
         case "cli_bad_response": self = .badResponse
         case "cli_cancelled": self = .cancelled
         default: self = .failed
@@ -63,6 +65,8 @@ public enum LocalAgentVerification: Equatable, Sendable {
             return "\(name) couldn’t use the selected model. Check its name in the CLI model field or clear the field to use the default."
         case .unsupportedArguments:
             return "\(name) rejected the verification command. Update it to the latest version, then verify again."
+        case .readOnlyNotEnforced:
+            return "\(name) did not honour read-only permissions during verification. Update it before using it with Archive Processor."
         case .badResponse:
             return "\(name) returned no usable answer. Update it and check that it can answer a prompt in Terminal."
         case .cancelled:

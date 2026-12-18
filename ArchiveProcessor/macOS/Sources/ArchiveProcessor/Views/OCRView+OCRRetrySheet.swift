@@ -127,17 +127,25 @@ struct OCRRetrySheet: View {
         .frame(minWidth: 550, idealWidth: 650, minHeight: 400, idealHeight: 500)
         .interactiveDismissDisabled()
         .onAppear {
-            let keepPages = processor.activeResolvedSettings?.values[SettingsKey.staysOnMac.rawValue]
-            backends = OCRRetryBackend.available(
-                original: processor.activeRunConfig,
-                staysOnMac: keepPages?.layer != nil && keepPages?.value.bool == true,
-                hasMonthlyLimit: processor.paidRequestScope?.limit != nil)
-            // W50.beta2-proc-r5-local-pipeline-parity: the reader that just failed is not the first offer.
-            if selectedID == nil {
-                selectedID = OCRRetryBackend.defaultChoice(
-                    among: backends,
-                    failures: processor.failedFileIndices.compactMap { processor.jobs.indices.contains($0) ? processor.jobs[$0].result : nil })?.id
-            }
+            refreshBackends()
+        }
+        .task {
+            _ = await LocalAgentDiscovery.shared.scan()
+            refreshBackends()
+        }
+    }
+
+    private func refreshBackends() {
+        let keepPages = processor.activeResolvedSettings?.values[SettingsKey.staysOnMac.rawValue]
+        backends = OCRRetryBackend.available(
+            original: processor.activeRunConfig,
+            staysOnMac: keepPages?.layer != nil && keepPages?.value.bool == true,
+            hasMonthlyLimit: processor.paidRequestScope?.limit != nil)
+        // W50.beta2-proc-r5-local-pipeline-parity: the reader that just failed is not the first offer.
+        if selectedID == nil {
+            selectedID = OCRRetryBackend.defaultChoice(
+                among: backends,
+                failures: processor.failedFileIndices.compactMap { processor.jobs.indices.contains($0) ? processor.jobs[$0].result : nil })?.id
         }
     }
 }

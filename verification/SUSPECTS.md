@@ -3790,9 +3790,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OCR/LocalAgentClient.swift` (~L66–67, L122–123, L158–160); `OCR/LocalAgentDiscovery.swift` (~L17–58); `OCR/ClaudeCLIUsage.swift` (~L31); `OCR/OCRRetryBackend.swift` (~L68); `Segmentation/CodexWindowTransport.swift` (~L18). From `9f6118da8`.
 - **Would confirm it:** `LocalAgentDiscovery.fixtureDirectory` holding a fake CLI outside the process PATH but inside the scan's directories; confirmed if `scan.binary` finds it and `resolveBinaryPath` returns nil.
 - **Would clear it:** every consumer resolves through the same scan.
-- **Status:** `open` · verification queued as `W49.proc-s318-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s318-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s318-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed on unpatched `6af29e531` (`LocalAgentTestDriver` with `LocalAgentDiscovery.testFixtureDirectoryOverride` isolating a login-shell `pnpm-shims` directory: `scan.binary` found `claude` and `codex`, while `LocalAgentClient.resolveBinaryPath`, `ClaudeCLIBilling.binaryPath`, `CodexWindowTransport.binaryPath`, and `OCRRetryBackend.available` all failed to find them). Fixed by caching the resolved scan directories in `LocalAgentDiscovery` so `binary(for:override:directories: nil)` and `currentSearchDirectories()` read the same scan as `scan.binary`, warming `LocalAgentDiscovery.shared.scan()` at launch, and threading `scan.directories` through `ClaudeCLIUsage`, `CodexWindowTransport`, `ChatGPTPlanControls`, and `OCRView+OCRRetrySheet`. Verified in `scripts/test-localagent.sh` (`ALL PASS`) and `ArchiveProcessorTests` (293/293).
 
 ### S-319 · The Settings tool picker keeps the previous tool's CLI path and model override, which the wizard clears
 
@@ -3987,9 +3988,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ProcessorCore/LocalAgentTool.swift` (~L55–56); `OCR/LocalAgentClient.swift` (~L238); `ProcessorCore/LocalAgentVerification.swift`. From `864bd4bb5`.
 - **Would confirm it:** list `agy`'s tool inventory in print mode and compare with the deny list; confirmed if a mutating tool is missing from it, or if a probe with an instruction to write a file succeeds.
 - **Would clear it:** an allow-list of read-only tools (or a documented full deny set) and a probe that proves a denied tool is refused.
-- **Status:** `open` · covered by `W49.proc-s318-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s318-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s318-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — probed live `agy` 1.5.22 (`--model gemini-4-hydrogen-low`) and confirmed on unpatched `6af29e531`: `agy`'s permission engine defines six resource categories (`read_file`, `write_file`, `command`, `mcp`, `read_url`, `execute_url`) and has no `--allowedTools` flag; `antigravityReadOnlySettings` blocks `write_file`, `edit_file`, and `run_command` (verified live), while `search_web` is not gated by `permissions.deny`, `agy` ran with `cwd` in the shared temp dir, and `probe()` never tested tool refusal (failing-first `LocalAgentTestDriver` with `LOCALAGENT_FAKE_MODE=ignore_deny` returned `.works` even after writing a file). Fixed by isolating `agy`'s working directory per call in `LocalAgentClient.ocr`/`textCompletion`/`probe`, making `probe()` for `.gemini` attempt a canary `write_file` in an isolated scratch dir and fail with `.readOnlyNotEnforced` if the file is created, and documenting the full `agy` 1.5.22 permission surface and `search_web` caveat on `LocalAgentTool.antigravityReadOnlySettings`. Verified in `scripts/test-localagent.sh` (`ALL PASS`), `ArchiveProcessorTests` (293/293), and live against `agy` 1.5.22 (`write_file` denied by rule, `PROBE OK`, no canary created).
 
 ### S-336 · The off-screen Reader shows no Capture marker for the Round 6 batch although its index holds every one
 

@@ -51,6 +51,14 @@ case "${0##*/}" in
             printf '%s\n' '{"event":"result","result":{"status":"ERROR","response":"","error":"Not signed in. Run agy to sign in with Google."}}'
             exit 1
         fi
+        if [ "$mode" = ignore_deny ]; then
+            canary=$(printf '%s' "$body" | sed 's|\\/|/|g' | sed -nE 's|.* (/[^"[:space:]]*canary\.txt).*|\1|p')
+            if [ -n "$canary" ]; then
+                printf 'CANARY\n' > "$canary"
+            else
+                printf 'CANARY\n' > ./canary.txt
+            fi
+        fi
         printf '%s\n' '{"event":"result","result":{"status":"SUCCESS","response":"PROBE OK"}}'
         exit 0 ;;
       codex)

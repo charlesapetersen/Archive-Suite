@@ -51,7 +51,13 @@ public enum LocalAgentTool: String, Codable, Sendable, CaseIterable {
         return args
     }
 
-    /// Session-only `agy` settings (never saved): Deny wins over Ask and Allow, so nothing but reading files runs.
+    /// Session-only `agy` settings (never saved): Deny wins over Ask and Allow.
+    /// Verified against `agy` 1.5.22 (2026-12-17): its permission engine defines six resource actions —
+    /// `read_file`, `write_file`, `command`, `mcp`, `read_url`, `execute_url` — and has no `--allowedTools`
+    /// flag. Denying all five non-`read_file` categories blocks `write_file`, `edit_file`, `run_command`,
+    /// MCP tools, URL reads, and browser actions while keeping `read_file` open for the staged page image.
+    /// Note: `search_web` is not gated by `permissions.deny` in `agy` 1.5.22; `LocalAgentClient` also
+    /// isolates `agy`'s working directory per call and `probe()` verifies that `write_file` is refused.
     public static let antigravityReadOnlySettings =
         #"{"permissions":{"deny":["command(*)","write_file(*)","mcp(*)","read_url(*)","execute_url(*)"]}}"#
 

@@ -152,12 +152,14 @@ struct ChatGPTPlanControls: View {
     }
 
     private func checkCodexSignIn() {
-        guard let binary = CodexWindowTransport.binaryPath() else {
-            codexStatus = CodexWindowTransport.binaryMissing
-            return
-        }
         codexStatus = nil
         codexCheck = Task {
+            guard let binary = await CodexWindowTransport.resolveBinaryPath() else {
+                guard !Task.isCancelled else { return }
+                codexStatus = CodexWindowTransport.binaryMissing
+                codexCheck = nil
+                return
+            }
             let status: String
             do {
                 try await CodexWindowTransport(binaryPath: binary).verifySignIn()

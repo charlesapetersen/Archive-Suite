@@ -18,10 +18,18 @@ struct CodexWindowTransport: WindowTransport {
         return LocalAgentClient.resolveBinaryPath(tool: .codex, override: override)
     }
 
+    static func resolveBinaryPath(_ defaults: UserDefaults = .standard) async -> String? {
+        let isCodex = defaults.string(forKey: DefaultsKeys.localAgentTool) == LocalAgentTool.codex.rawValue
+        let override = isCodex ? defaults.string(forKey: DefaultsKeys.localAgentBinaryPath) ?? "" : ""
+        let scan = await LocalAgentDiscovery.shared.scan()
+        return scan.binary(for: .codex, override: override)
+    }
+
     func verifySignIn() async throws {
+        let directories = await LocalAgentDiscovery.shared.scan().directories
         let run = await LocalAgentClient.runAsync(binaryPath: binaryPath, args: Self.authOptions + ["login", "status"],
             stdinText: "", timeout: 10, currentDirectory: FileManager.default.temporaryDirectory,
-            environment: Self.environment)
+            environment: Self.environment, searchDirectories: directories)
         if run.cancelled { throw CancellationError() }
         if run.spawnFailed { throw WindowTransportError.fatal(Self.binaryMissing) }
         if run.timedOut { throw WindowTransportError.fatal("Checking the Codex CLI sign-in timed out. Try again.") }
@@ -56,8 +64,10 @@ struct CodexWindowTransport: WindowTransport {
         args.append("-")
 
         StageMetrics.current?.call("codex")
+        let directories = await LocalAgentDiscovery.shared.scan().directories
         let run = await LocalAgentClient.runAsync(binaryPath: binaryPath, args: args, stdinText: request.prompt,
-                                                  timeout: timeout, currentDirectory: dir, environment: Self.environment)
+                                                  timeout: timeout, currentDirectory: dir, environment: Self.environment,
+                                                  searchDirectories: directories)
         if run.cancelled { throw CancellationError() }
         if run.spawnFailed { throw WindowTransportError.fatal(Self.binaryMissing) }
         if run.timedOut { throw WindowTransportError.failed("Codex CLI timed out.") }

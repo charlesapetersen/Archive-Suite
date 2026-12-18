@@ -353,7 +353,48 @@ enum LocalAgentTestDriver {
             let gemini = LocalAgentConfig(tool: .gemini, binaryPath: bin.appendingPathComponent(LocalAgentTool.gemini.binaryName).path)
             let signedOut = await LocalAgentValidator.detectAndVerify(config: gemini, scan: scan)
             check("gemini: structured sign-in failure is actionable", signedOut == .cliNotLoggedIn)
+            setenv("LOCALAGENT_FAKE_MODE", "ignore_deny", 1)
+            let unsafeAgy = await LocalAgentValidator.detectAndVerify(config: gemini, scan: scan)
+            check("S-335: agy probe fails when a denied write_file succeeds",
+                  unsafeAgy == .readOnlyNotEnforced && !unsafeAgy.isUsable)
             unsetenv("LOCALAGENT_FAKE_MODE")
+
+            // S-318: scan.binary and synchronous consumers (resolveBinaryPath, billing, retry picker, Codex segmentation)
+            // must agree on a CLI located only in the scan's login-shell directory.
+            let s318Root = root.appendingPathComponent("s318-sandbox", isDirectory: true)
+            let s318Shims = s318Root.appendingPathComponent("pnpm-shims", isDirectory: true)
+            try? fm.createDirectory(at: s318Shims, withIntermediateDirectories: true)
+            for tool in [LocalAgentTool.claude, .codex] {
+                try? fm.createSymbolicLink(atPath: s318Shims.appendingPathComponent(tool.binaryName).path,
+                                           withDestinationPath: fakeCLI)
+            }
+            LocalAgentDiscovery.testFixtureDirectoryOverride = s318Root.path
+            LocalAgentDiscovery.setCachedDirectories([s318Shims.path])
+            defer {
+                LocalAgentDiscovery.setCachedDirectories(nil)
+                LocalAgentDiscovery.testFixtureDirectoryOverride = nil
+            }
+            let s318Scan = LocalAgentDiscovery.Scan(directories: [s318Shims.path])
+            let s318Suite = ThrowawayDefaults.name("localagent-s318-test")
+            let s318Defaults = UserDefaults(suiteName: s318Suite)!
+            defer { ThrowawayDefaults.discard(s318Suite) }
+            s318Defaults.set(LocalAgentTool.codex.rawValue, forKey: DefaultsKeys.localAgentTool)
+            let scanClaude = s318Scan.binary(for: .claude)
+            let scanCodex = s318Scan.binary(for: .codex)
+            check("S-318: scan finds login-shell claude and codex",
+                  scanClaude == s318Shims.appendingPathComponent("claude").path
+                    && scanCodex == s318Shims.appendingPathComponent("codex").path)
+            check("S-318: resolveBinaryPath agrees with scan.binary for login-shell claude",
+                  LocalAgentClient.resolveBinaryPath(tool: .claude, override: "") == scanClaude)
+            check("S-318: ClaudeCLIBilling agrees with scan.binary for login-shell claude",
+                  ClaudeCLIBilling.binaryPath(tool: .claude, override: "") == scanClaude)
+            check("S-318: CodexWindowTransport agrees with scan.binary for login-shell codex",
+                  CodexWindowTransport.binaryPath(s318Defaults) == scanCodex)
+            let s318Retry = OCRRetryBackend.available(original: nil, staysOnMac: false, hasMonthlyLimit: false, defaults: s318Defaults)
+            check("S-318: OCRRetryBackend offers subscription reader from login-shell PATH",
+                  s318Retry.contains { $0.group == .subscription && $0.agent?.binaryPath == scanCodex })
+            LocalAgentDiscovery.setCachedDirectories(nil)
+            LocalAgentDiscovery.testFixtureDirectoryOverride = nil
 
             // 6. Missing binary → not-found (no spawn, no crash).
             check("binary resolution: invalid explicit override is authoritative",

@@ -123,13 +123,15 @@ final class LocalAgentVerificationTests: XCTestCase {
             XCTAssertEqual(LocalAgentVerification(code: code), expected, diagnostic)
         }
         XCTAssertEqual(LocalAgentVerification(code: "cli_exit_1"), .failed)
+        XCTAssertEqual(LocalAgentVerification(code: "cli_read_only_not_enforced"), .readOnlyNotEnforced)
+        XCTAssertFalse(LocalAgentVerification.readOnlyNotEnforced.isUsable)
         XCTAssertTrue(LocalAgentVerification.rateLimited.isUsable)
         XCTAssertFalse(LocalAgentVerification.cliNotLoggedIn.isUsable)
     }
 
     func testMessagesUseTheToolNameOnceAndKeepRawDiagnosticsPrivate() {
         for tool in LocalAgentTool.allCases {
-            for status in [LocalAgentVerification.works, .failed, .launchFailed, .cliNotLoggedIn, .runtimeMissing] {
+            for status in [LocalAgentVerification.works, .failed, .launchFailed, .cliNotLoggedIn, .runtimeMissing, .readOnlyNotEnforced] {
                 let message = status.message(tool: tool)
                 XCTAssertTrue(message.contains(tool.displayName))
                 XCTAssertFalse(message.contains("CLI CLI"))

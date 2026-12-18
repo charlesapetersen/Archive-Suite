@@ -22,6 +22,17 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
             ProcessorNavigationKeys.handle(event)
         }
         OCRProcessor.quitApp = { NSApp.terminate(nil) }
+        // Warm the login-shell CLI scan early so synchronous lookups (billing, retry picker,
+        // Codex segmentation, Settings) agree with the wizard and OCR from a Finder launch.
+        let skipScanWarmup: Bool
+#if DEBUG
+        skipScanWarmup = Self.launchesWindowlessTest || ProcessInfo.processInfo.environment["ARCHIVEPROC_HEADLESS"] == "1"
+#else
+        skipScanWarmup = false
+#endif
+        if !skipScanWarmup {
+            Task { _ = await LocalAgentDiscovery.shared.scan() }
+        }
 #if DEBUG
         if USBMuxBridgeTestDriver.AOA.requested {
             USBMuxBridgeTestDriver.AOA.runIfRequested()

@@ -7,6 +7,25 @@ actor LocalAgentDiscovery {
     static let shared = LocalAgentDiscovery()
     private var loginPath: Task<[String], Never>?
 
+    /// Synchronous mirror of the latest scan's directories so synchronous callers (`resolveBinaryPath`,
+    /// `ClaudeCLIBilling`, `OCRRetryBackend`, `CodexWindowTransport`, Settings) agree with `scan.binary`.
+    private final class DirectoryCache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var directories: [String]?
+
+        func get() -> [String]? {
+            lock.lock(); defer { lock.unlock() }
+            return directories
+        }
+
+        func set(_ value: [String]?) {
+            lock.lock(); defer { lock.unlock() }
+            directories = value
+        }
+    }
+
+    private nonisolated static let directoryCache = DirectoryCache()
+
     struct Scan: Sendable {
         let directories: [String]
 
@@ -24,13 +43,22 @@ actor LocalAgentDiscovery {
             loginPath = Task { await Self.readLoginPath() + Self.defaultSearchDirectories() }
         }
         let directories = await loginPath?.value ?? []
+        Self.directoryCache.set(directories)
         return Scan(directories: directories)
+    }
+
+    nonisolated static func currentSearchDirectories() -> [String] {
+        directoryCache.get() ?? defaultSearchDirectories()
+    }
+
+    nonisolated static func setCachedDirectories(_ directories: [String]?) {
+        directoryCache.set(directories)
     }
 
     nonisolated static func binary(for tool: LocalAgentTool, override: String,
                                    directories: [String]? = nil) -> String? {
         let override = override.trimmingCharacters(in: .whitespacesAndNewlines)
-        let search = override.isEmpty ? (directories ?? defaultSearchDirectories()) : []
+        let search = override.isEmpty ? (directories ?? currentSearchDirectories()) : []
         return LocalAgentBinary.resolve(name: tool.binaryName, override: override, home: NSHomeDirectory(),
                                         searchDirectories: search) { path in
             #if DEBUG
@@ -78,8 +106,9 @@ actor LocalAgentDiscovery {
     }
 
     #if DEBUG
+    nonisolated(unsafe) static var testFixtureDirectoryOverride: String?
     nonisolated private static var fixtureDirectory: String? {
-        ProcessorUITestConfiguration.subscriptionCLIFixtures
+        testFixtureDirectoryOverride ?? ProcessorUITestConfiguration.subscriptionCLIFixtures
     }
     #endif
 }
