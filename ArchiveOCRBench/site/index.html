@@ -47189,6 +47189,40 @@ true,
 "report":"bench-corpus/ext-l37-hydrogen-20261217.md"
 },
 {
+"stratum":"L38",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.9605582030377328,
+"nes_answered":0.9605582030377328,
+"median_nes":0.9733722576079264,
+"word_f1":0.9279913224558767,
+"chrf":0.9695722002674516,
+"cer":0.04281527845066218,
+"nes_ci95":[
+0.9455670247552709,
+0.9719673270734441
+],
+"word_f1_ci95":[
+0.9087418139468956,
+0.9445459350872142
+],
+"chrf_ci95":[
+0.9642103179034556,
+0.9743206769282897
+],
+"chars_read":78025,
+"truth_chars":76432,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-l38-hydrogen-20261218.md"
+},
+{
 "stratum":"N10",
 "reader":"Apple Vision",
 "setting":"Automatic language (macOS 27.2.1)",
@@ -77946,7 +77980,7 @@ true,
 "corpus":"extension",
 "gt_origin":"external-human-verified",
 "gt_tier":"Tier 1",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"central_eastern_europe",
 "region_label":"Central & Eastern Europe",
 "era":"1900_present",
@@ -77968,17 +78002,41 @@ true,
 "lat":50.08804,
 "x":513.03,
 "y":97.09,
-"best_cloud":null,
+"best_cloud":{
+"nes":96.06,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":96.06,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
+},
 "best_local":null,
 "best_app_local":null,
 "score_scope":"stratum",
 "score_details":{
-"cloud":[],
+"cloud":[
+{
+"nes":96.06,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":96.06,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
+}
+],
 "local":[]
 },
 "parent_stratum":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"awaiting_local",
 "note":"Forty full single-page Czech archival typescripts (17 March 1938 BeGrenzte Flucht border/police reports and 23 1945\u20131946 Jewish Museum in Prague Early Holocaust Testimony protocols) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0). Track 2 depth stratum; Tier 1 reference from EHRI Online Editions ALTO v4 XML. Not in CHURRO-DS; EHRI Kraken models trained on this repo are excluded.",
 "source_links":[
 {
@@ -89020,7 +89078,7 @@ true,
 "open_ready":7,
 "cloud_leads":20,
 "both_struggle":26,
-"awaiting_local":16,
+"awaiting_local":17,
 "awaiting_cloud":0
 }
 }
