@@ -592,9 +592,18 @@
       "sha256": "71e63ddbc8664436d73804c379432eee35f7e108a2857b95c502bd32c88b80ca",
       "review_evidence": "20 full pages from five 19th-century Maghrebi Arabic historical manuscripts at BULAC (MS.ARA.410, 427, 436C, 453, 794): all 22 BULAC manuscript pages in the TariMa ground truth except two MS.ARA.453 pages that fail the main-text checks. Reference text is the TariMa project's published PAGE XML (supervised by Antoine Perrier, CNRS; Apache-2.0, pinned commit b2ba9b4760b0), transcribed under the RASAM guidelines and published with the peer-reviewed RASAM 2 dataset paper (Vidal-Gorène et al., CHR 2024, CEUR vol. 3834). MainZone lines are joined top to bottom by baseline and NFC-normalized; no text is edited. Images are BULAC IIIF JPEGs (public domain).",
       "publisher_work": "https://github.com/calfa-co/tarima"
+    },
+    "L23": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Cartas Brasileiras (1809-2000), Vol. 1, CD 1, edição fac-similada (CE-DOHS, Universidade Estadual de Feira de Santana; UEFS Editora, 2011)",
+      "url_field": "item_url",
+      "host": "web.archive.org",
+      "sha256": "253d7f74588fb22e3780a8960f4326470420433e3c4672b3539a1697849b8c13",
+      "review_evidence": "Scholarly semi-diplomatic edition of 208 letters (IGHB archive, Salvador) published as a book by a university press, organised by Zenaide de Oliveira Novais Carneiro with named text editors (Mariana Fagundes de Oliveira, Klebson Oliveira, Adilson Silva de Jesus) and proof review. From PDF page 190 on each page holds one facsimile image beside the edition of exactly that page, so text and scan pair deterministically. The draw rule (pages with one image of at least 500 px; reference = body-size non-italic text, italic expansions, descriptions and folio labels dropped; drop pages with footnotes, editorial marks or under 150 characters; keep letters whose CE-DOHS catalogue place is Brazilian; one page per letter in SHA-256 order of 'Carta N', then second pages, to 40) was fixed from a font and image census before any reader ran. Two independent extractions gave identical image and reference hashes for all 40 pages. The publisher's server no longer answers, so the source PDF is the Internet Archive capture of 2021-08-12 (SHA-256 ba993f9e50f785875de074e54cbed98e027c82d73df90091cf2121cbb93f6151). All rights reserved; publish_image false; third South American European-language source allowed once by the owner on 2026-12-17.",
+      "publisher_work": "http://www5.uefs.br/cedohs/xml/corpora.html"
     }
   },
-  "readme_sha256": "29a2409e9ae088843294b7feed6aecf9df7206c2896a13432f950f5bd4fa21d5",
+  "readme_sha256": "86345bd60a43d2f1a7f009914b0108e4e5a868646d07ac6703d4deb3955c7757",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -765,6 +774,7 @@
     "test_src_tapus.py": "6e89a875b7a1cb1301ee387f4663fd4a3e0ae37228e2ecc178ad5e27a9680243",
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
-    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb"
+    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
+    "l23_cartas_brasileiras.py": "1254346ff35d8fb93ce9036126dfc4c5ef9743eeb2a5095000764b50e61b3007"
   }
 }

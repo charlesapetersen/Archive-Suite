@@ -617,6 +617,13 @@
       "precision": "provenance",
       "basis": "Forty handwritten Dutch Gold Coast archival pages from Nationaal Archief inventories 1.05.14, 1.05.01.02 (Kust van Guinea), and 2.10.01 (inv. 3964–4027), centered on Fort St. George d’Elmina and its outforts (Accra, Axim, Butre, Shama, Sekondi, Kumasi) in present-day Ghana, 1702–1865."
     },
+    "L23": {
+      "lon": -43.1729,
+      "lat": -22.9068,
+      "place": "Rio de Janeiro, Brazil",
+      "precision": "regional_anchor",
+      "basis": "Forty handwritten pages from 40 letters of the Instituto Geográfico e Histórico da Bahia collection, 1809–1889: Rio de Janeiro (19 letters), Bahia (6) and smaller places in Santa Catarina, Pernambuco, Maranhão, Minas Gerais, Mato Grosso and Rio Grande do Sul. The pin sits at Rio de Janeiro, the place with the most letters, using standard city coordinates (GeoNames 3451190)."
+    },
     "L24": {
       "lon": -52.3333,
       "lat": 4.9333,

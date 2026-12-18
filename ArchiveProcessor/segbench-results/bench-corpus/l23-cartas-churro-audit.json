@@ -1,0 +1,148 @@
+{
+ "stratum": "L23",
+ "draw_sha256": "253d7f74588fb22e3780a8960f4326470420433e3c4672b3539a1697849b8c13",
+ "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+ "inventory_source": "local_index",
+ "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+ "shards": 107,
+ "split_rows": {
+  "dev": 1170,
+  "test": 1170,
+  "train": 97151
+ },
+ "anchors": 909,
+ "anchor_len": 48,
+ "anchor_stride": 20,
+ "metadata_identifier_hits": [],
+ "text_identifier_hits": 290,
+ "text_identifier_samples": [
+  [
+   "dev-00000-of-00003",
+   "finlam",
+   "finlam/train_443"
+  ],
+  [
+   "dev-00000-of-00003",
+   "bln",
+   "bln/3206321007"
+  ],
+  [
+   "dev-00000-of-00003",
+   "europeana",
+   "europeana/00325451"
+  ],
+  [
+   "test-00000-of-00003",
+   "ahisto",
+   "ahisto/1069_71"
+  ],
+  [
+   "test-00000-of-00003",
+   "stories",
+   "stories/0810"
+  ],
+  [
+   "test-00000-of-00003",
+   "bln",
+   "bln/3200808403"
+  ],
+  [
+   "test-00000-of-00003",
+   "stories",
+   "stories/0131"
+  ],
+  [
+   "test-00000-of-00003",
+   "lidi",
+   "lidi/PirroLigorio_Ja_III_3_005a"
+  ],
+  [
+   "train-00000-of-00101",
+   "impact",
+   "impact/00663100"
+  ],
+  [
+   "train-00003-of-00101",
+   "slovensky",
+   "slovensky/2386879_0230_70958029"
+  ],
+  [
+   "train-00009-of-00101",
+   "dta",
+   "dta/fontane_tweed_1860_page_53"
+  ],
+  [
+   "train-00012-of-00101",
+   "dta",
+   "dta/hc_621804_1725_page_2"
+  ],
+  [
+   "train-00012-of-00101",
+   "dta",
+   "dta/heeren_staatensystem_1809_page_546"
+  ],
+  [
+   "train-00018-of-00101",
+   "dta",
+   "dta/mendelssohn_jerusalem_1783_page_8"
+  ],
+  [
+   "train-00018-of-00101",
+   "dta",
+   "dta/micraelius_pommernland02_1639_page_183"
+  ],
+  [
+   "train-00018-of-00101",
+   "dta",
+   "dta/mueller_kunst_1830_page_334"
+  ],
+  [
+   "train-00021-of-00101",
+   "dta",
+   "dta/nn_reichspost117_1908_page_10"
+  ],
+  [
+   "train-00023-of-00101",
+   "germany",
+   "germany/Koelnische_Zeitung_1866-06_1866-09_0358"
+  ],
+  [
+   "train-00023-of-00101",
+   "germany",
+   "germany/Koelnische_Zeitung_1866-06_1866-09_0436"
+  ],
+  [
+   "train-00023-of-00101",
+   "germany",
+   "germany/Koelnische_Zeitung_1924_0099"
+  ]
+ ],
+ "passage_hits": [],
+ "passage_hit_count": 0,
+ "image_byte_sha256_checked": 99491,
+ "image_byte_sha256_hits": [],
+ "intradraw_pairs": 780,
+ "intradraw_matches": [],
+ "intradraw_borderline_count": 0,
+ "manifest_duplicates": {
+  "image": [],
+  "truth": [],
+  "page_id": []
+ },
+ "heldout_perceptual_skipped": true,
+ "heldout_perceptual": {
+  "checked": false,
+  "skipped": true,
+  "reason": "skipped by --skip-heldout-perceptual"
+ },
+ "heldout_pages": {},
+ "heldout_pairs": 0,
+ "heldout_matches": [],
+ "heldout_borderline_count": 0,
+ "peak_rss_mb": 38.89,
+ "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+ "portuguese_language_records": 86,
+ "date": "2026-12-17",
+ "source": "Cartas Brasileiras Vol. 1 CD 1 (CE-DOHS, UEFS Editora 2011): 40 facsimile pages from 40 letters, Brazil, 1809-1889; source PDF ba993f9e50f785875de074e54cbed98e027c82d73df90091cf2121cbb93f6151",
+ "text_identifier_note": "290 text hits are the substring 'ighb' inside unrelated words (238), the surname Ferraz (43) and 'uefs'/'zenaide' in French/Czech/Italian records; none Portuguese or Brazilian."
+}

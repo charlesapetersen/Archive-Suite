@@ -1906,6 +1906,16 @@ python3 "$corpus/l12_corcolombia_letters.py" --download "$corcolombia_cache" "$s
 
 [Freeze and overlap audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-americas-oceania-l12-corcolombia-freeze.md) · [CHURRO-DS audit](l12-corcolombia-churro-audit.json).
 
+### L23 — Brazilian letters in the Bahian historical archive (1809–1889)
+
+Forty handwritten pages from 40 letters written in Rio de Janeiro (19 letters), Bahia (6) and smaller places in Santa Catarina, Pernambuco, Maranhão, Minas Gerais, Mato Grosso and Rio Grande do Sul, 1809–1889, mostly to Bahian statesmen and kin. The originals are in the Instituto Geográfico e Histórico da Bahia. Scans and references come from *Cartas Brasileiras*, Vol. 1, CD 1 (CE-DOHS, Universidade Estadual de Feira de Santana; organiser Zenaide de Oliveira Novais Carneiro; UEFS Editora, 2011), a scholarly semi-diplomatic edition that sets one facsimile page beside the edition of that page. The references omit the editors' italic expansions of abbreviations, their document descriptions, folio labels and notes. All rights reserved: `publish_image` is false and no reference text is published. Portuguese is South America's third European-language source, allowed once by the owner on 2026-12-17. The facsimiles are small (500–650 px). The builder pins the SHA-256 of the source PDF (an Internet Archive capture, since the publisher's server no longer answers) and of every image and reference.
+
+```bash
+python3 "$corpus/l23_cartas_brasileiras.py" "$cedohs/Vol_1-CD_1.pdf" "$l23_images" "$stage"
+```
+
+[Freeze and overlap audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-americas-oceania-l23-cartas-freeze.md) · [CHURRO-DS audit](l23-cartas-churro-audit.json).
+
 ### L36 — Turkish party yearbook printed for the Republic's fifteenth anniversary (1938)
 
 Twenty-four pages of the *On Beşinci Yıl Kitabı* that the Republican People's Party
