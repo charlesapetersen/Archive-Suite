@@ -612,7 +612,7 @@
       "publisher_work": "https://ms.wikisource.org/wiki/Indeks:The_customs_of_the_Malay_kings_especially_concerning_child_birth.pdf"
     }
   },
-  "readme_sha256": "86345bd60a43d2f1a7f009914b0108e4e5a868646d07ac6703d4deb3955c7757",
+  "readme_sha256": "1125f5afef0b3a94b6bfaed58f0091c58a642a5b01fbf9b96c7a90b173f7cc87",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -633,8 +633,8 @@
     "e18_paris_dispatches.py": "46734d256fddf8c8d35ae9878bd7ecb3434d91ce3cbb4e904edbf6a36227f5ca",
     "e1_trade_print.py": "95d386b1ed194c6a1af525d04a35f09c30f98fbe41876a39107c014297e29f7b",
     "enh_ocr_cluster.py": "200197cfc0efcfe5a9b5c27822b8adb1cee39b8e49353ff4f62df77205283a74",
-    "ext_cloud_hydrogen.py": "f0aaff54bf02f08bee89f2caac854f13b2bc23a62b5ecfe8095f2e20bbbd6395",
-    "ext_colab_batch.py": "08f8326bba63362e4da0ff7edb535a57382223bd1d4b69769cad6f34d88bbddf",
+    "ext_cloud_hydrogen.py": "2ee0c6852c20e30b6f4b495ee5042d5fb3366f387f9856eb21ab18c451f31656",
+    "ext_colab_batch.py": "00707609aa5e515bc499876b75c214ef5e900d1d8c580094625962caec9e3c12",
     "ext_paddle_cached.py": "9a3f8dd8ffd730aac81e3091877c44d94ebd7f270c986a3bd9a561830267073e",
     "ext_vision_sweep.py": "f3d93ddf51b31bde3aa4d2fb331790a4c9ed50ea8a6574a8456af8b44286ffc0",
     "extension_manifest.py": "5b77fa1f76c9deb353fe4b72798d8c8bf8e185d049bc4790c68872e2f3bd6682",

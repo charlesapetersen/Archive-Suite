@@ -1,0 +1,162 @@
+{
+ "stratum": "N54",
+ "draw_sha256": "1b3f294c86d9995278dc8b2ab3636d9b4f5aec65f825edc102d40f2b81f9b61e",
+ "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+ "shards": 107,
+ "split_rows": {
+  "dev": 1170,
+  "test": 1170,
+  "train": 97151
+ },
+ "arabic_script_malay_records": 2787,
+ "malay_language_records": 1,
+ "indonesian_language_records": 38,
+ "anchors": 2833,
+ "identifier_hits": [
+  [
+   "dev-00001-of-00003",
+   "devanagari",
+   "devanagari/vyasa1906_00c"
+  ],
+  [
+   "test-00001-of-00003",
+   "devanagari",
+   "devanagari/jnanadasa1895_01"
+  ],
+  [
+   "test-00001-of-00003",
+   "devanagari",
+   "devanagari/trisuli1890_00c"
+  ],
+  [
+   "train-00065-of-00101",
+   "devanagari",
+   "devanagari/diksita1895_01"
+  ],
+  [
+   "train-00065-of-00101",
+   "devanagari",
+   "devanagari/diksita1895_00c"
+  ],
+  [
+   "train-00065-of-00101",
+   "devanagari",
+   "devanagari/dudhadasa1900_01"
+  ],
+  [
+   "train-00065-of-00101",
+   "devanagari",
+   "devanagari/nivajakavi1895_00a"
+  ],
+  [
+   "train-00065-of-00101",
+   "devanagari",
+   "devanagari/simha1914_0000_a"
+  ],
+  [
+   "train-00082-of-00101",
+   "muharaf",
+   "muharaf/FC2C_11_10"
+  ],
+  [
+   "train-00082-of-00101",
+   "muharaf",
+   "muharaf/FC2C_11_12"
+  ],
+  [
+   "train-00082-of-00101",
+   "muharaf",
+   "muharaf/FC2C_11_25"
+  ]
+ ],
+ "passage_hits": [],
+ "unique_image_hashes": 99177,
+ "exact_image_matches": [],
+ "exact_pairs": 3967080,
+ "heldout_pages": {
+  "dev": 1170,
+  "test": 1170
+ },
+ "heldout_pairs": 93600,
+ "heldout_matches": [],
+ "heldout_loose": [
+  [
+   "dev-00000-of-00003.parquet",
+   70,
+   "leaf071",
+   0.4056792801647828
+  ],
+  [
+   "dev-00000-of-00003.parquet",
+   70,
+   "leaf045",
+   0.3878257478907767
+  ],
+  [
+   "dev-00000-of-00003.parquet",
+   70,
+   "leaf081",
+   0.3607353608059999
+  ],
+  [
+   "dev-00002-of-00003.parquet",
+   1004,
+   "leaf021",
+   0.17826716215572644
+  ]
+ ],
+ "intradraw_pairs": 780,
+ "intradraw_matches": [],
+ "intradraw_loose": [
+  [
+   "leaf033",
+   "leaf081",
+   0.8326668048662373
+  ],
+  [
+   "leaf060",
+   "leaf066",
+   0.8212386314885705
+  ],
+  [
+   "leaf062",
+   "leaf064",
+   0.8202121299103209
+  ],
+  [
+   "leaf040",
+   "leaf062",
+   0.8135019361776105
+  ],
+  [
+   "leaf040",
+   "leaf064",
+   0.8091403666680161
+  ],
+  [
+   "leaf088",
+   "leaf096",
+   0.8046863247972502
+  ],
+  [
+   "leaf051",
+   "leaf059",
+   0.7761019693285746
+  ],
+  [
+   "leaf054",
+   "leaf076",
+   0.7749880253557814
+  ],
+  [
+   "leaf035",
+   "leaf081",
+   0.7739590339731615
+  ],
+  [
+   "leaf037",
+   "leaf045",
+   0.7568141939595443
+  ]
+ ]
+}

@@ -2028,7 +2028,7 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n54_malay_customs_jawi.py freez
   /path/to/customs.pdf /tmp/n54-api.json /tmp/w52-n54-stage
 ```
 
-Pinned CHURRO-DS (`cbeaba69`, 107 shards, 99,491 records, text and metadata columns): @@CHURRO@@
+Pinned CHURRO-DS (`cbeaba69`, 107 shards, 99,491 records, text and metadata columns): 48 languages, one Malay and 38 Indonesian records and no Jawi book of this kind; 0 hits among 2,833 normalized 64-character passages; 0 exact image matches among 99,177 unique image hashes; 0 perceptual matches against the 2,340 dev and test pages; no overlap among the 40 pages themselves. Eleven identifier hits are the common word "munshi" (scribe) in Hindi press pages and Muharaf Arabic letters, not this text.
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-asia-mena-n54-jawi-freeze.md) · [CHURRO-DS audit](n54-malay-customs-churro-audit.json).
 
 ### N49 — Arabic linguistic lecture printed in Tunis (1931)
