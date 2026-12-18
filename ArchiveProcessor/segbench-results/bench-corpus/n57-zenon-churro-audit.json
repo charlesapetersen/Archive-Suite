@@ -1,0 +1,288 @@
+{
+  "stratum": "N57",
+  "draw_sha256": "db750d24e02245b8c927bdf5c1754ef91ec02932fe4542e4fd3e4ccbd5fe23e0",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 255,
+  "anchor_len": 32,
+  "anchor_stride": 16,
+  "metadata_identifier_hits": [
+    [
+      "dev-00001-of-00003",
+      "papyri",
+      "papyri/p_cair_zen_iii_59377"
+    ],
+    [
+      "dev-00001-of-00003",
+      "papyri",
+      "papyri/p_cair_zen_iii_59425"
+    ],
+    [
+      "dev-00001-of-00003",
+      "papyri",
+      "papyri/p_cair_zen_iii_59411"
+    ],
+    [
+      "dev-00001-of-00003",
+      "papyri",
+      "papyri/p_cair_zen_iii_59408"
+    ],
+    [
+      "dev-00001-of-00003",
+      "papyri",
+      "papyri/p_cair_zen_iii_59432r"
+    ],
+    [
+      "test-00001-of-00003",
+      "papyri",
+      "papyri/p_cair_zen_iii_59429"
+    ],
+    [
+      "test-00001-of-00003",
+      "papyri",
+      "papyri/p_cair_zen_iii_59428"
+    ],
+    [
+      "test-00001-of-00003",
+      "papyri",
+      "papyri/p_cair_zen_iii_59381r"
+    ],
+    [
+      "test-00001-of-00003",
+      "papyri",
+      "papyri/p_cair_zen_iii_59422"
+    ],
+    [
+      "test-00001-of-00003",
+      "papyri",
+      "papyri/p_cair_zen_iii_59414r"
+    ],
+    [
+      "test-00001-of-00003",
+      "papyri",
+      "papyri/p_cair_zen_iii_59419"
+    ],
+    [
+      "train-00069-of-00101",
+      "papyri",
+      "papyri/p_cair_zen_ii_59263r"
+    ],
+    [
+      "train-00069-of-00101",
+      "papyri",
+      "papyri/p_cair_zen_iii_59376"
+    ],
+    [
+      "train-00069-of-00101",
+      "papyri",
+      "papyri/p_cair_zen_iii_59390r"
+    ],
+    [
+      "train-00069-of-00101",
+      "papyri",
+      "papyri/p_cair_zen_iii_59392"
+    ],
+    [
+      "train-00069-of-00101",
+      "papyri",
+      "papyri/p_cair_zen_iii_59391"
+    ],
+    [
+      "train-00069-of-00101",
+      "papyri",
+      "papyri/p_cair_zen_iii_59409"
+    ],
+    [
+      "train-00069-of-00101",
+      "papyri",
+      "papyri/p_cair_zen_iii_59418"
+    ],
+    [
+      "train-00069-of-00101",
+      "papyri",
+      "papyri/p_cair_zen_iii_59416r"
+    ],
+    [
+      "train-00069-of-00101",
+      "papyri",
+      "papyri/p_cair_zen_iii_59423"
+    ],
+    [
+      "train-00069-of-00101",
+      "papyri",
+      "papyri/p_cair_zen_iii_59412"
+    ],
+    [
+      "train-00069-of-00101",
+      "papyri",
+      "papyri/p_cair_zen_iii_59426"
+    ],
+    [
+      "train-00069-of-00101",
+      "papyri",
+      "papyri/p_cair_zen_iii_59431"
+    ],
+    [
+      "train-00069-of-00101",
+      "papyri",
+      "papyri/p_cair_zen_iii_59430r"
+    ],
+    [
+      "train-00069-of-00101",
+      "papyri",
+      "papyri/p_cair_zen_iii_59434"
+    ],
+    [
+      "train-00069-of-00101",
+      "papyri",
+      "papyri/p_cair_zen_iii_59433"
+    ]
+  ],
+  "text_identifier_hits": 76,
+  "text_identifier_samples": [
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00762785"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00761972"
+    ],
+    [
+      "train-00018-of-00101",
+      "dta",
+      "dta/mueller_kunst_1830_page_608"
+    ],
+    [
+      "train-00020-of-00101",
+      "dta",
+      "dta/nn_corpus_1603_page_383"
+    ],
+    [
+      "train-00024-of-00101",
+      "nzz",
+      "nzz/19041204_0_0_a1_p1_1"
+    ],
+    [
+      "train-00025-of-00101",
+      "reichenau",
+      "reichenau/7474166"
+    ],
+    [
+      "train-00025-of-00101",
+      "reichenau",
+      "reichenau/7475966"
+    ],
+    [
+      "train-00025-of-00101",
+      "reichenau",
+      "reichenau/7475968"
+    ],
+    [
+      "train-00025-of-00101",
+      "reichenau",
+      "reichenau/7475969"
+    ],
+    [
+      "train-00025-of-00101",
+      "reichenau",
+      "reichenau/7475970"
+    ],
+    [
+      "train-00025-of-00101",
+      "reichenau",
+      "reichenau/7475971"
+    ],
+    [
+      "train-00025-of-00101",
+      "reichenau",
+      "reichenau/7475972"
+    ],
+    [
+      "train-00025-of-00101",
+      "reichenau",
+      "reichenau/7475975"
+    ],
+    [
+      "train-00025-of-00101",
+      "reichenau",
+      "reichenau/7475976"
+    ],
+    [
+      "train-00025-of-00101",
+      "reichenau",
+      "reichenau/7475977"
+    ],
+    [
+      "train-00025-of-00101",
+      "reichenau",
+      "reichenau/7475980"
+    ],
+    [
+      "train-00025-of-00101",
+      "reichenau",
+      "reichenau/7476357"
+    ],
+    [
+      "train-00026-of-00101",
+      "reichenau",
+      "reichenau/7650242"
+    ],
+    [
+      "train-00026-of-00101",
+      "reichenau",
+      "reichenau/7650241"
+    ],
+    [
+      "train-00026-of-00101",
+      "reichenau",
+      "reichenau/7769918"
+    ]
+  ],
+  "passage_hits": [
+    "ανποιουμαιοπωςανμηθειςενοχληιτου",
+    "απολλωνιοςαπολλοδωρωιχαιρειναρφα",
+    "δημεαςζηνωνιχαιρεινειτωιτεςωματι",
+    "ιναιμητεγεγραφεναιμοιμηθεννυνουν",
+    "ναιαπολλωνιωιπεριωνςοιενετειλαμη",
+    "ουςκαταγειςικωνεντηιδευτεραικατα",
+    "πλεηιςυγιαινωνςυνταξοντινιτωνπαρ",
+    "ςοιγενεςθωοπωςανμηεπικωλυθηιυποτ",
+    "τοςαττικουκοτυληνχρειανγαρεχωπρο",
+    "τοςτευγιαινειςκαιταλοιπαςοικαταλ",
+    "ψαςμοιειπαραγενωμαικαιειςοιευκαι"
+  ],
+  "passage_hit_count": 11,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [],
+  "intradraw_pairs": 210,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 0,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": true,
+  "heldout_perceptual": {
+    "checked": false,
+    "skipped": true,
+    "reason": "churro-dev-test unavailable (Archive Test offline)"
+  },
+  "heldout_pages": {},
+  "heldout_pairs": 0,
+  "heldout_matches": [],
+  "heldout_borderline_count": 0,
+  "peak_rss_mb": 39.92,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 32-char passage anchors (stride 16).",
+  "greek_language_records": 434
+}

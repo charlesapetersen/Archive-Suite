@@ -714,6 +714,13 @@
       "place": "Paris, France",
       "precision": "provenance",
       "basis": "Forty full single-page handwritten French WWI soldiers' wills (1898–1918, forty distinct writers) from batch-2 of CREMMA-AN-TestamentDePoilus (Archives nationales / ALMAnaCH Inria Paris / Centre Jean Mabillon; Zenodo DOI 10.5281/zenodo.10177106, CC BY 4.0). The pin uses Paris coordinates (GeoNames 2988507), where the Archives nationales hold and curate the corpus."
+    },
+    "N57": {
+      "lon": 31.0833,
+      "lat": 29.45,
+      "place": "Philadelphia (Fayum), Egypt",
+      "precision": "provenance",
+      "basis": "Twenty-one 3rd-century BCE Ptolemaic Greek documentary papyri (letters, accounts, and memoranda) from the Zenon archive excavated at ancient Philadelphia (Kom el-Kharaba el-Kebir) in the Fayum, Egypt, from the D-Scribes Ground-Truthed Data Set of Zenon Papyri (Marthot-Santaniello & Hodel, Universities of Basel and Bern; Zenodo 6565706, CC BY 4.0). Coordinates follow Pleiades record 737011 for Philadelphia in the Arsinoite nome."
     }
   }
 }

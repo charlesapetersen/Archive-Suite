@@ -64,6 +64,16 @@
       "sha256": "0d93da721e329cdb542e1eba60d977dddd753d101320d9e7a559be533a9f1bcc",
       "review_evidence": "40 pages (pp. 114–153) of Yosano Hiroshi and Akiko’s Pari yori (1914) paired with the Aozora Bunko edition entered by Hideo Takeda and independently proofread by Masatoshi Matsunaga."
     },
+    "E19": {
+      "gt_origin": "external-human-verified",
+      "track": "depth",
+      "publisher": "CREMMA-AN-TestamentDePoilus (Archives nationales / ALMAnaCH Inria Paris / Centre Jean Mabillon; Chagué, Clérice, Mazoue & Van Kote)",
+      "url_field": "reference_url",
+      "host": "raw.githubusercontent.com",
+      "sha256": "16140ef956b5c0b985c67e5299d91680de85e5badd2699ced16c67b2b0c8883e",
+      "review_evidence": "40 full pages (one page per distinct soldier's will, 40 unique writers) from batch-2 of CREMMA-AN-TestamentsDePoilus (Zenodo DOI 10.5281/zenodo.10177106, CC BY 4.0): edited human transcriptions from the Archives nationales Testaments de Poilus project with named quality-control editors in htr-united.yml (E. de Champs, F. Clavaud, P. Charbonnier, C. Nougaret, A. Chagué, T. Clérice, S. Dechavanne). Draw: 43 of 62 unique batch-2 wills meet a fixed completeness rule (>=12 lines, >=300 chars, <=200 chars/line, no empty lines); the 40 are evenly spaced ranks sorted by will ID. Text extracted deterministically from ALTO v4 XML (TextBlocks ordered top-to-bottom, tie-breaking left-to-right; TextLines top-to-bottom; NFC; zero text edits). CHURRO-DS includes cremma-testament (187 train rows), so CHURRO-3B and CHURRO-DS-trained or CREMMA-Testaments-trained models are excluded from scoring on E19.",
+      "publisher_work": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus"
+    },
     "E2": {
       "gt_origin": "external-human-verified",
       "publisher": "Library of Congress American Memory",
@@ -139,6 +149,15 @@
       "sha256": "538c29a2131a592aaf58569b82339c872fb8c4adaacf817e8ae3234cf5b3ad55",
       "review_evidence": "40 validated leaves, omitting absent memoir running heads and folios."
     },
+    "L12": {
+      "gt_origin": "external-human-verified",
+      "publisher": "CorColombia, Corpus histórico del español de Colombia (GRAFILA, Université de Lausanne; CHARTA network)",
+      "url_field": "item_url",
+      "host": "grafila.unil.ch",
+      "sha256": "33704e2211d98f9c9b622a2d52ebbbb017f0735bfa7bde2e4cbdd74d91cd542a",
+      "review_evidence": "Scholarly paleographic edition of the Ospina family letters (EAFIT archive) under the CHARTA transcription criteria; the project director, Elena Diez del Corral Areta, edited (transcribed or reviewed) every manuscript (site, Investigadores). Each folio opens with <pb facs=> naming its facsimile, so text and scan pair deterministically. The draw rule (letters with facsimiles; drop pages with gaps or supplied letters, under 150 characters, or facsimiles under 700 px; one page per letter in SHA-256 order of the id, then second pages, to 40) was fixed from the edition's markup and metadata before any reader ran. All 40 edition fragments and facsimiles were bit-identical across two independent downloads. All rights reserved; publish_image false; European-language source allowed by the owner on 2026-12-17 (South America counted apart from the Caribbean).",
+      "publisher_work": "https://grafila.unil.ch/corcolombia/"
+    },
     "L13": {
       "gt_origin": "external-human-verified",
       "publisher": "Spanish Wikisource contributors",
@@ -187,6 +206,14 @@
       "sha256": "8be0563181b4b70db0e30182885ce3ca6972b1acaa001aa78e74d1caad140489",
       "review_evidence": "40 handwritten pages of David Livingstone’s 1870 Field Diary (NLS MS. 10703) paired with the scholarly TEI edition published by the Livingstone Spectral Imaging Project Team on Livingstone Online."
     },
+    "L20": {
+      "gt_origin": "external-human-verified",
+      "publisher": "French Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "fr.wikisource.org",
+      "sha256": "c7750f197f1f482f46ad3f20ffe5c4b0609c659b158cc457ba0e4228404942c4",
+      "review_evidence": "All 20 odd-numbered (Mauritian Creole recto) leaves in Part I (Contes et Légendes, leaves 35–419, printed pp. 5–389) of Charles Baissac’s Le Folk-lore de l’Île-Maurice (1888) validated at quality 4 (Validée) on French Wikisource by a second distinct contributor account (Newnewlaw / Lorlam / Acélan at level 3 to Sixdegrés / Khardan at level 4). Tier 1 under the 2026-12-17 Hybrid rule. Five full-page Mauritian Creole rectos and 15 end-of-tale Creole rectos with a continued French editorial footnote below the rule (77.9% Mauritian Creole, 22.1% French). Extracted deterministically from pinned revisions with printed-form {{corr}} expansion; verified byte-identical across two independent downloads."
+    },
     "L21": {
       "gt_origin": "external-human-verified",
       "publisher": "State Library of New South Wales via FromThePage",
@@ -194,6 +221,23 @@
       "host": "fromthepage.com",
       "sha256": "d03934ac7d1feb05e530255776b3bd04ed981585bf7f4ba3810a0a625f65ce21",
       "review_evidence": "40 leaf sides (20 openings) of James Hassall’s letterbook (Mitchell Library, State Library of New South Wales) from reviewed FromThePage transcriptions; openings awaiting review were excluded."
+    },
+    "L23": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Cartas Brasileiras (1809-2000), Vol. 1, CD 1, edição fac-similada (CE-DOHS, Universidade Estadual de Feira de Santana; UEFS Editora, 2011)",
+      "url_field": "item_url",
+      "host": "web.archive.org",
+      "sha256": "253d7f74588fb22e3780a8960f4326470420433e3c4672b3539a1697849b8c13",
+      "review_evidence": "Scholarly semi-diplomatic edition of 208 letters (IGHB archive, Salvador) published as a book by a university press, organised by Zenaide de Oliveira Novais Carneiro with named text editors (Mariana Fagundes de Oliveira, Klebson Oliveira, Adilson Silva de Jesus) and proof review. From PDF page 190 on each page holds one facsimile image beside the edition of exactly that page, so text and scan pair deterministically. The draw rule (pages with one image of at least 500 px; reference = body-size non-italic text, italic expansions, descriptions and folio labels dropped; drop pages with footnotes, editorial marks or under 150 characters; keep letters whose CE-DOHS catalogue place is Brazilian; one page per letter in SHA-256 order of 'Carta N', then second pages, to 40) was fixed from a font and image census before any reader ran. Two independent extractions gave identical image and reference hashes for all 40 pages. The publisher's server no longer answers, so the source PDF is the Internet Archive capture of 2021-08-12 (SHA-256 ba993f9e50f785875de074e54cbed98e027c82d73df90091cf2121cbb93f6151). All rights reserved; publish_image false; third South American European-language source allowed once by the owner on 2026-12-17.",
+      "publisher_work": "http://www5.uefs.br/cedohs/xml/corpora.html"
+    },
+    "L24": {
+      "gt_origin": "external-human-unreviewed",
+      "publisher": "French Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "fr.wikisource.org",
+      "sha256": "c6a822c91fc63ada37fc71bee69aab38d23da18ee881d30b68b21cd1707517b1",
+      "review_evidence": "40 proofread level 3 (Corrigée) French Wikisource revisions of Alfred Parépou's Atipa (1885), proofread in July 2023 by one contributor (account Darmo117, renamed Danÿa in 2024), matched to pinned Commons DjVu leaves 14–232 by a draw rule fixed before any reader ran. Verified bit-identical across two independent downloads of the DjVu and of all 40 revisions."
     },
     "L26": {
       "gt_origin": "external-human-unreviewed",
@@ -254,6 +298,14 @@
       "sha256": "4a0595f1d4b55309e27d697cb65e9249fa2a87259f255af42f93ca22ed605f62",
       "review_evidence": "24 pinned level 4 revisions, each validated by a contributor other than every contributor who marked the page proofread. Rendered the published headings and prose mechanically; pages with lists, images, tables, footnotes or unreviewed markup were excluded, not amended.",
       "publisher_work": "https://tr.wikisource.org/wiki/Dizin:C.H.P._15._Y%C4%B1l_Kitab%C4%B1_(1938).pdf"
+    },
+    "L37": {
+      "gt_origin": "external-human-verified",
+      "publisher": "ITEM (UMR 8132 CNRS–ENS) / Claire Riffard & Clément Plancq",
+      "url_field": "reference_url",
+      "host": "github.com",
+      "sha256": "469b0b2ba982a295c0b041baf4cf9fcd1167f5efe4851b0a0e3a6a809ce66d2f",
+      "review_evidence": "All 20 complete single-page Malagasy archival leaves (19 faded 1925–1928 typescripts and 1 cursive handwritten manuscript leaf, p12 / poem 20; 21,926 chars) from Jean-Joseph Rabearivelo’s Poèmes épars en malgache (Antananarivo, Madagascar), edited by Claire Riffard (ITEM, UMR 8132 CNRS–ENS) and encoded/reviewed in TEI-XML by Clément Plancq (Lattice) under CC BY-SA 4.0 at pinned commit d6602790a55fb024dbe3dc94538a51b15c66c0c3 (SHA-256 3ffbaf95252a4b43b745e9e4e084de7e25f9a3c1adf9bb3e2a46574aa0f6f8f1). Tier 1 under the 2026-12-17 Hybrid rule. Full-resolution EMAN archival JPEGs (~1,900x2,500 px) verified visually 20/20 for 1-to-1 full-page coverage; extracted deterministically and reproduced byte-identically across two independent downloads."
     },
     "N10": {
       "gt_origin": "external-human-verified",
@@ -327,6 +379,15 @@
       "sha256": "67f12e15a0feca3cc8da2190535d040832f39145e3f1cc31f7e46f61e3045d9d",
       "review_evidence": "37 proofread level 3 revisions matched to the Wikisource page title and DjVu leaf. No footnote pages."
     },
+    "N24": {
+      "gt_origin": "external-human-unreviewed",
+      "publisher": "Burmese Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "my.wikisource.org",
+      "sha256": "caa5f1ca289c720b57a67258f78e9889090afe17b69620fd1b469d4ce69f16c3",
+      "review_evidence": "40 pinned proofread (level 3) revisions, all by the one contributor who photographed the edition and transcribed it (2022–2025); no page has a second-contributor validation. Rendered the published verse paragraphs and the editor's footnotes (in reference order) mechanically; pages with images, poems, block quotes, nowiki or other unreviewed markup, or under 200 Burmese characters, were excluded, not amended.",
+      "publisher_work": "https://my.wikisource.org/wiki/%E1%80%A1%E1%80%8A%E1%80%BD%E1%80%BE%E1%80%94%E1%80%BA%E1%80%B8:%E1%80%94%E1%80%94%E1%80%B9%E1%80%92%E1%80%AE%E1%80%9E%E1%80%B1%E1%80%94%E1%80%95%E1%80%BB%E1%80%AD%E1%80%AF%E1%80%B7.pdf"
+    },
     "N25": {
       "gt_origin": "external-human-verified",
       "publisher": "Javanese Wikisource contributors",
@@ -342,6 +403,15 @@
       "host": "github.com",
       "sha256": "a85433c928de2081a09f1ac0da092dcc128bb714a9b32788a24cc825196e03f1",
       "review_evidence": "40 pages of Georgy Sobhy’s 1919 Cairo edition of The Martyrdom of Saint Helias paired with the named scholarly Coptic Scriptorium edition annotated by Lydia Bremer-McCollum and Caroline T. Schroeder (CC BY 4.0)."
+    },
+    "N27": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Ticha: a digital text explorer for Colonial Zapotec (Haverford College)",
+      "url_field": "item_url",
+      "host": "ticha.haverford.edu",
+      "sha256": "25bd1bba3f9a35910d320bd946e60cfa3b1f0d9c615f4aa4f550ca8217564ccd",
+      "review_evidence": "Publisher marks each of the 12 drawn handwritten documents \"Completed and Checked\" and the Te744 digital edition \"Percent Needs Review 0\". The draw rule (Zapotec, checked, page-aligned by one [page] marker per page, plus the reviewed edition; drop pages noting untranscribed signatures or under 150 characters) was fixed from publisher metadata before any reader ran. All 23 transcription fragments and stitched Deep Zoom scans were bit-identical across two independent downloads.",
+      "publisher_work": "https://ticha.haverford.edu/en/texts/handwritten/"
     },
     "N29": {
       "gt_origin": "external-human-verified",
@@ -431,6 +501,14 @@
       "sha256": "eed6a59660610f246654f65a2ce1bb1c0728c009583b78350c83c3e2ec9aa78e",
       "review_evidence": "40 folio sides of BULAC MS.ARA.609 (Šarḥ al-Durra al-bayḍāʾ, 1734) paired with expert-checked PAGE XML from the peer-reviewed RASAM dataset (ICDAR 2021, DOI 10.1007/978-3-030-86198-8_19, Apache 2.0)."
     },
+    "N41": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Beta maṣāḥǝft",
+      "url_field": "reference_url",
+      "host": "github.com",
+      "sha256": "da66d86be8e9e406da911e017db6cbbc2fc641bb3e7f840d73572d89078d905d",
+      "review_evidence": "40 handwritten Amharic folio sides (2r-93v) of BnF Éthiopien 616 / Griaule 308 (The History of the Land of Gondar, copied in Gondar on 5 September 1932 by ʾalaqā Yohannes of Lǝdatā) paired with the named scholarly TEI edition in Beta maṣāḥǝft (Denis Nosnitsin et al., CC BY-SA 4.0, pinned commit 8fdcf955f9ba). Folios with inline editorial tags or non-Ethiopic markup and the concluding regnal-year list (94r-94v) are excluded."
+    },
     "N42": {
       "gt_origin": "external-human-verified",
       "publisher": "DAILP (Northeastern University, Cherokees Writing the Keetoowah Way) with Yale Beinecke Library IIIF scans",
@@ -474,38 +552,6 @@
       "review_evidence": "All 22 body leaves (7–28, printed pp. 3–24) of Ḥayāt al-lugha al-ʿArabiyya (Tunis, 1931) are pinned at Arabic Wikisource quality level 4, validated in December 2026 by a contributor other than every level-3 proofreader (JazarF / NANöR). Mechanical rendering only; zero scan-based edits.",
       "publisher_work": "https://ar.wikisource.org/wiki/%D9%81%D9%87%D8%B1%D8%B3:%D8%AD%D9%8A%D8%A7%D8%A9_%D8%A7%D9%84%D9%84%D8%BA%D8%A9_%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9_-_%D8%A3%D8%AD%D9%85%D8%AF_%D8%A8%D9%8A%D8%B1%D9%85.pdf"
     },
-    "N7": {
-      "gt_origin": "external-human-unreviewed",
-      "publisher": "Japanese Wikisource contributors",
-      "url_field": "item_url",
-      "host": "ja.wikisource.org",
-      "sha256": "2ae8b5cc2f5a539746cb845ac91f55d0a8ebc3d7b8f64543e67f6a0f12fb3bdd",
-      "review_evidence": "23 leaves of the 1905 Kokkaron: 10 validated and 13 proofread. Pinned revisions, used as published without the page-status wrapper."
-    },
-    "N8": {
-      "gt_origin": "external-human-verified",
-      "publisher": "Persian Wikisource contributors",
-      "url_field": "item_url",
-      "host": "fa.wikisource.org",
-      "sha256": "e8d5fbff448ea44e1bde6a82961b21e6c30ddbde35a9b18584e6f8eb5f93485b",
-      "review_evidence": "37 validated leaves. Excluded the three with locally supplied issue headers."
-    },
-    "N9": {
-      "gt_origin": "external-human-verified",
-      "publisher": "Korean Wikisource contributors",
-      "url_field": "item_url",
-      "host": "ko.wikisource.org",
-      "sha256": "d6f1096ba51936ace9385e0a658941b1228fed3b4bd0a914337f0d6a68f88eb1",
-      "review_evidence": "40 validated leaves. Rendered the published body without restored folios or running heads."
-    },
-    "L24": {
-      "gt_origin": "external-human-unreviewed",
-      "publisher": "French Wikisource contributors",
-      "url_field": "reference_url",
-      "host": "fr.wikisource.org",
-      "sha256": "c6a822c91fc63ada37fc71bee69aab38d23da18ee881d30b68b21cd1707517b1",
-      "review_evidence": "40 proofread level 3 (Corrigée) French Wikisource revisions of Alfred Parépou's Atipa (1885), proofread in July 2023 by one contributor (account Darmo117, renamed Danÿa in 2024), matched to pinned Commons DjVu leaves 14–232 by a draw rule fixed before any reader ran. Verified bit-identical across two independent downloads of the DjVu and of all 40 revisions."
-    },
     "N50": {
       "gt_origin": "external-human-verified",
       "publisher": "Quattrini et al., SCAM (ICDAR 2026)",
@@ -514,15 +560,6 @@
       "sha256": "28d9b54500b3f0e5ece04150cb5d2f08a345813e9876f02ced3fa508171176ce",
       "review_evidence": "23 of the 24 SCAM-A pages (CLM 359, Vatican Borg.copt.109 cass. XXV fasc. 120 and cass. XXIX fasc. 159): diplomatic line transcriptions made by an expert Coptologist in CVAT and published with a peer-reviewed dataset paper under CC BY 4.0 (Hugging Face revision 53510134). The paper names no second reviewer. A page is kept only when the published line annotation and the separately published page RTF agree letter for letter ignoring whitespace; fasc. 159 f. 5r fails and is excluded. Mechanical extraction only; zero scan-based edits.",
       "publisher_work": "https://arxiv.org/abs/2606.15987"
-    },
-    "N27": {
-      "gt_origin": "external-human-verified",
-      "publisher": "Ticha: a digital text explorer for Colonial Zapotec (Haverford College)",
-      "url_field": "item_url",
-      "host": "ticha.haverford.edu",
-      "sha256": "25bd1bba3f9a35910d320bd946e60cfa3b1f0d9c615f4aa4f550ca8217564ccd",
-      "review_evidence": "Publisher marks each of the 12 drawn handwritten documents \"Completed and Checked\" and the Te744 digital edition \"Percent Needs Review 0\". The draw rule (Zapotec, checked, page-aligned by one [page] marker per page, plus the reviewed edition; drop pages noting untranscribed signatures or under 150 characters) was fixed from publisher metadata before any reader ran. All 23 transcription fragments and stitched Deep Zoom scans were bit-identical across two independent downloads.",
-      "publisher_work": "https://ticha.haverford.edu/en/texts/handwritten/"
     },
     "N51": {
       "gt_origin": "external-human-verified",
@@ -533,15 +570,6 @@
       "review_evidence": "22 single-document, two-canvas (1r/1v) Cambridge University Library Cairo Geniza leaves whose published, peer-reviewed scholarly transcriptions (S. D. Goitein, Moshe Gil, Mordechai Akiva Friedman, Eliyahu Ashtor and Amir Ashur) are mirrored in princetongenizalab/pgp-text at pinned commit 89c72c65 (CC BY-NC 4.0) with explicit IIIF data-canvas alignment. Each kept canvas consists solely of <ol><li> diplomatic lines with zero editorial brackets, slashes, parentheses, ellipses or question marks, zero cross-canvas side leakage, and >= 350 characters. Mechanical extraction only; zero scan-based edits.",
       "publisher_work": "https://doi.org/10.5281/zenodo.15839055"
     },
-    "N24": {
-      "gt_origin": "external-human-unreviewed",
-      "publisher": "Burmese Wikisource contributors",
-      "url_field": "reference_url",
-      "host": "my.wikisource.org",
-      "sha256": "caa5f1ca289c720b57a67258f78e9889090afe17b69620fd1b469d4ce69f16c3",
-      "review_evidence": "40 pinned proofread (level 3) revisions, all by the one contributor who photographed the edition and transcribed it (2022–2025); no page has a second-contributor validation. Rendered the published verse paragraphs and the editor's footnotes (in reference order) mechanically; pages with images, poems, block quotes, nowiki or other unreviewed markup, or under 200 Burmese characters, were excluded, not amended.",
-      "publisher_work": "https://my.wikisource.org/wiki/%E1%80%A1%E1%80%8A%E1%80%BD%E1%80%BE%E1%80%94%E1%80%BA%E1%80%B8:%E1%80%94%E1%80%94%E1%80%B9%E1%80%92%E1%80%AE%E1%80%9E%E1%80%B1%E1%80%94%E1%80%95%E1%80%BB%E1%80%AD%E1%80%AF%E1%80%B7.pdf"
-    },
     "N52": {
       "gt_origin": "external-human-verified",
       "publisher": "Kevin Donnelly & Sh. Yahya Ali Omar (2015, GPL-3.0-or-later)",
@@ -551,39 +579,6 @@
       "review_evidence": "40 handwritten Swahili Ajami pages evenly drawn from the 69 pure verse body pages (p002-p070) of Manuscript R of Utendi wa Ja'far (Kevin Donnelly & Sh. Yahya Ali Omar, 2015, GPL-3.0-or-later). 100% of the Arabic-script Swahili reference text comes verbatim from the published JaafariR.csv (384 stanzas, 768 ruled lines). Under the owner's 2026-12-17 narrow exception, page-start alignment was read from Jan Knappert's red Western-Arabic marginal stanza numerals and tick marks on the full-resolution JaafariR_ms.pdf scans (different script from the Arabic-script Swahili text); all 71 text pages tile all 768 half-stanzas with zero gaps and zero overlaps. Page 1 (un-transcribed Arabic basmala) and page 71 (Arabic colophon) are excluded.",
       "publisher_work": "https://kevindonnelly.org.uk/swahili/jaafari/"
     },
-    "N41": {
-      "gt_origin": "external-human-verified",
-      "publisher": "Beta maṣāḥǝft",
-      "url_field": "reference_url",
-      "host": "github.com",
-      "sha256": "da66d86be8e9e406da911e017db6cbbc2fc641bb3e7f840d73572d89078d905d",
-      "review_evidence": "40 handwritten Amharic folio sides (2r-93v) of BnF Éthiopien 616 / Griaule 308 (The History of the Land of Gondar, copied in Gondar on 5 September 1932 by ʾalaqā Yohannes of Lǝdatā) paired with the named scholarly TEI edition in Beta maṣāḥǝft (Denis Nosnitsin et al., CC BY-SA 4.0, pinned commit 8fdcf955f9ba). Folios with inline editorial tags or non-Ethiopic markup and the concluding regnal-year list (94r-94v) are excluded."
-    },
-    "L20": {
-      "gt_origin": "external-human-verified",
-      "publisher": "French Wikisource contributors",
-      "url_field": "reference_url",
-      "host": "fr.wikisource.org",
-      "sha256": "c7750f197f1f482f46ad3f20ffe5c4b0609c659b158cc457ba0e4228404942c4",
-      "review_evidence": "All 20 odd-numbered (Mauritian Creole recto) leaves in Part I (Contes et Légendes, leaves 35–419, printed pp. 5–389) of Charles Baissac’s Le Folk-lore de l’Île-Maurice (1888) validated at quality 4 (Validée) on French Wikisource by a second distinct contributor account (Newnewlaw / Lorlam / Acélan at level 3 to Sixdegrés / Khardan at level 4). Tier 1 under the 2026-12-17 Hybrid rule. Five full-page Mauritian Creole rectos and 15 end-of-tale Creole rectos with a continued French editorial footnote below the rule (77.9% Mauritian Creole, 22.1% French). Extracted deterministically from pinned revisions with printed-form {{corr}} expansion; verified byte-identical across two independent downloads."
-    },
-    "L37": {
-      "gt_origin": "external-human-verified",
-      "publisher": "ITEM (UMR 8132 CNRS–ENS) / Claire Riffard & Clément Plancq",
-      "url_field": "reference_url",
-      "host": "github.com",
-      "sha256": "469b0b2ba982a295c0b041baf4cf9fcd1167f5efe4851b0a0e3a6a809ce66d2f",
-      "review_evidence": "All 20 complete single-page Malagasy archival leaves (19 faded 1925–1928 typescripts and 1 cursive handwritten manuscript leaf, p12 / poem 20; 21,926 chars) from Jean-Joseph Rabearivelo’s Poèmes épars en malgache (Antananarivo, Madagascar), edited by Claire Riffard (ITEM, UMR 8132 CNRS–ENS) and encoded/reviewed in TEI-XML by Clément Plancq (Lattice) under CC BY-SA 4.0 at pinned commit d6602790a55fb024dbe3dc94538a51b15c66c0c3 (SHA-256 3ffbaf95252a4b43b745e9e4e084de7e25f9a3c1adf9bb3e2a46574aa0f6f8f1). Tier 1 under the 2026-12-17 Hybrid rule. Full-resolution EMAN archival JPEGs (~1,900x2,500 px) verified visually 20/20 for 1-to-1 full-page coverage; extracted deterministically and reproduced byte-identically across two independent downloads."
-    },
-    "L12": {
-      "gt_origin": "external-human-verified",
-      "publisher": "CorColombia, Corpus histórico del español de Colombia (GRAFILA, Université de Lausanne; CHARTA network)",
-      "url_field": "item_url",
-      "host": "grafila.unil.ch",
-      "sha256": "33704e2211d98f9c9b622a2d52ebbbb017f0735bfa7bde2e4cbdd74d91cd542a",
-      "review_evidence": "Scholarly paleographic edition of the Ospina family letters (EAFIT archive) under the CHARTA transcription criteria; the project director, Elena Diez del Corral Areta, edited (transcribed or reviewed) every manuscript (site, Investigadores). Each folio opens with <pb facs=> naming its facsimile, so text and scan pair deterministically. The draw rule (letters with facsimiles; drop pages with gaps or supplied letters, under 150 characters, or facsimiles under 700 px; one page per letter in SHA-256 order of the id, then second pages, to 40) was fixed from the edition's markup and metadata before any reader ran. All 40 edition fragments and facsimiles were bit-identical across two independent downloads. All rights reserved; publish_image false; European-language source allowed by the owner on 2026-12-17 (South America counted apart from the Caribbean).",
-      "publisher_work": "https://grafila.unil.ch/corcolombia/"
-    },
     "N53": {
       "gt_origin": "external-human-verified",
       "publisher": "TariMa project (CNRS / BULAC / IREMAM / MMSH / Calfa)",
@@ -592,15 +587,6 @@
       "sha256": "71e63ddbc8664436d73804c379432eee35f7e108a2857b95c502bd32c88b80ca",
       "review_evidence": "20 full pages from five 19th-century Maghrebi Arabic historical manuscripts at BULAC (MS.ARA.410, 427, 436C, 453, 794): all 22 BULAC manuscript pages in the TariMa ground truth except two MS.ARA.453 pages that fail the main-text checks. Reference text is the TariMa project's published PAGE XML (supervised by Antoine Perrier, CNRS; Apache-2.0, pinned commit b2ba9b4760b0), transcribed under the RASAM guidelines and published with the peer-reviewed RASAM 2 dataset paper (Vidal-Gorène et al., CHR 2024, CEUR vol. 3834). MainZone lines are joined top to bottom by baseline and NFC-normalized; no text is edited. Images are BULAC IIIF JPEGs (public domain).",
       "publisher_work": "https://github.com/calfa-co/tarima"
-    },
-    "L23": {
-      "gt_origin": "external-human-verified",
-      "publisher": "Cartas Brasileiras (1809-2000), Vol. 1, CD 1, edição fac-similada (CE-DOHS, Universidade Estadual de Feira de Santana; UEFS Editora, 2011)",
-      "url_field": "item_url",
-      "host": "web.archive.org",
-      "sha256": "253d7f74588fb22e3780a8960f4326470420433e3c4672b3539a1697849b8c13",
-      "review_evidence": "Scholarly semi-diplomatic edition of 208 letters (IGHB archive, Salvador) published as a book by a university press, organised by Zenaide de Oliveira Novais Carneiro with named text editors (Mariana Fagundes de Oliveira, Klebson Oliveira, Adilson Silva de Jesus) and proof review. From PDF page 190 on each page holds one facsimile image beside the edition of exactly that page, so text and scan pair deterministically. The draw rule (pages with one image of at least 500 px; reference = body-size non-italic text, italic expansions, descriptions and folio labels dropped; drop pages with footnotes, editorial marks or under 150 characters; keep letters whose CE-DOHS catalogue place is Brazilian; one page per letter in SHA-256 order of 'Carta N', then second pages, to 40) was fixed from a font and image census before any reader ran. Two independent extractions gave identical image and reference hashes for all 40 pages. The publisher's server no longer answers, so the source PDF is the Internet Archive capture of 2021-08-12 (SHA-256 ba993f9e50f785875de074e54cbed98e027c82d73df90091cf2121cbb93f6151). All rights reserved; publish_image false; third South American European-language source allowed once by the owner on 2026-12-17.",
-      "publisher_work": "http://www5.uefs.br/cedohs/xml/corpora.html"
     },
     "N54": {
       "gt_origin": "external-human-verified",
@@ -631,18 +617,40 @@
       "review_evidence": "40 full pages from the official NorHand v3 test split (Zenodo 10255840, DOI 10.5281/zenodo.10255840, CC BY 4.0; 81 pages, one per writer): manual transcriptions published as PAGE XML with Transkribus ground-truth status (80 GT, 1 FINAL), the NorHand dataset having a peer-reviewed paper (Maarand et al., DAS 2022). Draw: 52 of 81 pages meet a fixed completeness rule (no empty line, >=15 lines, >=400 chars, no line >200 chars, dated) after dropping 3 whose Digimanus id is also a CHURRO-DS train row (208401, 25418, 65922); the 40 are even ranks of the date-sorted list. Text extracted deterministically (regions top to bottom by min Y, lines by mean Y, NFC; zero text edits). Caveat: the v3 test pages are not individually documented as second-reader reviewed. CHURRO-DS includes norhand, so CHURRO-3B and CHURRO-DS-trained or NorHand-trained models are excluded.",
       "publisher_work": "https://zenodo.org/records/10255840"
     },
-    "E19": {
+    "N57": {
       "gt_origin": "external-human-verified",
-      "track": "depth",
-      "publisher": "CREMMA-AN-TestamentDePoilus (Archives nationales / ALMAnaCH Inria Paris / Centre Jean Mabillon; Chagué, Clérice, Mazoue & Van Kote)",
+      "publisher": "D-Scribes Zenon Papyri (Marthot-Santaniello and Hodel, Universities of Basel and Bern)",
       "url_field": "reference_url",
-      "host": "raw.githubusercontent.com",
-      "sha256": "16140ef956b5c0b985c67e5299d91680de85e5badd2699ced16c67b2b0c8883e",
-      "review_evidence": "40 full pages (one page per distinct soldier's will, 40 unique writers) from batch-2 of CREMMA-AN-TestamentsDePoilus (Zenodo DOI 10.5281/zenodo.10177106, CC BY 4.0): edited human transcriptions from the Archives nationales Testaments de Poilus project with named quality-control editors in htr-united.yml (E. de Champs, F. Clavaud, P. Charbonnier, C. Nougaret, A. Chagué, T. Clérice, S. Dechavanne). Draw: 43 of 62 unique batch-2 wills meet a fixed completeness rule (>=12 lines, >=300 chars, <=200 chars/line, no empty lines); the 40 are evenly spaced ranks sorted by will ID. Text extracted deterministically from ALTO v4 XML (TextBlocks ordered top-to-bottom, tie-breaking left-to-right; TextLines top-to-bottom; NFC; zero text edits). CHURRO-DS includes cremma-testament (187 train rows), so CHURRO-3B and CHURRO-DS-trained or CREMMA-Testaments-trained models are excluded from scoring on E19.",
-      "publisher_work": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus"
+      "host": "zenodo.org",
+      "sha256": "db750d24e02245b8c927bdf5c1754ef91ec02932fe4542e4fd3e4ccbd5fe23e0",
+      "review_evidence": "21 Ptolemaic Greek documentary papyri (3rd c. BCE, Zenon archive, Philadelphia, Fayum) from the D-Scribes Ground-Truthed Data Set of Zenon Papyri for HTR by Isabelle Marthot-Santaniello and Tobias Hodel (Zenodo 6565706, DOI 10.5281/zenodo.6565706, CC BY 4.0). Diplomatic original-script Greek Unicode PAGE XML extracted deterministically in ReadingOrder with per-line whitespace collapsed and NFC-normalized; 2 short fragments (<80 chars) and 4 papyri with Private Use Area (Unicode category Co) numeral glyphs deterministically excluded."
+    },
+    "N7": {
+      "gt_origin": "external-human-unreviewed",
+      "publisher": "Japanese Wikisource contributors",
+      "url_field": "item_url",
+      "host": "ja.wikisource.org",
+      "sha256": "2ae8b5cc2f5a539746cb845ac91f55d0a8ebc3d7b8f64543e67f6a0f12fb3bdd",
+      "review_evidence": "23 leaves of the 1905 Kokkaron: 10 validated and 13 proofread. Pinned revisions, used as published without the page-status wrapper."
+    },
+    "N8": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Persian Wikisource contributors",
+      "url_field": "item_url",
+      "host": "fa.wikisource.org",
+      "sha256": "e8d5fbff448ea44e1bde6a82961b21e6c30ddbde35a9b18584e6f8eb5f93485b",
+      "review_evidence": "37 validated leaves. Excluded the three with locally supplied issue headers."
+    },
+    "N9": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Korean Wikisource contributors",
+      "url_field": "item_url",
+      "host": "ko.wikisource.org",
+      "sha256": "d6f1096ba51936ace9385e0a658941b1228fed3b4bd0a914337f0d6a68f88eb1",
+      "review_evidence": "40 validated leaves. Rendered the published body without restored folios or running heads."
     }
   },
-  "readme_sha256": "e63cdea2d393f4857f1027e159e4f82787c381ae629e0b5b7efa04f4454fcf84",
+  "readme_sha256": "3be24e0025aaf711ff9346c47a850f5cc432aa4ca3cb4999a458f44ce670cd74",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -735,6 +743,7 @@
     "n54_malay_customs_jawi.py": "97c8b36de49ae3e2cca5e97e85f03052cb1635301f6395289b91ef8a114c1746",
     "n55_pinkas_hebrew.py": "1d248dfe1864be82b716416a0e131eff0ce863d8e7d1a216d72898d1505b77df",
     "n56_norhand_norwegian.py": "65e08ab0b36a218c4a1b1193268e3f50ee51621486f1d0ff4980c58085da32f1",
+    "n57_zenon_papyri.py": "fe3caa362eeab0fc6e5a36ea2abba3c7dced37287b064c2482bed0faafb9a72e",
     "n7_kokkaron.py": "1529ea50a96c83700927833c127f7c7082d041f4d203fcd7156bb41069524cc6",
     "n7_sol.py": "8daf3af9bc17c127d0ed4573b58908cec9b1a46cab4c09fa977fa8b203e7e34d",
     "open_sweep_collect.py": "b1a8084aa2744e8ee5e47d83a5f16cb3445b3256655d3d1ed737ff5aafa27ff0",

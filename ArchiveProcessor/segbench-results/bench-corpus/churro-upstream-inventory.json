@@ -71,7 +71,9 @@
       },
       "total_rows": 26,
       "region_bucket": "africa_north_sahel",
-      "tapped_strata": []
+      "tapped_strata": [
+        "N57"
+      ]
     },
     {
       "dataset_id": "hisclima",

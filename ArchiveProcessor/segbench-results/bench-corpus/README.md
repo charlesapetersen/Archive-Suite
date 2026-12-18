@@ -2466,3 +2466,48 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e19_cremma_testaments.py \
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-e19-cremma-testaments-freeze.md).
+
+## N57 — Zenon Archive Greek documentary papyri (D-Scribes, 3rd century BCE)
+
+Twenty-one Ptolemaic Greek documentary papyri from the Zenon archive
+(Philadelphia, Fayum, Egypt; 3rd century BCE, c. 260–240 BCE) — private
+letters, accounts, memoranda, and petitions — drawn from the D-Scribes
+*Ground-Truthed Data Set of Zenon Papyri for Handwritten Text Recognition*
+(Isabelle Marthot-Santaniello and Tobias Hodel, Universities of Basel and Bern;
+CC BY 4.0). Of the 27 JPG+PageXML pairs in the deposit (5 additional JPGs have
+no XML), the builder deterministically selects all 21 papyri that meet the
+80-character floor and contain no Private Use Area (Unicode category `Co`)
+numeral glyphs, excluding 2 short fragments (`P.Cair.Zen.III.59411` at 51 chars
+and `P.Cair.Zen.III.59420` at 35 chars) and 4 papyri with PUA numeral signs
+(`P.Cair.Zen.II.59263r`, `III.59377`, `III.59418`, `III.59433`). This is the
+benchmark's first `Pre-0 BCE` (`pre0`) stratum, tagged `"track": "breadth"`
+(`W52.bench-expand-strata-africa-north-sahel`).
+[Zenodo deposit (6565706)](https://zenodo.org/records/6565706) ·
+[DOI `10.5281/zenodo.6565706`](https://doi.org/10.5281/zenodo.6565706) ·
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The reference text is Tier 1 (`external-human-verified`): manual diplomatic
+transcriptions by papyrologists published as Transkribus PAGE XML in
+original-script Greek Unicode (no transliteration, preserving *scriptio
+continua* and lunate sigma `ϲ`, without editorial restorations). The builder
+verifies every JPG and XML against its pinned Zenodo MD5, reads regions in
+PAGE XML `ReadingOrder` and lines top to bottom, deterministically collapses
+per-line multi-space lacuna runs to single spaces, and NFC-normalizes the
+joined lines without altering any text (4,941 characters across 258 lines on
+21 papyri). Images are the original deposit JPEGs, dimensions matched to each
+PAGE XML.
+
+CHURRO-DS includes `papyri` as an upstream source (all 21 papyri appear in
+CHURRO-DS: 12 train, 3 dev, 6 test), so `CHURRO-3B` and any CHURRO-DS-trained
+or D-Scribes Zenon-trained specialist models are excluded from scoring on
+`N57`. The pinned CHURRO-DS audit confirmed zero manifest duplicates and zero
+intra-draw perceptual duplicates (210 pairs); dev/test perceptual comparison
+was skipped because the archive volume was offline, and membership is already
+established by identifier and passage hits.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n57_zenon_papyri.py \
+  /path/to/zenodo-6565706 /tmp/w52-n57-stage
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-africa-north-sahel-n57-zenon-freeze.md).
