@@ -37,11 +37,35 @@ def version(name: str) -> str | None:
         return None
 
 
+def preload_cuda_libs() -> None:
+    """faster-whisper's CTranslate2 wheels need cuBLAS 12 and cuDNN 9; when the runtime's torch ships others, load the
+    pip-supplied ones globally first (the faster-whisper README's fix, without restarting for LD_LIBRARY_PATH)."""
+    import ctypes
+    import glob
+    import site
+
+    pip("nvidia-cublas-cu12", "nvidia-cudnn-cu12==9.*")
+    for pattern in ("nvidia/cublas/lib/libcublasLt.so.12", "nvidia/cublas/lib/libcublas.so.12",
+                    "nvidia/cudnn/lib/libcudnn*.so.9"):
+        for root in site.getsitepackages():
+            for lib in sorted(glob.glob(os.path.join(root, pattern))):
+                try:
+                    ctypes.CDLL(lib, mode=ctypes.RTLD_GLOBAL)
+                except OSError as error:
+                    print(f"preload {lib}: {error}", flush=True)
+
+
 def load_faster():
     pip("faster-whisper")
+    try:
+        preload_cuda_libs()
+    except Exception as error:  # the warm-up below decides whether faster-whisper works
+        print(f"CUDA library preload skipped ({type(error).__name__}: {error})", flush=True)
+    import numpy as np
     from faster_whisper import WhisperModel
 
     model = WhisperModel("large-v3", device="cuda", compute_type="float16")
+    list(model.transcribe(np.zeros(16000, dtype=np.float32))[0])  # a CUDA library mismatch fails here, not mid-run
 
     def transcribe(path: str) -> dict:
         segments, info = model.transcribe(path, beam_size=5, condition_on_previous_text=False)
@@ -89,6 +113,7 @@ def main() -> int:
         transcribe_probe = True
     except Exception as error:
         print(f"faster-whisper unavailable ({type(error).__name__}: {error}); using openai-whisper", flush=True)
+        status["fallbackReason"] = f"{type(error).__name__}: {error}"[:500]
         transcribe, model_id, package = load_openai()
         transcribe_probe = False
     readings = {}  # audioSHA256 -> a finished result, so a recording shared by several documents is read once
@@ -118,6 +143,7 @@ def main() -> int:
                 # A CUDA library mismatch in faster-whisper surfaces on the first call, not at load.
                 print(f"faster-whisper failed ({type(error).__name__}: {error}); switching to openai-whisper",
                       flush=True)
+                status["fallbackReason"] = f"{type(error).__name__}: {error}"[:500]
                 transcribe, model_id, package = load_openai()
                 transcribe_probe = False
                 try:
