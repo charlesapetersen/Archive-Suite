@@ -150,4 +150,7 @@ enum DefaultsKeys {
 
     // Processing history (bounded log of completed Process-Files runs; JSON-encoded [ProcessingRun])
     static let processingHistory = "processingHistory"
+
+    // W52.proc-pdf-settings-wizard: Scanned PDFs mode's own choices, one JSON `ScannedPDFSettings` value
+    static let scannedPDFSettings = "scannedPDFSettings"
 }

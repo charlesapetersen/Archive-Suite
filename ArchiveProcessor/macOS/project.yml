@@ -169,6 +169,8 @@ targets:
       - path: Sources/ArchiveProcessor/OCR/ContainerDetectionInputs.swift
       - path: Sources/ArchiveProcessor/OCR/OCRLocalFallback.swift
       - path: Sources/ArchiveProcessor/Settings/SettingsAdvisorIntake.swift
+      - path: Sources/ArchiveProcessor/Settings/ScannedPDFSettings.swift
+      - path: Sources/ArchiveProcessor/Models/DefaultsKeys.swift
       - path: Sources/ArchiveProcessor/Views/ProcessingStageMeter.swift
       - path: Sources/ArchiveProcessor/Views/ReviewWindowPresenter.swift
       - path: Sources/ArchiveProcessor/Views/ArchiveThumbnail.swift
@@ -182,6 +184,8 @@ targets:
       - sdk: AppIntents.framework
       - package: ArchiveCore
         product: ArchiveCore
+      - package: VisionOCRKit
+        product: VisionOCRKit
     settings:
       base:
         SWIFT_VERSION: "6.0"

@@ -13,6 +13,8 @@ struct ContentView: View {
     @AppStorage(DefaultsKeys.readContainerLabels) private var readContainerLabels = true
 #if DEBUG
     @State private var shortcutTestDialog = ""
+    @State private var showsScannedPDFSetup = ProcessorUITestConfiguration.showsScannedPDFSetup
+    @State private var scannedPDFSetupResult = ""
     @State private var mode: Mode = (
         ProcessInfo.processInfo.environment["LIVECAPTURE_AUTOSTART"] == "1"
         || ProcessorUITestConfiguration.showsLiveCaptureFinishingScrim
@@ -116,6 +118,7 @@ struct ContentView: View {
             if let memory = ProcessorUITestConfiguration.scanMemory {
                 processor._uiTestShowScanMemory(window: memory.window, pages: memory.pages)
             }
+            if ProcessorUITestConfiguration.resetsScannedPDFSettings { ScannedPDFSettingsStore.reset() }
 #endif
 #if DEBUG
             // W40.a5: the env-gated drivers are Debug-only; a Release build carries none of them.
@@ -196,6 +199,19 @@ struct ContentView: View {
         .overlay(alignment: .bottomLeading) {
             if let result = processor.uiTestFlaggedResult {
                 Text(result).font(.caption).padding(4).accessibilityIdentifier("ap.uitest.flaggedResult")
+            }
+            if !scannedPDFSetupResult.isEmpty {
+                Text(scannedPDFSetupResult).font(.caption).padding(4).accessibilityIdentifier("ap.uitest.scannedPDFSetup")
+            }
+        }
+        .sheet(isPresented: $showsScannedPDFSetup) {
+            // W52.proc-pdf-settings-wizard: the wizard on its own until W52.proc-pdf-ui gives the mode its entry points.
+            ScannedPDFSetupWizard(initial: ScannedPDFSettings.load()) { saved in
+                showsScannedPDFSetup = false
+                let s = ScannedPDFSettings.load()
+                scannedPDFSetupResult = saved == nil ? "cancelled"
+                    : "saved \(s.outputMode.rawValue) \(s.textFormat.rawValue) setup=\(s.hasCompletedSetup) "
+                      + "jbig2=\(s.useJBIG2) photo=\(s.photoDetail.rawValue) notes=\(s.linkPrintedNotes) reader=\(s.readerTag)"
             }
         }
 #endif

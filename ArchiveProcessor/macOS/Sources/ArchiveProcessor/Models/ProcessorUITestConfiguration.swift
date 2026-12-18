@@ -252,6 +252,10 @@ enum ProcessorUITestConfiguration {
     }
 
     static var showsGemmaOffer: Bool { isActive && arguments.contains("-APUITestGemmaOffer") }
+    /// W52.proc-pdf-settings-wizard: open the Scanned PDFs setup wizard at launch (the mode's own entry points arrive with
+    /// W52.proc-pdf-ui); `-APUITestResetScannedPDF` first forgets its saved settings, so a test starts from a fresh setup.
+    static var showsScannedPDFSetup: Bool { isActive && arguments.contains("-APUITestScannedPDFSetup") }
+    static var resetsScannedPDFSettings: Bool { isActive && arguments.contains("-APUITestResetScannedPDF") }
     static var showsLabelFallback: Bool { isActive && arguments.contains("-APUITestLabelFallback") }
 
     @MainActor static func receiveLabelFallback(in session: CaptureSession) {
