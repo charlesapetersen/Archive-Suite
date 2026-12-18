@@ -40908,6 +40908,14 @@
     "pages": 40
    },
    {
+    "stratum": "N55",
+    "language": "Hebrew",
+    "script": "Hebr",
+    "era": "17th century (1640\u20131675)",
+    "kind": "Early modern cursive Hebrew communal minute book (pinkas)",
+    "pages": 22
+   },
+   {
     "stratum": "N7",
     "language": "Japanese",
     "script": "Jpan",
@@ -85538,6 +85546,146 @@
      "sample_image_url": null
     },
     {
+     "id": "N55",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "frozen_unscored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1500_1750",
+     "era_label": "1500\u20131750 (Early Modern)",
+     "period_detail": "1640\u20131675",
+     "script": "Hebrew (Ashkenazi cursive)",
+     "languages": "Hebrew",
+     "kind": "Handwritten communal minute book (pinkas)",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 22,
+     "countries": [
+      "DE"
+     ],
+     "place": "Frankfurt am Main, Germany",
+     "place_precision": "provenance",
+     "place_basis": "Twenty-two full pages from the seventeenth-century Frankfurt am Main Jewish community minute book (pinkas), dated 1640\u20131675 and naming 'q\"q Vrankburt' (the Holy Community of Frankfurt) directly in the communal enactments (Pages 105_2 and 121_1), from The Pinkas Dataset (Kurar Barakat, Rabaev & El-Sana, ICDAR 2019; Zenodo 3569694, CC BY 4.0). The pin uses Frankfurt am Main coordinates (GeoNames 2925533).",
+     "lon": 8.68417,
+     "lat": 50.11552,
+     "x": 499.89,
+     "y": 97.01,
+     "best_cloud": null,
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Twenty-two full pages from the seventeenth-century Frankfurt am Main Jewish community minute book (pinkas) in Ashkenazi cursive Hebrew script (with early modern Western Yiddish legal/communal terms), from The Pinkas Dataset (Kurar Barakat, Rabaev & El-Sana, ICDAR 2019; Zenodo 3569694, CC BY 4.0). Track 2 depth stratum. CHURRO-DS draws on Pinkas, so CHURRO-trained and Pinkas-trained models are excluded here.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://zenodo.org/records/3569694"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 105_1.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 105_2.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 107_1.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 112_1.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 112_2.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 113_2.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 114_2.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 115_1.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 116_2.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 121_1.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 122_1.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 122_2.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 127_2.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 130_1.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 131_1.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 131_2.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 132_1.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 132_2.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 133_1.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 133_2.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 134_1.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/3569694#pinkas_dataset/pinkas_dataset_images_and_xmls/Page 134_2.xml"
+      }
+     ],
+     "licences": [
+      "The Pinkas Dataset (Kurar Barakat, Rabaev & El-Sana, ICDAR 2019; Zenodo 3569694): Creative Commons Attribution 4.0 International (CC BY 4.0)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "N40",
      "corpus": "extension",
      "gt_origin": "external-human-verified",
@@ -86172,11 +86320,11 @@
     }
    ],
    "summary": {
-    "captured_strata": 92,
-    "captured_pages": 3587,
+    "captured_strata": 93,
+    "captured_pages": 3609,
     "frozen_pages": 895,
-    "extension_pages": 2697,
-    "total_pages": 3592,
+    "extension_pages": 2719,
+    "total_pages": 3614,
     "local_ready": 27,
     "open_ready": 7,
     "cloud_leads": 20,
