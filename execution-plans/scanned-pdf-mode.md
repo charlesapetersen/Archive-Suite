@@ -8,7 +8,7 @@ items:
   - 2: W52.proc-pdf-helper-bundle (DONE)
   - 3: W52.proc-pdf-settings-wizard (DONE)
   - 4: W52.proc-pdf-engine (DONE)
-  - 5: W52.proc-pdf-spreads-and-resume (OPEN)
+  - 5: W52.proc-pdf-spreads-and-resume (DONE)
   - 6: W52.proc-pdf-ui (OPEN)
   - 7: W52.proc-pdf-closeout (OPEN, closeout gate)
 -->
@@ -137,6 +137,7 @@ W52.proc-pdf-helper-bundle ─────────────────�
   - Persist each completed page's reading, placed `Observation` boxes, `inkBoxes`, and optional handwritten `textPage` atomically (append/per-page JSON + manifest).
   - On start (and on opening Scanned PDFs mode), discover unfinished matching checkpoints; skip already-journaled pages on resume; invalidate/clean stale checkpoints when the source file or settings fingerprint changed (and prune abandoned checkpoints >30 days old).
   - **Delete a file's checkpoint only after verified atomic publish succeeds.**
+- **Shipped (2026-12-18):** `OCR/ScannedPDF/ScannedPDFSpreads.swift` (`ScannedPDFSpreadPlan` {order, spreads: [{sourcePageIndex, crop}]}, `approving(_:)`; `ScannedPDFSpreads.detect` / `preview` / `writeSplitCopy`) and `ScannedPDFCheckpoint.swift` (`ScannedPDFCheckpointStore.standard` / `open` / `unfinished` / `prune`, `ScannedPDFCheckpoint`, `ScannedPDFCheckpointKey`). `ScannedPDFEngine.Request` gained `spreads` and `checkpoints`; `ScannedPDFProcessor` gained `spreadReview` (`(job, plan) async -> Set<Int>` of zero-based pages to split; nil splits all found), `checkpoints` (default `.standard`) and `unfinishedRuns()` for Stage 6's `Resume unfinished…` notice. Detection runs a page at a time and keeps only each cut (the plan's `detectPDFSpreads` keeps every candidate's image). A file reopened with matching bytes and settings resumes on its own. VisionOCRKit gained `CompressedDocument.hasCopiableMarks` and `TextLayer.Lines: Codable`. Only page-reader runs are journalled: the built-in reader's whole-file recognition has no per-page hook (`W52.proc-pdf-resume-builtin`). Verified by `ScannedPDFSpreadsResumeTests` (8/8, the four checks below) and a same-family Tier-2 review (2 MEDIUM + 5 LOW fixed).
 - **Done when:** Deterministic tests prove (a) 2-up spread split produces expected page count/order, preserves unsplit pages, and refuses annotated split pages when `preserveAnnotations` is on; (b) cancelling at page 2 of 4 and resuming skips pages 1–2 and yields an output matching an uninterrupted run; (c) modifying the source PDF or reader setting invalidates the old checkpoint; (d) checkpoint is removed only after verified publish. Tier-2 adversarial review clean.
 
 ### Stage 6 — `W52.proc-pdf-ui`

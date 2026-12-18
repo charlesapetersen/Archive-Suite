@@ -39,8 +39,9 @@ status=0
 code() { grep -HnE "$1" "${files[@]}" | grep -vE '^\./[^:]+:[0-9]+:\s*//' || true; }
 fail() { echo "FAIL $1"; echo "$2" | sed 's/^/  /'; status=1; }
 
-# 1. A child process is made only where it was reviewed: adb/iproxy, qpdf, the agent CLIs, and the supervisor.
-hits=$(code '(^|[^A-Za-z0-9_])Process(\(\)|\.run\()|:[[:space:]]*Process[[:space:]]*=|NSTask|posix_spawn|(^|[^A-Za-z0-9_.])system\(' | grep -vE '^\./(Net/USBBridge|OCR/SearchableArchival|OCR/LocalAgentClient)\.swift:' || true)
+# 1. A child process is made only where it was reviewed: adb/iproxy, qpdf (SearchableArchival, and Scanned PDFs mode's
+#    spread splice, which launches only `CompressedPage.qpdf`), the agent CLIs, and the supervisor.
+hits=$(code '(^|[^A-Za-z0-9_])Process(\(\)|\.run\()|:[[:space:]]*Process[[:space:]]*=|NSTask|posix_spawn|(^|[^A-Za-z0-9_.])system\(' | grep -vE '^\./(Net/USBBridge|OCR/SearchableArchival|OCR/ScannedPDF/ScannedPDFSpreads|OCR/LocalAgentClient)\.swift:' || true)
 [ -n "$hits" ] && fail "a child process is started outside the reviewed files (a model server goes through $seam):" "$hits"
 
 # 2. Match the runner name even if its arguments start on another line. For Codex, allow one occurrence

@@ -174,3 +174,24 @@ public enum TextLayer {
         }
     }
 }
+
+// A page's lines saved and read back whole, each line's turn and strip included, so a host that journals a page's
+// placement (Scanned PDFs mode's crash-resume, W52.proc-pdf-spreads-and-resume) writes the same layer after a restart
+// as it would have written straight through. `Observation`'s own `Codable` is the shape.
+extension TextLayer.Placement: Codable {}
+
+extension TextLayer.Lines: Codable {
+    private enum CodingKeys: String, CodingKey { case observations, placement }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(observations: try c.decode([SearchableWriter.Observation].self, forKey: .observations),
+                  placement: try c.decode(TextLayer.Placement.self, forKey: .placement))
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(observations, forKey: .observations)
+        try c.encode(placement, forKey: .placement)
+    }
+}

@@ -198,6 +198,15 @@ enum ScannedPDFEngine {
         /// The exact suffix used when reserving `destination` (e.g. `".ocr.pdf"`, `".pdf"`, `".json"`), so a
         /// collision retry during publish preserves the source's stem without stripping `".ocr.pdf"` twice.
         var destinationSuffix: String? = nil
+        /// The approved facing-page spreads to split (`ScannedPDFSpreads`); nil or empty: the pages as they are.
+        var spreads: ScannedPDFSpreadPlan? = nil
+        /// Where each page a page reader reads is journalled, so a run that stops resumes at the first unread page
+        /// (`ScannedPDFCheckpoint`); nil: no journal.
+        var checkpoints: ScannedPDFCheckpointStore? = nil
+        /// What picks the model behind `readerName` (`ScannedPDFRunRoute.identity`), for the journal's key.
+        var readerIdentity = ""
+        /// Notes the coordinator made before the run (a spread search that could not run), reported with the file's.
+        var notes: [String] = []
     }
 
     struct Outcome: Sendable {
@@ -214,6 +223,12 @@ enum ScannedPDFEngine {
         case failed(String)
         case cancelled
         case needsPassword
+    }
+
+    /// The PDF the engine reads and writes from: the source itself, or its split copy (unlocked) when spreads are split.
+    private struct Input: Sendable {
+        let url: URL
+        let password: String?
     }
 
     /// Runs one file. `reader` nil: the engine's own recognition reads the pages (the built-in reader, Vision OCR's
@@ -237,29 +252,83 @@ enum ScannedPDFEngine {
             let ext = request.destination.pathExtension
             return staging.appendingPathComponent(ext.isEmpty ? "staged" : "staged." + ext)
         }
+        // The split copy's folder, beside nothing of the user's: the system's temporary folder, `_NoBackup`.
+        var splitWork: URL?
         defer {
             if stagingCreated {
                 DispatchQueue.global(qos: .utility).async { try? FileManager.default.removeItem(at: staging) }
             }
+            if let splitWork {
+                DispatchQueue.global(qos: .utility).async { try? FileManager.default.removeItem(at: splitWork) }
+            }
         }
+        var checkpoint: ScannedPDFCheckpoint?
         do {
             if control.isCancelled || Task.isCancelled { throw Stop.cancelled }
             outcome.beforeBytes = try await blocking { byteCount(source) }
-            let opened: (pdf: SendablePDF?, pageCount: Int) = try await blocking {
+            var opened: (pdf: SendablePDF?, pageCount: Int) = try await blocking {
                 let doc = try open(source, password: password)
                 let count = doc.pageCount
                 // Built-in recognition opens the file itself; drop our PDFDocument immediately so nothing stays
                 // resident across CompressedDocument.write / PDFNoteLinkWriter.
                 return (reader == nil ? nil : SendablePDF(doc: doc), count)
             }
+            if control.isCancelled || Task.isCancelled { throw Stop.cancelled }
+            var input = Input(url: source, password: password)
+            var runNotes: [String] = request.notes
+
+            if let plan = request.spreads, !plan.isEmpty {
+                let split = try await splitSpreads(request, plan: plan, control: control)
+                splitWork = split.work
+                input = Input(url: split.url, password: nil)
+                let splitURL = split.url
+                opened = try await blocking {
+                    let doc = try open(splitURL, password: nil)
+                    return (reader == nil ? nil : SendablePDF(doc: doc), doc.pageCount)
+                }
+                runNotes.append(split.note)
+            }
             outcome.pageCount = opened.pageCount
             if control.isCancelled || Task.isCancelled { throw Stop.cancelled }
+
+            // The geometry a page reader's pages are drawn at (and so what a journalled reading belongs to).
+            let s = request.settings
+            let rebuild: Bool
+            if reader != nil, s.outputMode == .searchablePDF {
+                let file = input.url, filePassword = input.password, snapshot = s.snapshot
+                rebuild = try await blocking {
+                    CompressedDocument.willRebuild(file: file, rebuild: s.rebuildImages, rebuildMode: s.rebuildMode,
+                                                   password: filePassword, options: snapshot)
+                }
+            } else {
+                rebuild = false
+            }
+            if reader != nil, let store = request.checkpoints {
+                let hashed = try await blocking {
+                    try ScannedPDFCheckpointKey.hash(source, isCancelled: { control.isCancelled })
+                }
+                let key = ScannedPDFCheckpointKey(
+                    sourceSHA256: hashed.sha256, sourceBytes: hashed.bytes,
+                    fingerprint: ScannedPDFCheckpointKey.fingerprint(settings: s, readerName: request.readerName,
+                                                                     readerIdentity: request.readerIdentity,
+                                                                     spreads: request.spreads, rebuild: rebuild))
+                let count = opened.pageCount
+                do {
+                    checkpoint = try await blocking { try store.open(key, source: source, pageCount: count) }
+                } catch {
+                    runNotes.append("Progress on this file could not be saved as it went, so an interrupted run would "
+                                    + "start it again: \(error.localizedDescription)")
+                }
+            }
+            let journal = checkpoint
 
             let staged: URL
             var toPublish: URL
             switch request.settings.outputMode {
             case .searchablePDF:
-                let written = try await writeSearchable(request, pdf: opened.pdf, pageCount: opened.pageCount,
+                let written = try await writeSearchable(request, input: input, pdf: opened.pdf,
+                                                        pageCount: opened.pageCount, rebuild: rebuild,
+                                                        checkpoint: journal,
                                                         makeStaged: {
                                                             let url = try ensureStaging()
                                                             return url
@@ -269,7 +338,7 @@ enum ScannedPDFEngine {
                 staged = written.staged
                 toPublish = staged
                 outcome.message = written.message
-                outcome.notes = written.notes
+                outcome.notes = unique(runNotes + written.notes)
                 if let linker, request.settings.linkPrintedNotes || request.settings.linkPrintedNavigation {
                     if control.isCancelled || Task.isCancelled { throw Stop.cancelled }
                     let linked = try await blocking { try linker(staged) }
@@ -285,17 +354,23 @@ enum ScannedPDFEngine {
                     outcome.notes = unique(outcome.notes + linked.notes)
                 }
             case .extractText:
-                staged = try await writeText(request, pdf: opened.pdf, pageCount: opened.pageCount,
-                                             makeStaged: ensureStaging,
-                                             markStagingCreated: { stagingCreated = true },
-                                             control: control, reader: reader, progress: progress)
+                let written = try await writeText(request, input: input, pdf: opened.pdf, pageCount: opened.pageCount,
+                                                  checkpoint: journal,
+                                                  makeStaged: ensureStaging,
+                                                  markStagingCreated: { stagingCreated = true },
+                                                  control: control, reader: reader, progress: progress)
+                staged = written.staged
                 toPublish = staged
+                outcome.notes = unique(runNotes + written.notes)
             }
             if control.isCancelled || Task.isCancelled { throw Stop.cancelled }
             let finalStaged = toPublish, preferred = request.destination, suffix = request.destinationSuffix
             let published = try await blocking {
                 try publish(finalStaged, preferred: preferred, source: source, suffix: suffix)
             }
+            // Published and read back at its written size: only now is the journal of its pages no longer needed.
+            checkpoint?.remove()
+            checkpoint = nil
             // Remove the now-empty staging folder synchronously before returning so callers see zero leftovers.
             if stagingCreated {
                 try? await blocking { try FileManager.default.removeItem(at: staging) }
@@ -329,7 +404,56 @@ enum ScannedPDFEngine {
             try? await blocking { try FileManager.default.removeItem(at: staging) }
             stagingCreated = false
         }
+        if let work = splitWork {
+            try? await blocking { try FileManager.default.removeItem(at: work) }
+            splitWork = nil
+        }
         return outcome
+    }
+
+    // MARK: Spreads
+
+    /// The split copy of the source for `plan`, in a `_NoBackup` folder of its own, and the note that says so. Refuses
+    /// a file whose spread to split carries highlights or notes while they are being kept: splitting draws the page
+    /// again, and its marks would be lost.
+    private static func splitSpreads(_ request: Request, plan: ScannedPDFSpreadPlan, control: RunControl) async throws
+        -> (url: URL, work: URL, note: String) {
+        let source = request.source, password = request.password
+        let pages = plan.pageIndices.map { $0 + 1 }
+        if request.settings.preserveAnnotations, request.settings.outputMode == .searchablePDF {
+            let marked = try await blocking {
+                pages.filter { CompressedDocument.hasCopiableMarks(in: source, password: password, onPages: [$0]) }
+            }
+            if !marked.isEmpty {
+                let one = marked.count == 1
+                throw Stop.failed(pageList(marked) + (one ? " is a facing-page spread to split and carries"
+                                                          : " are facing-page spreads to split and carry")
+                                  + " highlights or notes, which splitting would lose; nothing was saved. Keep "
+                                  + (one ? "that spread" : "those spreads") + " whole, or turn off Keep highlights and notes.")
+            }
+        }
+        if control.isCancelled || Task.isCancelled { throw Stop.cancelled }
+        let work = FileManager.default.temporaryDirectory
+            .appendingPathComponent(ScannedPDFSpreads.workPrefix + UUID().uuidString, isDirectory: true)
+        let output = work.appendingPathComponent("split.pdf")
+        do {
+            try await blocking {
+                try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+                ProcessorScratch.excludeFromBackup(work)
+                try ScannedPDFSpreads.writeSplitCopy(of: source, password: password, plan: plan, to: output, work: work,
+                                                     control: control)
+            }
+        } catch {
+            try? FileManager.default.removeItem(at: work)
+            if error is CancellationError || control.isCancelled || Task.isCancelled { throw Stop.cancelled }
+            if case ScannedPDFSpreads.Failure.needsPassword = error { throw Stop.needsPassword }
+            throw Stop.failed(error.localizedDescription)
+        }
+        let one = pages.count == 1
+        let note = pageList(pages) + (one ? " was a facing-page spread, split into its two pages"
+                                          : " were facing-page spreads, each split into its two pages")
+            + "; the split pages were drawn again from the scan, and the other pages were kept as they were."
+        return (output, work, note)
     }
 
     // MARK: Opening
@@ -349,7 +473,8 @@ enum ScannedPDFEngine {
 
     // MARK: Searchable PDF
 
-    private static func writeSearchable(_ request: Request, pdf: SendablePDF?, pageCount: Int,
+    private static func writeSearchable(_ request: Request, input: Input, pdf: SendablePDF?, pageCount: Int,
+                                        rebuild: Bool, checkpoint: ScannedPDFCheckpoint?,
                                         makeStaged: @escaping @Sendable () throws -> URL,
                                         markStagingCreated: () -> Void,
                                         control: RunControl, reader: PageReader?,
@@ -364,14 +489,10 @@ enum ScannedPDFEngine {
         var allDigitalKeptAsIs = false
         let readShare = reader == nil ? 0.0 : 0.7
         if let reader, let pdf {
-            let source = request.source, password = request.password
-            let rebuild = try await blocking {
-                CompressedDocument.willRebuild(file: source, rebuild: s.rebuildImages, rebuildMode: s.rebuildMode,
-                                               password: password, options: snapshot)
-            }
-            let readResult = try await readPages(request, pdf: pdf, pageCount: pageCount, rebuild: rebuild,
-                                                 placeLines: true, control: control, reader: reader,
-                                                 progress: { progress($0 * readShare) })
+            let readResult = try await readPages(input, pdf: pdf, pageCount: pageCount, rebuild: rebuild,
+                                                 placeLines: true, checkpoint: checkpoint, control: control,
+                                                 reader: reader, progress: { progress($0 * readShare) })
+            notes += readResult.notes
             if !rebuild && readResult.pages.isEmpty && readResult.passThroughCount == pageCount {
                 allDigitalKeptAsIs = true
             }
@@ -403,8 +524,8 @@ enum ScannedPDFEngine {
         markStagingCreated()
         let hostLines = lines, ink = inkBoxes.isEmpty ? nil : inkBoxes, extra = textPages
         let result = try await blocking {
-            try CompressedDocument.write(file: request.source, output: staged, rebuild: s.rebuildImages,
-                                         rebuildMode: s.rebuildMode, password: request.password, options: snapshot,
+            try CompressedDocument.write(file: input.url, output: staged, rebuild: s.rebuildImages,
+                                         rebuildMode: s.rebuildMode, password: input.password, options: snapshot,
                                          control: control, useHelper: reader == nil && request.useHelper,
                                          lines: hostLines, inkBoxes: ink, textPages: extra,
                                          textPageReader: request.readerName,
@@ -450,18 +571,31 @@ enum ScannedPDFEngine {
 
     /// Every page not copied through as born digital, rendered and read one at a time (the render held only for its own
     /// page), and optionally placed on Vision's lines.
-    private static func readPages(_ request: Request, pdf: SendablePDF, pageCount: Int, rebuild: Bool,
-                                  placeLines: Bool, control: RunControl, reader: PageReader,
-                                  progress: @escaping @Sendable (Double) -> Void) async throws
-        -> (pages: [ReadPage], passThroughCount: Int) {
-        let source = request.source, password = request.password
+    /// A page already in `checkpoint` is taken from it rather than drawn and read again; every page read is journalled
+    /// there before the next is started.
+    private static func readPages(_ input: Input, pdf: SendablePDF, pageCount: Int, rebuild: Bool,
+                                  placeLines: Bool, checkpoint: ScannedPDFCheckpoint?, control: RunControl,
+                                  reader: PageReader, progress: @escaping @Sendable (Double) -> Void) async throws
+        -> (pages: [ReadPage], passThroughCount: Int, notes: [String]) {
+        let source = input.url, password = input.password
         let passThrough = try await blocking {
             Set(CompressedDocument.digitalPageRoutes(in: source, password: password).passThrough)
         }
         let toRead = (1...pageCount).filter { !passThrough.contains($0) }
         var out: [ReadPage] = []
+        var resumed: [Int] = []
+        var journalFailure: String?
         for (done, number) in toRead.enumerated() {
             if control.isCancelled || Task.isCancelled { throw Stop.cancelled }
+            if let checkpoint, let saved = try await blocking({ checkpoint.page(number) }) {
+                out.append(ReadPage(number: number,
+                                    reading: ScannedPDFPageReading(text: saved.text, handwritten: saved.handwritten),
+                                    width: saved.width, height: saved.height, aligned: saved.aligned,
+                                    vision: saved.vision))
+                resumed.append(number)
+                progress(Double(done + 1) / Double(max(toRead.count, 1)))
+                continue
+            }
             let image: CGImage? = try await blocking {
                 autoreleasepool {
                     pdf.doc.page(at: number - 1).flatMap { CompressedDocument.renderPage($0, rebuild: rebuild) }
@@ -491,20 +625,42 @@ enum ScannedPDFEngine {
             } else {
                 placed = (nil, nil)
             }
-            out.append(ReadPage(number: number, reading: reading, width: image.width, height: image.height,
-                                aligned: placed.0, vision: placed.1))
+            let page = ReadPage(number: number, reading: reading, width: image.width, height: image.height,
+                                aligned: placed.0, vision: placed.1)
+            out.append(page)
+            if let checkpoint, journalFailure == nil {
+                let saved = ScannedPDFCheckpointPage(number: number, text: reading.text, handwritten: reading.handwritten,
+                                                     width: page.width, height: page.height, aligned: page.aligned,
+                                                     vision: page.vision)
+                do {
+                    try await blocking { try checkpoint.save(saved) }
+                } catch {
+                    journalFailure = error.localizedDescription
+                }
+            }
             progress(Double(done + 1) / Double(max(toRead.count, 1)))
         }
-        return (out, passThrough.count)
+        var notes: [String] = []
+        if !resumed.isEmpty {
+            notes.append(pageList(resumed) + (resumed.count == 1 ? " was" : " were")
+                         + " read in an earlier run that did not finish, and not read again.")
+        }
+        if let journalFailure {
+            notes.append("Progress on this file stopped being saved as it went, so an interrupted run would read its "
+                         + "remaining pages again: \(journalFailure)")
+        }
+        return (out, passThrough.count, notes)
     }
 
     // MARK: Extract text
 
-    private static func writeText(_ request: Request, pdf: SendablePDF?, pageCount: Int,
+    private static func writeText(_ request: Request, input: Input, pdf: SendablePDF?, pageCount: Int,
+                                  checkpoint: ScannedPDFCheckpoint?,
                                   makeStaged: @escaping @Sendable () throws -> URL,
                                   markStagingCreated: () -> Void,
                                   control: RunControl, reader: PageReader?,
-                                  progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+                                  progress: @escaping @Sendable (Double) -> Void) async throws
+        -> (staged: URL, notes: [String]) {
         let s = request.settings
         let snapshot = s.snapshot
         guard let reader, let pdf else {
@@ -512,8 +668,8 @@ enum ScannedPDFEngine {
             markStagingCreated()
             do {
                 try await blocking {
-                    try CompressedDocument.extractText(from: request.source, to: staged, format: s.textFormat,
-                                                       password: request.password, options: snapshot,
+                    try CompressedDocument.extractText(from: input.url, to: staged, format: s.textFormat,
+                                                       password: input.password, options: snapshot,
                                                        control: control,
                                                        progress: { done, total in
                                                            progress(Double(done) / Double(max(total, 1)))
@@ -523,14 +679,14 @@ enum ScannedPDFEngine {
                 if control.isCancelled || Task.isCancelled { throw Stop.cancelled }
                 throw Stop.failed("The text could not be extracted: \(error.localizedDescription)")
             }
-            return staged
+            return (staged, [])
         }
         // Extract text always renders the displayed crop box (matching `Recogniser.extract` and born-digital pages),
         // never `.mediaBox`, and skips Vision line placement for plain `.text` where boxes are unused.
         let needBoxes = s.textFormat != .text
-        let readResult = try await readPages(request, pdf: pdf, pageCount: pageCount, rebuild: false,
-                                             placeLines: needBoxes, control: control, reader: reader,
-                                             progress: { progress($0 * 0.85) })
+        let readResult = try await readPages(input, pdf: pdf, pageCount: pageCount, rebuild: false,
+                                             placeLines: needBoxes, checkpoint: checkpoint, control: control,
+                                             reader: reader, progress: { progress($0 * 0.85) })
         let byNumber = Dictionary(uniqueKeysWithValues: readResult.pages.map { ($0.number, $0) })
         // A born-digital page is not read: its own exact text is the page's text.
         var pages: [TextExport.Page] = []
@@ -558,7 +714,7 @@ enum ScannedPDFEngine {
         let staged = try await blocking { try makeStaged() }
         markStagingCreated()
         try await blocking { try Data(body.utf8).write(to: staged, options: .atomic) }
-        return staged
+        return (staged, readResult.notes)
     }
 
     /// Vision OCR's own text shapes (`Recogniser.extract`), for a reading that did not come from its recogniser.

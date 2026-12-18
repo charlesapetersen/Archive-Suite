@@ -2,6 +2,15 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## OPEN (2026-12-18) — Scanned PDFs mode cannot resume a file the built-in reader was reading
+
+- Crash-resume (W52.proc-pdf-spreads-and-resume) journals each page a page reader (a model on this Mac, a cloud or
+  subscription reader) reads, so a stopped run resumes at the first unread page. The built-in reader instead runs Vision
+  OCR's whole-file recognition inside one `CompressedDocument.write` call, which reads every page itself and offers no
+  per-page hook, so a stopped built-in run starts that file again (its pages take seconds each, with no money spent).
+  Journalling it needs per-page Vision readings handed in as host lines, at the cost of the helper's side-by-side
+  files. (queued: W52.proc-pdf-resume-builtin)
+
 ## OPEN (2026-12-17) — Local tagging worker peaks at ~10.2–10.6 GB on a ten-page document
 
 - Qwen3-VL 8B item-field requests peak at 7.4 GB for one page and 10.2–10.6 GB decimal (9.5–9.9 GiB) at the ten-page

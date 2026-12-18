@@ -637,6 +637,14 @@ OCR/                           OCR pipeline + provider clients:
   ScannedPDF/ScannedPDFReaderRoute.swift App wiring for `ScannedPDFProcessor`: resolves `ReaderChoice` via
                                `PageReaders.reader` (built-in = the engine's own recognition), `LocalModelSupervisor`
                                stage, `PDFNoteLinkWriter`, and Finder reveal.
+  ScannedPDF/ScannedPDFSpreads.swift    Facing-page spreads (W52.proc-pdf-spreads-and-resume): `detect` (the Archival
+                               Photos detector, cut kept per page), `writeSplitCopy` (approved spreads drawn again as JPEG
+                               halves, other pages spliced from the source by qpdf, read-back checked). The engine refuses
+                               a spread to split that carries marks while Keep highlights and notes is on.
+  ScannedPDF/ScannedPDFCheckpoint.swift Crash-resume journal: one JSON a page read by a page reader, under
+                               `Application Support/ArchiveProcessor/ScannedPDFCheckpoints_NoBackup/`, keyed by source
+                               SHA-256 + size + reading-settings fingerprint; stale ones dropped, 30-day prune, deleted
+                               only after a verified publish. The built-in reader's whole-file pass is not journalled.
   SampleOCRTester.swift        One-off sample-OCR test helper.
 Tagging/                       Finder-tag writing + segmentation (Tier-2 — writes irreplaceable data):
   MacOSTagger.swift            Fresh-write ADAPTER over `ArchiveCore.CoordinatedTagWriter`; writes Finder tags

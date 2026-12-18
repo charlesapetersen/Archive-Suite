@@ -13,12 +13,15 @@ struct ScannedPDFRunRoute: Sendable {
     let builtIn: Bool
     let pageReader: ScannedPDFEngine.PageReader?
     let withStage: StageWrapper
+    /// What picks the model behind `name` (part of a crash-resume journal's key).
+    let identity: String
 
-    init(name: String, builtIn: Bool, pageReader: ScannedPDFEngine.PageReader?,
+    init(name: String, builtIn: Bool, pageReader: ScannedPDFEngine.PageReader?, identity: String? = nil,
          withStage: @escaping StageWrapper = { body in await body() }) {
         self.name = name
         self.builtIn = builtIn
         self.pageReader = pageReader
+        self.identity = identity ?? name
         self.withStage = withStage
     }
 }
@@ -51,6 +54,9 @@ final class ScannedPDFProcessor: ObservableObject {
 
     /// Asked before a file that already has selectable text when `warnDigitalText` is on; nil proceeds.
     var digitalTextPrompt: ((ScannedPDFJob) async -> DigitalTextChoice)?
+    /// Shown the facing-page spreads found in a file when `splitFacingSpreads` is on (the mode's review sheet); returns
+    /// the zero-based pages to split, the rest kept whole. Nil splits every spread found.
+    var spreadReview: ((ScannedPDFJob, ScannedPDFSpreadPlan) async -> Set<Int>)?
 
     private var passwords: [UUID: String] = [:]
     private var control: RunControl?
@@ -60,6 +66,8 @@ final class ScannedPDFProcessor: ObservableObject {
     private let runFile: EngineRunner
     private let helperAvailable: () -> Bool
     private let reveal: ([URL]) -> Void
+    /// Where page readings are journalled for crash-resume; nil keeps no journal.
+    let checkpoints: ScannedPDFCheckpointStore?
 
     init(resolveRoute: @escaping RouteResolver,
          makeLinker: @escaping LinkerFactory = { _, _ in nil },
@@ -67,12 +75,14 @@ final class ScannedPDFProcessor: ObservableObject {
              await ScannedPDFEngine.run(request, control: control, reader: reader, linker: linker, progress: progress)
          },
          helperAvailable: @escaping () -> Bool = { CompressedDocument.isHelperAvailable },
-         reveal: @escaping ([URL]) -> Void = { _ in }) {
+         reveal: @escaping ([URL]) -> Void = { _ in },
+         checkpoints: ScannedPDFCheckpointStore? = .standard) {
         self.resolveRoute = resolveRoute
         self.makeLinker = makeLinker
         self.runFile = runFile
         self.helperAvailable = helperAvailable
         self.reveal = reveal
+        self.checkpoints = checkpoints
     }
 
     var hasRetryable: Bool { !isRunning && jobs.contains { $0.status.isRetryable } }
@@ -145,6 +155,16 @@ final class ScannedPDFProcessor: ObservableObject {
         await runTask?.value
     }
 
+    /// Files a run stopped partway through, with how many pages were read, newest first, after dropping journals left
+    /// untouched for 30 days. For the mode's "Resume unfinished…" notice; adding such a file and starting resumes it.
+    func unfinishedRuns() async -> [ScannedPDFCheckpointStore.Summary] {
+        guard let store = checkpoints else { return [] }
+        return (try? await ScannedPDFEngine.blocking {
+            store.prune()
+            return store.unfinished()
+        }) ?? []
+    }
+
     private func finish(control: RunControl) {
         guard self.control === control else { return }
         self.control = nil
@@ -182,6 +202,9 @@ final class ScannedPDFProcessor: ObservableObject {
         let useHelper = route.builtIn && queued.count > 1 && width > 1 && helperAvailable()
         let folderURL = folder?.url
         let sink = PublishedSink()
+        if let store = checkpoints { _ = try? await ScannedPDFEngine.blocking { store.prune() } }
+        // A split copy outlives its run only if the app stopped mid-file; no other run is going in this process.
+        _ = try? await ScannedPDFEngine.blocking { ScannedPDFSpreads.removeLeftoverWork() }
         await route.withStage {
             await self.drainQueue(queued, settings: settings, folderURL: folderURL, width: width,
                                   useHelper: useHelper, route: route, control: control, sink: sink)
@@ -256,13 +279,34 @@ final class ScannedPDFProcessor: ObservableObject {
                 }
             }
         }
+        var spreads: ScannedPDFSpreadPlan?
+        var notes: [String] = []
+        if settings.splitFacingSpreads {
+            update(id) { $0.message = "Looking for facing-page spreads…" }
+            let source = job.source, order = settings.facingSpreadOrder
+            let found = try? await ScannedPDFEngine.blocking {
+                try ScannedPDFSpreads.detect(in: source, password: password, order: order,
+                                             isCancelled: { control.isCancelled })
+            }
+            update(id) { $0.message = "" }
+            if control.isCancelled || Task.isCancelled { return nil }
+            if found == nil {
+                notes.append("Facing-page spreads could not be looked for in this file, so its pages were kept as they are.")
+            }
+            if let found, !found.isEmpty {
+                let approved = await spreadReview?(job, found) ?? Set(found.pageIndices)
+                if control.isCancelled || Task.isCancelled { return nil }
+                spreads = found.approving(approved)
+            }
+        }
         let beside = settings.besideOriginal || folder == nil
         let suffix = ScannedPDFDestination.suffix(for: settings, beside: beside)
         let destination = ScannedPDFDestination.reserve(for: job.source, settings: settings, outputFolder: folder,
                                                         reserved: &reserved)
         return ScannedPDFEngine.Request(source: job.source, destination: destination, password: password,
                                         settings: settings, useHelper: useHelper, readerName: route.name,
-                                        destinationSuffix: suffix)
+                                        destinationSuffix: suffix, spreads: spreads?.isEmpty == false ? spreads : nil,
+                                        checkpoints: checkpoints, readerIdentity: route.identity, notes: notes)
     }
 
     /// Runs one file and records its outcome; the published URL on success.

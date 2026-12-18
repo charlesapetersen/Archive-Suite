@@ -47,11 +47,14 @@ struct ScannedPDFReaderRoute: Sendable {
     /// A downloaded model to keep loaded for the run.
     let worker: LocalModelSupervisor.Model?
     let pageReader: ScannedPDFEngine.PageReader?
+    /// Everything that picks the model behind the name (a gateway's address and model, a CLI and its model), so a
+    /// crash-resume journal is never reused for a different model wearing the same name.
+    var identity = ""
 
     func asRunRoute() -> ScannedPDFRunRoute {
         let model = worker
         return ScannedPDFRunRoute(
-            name: name, builtIn: builtIn, pageReader: pageReader,
+            name: name, builtIn: builtIn, pageReader: pageReader, identity: identity.isEmpty ? name : identity,
             withStage: { body in
                 await LocalModelSupervisor.serving.withInstalledStage(model) { await body() }
             }
@@ -70,19 +73,22 @@ struct ScannedPDFReaderRoute: Sendable {
             guard let model = LLMProvider.appleVision.models.first(where: { $0.id == OnDeviceModelClient.modelID }) else {
                 throw Failure.unavailable("The macOS on-device model is not available on this Mac.")
             }
-            return try route(model.displayName, provider: .appleVision, model: model, apiKey: "", worker: nil)
+            return try route(model.displayName, provider: .appleVision, model: model, apiKey: "", worker: nil,
+                             identity: "on-device|\(model.id)")
         case .localAgent:
             // Scanned PDFs mode is independent of Archival Photos' active backend flag (`DefaultsKeys.useLocalAgent`),
             // so read the configured subscription CLI directly, just as `.gateway` reads `customFromDefaults`.
             let agent = LocalAgentConfig.configured(d)
             return try route(agent.tool.displayName, provider: .appleVision, model: vision, apiKey: "", worker: nil,
-                             localAgent: agent)
+                             localAgent: agent,
+                             identity: "cli|\(agent.tool.binaryName)|\(agent.binaryPath)|\(agent.modelOverride ?? "")")
         case .gateway:
             guard let gateway = GatewayConfig.customFromDefaults(d) else {
                 throw Failure.unavailable("The gateway is not set up. Set it up in Settings › Advanced.")
             }
             return try route(gateway.displayName, provider: .appleVision, model: vision,
-                             apiKey: "", worker: nil, gateway: gateway)
+                             apiKey: "", worker: nil, gateway: gateway,
+                             identity: "gateway|\(gateway.baseURL)|\(gateway.modelID)")
         case .managed(let m):
             guard m.canBeDefaultReader else {
                 throw Failure.unavailable("\(m.pick.displayName) is not offered as a page reader. Choose another reader in Setup.")
@@ -92,7 +98,8 @@ struct ScannedPDFReaderRoute: Sendable {
                                           + "or choose another reader in Setup.")
             }
             return try route(m.pick.displayName, provider: .appleVision, model: vision,
-                             apiKey: "", worker: gateway.managedWorkerModel, gateway: gateway)
+                             apiKey: "", worker: gateway.managedWorkerModel, gateway: gateway,
+                             identity: "managed|\(gateway.managedModel ?? "")|\(gateway.modelID)")
         case .direct(let provider, let id):
             guard provider != .appleVision, let model = provider.models.first(where: { $0.id == id }) else {
                 throw Failure.unavailable("The reader chosen in Setup is no longer offered. Choose another in Setup.")
@@ -101,17 +108,18 @@ struct ScannedPDFReaderRoute: Sendable {
                 throw Failure.unavailable("No \(provider.rawValue) key is saved. Add it in Settings › APIs.")
             }
             return try route("\(provider.rawValue) · \(model.displayName)", provider: provider, model: model,
-                             apiKey: key, worker: nil)
+                             apiKey: key, worker: nil, identity: "direct|\(provider.rawValue)|\(model.id)")
         }
     }
 
     private static func route(_ name: String, provider: LLMProvider, model: LLMModel, apiKey: String,
                               worker: LocalModelSupervisor.Model?, gateway: GatewayConfig? = nil,
-                              localAgent: LocalAgentConfig? = nil) throws -> ScannedPDFReaderRoute {
+                              localAgent: LocalAgentConfig? = nil, identity: String) throws -> ScannedPDFReaderRoute {
         let reader = try PageReaders.reader(provider: provider, model: model, apiKey: apiKey, thinkingLevel: nil,
                                             gateway: gateway, localAgent: localAgent)
         return ScannedPDFReaderRoute(name: name, builtIn: false, worker: worker,
-                                     pageReader: { image, number in try await read(image, page: number, with: reader) })
+                                     pageReader: { image, number in try await read(image, page: number, with: reader) },
+                                     identity: identity)
     }
 
     /// One page through the reader: the render handed over as a JPEG in a private scratch folder (removed after), and

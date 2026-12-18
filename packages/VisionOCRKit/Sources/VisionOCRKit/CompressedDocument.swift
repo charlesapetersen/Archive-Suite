@@ -90,6 +90,13 @@ public enum CompressedDocument {
         Flattener.digitalPageRoutes(in: url, password: password)
     }
 
+    /// Whether any of the 1-based `pages` carries a reader's mark (a highlight, note or drawing) that keeping highlights
+    /// and notes would carry over (`Annotations.anyCopiableMark`; links and form fields are not marks). True for a file
+    /// that will not open or stays locked, since its marks cannot be read; false for an empty `pages`.
+    public static func hasCopiableMarks(in url: URL, password: String? = nil, onPages pages: [Int]) -> Bool {
+        Annotations.anyCopiableMark(in: url, password: password, onPages: pages)
+    }
+
     /// Whether `write` with these arguments re-renders the pages (`SearchablePDF.willRebuild`): to strip an old text
     /// layer, or because JBIG2 needs bitmaps. `rebuild: true` alone does not say so — a file with no text layer and no
     /// JBIG2 (off, Grayscale, or the tools missing) keeps its pages. Pass the answer to `renderPage(_:rebuild:)`.

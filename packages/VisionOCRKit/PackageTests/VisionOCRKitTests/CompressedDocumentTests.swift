@@ -390,4 +390,15 @@ final class CompressedDocumentTests: XCTestCase {
         XCTAssertTrue((1...Prefs.maxConcurrency).contains(Prefs.defaultConcurrency))
         _ = CompressedDocument.isHelperAvailable
     }
+
+    /// A page's lines survive a save and read-back whole (W52.proc-pdf-spreads-and-resume's journal).
+    func testLinesRoundTripThroughJSON() throws {
+        let lines = TextLayer.lines([PageLine(text: "The committee met", box: CGRect(x: 0.1, y: 0.2, width: 0.5, height: 0.04),
+                                              confidence: 0.9),
+                                     PageLine(text: "on Tuesday", box: CGRect(x: 0.1, y: 0.3, width: 0.3, height: 0.04),
+                                              confidence: 0.5)])
+        let back = try JSONDecoder().decode(TextLayer.Lines.self, from: JSONEncoder().encode(lines))
+        XCTAssertEqual(back.lines, lines.lines)
+        XCTAssertEqual(back.placement, lines.placement)
+    }
 }
