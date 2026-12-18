@@ -6,6 +6,10 @@
 # survive, idempotency, under-trigger no-ops, and — the WS8 subshell contract — that Daemon Report
 # rotates even when the Session Log pass no-ops. No network, no real plan, no daemon.
 set -u
+# Hermetic: the health gate can itself run under worker-state.py idle upkeep, which exports these; inherited,
+# they make every case below take the "coordinated child without a lock fd" branch and skip Pass 4/5
+# (gate-fix 2026-12-18). Case R sets them explicitly where it tests that path.
+unset AUTONOMOUS_COORDINATED_UPKEEP AUTONOMOUS_PLAN_LOCK_FD PLAN_LOCK_HELD COMPACT_REQUIRE_IDLE
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SCRIPT="$HERE/../compact-plan.sh"
