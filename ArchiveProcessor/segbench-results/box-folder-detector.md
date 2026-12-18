@@ -38,6 +38,15 @@ These figures are `train.py::report` on PyTorch probabilities (PIL squash, per-c
   type labels; Gemma does that.
 * **Speed.** See the latency line in the work's DONE entry (measured in the unit bundle, 50 reads of one photo).
 * **Four-orientation check (`W49.proc-s302-verify`, 2026-12-16).** Re-scored the 478-photo held-out test split (197 containers) with the shipped `BoxFolderDetector.mlpackage` at 0°, 90°, 180°, and 270° clockwise (threshold 0.04): container recall held at **99.49% (196/197, 1 missed; folder 99.33%, box 100.00%)** at all four orientations (documents flagged: 52/281 = 18.5% at 0°/180°, 62/281 = 22.1% at 90°, 59/281 = 21.0% at 270°), because `train.py` trains with random 0/90/180/270° rotation augmentation.
+  **Refreshed at 0.03 through the app path (W46.p23-box-folder-threshold-batch, 2026-12-17;** `coreml_parity_app.swift`
+  with a turn, CPU and Neural Engine, ImageIO decode and Core Graphics squash, so 0° documents differ slightly from the
+  figures above). Test: container recall **99.49% (196/197; folder 148/149, box 48/48) at all four turns**, documents
+  flagged 67/281 (23.8%) at 0°, 68 (24.2%) at 90°, 61 (21.7%) at 180°, 64 (22.8%) at 270° (55, 55, 52 and 54 at 0.04).
+  **Validation does not hold when turned:** 168/168 at 0°, but 167/168 at 90° and 180° and 166/168 at 270° (folder
+  labels only; 165, 166 and 165 at 0.04), with 176, 260, 261 and 269 of 1,485 documents flagged. The lowest turned
+  container scores are 0.009, 0.004 and 0.013, so no threshold near this range recovers them. The app reads the router
+  at 0° before orientation runs (`readBoxFolderDetector`), so this applies to photos whose pixels are turned
+  (queued: W46.p23-box-folder-turned-photos).
 
 ## Core ML parity (W46.p23-box-folder-coreml-parity, 2026-12-17)
 
@@ -71,7 +80,49 @@ experiment's `fold.py` and readings) are in `~/Models/archive-suite/box-folder-d
 * **Cost.** Documents flagged rise from 141 to 176 on validation (9.5% to 11.9%) and from 55 to 67 on test (19.6% to
   23.8%): 35 and 12 more Gemma calls of about 14 s each on those splits. On test the one missed photo is the
   same at both thresholds and in every arm (score 0.003 to 0.006): no threshold near this range recovers it.
-* **Not checked here:** a real Process Files batch with the new threshold (queued: W46.p23-box-folder-threshold-batch).
+* **The bundled package's metadata still records 0.04** (`candidate_threshold_non_document` in
+  `BoxFolderDetector.mlpackage`, written by `export_coreml`). The app does not read it; `candidateThreshold` in
+  `BoxFolderDetector.swift` is the rule. The two figures differ until the next re-export.
+
+## Real batch and compute units at 0.03 (W46.p23-box-folder-threshold-batch, 2026-12-17)
+
+**Process Files batch.** The same 50 scans as W50.beta2-proc-r6-combined-app-check (36 digest-matched Round 6 inputs and
+14 rehearsal photos, byte-verified scratch copies), the same local-model settings (LightOnOCR-3 4B reader, automatic
+tagging, local collection segmentation, rotation in agreement mode), one cold run on main `4fd2be59b` with the router at
+0.03, beside that item's cold run at 0.04 (main `989eb57c3`). `$0`, run under the heavy lock.
+
+| Threshold | Photos flagged (Gemma label reads) | Label photos caught | Label reading | Tagging | Whole run | Swap peak |
+|---|---|---|---|---|---|---|
+| 0.04 | 16 | 15 (3 box, 12 folder) | 268.49 s | 714.67 s, 3 loads | 2,839 s | 8,243 MiB |
+| 0.03 | 16 | 15 (3 box, 12 folder) | 276.96 s | 706.65 s, 3 loads | 2,795 s | 5,030 MiB |
+
+* Both runs read all 50 pages and made 32 segments with zero tagging failures and the same 3 box, 12 folder, 17 start
+  and 18 continuation classifications. Detection took 2.47 s for 50 photos.
+* **This batch does not test the change.** Through the same Swift replay on the scratch copies, none of the 50 photos
+  has a non-document score between 0.02 and 0.06: the 16 flagged photos score 0.064 and up, the highest unflagged one
+  0.018. Any threshold from 0.019 to 0.064 flags the same 16 (on CPU only as well). The equal Gemma count is what that
+  predicts, not evidence about the 0.03–0.04 margin; the validation figures above remain the only evidence there.
+* Time and swap differences are run-to-run context, not an effect of the threshold: page reading changed between the
+  two mains (retries now run as their own stage, 194.13 s for 8 Qwen3-VL re-reads).
+
+**CPU only against CPU and Neural Engine.** `coreml_parity_app.swift` now takes `cpu` to read on `.cpuOnly`. Through
+the app's own decode and squash:
+
+| Split | Compute units | Lowest container score | Containers missed at 0.03 | Documents flagged at 0.04 | Documents flagged at 0.03 |
+|---|---|---|---|---|---|
+| Validation | CPU and Neural Engine (the app) | 0.0322 | 0 | 141 | 176 |
+| Validation | CPU only | 0.0347 | 0 | 146 | 185 |
+| Test | CPU and Neural Engine (the app) | 0.0059 | 1 | 55 | 67 |
+| Test | CPU only | 0.0059 | 1 | 58 | 68 |
+
+* The margin label (validation `img/01618.jpg`, a folder label) reads 0.0843 in PyTorch, 0.0698 (CPU) and 0.0757 (all
+  units) through coremltools with PIL input, 0.0347 on the app path on CPU only and 0.0322 on CPU and Neural Engine. The
+  compute-unit spread on that photo is 0.0025, a little more than the 0.002 by which 0.03 clears it.
+* A repeat of the CPU and Neural Engine read on all 2,131 photos matched the saved app arm exactly, so each setting is
+  deterministic on this Mac; the spread is between settings. Per photo the two settings agree at the median (0.00000)
+  and differ by 0.038 at the 99th percentile and 0.150 at most on validation (0.036 and 0.043 on test); 13 validation and
+  3 test photos fall on different sides of 0.03. Other Apple chips' Neural Engines were not measured, so 0.03 has
+  no measured headroom on that label beyond this Mac's own reading.
 
 ## Not changed
 
@@ -86,7 +137,9 @@ not offered to this stage. Recovering them belongs to the batched fallback in `W
 * **Selection.** All 13,791 Phase 1 pages, split by folder with a fixed seed. Not selected by any tested route or ABBYY text.
 * **Comparison.** One model, one threshold, no comparison arm for the PyTorch table. The Core ML parity table scores
   four read paths of the same weights on the same photos and labels. The Gemma baseline figures are from `ct-read.md`.
+  The 0.03 batch uses the 0.04 batch's inputs and settings on a later main, so stage times also carry code changes.
 * **Noise.** One training run, one seed, 478 test photos from few folders. A single missed photo moves recall 0.5
-  points; there are no paired intervals.
+  points; there are no paired intervals. Each real batch is one cold run; its 50 photos have no score near either
+  threshold, so the batch says nothing about the threshold's margin.
 * **Scope.** Phase 1 archive photos only (fixed set of archives). Phone captures, other lighting, other languages and
   the Process Files pipeline's own scans need their own evidence. Run the stage on a real batch before relying on the 4×.

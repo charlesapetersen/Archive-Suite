@@ -2,7 +2,10 @@
 // `BoxFolderDetector.read` (ImageIO thumbnail at 256 px with the EXIF transform, Core Graphics squash to 224 x 224
 // at high interpolation, MLFeatureValue from the model's image constraint, CPU and Neural Engine).
 // usage: swift coreml_parity_app.swift <BoxFolderDetector.mlpackage> <data dir> <coreml-parity.json> <out.json>
-// (run under the heavy lock; coreml_parity.py --app <out.json> scores the result against the other arms)
+//        [cpu|ane] [degrees clockwise]
+// (run under the heavy lock; coreml_parity.py --app <out.json> scores the result against the other arms; `cpu` reads
+// on `.cpuOnly` instead of the app's CPU and Neural Engine, and a turn rotates the thumbnail before the squash as
+// `BoxFolderDetector.read(photo:rotation:)` does, W46.p23-box-folder-threshold-batch)
 import CoreGraphics
 import CoreML
 import Foundation
@@ -12,9 +15,24 @@ let args = CommandLine.arguments
 let (pkg, data, inJSON, outJSON) = (args[1], args[2], args[3], args[4])
 let compiled = try MLModel.compileModel(at: URL(fileURLWithPath: pkg))
 let config = MLModelConfiguration()
-config.computeUnits = .cpuAndNeuralEngine
+config.computeUnits = args.count > 5 && args[5] == "cpu" ? .cpuOnly : .cpuAndNeuralEngine
 let model = try MLModel(contentsOf: compiled, configuration: config)
 let constraint = model.modelDescription.inputDescriptionsByName["image"]!.imageConstraint!
+let turn = args.count > 6 ? ((Int(args[6])! % 360) + 360) % 360 : 0
+
+// Quartz's y axis points up, so a clockwise turn is a negative angle (as `ImageEncoding.rotate`).
+func rotated(_ image: CGImage, clockwise degrees: Int) -> CGImage? {
+    guard degrees != 0 else { return image }
+    let (w, h) = (image.width, image.height)
+    let (ow, oh) = degrees % 180 == 0 ? (w, h) : (h, w)
+    guard let ctx = CGContext(data: nil, width: ow, height: oh, bitsPerComponent: 8, bytesPerRow: 0,
+                              space: CGColorSpaceCreateDeviceRGB(),
+                              bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+    ctx.translateBy(x: CGFloat(ow) / 2, y: CGFloat(oh) / 2)
+    ctx.rotate(by: -Double(degrees) * .pi / 180)
+    ctx.draw(image, in: CGRect(x: -CGFloat(w) / 2, y: -CGFloat(h) / 2, width: CGFloat(w), height: CGFloat(h)))
+    return ctx.makeImage()
+}
 
 func oriented(_ url: URL, maxDimension: Int) -> CGImage? {
     guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
@@ -46,7 +64,8 @@ for (_, rows) in photos {
         let file = row["file"] as! String
         autoreleasepool {
             guard let img = oriented(URL(fileURLWithPath: "\(data)/\(file)"), maxDimension: 256),
-                  let sq = squash(img),
+                  let upright = rotated(img, clockwise: turn),
+                  let sq = squash(upright),
                   let value = try? MLFeatureValue(cgImage: sq, constraint: constraint, options: nil),
                   let provider = try? MLDictionaryFeatureProvider(dictionary: ["image": value]),
                   let res = try? model.prediction(from: provider),

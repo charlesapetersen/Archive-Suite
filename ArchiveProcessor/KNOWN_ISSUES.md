@@ -10,6 +10,13 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
   not lower it ([measurements](segbench-results/processor-interactive-memory.md)). Only a smaller request does, which
   changes what the model reads. (queued: W52.proc-mac-item-fields-peak-tradeoff)
 
+## OPEN (2026-12-17) — The box and folder router can miss a folder label photographed sideways or upside down
+
+- The router reads each photo as stored, before orientation runs. On the validation split, through the app's read path
+  at 0.03, it keeps all 168 box and folder photos upright but misses 1 folder label at 90° and 180° and 2 at 270°
+  (scores 0.004–0.013); a missed photo is read as a document page. The held-out test split holds at 196/197 at all four
+  turns ([measurements](segbench-results/box-folder-detector.md)). (queued: W46.p23-box-folder-turned-photos)
+
 ## FIXED (2026-12-17) — Review windows kept a PNG copy of every scan they showed
 
 - `ArchiveThumbnail` re-encoded each decoded scan to PNG and kept it beside the bitmap, 7.6 MB extra per scan at the
