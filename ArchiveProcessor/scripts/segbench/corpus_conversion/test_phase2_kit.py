@@ -59,6 +59,9 @@ class Phase2KitTest(unittest.TestCase):
             self.assertEqual(result["byRotationRoute"], {"vision+lcnet": 2, "llmSingle:test": 1})
             self.assertEqual(result["turned"], 2)
             self.assertTrue(K.verify(kit)["ok"])
+            import hashlib
+            for shard in result["shards"]:
+                self.assertEqual(shard["sha256"], hashlib.sha256((kit / shard["tar"]).read_bytes()).hexdigest())
             rows = [json.loads(l) for p in sorted(kit.glob("pages-*.jsonl")) for l in p.read_text().splitlines()]
             r0 = next(r for r in rows if r["sourceSHA256"] == "s0")
             self.assertEqual(sorted(d["documentUUID"] for d in r0["documents"]), ["u0", "u0b"])

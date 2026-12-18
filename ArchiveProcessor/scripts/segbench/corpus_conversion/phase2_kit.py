@@ -146,6 +146,10 @@ def build(manifest_file: Path, state: Path, kit: Path, *, shard_bytes: int, work
         tar.close()
         with open(kit / f"{name}.tar.partial", "rb") as fh:
             os.fsync(fh.fileno())
+            fh.seek(0)
+            digest = hashlib.file_digest(fh, "sha256").hexdigest()
+        # The stage job on the cluster checks each uploaded shard against this before unpacking it.
+        (kit / f"{name}.tar.sha256").write_text(f"{digest}  {name}.tar\n", encoding="ascii")
         (kit / f"{name}.jsonl").write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows_out),
                                            encoding="utf-8")
         os.replace(kit / f"{name}.tar.partial", kit / f"{name}.tar")
@@ -191,7 +195,9 @@ def summarize(manifest_file: Path, kit: Path) -> dict:
             turned += r["clockwise"] != 0
         size = tar_path.stat().st_size
         total += size
-        shards.append({"tar": tar_path.name, "bytes": size, "pages": len(rows), "members": stored})
+        checksum = tar_path.with_suffix(".tar.sha256")
+        shards.append({"tar": tar_path.name, "bytes": size, "pages": len(rows), "members": stored,
+                       "sha256": checksum.read_text(encoding="ascii").split()[0] if checksum.is_file() else None})
     result = {"manifest": str(manifest_file), "shards": shards, "pages": pages, "members": members,
               "errors": errors, "turned": turned, "byRotationRoute": dict(by_route), "bytes": total}
     atomic_json(kit / "kit.json", result)
