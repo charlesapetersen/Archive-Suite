@@ -9,7 +9,7 @@ decimal MB, the request time and the system swap before and after. Each conditio
 the lifetime peak cannot be reset.
 
 Variants patch mlx_vlm.stream_generate's defaults before the worker imports it (`--kv-bits`,
-`--prefill-step`), or set the worker's own ARCHIVE_MODEL_* knobs (`--env K=V`).
+`--prefill-step`), or set the worker's own ARCHIVE_MODEL_* knobs (`--env K=V`); `--side` sets the pages' long edge.
 
 Run it through the heavy lock: python3 ops/autonomous/heavy-run.py run -- python3 <this> --pages 1 4 10
 """
@@ -126,7 +126,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
 """
 
 
-def run(pages, stream_defaults, extra_env, revision, max_tokens):
+def run(pages, stream_defaults, extra_env, revision, max_tokens, side=1280):
     secret = secrets.token_hex(16)
     env = {"HOME": str(Path.home()), "PATH": "/usr/bin:/bin", "LC_CTYPE": "UTF-8",
            "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "HF_HUB_DISABLE_TELEMETRY": "1",
@@ -149,7 +149,7 @@ def run(pages, stream_defaults, extra_env, revision, max_tokens):
         loaded = lifetime_peak(child.pid)
         load_s = time.time() - t0
         content = [{"type": "image_url", "image_url": {"url": "data:image/jpeg;base64,"
-                                                       + base64.b64encode(page_jpeg(i)).decode()}}
+                                                       + base64.b64encode(page_jpeg(i, side)).decode()}}
                    for i in range(pages)]
         content.append({"type": "text", "text": prompt_text(pages)})
         body = json.dumps({"model": REPO, "temperature": 0, "max_tokens": max_tokens, "enable_thinking": False,
@@ -163,7 +163,7 @@ def run(pages, stream_defaults, extra_env, revision, max_tokens):
         peak = lifetime_peak(child.pid)
         log.seek(0)
         probe = [l for l in log.read().decode(errors="replace").splitlines() if l.startswith("W50 ")]
-        return {"pages": pages, "variant": {**stream_defaults, **extra_env} or "baseline",
+        return {"pages": pages, "side": side, "variant": {**stream_defaults, **extra_env} or "baseline",
                 "loaded_MB": round(loaded / 1e6), "peak_MB": round(peak / 1e6), "peak_GiB": round(peak / 2**30, 2),
                 "load_s": round(load_s, 1), "request_s": round(req_s, 1),
                 "tokens": reply.get("usage", {}).get("completion_tokens"),
@@ -185,6 +185,7 @@ def main():
     ap.add_argument("--kv-start", type=int, help="quantized_kv_start (with --kv-bits)")
     ap.add_argument("--env", action="append", default=[])
     ap.add_argument("--max-tokens", type=int, default=1024)
+    ap.add_argument("--side", type=int, default=1280, help="page long edge in px (W52.proc-mac-item-fields-peak-tradeoff)")
     ap.add_argument("--revision", default="defcdea7cc7a4b0858fea563cbbce171d328e457")
     args = ap.parse_args()
     defaults = {}
@@ -196,7 +197,7 @@ def main():
         defaults["prefill_step_size"] = args.prefill_step
     extra = dict(e.split("=", 1) for e in args.env)
     for n in args.pages:
-        print(json.dumps(run(n, defaults, extra, args.revision, args.max_tokens)), flush=True)
+        print(json.dumps(run(n, defaults, extra, args.revision, args.max_tokens, args.side)), flush=True)
 
 
 if __name__ == "__main__":
