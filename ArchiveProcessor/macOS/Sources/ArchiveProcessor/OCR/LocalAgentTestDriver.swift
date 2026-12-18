@@ -406,6 +406,109 @@ enum LocalAgentTestDriver {
                 let r = try await bogus.ocr(imageURL: imageURL)
                 check("ocr(missing binary): errorCode = cli_not_found", r.errorCode == "cli_not_found")
             } catch { check("ocr(missing binary) returns a result", false) }
+
+            // 6b. S-334: concurrencyCap is honoured by both schedulingWorkerCount and LocalAgentClient.
+            do {
+                func makeConfig(cap: Int) -> SessionProcessingConfig {
+                    SessionProcessingConfig(
+                        provider: .gemini, model: LLMProvider.gemini.models[0], thinkingLevel: .low, apiKey: "",
+                        taggingMode: .automatic, rotationMode: .off, mergeDocuments: false, outputDirectory: root,
+                        customOCRPrompt: "", imageScale: 1.0, standardImageMB: 1.0, ocrWorkerCount: 4,
+                        tagVocabulary: [], gateway: nil, outputImageFile: false,
+                        pdfImageMB: 1.0, exportedImageMB: 1.0, textColumns: 1,
+                        localAgent: LocalAgentConfig(tool: .claude, binaryPath: fakeCLI, concurrencyCap: cap)
+                    )
+                }
+                let w1 = OCRProcessor.schedulingWorkerCount(for: makeConfig(cap: 1))
+                let w2 = OCRProcessor.schedulingWorkerCount(for: makeConfig(cap: 2))
+                let wClamped = OCRProcessor.schedulingWorkerCount(for: makeConfig(cap: 99))
+                check("S-334: schedulingWorkerCount honours concurrencyCap=1 (got \(w1))", w1 == 1)
+                check("S-334: schedulingWorkerCount honours concurrencyCap=2 (got \(w2))", w2 == 2)
+                check("S-334: schedulingWorkerCount clamps concurrencyCap=99 to 2 (got \(wClamped))", wClamped == 2)
+
+                func maxObservedConcurrency(cap: Int) async -> Int {
+                    let dir = root.appendingPathComponent("s334-cap-\(cap)-\(UUID().uuidString)", isDirectory: true)
+                    try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+                    setenv("LOCALAGENT_FAKE_MODE", "concurrency_probe", 1)
+                    setenv("LOCALAGENT_FAKE_CONCURRENCY_DIR", dir.path, 1)
+                    defer {
+                        unsetenv("LOCALAGENT_FAKE_CONCURRENCY_DIR")
+                        unsetenv("LOCALAGENT_FAKE_MODE")
+                    }
+                    let cli = LocalAgentClient(config: LocalAgentConfig(tool: .claude, binaryPath: fakeCLI, concurrencyCap: cap))
+                    await withTaskGroup(of: Void.self) { group in
+                        for _ in 0..<3 {
+                            group.addTask { _ = try? await cli.ocr(imageURL: imageURL) }
+                        }
+                    }
+                    let files = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+                    return files.filter { $0.lastPathComponent.hasPrefix("seen-") }
+                        .compactMap { try? String(contentsOf: $0, encoding: .utf8) }
+                        .compactMap { Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+                        .max() ?? 0
+                }
+                let max1 = await maxObservedConcurrency(cap: 1)
+                let max2 = await maxObservedConcurrency(cap: 2)
+                check("S-334: LocalAgentClient enforces concurrencyCap=1 (observed max=\(max1))", max1 == 1)
+                check("S-334: LocalAgentClient allows concurrencyCap=2 (observed max=\(max2))", max2 == 2)
+            }
+
+            // 6c. S-321: timeout and app quit (applicationWillTerminate) kill the full CLI process group,
+            // including a SIGTERM-ignoring parent and its grandchild.
+            do {
+                func readPID(_ url: URL) -> pid_t? {
+                    guard let s = try? String(contentsOf: url, encoding: .utf8),
+                          let v = Int32(s.trimmingCharacters(in: .whitespacesAndNewlines)), v > 0 else { return nil }
+                    return v
+                }
+                func isAlive(_ pid: pid_t) -> Bool { kill(pid, 0) == 0 }
+
+                // Timeout path: SIGTERM-ignoring child + grandchild must both be dead when runProcess returns.
+                let timeoutDir = root.appendingPathComponent("s321-timeout", isDirectory: true)
+                try? fm.createDirectory(at: timeoutDir, withIntermediateDirectories: true)
+                setenv("LOCALAGENT_FAKE_MODE", "sigterm_ignore", 1)
+                setenv("LOCALAGENT_FAKE_PID_DIR", timeoutDir.path, 1)
+                let timeoutRun = await LocalAgentClient.runAsync(binaryPath: fakeCLI, args: [], stdinText: "", timeout: 0.4)
+                let tParent = readPID(timeoutDir.appendingPathComponent("parent"))
+                let tChild = readPID(timeoutDir.appendingPathComponent("child"))
+                let tParentDead = tParent.map { !isAlive($0) } ?? false
+                let tChildDead = tChild.map { !isAlive($0) } ?? false
+                if let p = tParent { kill(p, SIGKILL) }
+                if let c = tChild { kill(c, SIGKILL) }
+                check("S-321: timeout kills SIGTERM-ignoring CLI parent and grandchild (timedOut=\(timeoutRun.timedOut), parentDead=\(tParentDead), childDead=\(tChildDead))",
+                      timeoutRun.timedOut && tParentDead && tChildDead)
+
+                // Quit path: cancel + applicationWillTerminate must kill SIGTERM-ignoring CLI parent and grandchild
+                // synchronously before applicationWillTerminate returns.
+                let quitDir = root.appendingPathComponent("s321-quit", isDirectory: true)
+                try? fm.createDirectory(at: quitDir, withIntermediateDirectories: true)
+                setenv("LOCALAGENT_FAKE_PID_DIR", quitDir.path, 1)
+                let quitTask = Task {
+                    try? await LocalAgentClient(config: LocalAgentConfig(tool: .claude, binaryPath: fakeCLI))
+                        .ocr(imageURL: imageURL)
+                }
+                var qParent: pid_t? = nil
+                var qChild: pid_t? = nil
+                for _ in 0..<100 {
+                    qParent = readPID(quitDir.appendingPathComponent("parent"))
+                    qChild = readPID(quitDir.appendingPathComponent("child"))
+                    if qParent != nil && qChild != nil { break }
+                    try? await Task.sleep(nanoseconds: 25_000_000)
+                }
+                let bothStarted = (qParent.map(isAlive) ?? false) && (qChild.map(isAlive) ?? false)
+                quitTask.cancel()
+                ProcessorAppDelegate().applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification))
+                let qParentDead = qParent.map { !isAlive($0) } ?? false
+                let qChildDead = qChild.map { !isAlive($0) } ?? false
+                LocalAgentClient._testResetShuttingDown()
+                if let p = qParent { kill(p, SIGKILL) }
+                if let c = qChild { kill(c, SIGKILL) }
+                _ = await quitTask.value
+                unsetenv("LOCALAGENT_FAKE_PID_DIR")
+                unsetenv("LOCALAGENT_FAKE_MODE")
+                check("S-321: quit (applicationWillTerminate) kills SIGTERM-ignoring CLI parent and grandchild synchronously (started=\(bothStarted), parentDead=\(qParentDead), childDead=\(qChildDead))",
+                      bothStarted && qParentDead && qChildDead)
+            }
         } else {
             note("LOCALAGENT_FAKE_CLI unset/not executable → CLI functional checks skipped (run via scripts/test-localagent.sh)")
         }
@@ -418,11 +521,12 @@ enum LocalAgentTestDriver {
             let pages = ((try? fm.contentsOfDirectory(at: URL(fileURLWithPath: dir), includingPropertiesForKeys: nil)) ?? [])
                 .filter { ["jpg", "jpeg", "png"].contains($0.pathExtension.lowercased()) }
                 .sorted { $0.lastPathComponent < $1.lastPathComponent }
-            let live = LocalAgentClient(config: LocalAgentConfig(tool: .claude, modelOverride: "claude-sonnet-5-5"))
+            let liveOne = LocalAgentClient(config: LocalAgentConfig(tool: .claude, modelOverride: "claude-sonnet-5-5", concurrencyCap: 1))
+            let liveTwo = LocalAgentClient(config: LocalAgentConfig(tool: .claude, modelOverride: "claude-sonnet-5-5", concurrencyCap: 2))
             check("live: \(pages.count) fixture pages", !pages.isEmpty)
-            func read(_ url: URL) async -> (String, Double, OCRResult?) {
+            func read(_ url: URL, with cli: LocalAgentClient) async -> (String, Double, OCRResult?) {
                 let t0 = Date()
-                let r = try? await live.ocr(imageURL: url)
+                let r = try? await cli.ocr(imageURL: url)
                 return (url.lastPathComponent, Date().timeIntervalSince(t0), r)
             }
             func report(_ label: String, _ rows: [(String, Double, OCRResult?)], wall: Double) {
@@ -437,11 +541,11 @@ enum LocalAgentTestDriver {
             }
             var t0 = Date()
             var one: [(String, Double, OCRResult?)] = []
-            for p in pages { one.append(await read(p)) }
+            for p in pages { one.append(await read(p, with: liveOne)) }
             report("one at a time", one, wall: Date().timeIntervalSince(t0))
             t0 = Date()
             let two = await withTaskGroup(of: (String, Double, OCRResult?).self) { group in
-                for p in pages { group.addTask { await read(p) } }
+                for p in pages { group.addTask { await read(p, with: liveTwo) } }
                 var out: [(String, Double, OCRResult?)] = []
                 for await r in group { out.append(r) }
                 return out.sorted { $0.0 < $1.0 }

@@ -30,7 +30,11 @@ extension OCRProcessor {
     /// W41.app-local-models: a model on this Mac reads one page at a time — one model on one GPU, where parallel
     /// requests only queue in the server and run each page's timeout against the others' time.
     nonisolated static func schedulingWorkerCount(for runConfig: SessionProcessingConfig?,
-                                                  gateway: GatewayConfig? = nil) -> Int {
+                                                  gateway: GatewayConfig? = nil,
+                                                  localAgent: LocalAgentConfig? = nil) -> Int {
+        if let agent = localAgent ?? runConfig?.localAgent {
+            return agent.effectiveConcurrencyCap
+        }
         if gateway?.isLocalModel == true || runConfig?.gateway?.isLocalModel == true { return 1 }
         return SessionProcessingConfig.clampOCRWorkers(
             runConfig?.ocrWorkerCount ?? SessionProcessingConfig.runSizing().ocrWorkerCount)
@@ -1924,7 +1928,7 @@ extension OCRProcessor {
         let visionTextLLM = provider == .appleVision ? runConfig?.visionTextLLM : nil
         let concurrency = model.provider == .appleVision
             ? VisionClient.recommendedConcurrency
-            : Self.schedulingWorkerCount(for: runConfig, gateway: gateway)
+            : Self.schedulingWorkerCount(for: runConfig, gateway: gateway, localAgent: localAgent)
         var completed = 0
 
         // Mark all as processing

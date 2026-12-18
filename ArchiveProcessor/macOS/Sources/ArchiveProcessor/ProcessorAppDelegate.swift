@@ -60,6 +60,7 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
         ManagedSpecialist.segmenter.cancelAll()
         ManagedGemma.shared.stop()
         LocalModelSupervisor.shared.stopAll()
+        LocalAgentClient.stopAllRunningProcesses(shuttingDown: true)
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {

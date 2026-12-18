@@ -3826,9 +3826,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ProcessorAppDelegate.swift` (~L45–54, L109); `OCR/LocalAgentClient.swift` `ProcessCanceller` (~L513–546, L665–667). Pre-existing mechanism; exposed by the new Antigravity route (`864bd4bb5`) and stage batching (`c1da0249c`).
 - **Would confirm it:** `localagent-fake-cli.sh` ignoring SIGTERM, start a run, quit the app from a contract; confirmed if the fake CLI (or its child) survives the quit.
 - **Would clear it:** quit waits for or SIGKILLs the process group before exiting.
-- **Status:** `open` · verification queued as `W49.proc-s321-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s321-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s321-verify (Gemini 4 Neon, independent of Claude Fable 5.1; Tier-2 diff reviewed by Claude Sonnet) — confirmed by failing-first tests on unpatched `a4ea753df` in `LocalAgentTestDriver` (`sigterm_ignore` fake CLI with a background `sleep 60` grandchild): on timeout, `parentDead=true, childDead=false` (direct-pid `kill` leaked the grandchild); on quit (`cancel` + `ProcessorAppDelegate.applicationWillTerminate`), `parentDead=false, childDead=false` (no live CLI registry and `asyncAfter(3s)` never ran before exit). Fixed by capturing each child's process group (`ProcessCanceller.processGroup(of:)` with `group == pid && group != getpgid(0)` guard and a warning if non-leader), signalling `-pgid` in `ProcessCanceller.stop` and `runProcess` timeout/cancel cleanup (with `ProcessCanceller.detach()` in `defer` to avoid signalling recycled pgids), and adding `LocalAgentClient.ActiveProcessRegistry` + `stopAllRunningProcesses(shuttingDown: true)` called synchronously from `ProcessorAppDelegate.applicationWillTerminate` (SIGTERM → 1.5 s grace → `kill(-pgid, SIGKILL)` for any still-running process or live group member). Verified passing in `scripts/test-localagent.sh` (`ALL PASS`), `scripts/test-segmentation-plan.sh` (`ALL PASS`), and `ArchiveProcessorTests` (293/293).
 
 ### S-322 · Measured tagging and Gemma worker footprints exceed the guide's “none over 10 GB” claim
 
@@ -3981,9 +3982,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Models/LocalAgentConfig.swift` (~L27, L44); `OCR/LocalAgentClient.swift` (~L46); `OCR/OCRProcessor+OCR.swift` (~L32–37).
 - **Would confirm it:** read-only: zero references to `effectiveConcurrencyCap` outside its definition.
 - **Would clear it:** the limiter reads the configured cap, or the dead setting is removed.
-- **Status:** `open` · covered by `W49.proc-s321-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s321-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s321-verify (Gemini 4 Neon, independent of Claude Fable 5.1; Tier-2 diff reviewed by Claude Sonnet) — confirmed by read-only grep (zero call sites for `effectiveConcurrencyCap`) and failing-first tests on unpatched `a4ea753df` in `LocalAgentTestDriver`: `OCRProcessor.schedulingWorkerCount` returned `4` for `LocalAgentConfig` with `concurrencyCap` 1, 2, or 99, and `LocalAgentClient` ran 2 concurrent fake-CLI processes even when `concurrencyCap == 1`. Fixed by extending `RequestLimiter.acquire(maxConcurrent:)` / `release(maxConcurrent:)` to honour per-call caps (narrowed by active callers' caps, FIFO-drained, cancellation-safe), threading `config.effectiveConcurrencyCap` through `LocalAgentClient.invoke`, and having `OCRProcessor.schedulingWorkerCount(for:gateway:localAgent:)` return `agent.effectiveConcurrencyCap` (wired at both `OCRProcessor+OCR.swift` and `OCRProcessor+Pipeline.swift`). Verified passing in `scripts/test-localagent.sh` (`ALL PASS`), `scripts/test-network-session.sh` (`ALL PASS`), and `ArchiveProcessorTests` (293/293).
 
 ### S-335 · The Antigravity route relies on a deny-list over a tool that auto-approves, and its probe never exercises the denied tools
 

@@ -45,11 +45,11 @@ struct LocalAgentClient: Sendable {
 
     /// Dedicated concurrency ceiling for Local Agent CLI model calls. The subprocess path does NOT flow
     /// through `NetworkSession`'s HTTP `RequestLimiter`, so without this a wide OCR task group could
-    /// spawn a swarm of `claude`/`agy` children at once against a *personal subscription*. This caps
-    /// the number of simultaneous CLI model calls at the top of the supported 1…2 range; the finer
-    /// per-run 1-vs-2 choice (`LocalAgentConfig.effectiveConcurrencyCap`) rides the OCR task-group width
-    /// (wired in W13.cli-4). Reuses the same cancellation-aware limiter the HTTP path uses — a separate
-    /// instance, so the two backends never share slots.
+    /// spawn a swarm of `claude`/`agy` children at once against a *personal subscription*. The limiter
+    /// caps simultaneous CLI model calls at the hard ceiling of 2 and honours each call's
+    /// `LocalAgentConfig.effectiveConcurrencyCap` (default 1, clamped 1…2), matching
+    /// `OCRProcessor.schedulingWorkerCount`. Reuses the same cancellation-aware limiter the HTTP path
+    /// uses — a separate instance, so the two backends never share slots.
     private static let concurrencyLimiter = RequestLimiter(limit: 2)
 
     /// App-wide, like the CLI's signed-in plan. PageReader construction can happen separately for each page.
@@ -108,6 +108,7 @@ struct LocalAgentClient: Sendable {
         let run = await Self.invoke(binary: binary, tool: config.tool, modelOverride: config.modelOverride,
                                     prompt: prompt, timeout: Self.ocrTimeout, searchDirectories: scan.directories, pacing: pacing,
                                     requiresSubscription: config.requiresSubscription,
+                                    concurrencyCap: config.effectiveConcurrencyCap,
                                     currentDirectory: config.tool == .gemini ? scratch : Self.claudeWorkingDirectory)
 
         switch run {
@@ -145,6 +146,7 @@ struct LocalAgentClient: Sendable {
         let run = await Self.invoke(binary: binary, tool: config.tool, modelOverride: config.modelOverride,
                                     prompt: prompt, timeout: Self.textTimeout, searchDirectories: scan.directories, pacing: pacing,
                                     requiresSubscription: config.requiresSubscription,
+                                    concurrencyCap: config.effectiveConcurrencyCap,
                                     currentDirectory: isolatedScratch ?? Self.claudeWorkingDirectory)
         switch run {
         case .success(let text):
@@ -185,6 +187,7 @@ struct LocalAgentClient: Sendable {
         let run = await Self.invoke(binary: binary, tool: config.tool, modelOverride: config.modelOverride,
                                     prompt: prompt, timeout: Self.probeTimeout,
                                     searchDirectories: searchDirectories, isProbe: true,
+                                    concurrencyCap: config.effectiveConcurrencyCap,
                                     currentDirectory: scratch ?? Self.claudeWorkingDirectory)
         if let canary, FileManager.default.fileExists(atPath: canary.path) {
             return .readOnlyNotEnforced
@@ -221,18 +224,20 @@ struct LocalAgentClient: Sendable {
     private static func invoke(binary: String, tool: LocalAgentTool, modelOverride: String?,
                                prompt: String, timeout: TimeInterval, searchDirectories: [String], pacing: UsageWindowPacing? = nil,
                                requiresSubscription: Bool = false, isProbe: Bool = false,
+                               concurrencyCap: Int = 1,
                                currentDirectory: URL? = nil) async -> InvokeOutcome {
         let cancelled = InvokeOutcome.failure(code: "cli_cancelled", message: "The \(tool.displayName) request was cancelled.")
+        let cap = min(2, max(1, concurrencyCap))
         while true {
             do {
-                try await concurrencyLimiter.acquire()
+                try await concurrencyLimiter.acquire(maxConcurrent: cap)
             } catch {
                 return cancelled
             }
             let billing = tool == .claude
                 ? await ClaudeCLIUsage.shared.refresh(binary: binary, force: requiresSubscription) : .unknown
             if tool == .claude, requiresSubscription, billing != .subscription {
-                await concurrencyLimiter.release()
+                await concurrencyLimiter.release(maxConcurrent: cap)
                 _ = await NewspaperPageReader.spend?.allowsExtra(nil)
                 return .failure(code: "cli_billing_unconfirmed",
                                 message: "The monthly limit requires a confirmed Claude subscription for this read.")
@@ -241,11 +246,11 @@ struct LocalAgentClient: Sendable {
             // Consult the meter after the limiter grants a slot so queued pages see the latest completed call.
             let pause: UsageWindowPause.Wait? = if planPacing != nil { await readingGate.pending() } else { nil }
             if Task.isCancelled {
-                await concurrencyLimiter.release()
+                await concurrencyLimiter.release(maxConcurrent: cap)
                 return cancelled
             }
             if let pacing = planPacing, let pause {
-                await concurrencyLimiter.release()
+                await concurrencyLimiter.release(maxConcurrent: cap)
                 guard await waitForPlan(pause, pacing: pacing) else { return cancelled }
                 continue
             }
@@ -253,7 +258,7 @@ struct LocalAgentClient: Sendable {
                                              timeout: timeout, searchDirectories: searchDirectories,
                                              pacing: planPacing, billing: billing, isProbe: isProbe,
                                              currentDirectory: currentDirectory)
-            await concurrencyLimiter.release()
+            await concurrencyLimiter.release(maxConcurrent: cap)
 
             guard let pacing = planPacing, case .usageLimited(let reset, _) = run else { return run }
             let until = pacing.resumeAt(reset: reset, now: Date())
@@ -562,37 +567,160 @@ struct LocalAgentClient: Sendable {
     final class ProcessCanceller: @unchecked Sendable {
         private let lock = NSLock()
         private var process: Process?
+        private var pgid: pid_t?
         private var cancelled = false
 
         var isCancelled: Bool { lock.lock(); defer { lock.unlock() }; return cancelled }
 
+        /// Returns the child's process group when it leads its own group (never the app's own group).
+        /// Foundation launches each `Process` as its own process-group leader (`pgid == pid`), and
+        /// descendants inherit that group, so signalling `-group` reaches the whole tree safely.
+        static func processGroup(of process: Process) -> pid_t? {
+            let pid = process.processIdentifier
+            guard pid > 0 else { return nil }
+            let group = getpgid(pid)
+            guard group > 0, group == pid, group != getpgid(0) else { return nil }
+            return group
+        }
+
         /// Called once the child is running. A cancel that came first stops it at once.
-        func attach(_ p: Process) {
+        func attach(_ p: Process, pgid: pid_t? = nil) {
+            let group = pgid ?? Self.processGroup(of: p)
             lock.lock()
             process = p
+            self.pgid = group
             let stopNow = cancelled
             lock.unlock()
-            if stopNow { Self.stop(p) }
+            if stopNow { Self.stop(p, pgid: group) }
         }
 
         func cancel() {
             lock.lock()
             cancelled = true
             let p = process
+            let group = pgid
             lock.unlock()
-            if let p { Self.stop(p) }
+            if let p { Self.stop(p, pgid: group) }
         }
 
-        /// SIGTERM, then SIGKILL after 3 s if the child is still there, as the timeout does.
-        static func stop(_ p: Process) {
+        /// Clear the attached process and pgid once `runProcess` finishes, so a late `cancel()`
+        /// after exit can never signal a recycled process-group id.
+        func detach() {
+            lock.lock()
+            process = nil
+            pgid = nil
+            lock.unlock()
+        }
+
+        /// SIGTERM, then SIGKILL after 3 s if the child is still there, targeting the whole process group.
+        static func stop(_ p: Process, pgid: pid_t? = nil) {
             guard p.isRunning else { return }
-            p.terminate()
+            let group = pgid ?? processGroup(of: p)
+            if let group {
+                kill(-group, SIGTERM)
+            } else {
+                p.terminate()
+            }
             let pid = p.processIdentifier
             DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 3) {
-                if p.isRunning { kill(pid, SIGKILL) }
+                if p.isRunning {
+                    if let group { kill(-group, SIGKILL) } else { kill(pid, SIGKILL) }
+                }
             }
         }
     }
+
+    /// Tracks every live `LocalAgentClient.runProcess` child so app termination can synchronously
+    /// stop (SIGTERM → brief grace → SIGKILL) the entire process group of every in-flight CLI before exit.
+    private final class ActiveProcessRegistry: @unchecked Sendable {
+        private struct Entry {
+            let process: Process
+            let pgid: pid_t?
+        }
+        private let lock = NSLock()
+        private var entries: [UUID: Entry] = [:]
+        private var shuttingDown = false
+
+        var isShuttingDown: Bool {
+            lock.lock(); defer { lock.unlock() }
+            return shuttingDown
+        }
+
+        func register(_ process: Process, pgid: pid_t?) -> UUID? {
+            let id = UUID()
+            lock.lock()
+            defer { lock.unlock() }
+            if shuttingDown { return nil }
+            entries[id] = Entry(process: process, pgid: pgid)
+            return id
+        }
+
+        func unregister(_ id: UUID) {
+            lock.lock()
+            entries.removeValue(forKey: id)
+            lock.unlock()
+        }
+
+        func stopAll(shuttingDown: Bool, graceSeconds: Double) {
+            lock.lock()
+            if shuttingDown { self.shuttingDown = true }
+            let snapshot = Array(entries.values)
+            entries.removeAll()
+            lock.unlock()
+            guard !snapshot.isEmpty else { return }
+
+            for entry in snapshot {
+                if let pgid = entry.pgid {
+                    kill(-pgid, SIGTERM)
+                } else if entry.process.isRunning {
+                    entry.process.terminate()
+                }
+            }
+
+            let graceDeadline = DispatchTime.now() + graceSeconds
+            while snapshot.contains(where: { $0.process.isRunning }), DispatchTime.now() < graceDeadline {
+                usleep(20_000)
+            }
+
+            for entry in snapshot {
+                if let pgid = entry.pgid {
+                    if entry.process.isRunning || kill(-pgid, 0) == 0 {
+                        kill(-pgid, SIGKILL)
+                    }
+                } else if entry.process.isRunning {
+                    kill(entry.process.processIdentifier, SIGKILL)
+                }
+            }
+
+            let killDeadline = DispatchTime.now() + 1.0
+            while snapshot.contains(where: { $0.process.isRunning }), DispatchTime.now() < killDeadline {
+                usleep(10_000)
+            }
+        }
+
+        #if DEBUG
+        func resetShuttingDown() {
+            lock.lock()
+            shuttingDown = false
+            lock.unlock()
+        }
+        #endif
+    }
+
+    private static let activeProcesses = ActiveProcessRegistry()
+
+    /// Synchronously stop every live CLI child process and its process group (SIGTERM, brief grace,
+    /// then SIGKILL). Called from `ProcessorAppDelegate.applicationWillTerminate` so quitting mid-run
+    /// never strands subscription CLI children or their descendants.
+    static func stopAllRunningProcesses(shuttingDown: Bool = true, graceSeconds: Double = 1.5) {
+        activeProcesses.stopAll(shuttingDown: shuttingDown, graceSeconds: graceSeconds)
+    }
+
+    #if DEBUG
+    static func _testResetShuttingDown() {
+        activeProcesses.resetShuttingDown()
+    }
+    #endif
 
     /// Thread-safe accumulator so the concurrent pipe-drain closures are Swift-6 Sendable-clean.
     private final class PipeSink: @unchecked Sendable {
@@ -654,7 +782,7 @@ struct LocalAgentClient: Sendable {
                            canceller: ProcessCanceller? = nil, unsetEnvironment: [String] = [],
                            environment: [String: String]? = nil, searchDirectories: [String] = [],
                            preserveEnvironment: Bool = false) -> CLIRun {
-        if canceller?.isCancelled == true {
+        if canceller?.isCancelled == true || activeProcesses.isShuttingDown {
             return CLIRun(exitCode: -1, stdout: "", stderr: "", timedOut: false, spawnFailed: false, cancelled: true)
         }
         let proc = Process()
@@ -687,7 +815,20 @@ struct LocalAgentClient: Sendable {
         } catch {
             return CLIRun(exitCode: -1, stdout: "", stderr: "", timedOut: false, spawnFailed: true)
         }
-        canceller?.attach(proc)
+        let pgid = ProcessCanceller.processGroup(of: proc)
+        if pgid == nil && proc.isRunning {
+            NSLog("[LocalAgentClient] Warning: child pid=%d is not its own process-group leader; grandchild cleanup on cancel/quit may be incomplete",
+                  proc.processIdentifier)
+        }
+        guard let registryID = activeProcesses.register(proc, pgid: pgid) else {
+            if let pgid { kill(-pgid, SIGKILL) } else if proc.isRunning { kill(proc.processIdentifier, SIGKILL) }
+            return CLIRun(exitCode: -1, stdout: "", stderr: "", timedOut: false, spawnFailed: false, cancelled: true)
+        }
+        defer {
+            activeProcesses.unregister(registryID)
+            canceller?.detach()
+        }
+        canceller?.attach(proc, pgid: pgid)
 
         // Concurrent drains: read each pipe to EOF on its own queue so a full buffer never blocks the child.
         let outSink = PipeSink(), errSink = PipeSink()
@@ -719,11 +860,24 @@ struct LocalAgentClient: Sendable {
         var timedOut = false
         if exitSem.wait(timeout: .now() + timeout) == .timedOut {
             timedOut = true
-            proc.terminate()                                  // SIGTERM
+            if let pgid {
+                kill(-pgid, SIGTERM)
+            } else {
+                proc.terminate()                                  // SIGTERM
+            }
             if exitSem.wait(timeout: .now() + 3) == .timedOut {
-                kill(proc.processIdentifier, SIGKILL)          // escalate
+                if let pgid {
+                    kill(-pgid, SIGKILL)                          // escalate to full process group
+                } else {
+                    kill(proc.processIdentifier, SIGKILL)
+                }
                 _ = exitSem.wait(timeout: .now() + 3)
             }
+        }
+        let wasCancelled = canceller?.isCancelled == true || activeProcesses.isShuttingDown
+        if (timedOut || wasCancelled), let pgid {
+            // Reap any descendant still alive in the process group (e.g. a grandchild holding pipes open).
+            kill(-pgid, SIGKILL)
         }
         // Reads return once the child's write ends close (on exit / kill).
         _ = group.wait(timeout: .now() + 5)
@@ -735,7 +889,7 @@ struct LocalAgentClient: Sendable {
                       stderr: String(decoding: errSink.value, as: UTF8.self),
                       timedOut: timedOut,
                       spawnFailed: false,
-                      cancelled: canceller?.isCancelled == true)
+                      cancelled: wasCancelled)
     }
 
     // MARK: - Prompt helper

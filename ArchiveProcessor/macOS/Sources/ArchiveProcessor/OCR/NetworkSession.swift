@@ -6,17 +6,24 @@ import Foundation
 /// this is the single choke point that keeps us from flooding a provider's rate limit.
 actor RequestLimiter {
     private let limit: Int
-    private var active = 0
-    private var waiters: [(id: UUID, cont: CheckedContinuation<Void, Error>)] = []
+    private var activeCaps: [Int] = []
+    private var waiters: [(id: UUID, cap: Int, cont: CheckedContinuation<Void, Error>)] = []
 
-    init(limit: Int) { self.limit = limit }
+    init(limit: Int) { self.limit = max(1, limit) }
+
+    private func canAdmit(cap: Int) -> Bool {
+        let effectiveLimit = min(limit, min(cap, activeCaps.min() ?? limit))
+        return activeCaps.count < effectiveLimit
+    }
 
     /// Acquire a slot, suspending if at capacity. Cancellation-aware so a cancelled run never
     /// leaves a caller suspended forever (which would hang the OCR TaskGroup).
-    func acquire() async throws {
+    /// `maxConcurrent` optionally narrows the concurrency cap for this call (clamped to `1...limit`).
+    func acquire(maxConcurrent: Int? = nil) async throws {
         try Task.checkCancellation()
-        if active < limit {
-            active += 1
+        let cap = max(1, min(limit, maxConcurrent ?? limit))
+        if waiters.isEmpty && canAdmit(cap: cap) {
+            activeCaps.append(cap)
             return
         }
         let id = UUID()
@@ -25,7 +32,7 @@ actor RequestLimiter {
                 if Task.isCancelled {
                     cont.resume(throwing: CancellationError())
                 } else {
-                    waiters.append((id, cont))
+                    waiters.append((id, cap, cont))
                 }
             }
         } onCancel: {
@@ -33,12 +40,21 @@ actor RequestLimiter {
         }
     }
 
-    func release() {
-        if !waiters.isEmpty {
-            let next = waiters.removeFirst()
-            next.cont.resume()   // hand our slot directly to the next waiter (active unchanged)
-        } else {
-            active = max(0, active - 1)
+    func release(maxConcurrent: Int? = nil) {
+        let cap = max(1, min(limit, maxConcurrent ?? limit))
+        if let idx = activeCaps.firstIndex(of: cap) {
+            activeCaps.remove(at: idx)
+        } else if !activeCaps.isEmpty {
+            activeCaps.removeFirst()
+        }
+        drainWaiters()
+    }
+
+    private func drainWaiters() {
+        while let first = waiters.first, canAdmit(cap: first.cap) {
+            waiters.removeFirst()
+            activeCaps.append(first.cap)
+            first.cont.resume()
         }
     }
 
@@ -49,10 +65,11 @@ actor RequestLimiter {
         guard let idx = waiters.firstIndex(where: { $0.id == id }) else { return }
         let waiter = waiters.remove(at: idx)
         waiter.cont.resume(throwing: CancellationError())
+        drainWaiters()
     }
 
     /// Internal headless-test visibility; production callers never inspect limiter state.
-    func testCounts() -> (active: Int, waiters: Int) { (active, waiters.count) }
+    func testCounts() -> (active: Int, waiters: Int) { (activeCaps.count, waiters.count) }
 }
 
 /// Retry semantics are explicit at every HTTP call site. Idempotent reads may be repeated after an

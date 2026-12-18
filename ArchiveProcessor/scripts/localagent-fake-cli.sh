@@ -141,6 +141,27 @@ case "$mode" in
     sleep 30
     printf '%s\n' '{"result":"too late"}'
     exit 0 ;;
+  sigterm_ignore)
+    trap '' TERM
+    sleep 60 &
+    child=$!
+    if [ -n "${LOCALAGENT_FAKE_PID_DIR:-}" ]; then
+        echo "$child" > "$LOCALAGENT_FAKE_PID_DIR/child"
+        echo "$$" > "$LOCALAGENT_FAKE_PID_DIR/parent"
+    fi
+    wait "$child"
+    exit 0 ;;
+  concurrency_probe)
+    dir="${LOCALAGENT_FAKE_CONCURRENCY_DIR:?}"
+    marker="$dir/active-$$"
+    touch "$marker"
+    sleep 0.15
+    count=$(find "$dir" -maxdepth 1 -name 'active-*' | wc -l | tr -d ' ')
+    echo "$count" > "$dir/seen-$$"
+    sleep 0.25
+    rm -f "$marker"
+    printf '%s\n' '{"result":"[document_start]\n[rotate_0]\nFAKE-CLI-OCR-TOKEN concurrency probe","total_cost_usd":0,"num_turns":1,"is_error":false}'
+    exit 0 ;;
   readmeter)
     case " $* " in
       *" --output-format stream-json --verbose "*) ;;
