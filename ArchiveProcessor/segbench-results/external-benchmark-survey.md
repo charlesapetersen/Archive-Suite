@@ -2889,3 +2889,28 @@ abstract were reread directly; the CHURRO overlap comes from this
 repository's own audit. Other facts marked second-hand have not been
 verified against the primary page. No pages were frozen. The pass used no
 Colab compute, no Mac heavy lock, no OCR model calls and $0 in API spend.
+
+## December 18, 2026 · Daily watch: WildHandBench, OmniDocBench, socOCRbench
+
+A short watch pass. No new intake-ready source; nothing here changes the
+extension ledger.
+
+- **WildHandBench: still no download.** The arXiv paper (`2608.22959`, v1)
+  states CC BY 4.0, PNG page images and Markdown, HTML-table and LaTeX
+  references, but gives no repository or Hugging Face link, and a web search
+  for one found none. Keep watching; do not treat the stated licence as a
+  release. Corpus is 94% Chinese and English, so it would feed only the
+  handwriting/table rows, not a new stratum.
+- **OmniDocBench** added Lingee-OCR (SoMark OXR-1.0) to its leaderboard on
+  17 December. A modern-document parsing board, so it informs reader
+  choice only. No size or open-weight status was read, so it is not fed to
+  `W46.eval-new-models`.
+- **socOCRbench v3** (about 280 pages, five regions, three periods, over 100
+  models, top NES 0.636 for Gemini 3.1 Pro) remains a private benchmark with
+  no stated ground-truth method. Skip as a data source. Its NES, chrF and
+  TEDS triple is already in our metric set.
+- **Historical-OCR evaluation survey (`arXiv:2603.25761`)** re-read: its
+  case for layout-aware metrics beyond CER/WER matches the COTe/CEV decision
+  already recorded. Nothing new to borrow.
+- **BullingerDB** (ICDAR 2026): the Springer page returned 403; the writer
+  splits were already borrowed in an earlier pass.
