@@ -722,6 +722,13 @@
       "precision": "provenance",
       "basis": "Twenty-one 3rd-century BCE Ptolemaic Greek documentary papyri (letters, accounts, and memoranda) from the Zenon archive excavated at ancient Philadelphia (Kom el-Kharaba el-Kebir) in the Fayum, Egypt, from the D-Scribes Ground-Truthed Data Set of Zenon Papyri (Marthot-Santaniello & Hodel, Universities of Basel and Bern; Zenodo 6565706, CC BY 4.0). Coordinates follow Pleiades record 737011 for Philadelphia in the Arsinoite nome."
     },
+    "N58": {
+      "lon": 9.3767,
+      "lat": 47.4239,
+      "place": "St. Gallen, Switzerland (with Freising/Tegernsee, Bavaria)",
+      "precision": "provenance",
+      "basis": "Forty single-page 9th–10th century CE Latin Caroline Minuscule manuscript pages across four non-scriptural works: 21 pages from Stiftsbibliothek St. Gallen (Cod. Sang. 231, Isidore Etymologiae; Cod. Sang. 614, Ratpert Casus Sancti Galli) and 19 pages from Bayerische Staatsbibliothek Munich (Clm 6417, Eutyches Ars de Verbo; Clm 19437, Alcuin Dialogus de dialectica), from the CMM dataset (Geelhaar & Pürstinger, Zenodo 16613534, CC BY 4.0). The pin anchors St. Gallen (the largest share, 21/40 pages)."
+    },
     "L38": {
       "lon": 14.42076,
       "lat": 50.08804,

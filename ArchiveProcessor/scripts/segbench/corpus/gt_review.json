@@ -625,6 +625,14 @@
       "sha256": "db750d24e02245b8c927bdf5c1754ef91ec02932fe4542e4fd3e4ccbd5fe23e0",
       "review_evidence": "21 Ptolemaic Greek documentary papyri (3rd c. BCE, Zenon archive, Philadelphia, Fayum) from the D-Scribes Ground-Truthed Data Set of Zenon Papyri for HTR by Isabelle Marthot-Santaniello and Tobias Hodel (Zenodo 6565706, DOI 10.5281/zenodo.6565706, CC BY 4.0). Diplomatic original-script Greek Unicode PAGE XML extracted deterministically in ReadingOrder with per-line whitespace collapsed and NFC-normalized; 2 short fragments (<80 chars) and 4 papyri with Private Use Area (Unicode category Co) numeral glyphs deterministically excluded."
     },
+    "N58": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Caroline Minuscule Model (CMM) Dataset (Tim Geelhaar & Leon Pürstinger, Zenodo 16613534)",
+      "url_field": "reference_url",
+      "host": "zenodo.org",
+      "sha256": "b71adba2242b9dfa44a5c7524a912d9550ee2cf832745bd893dcd447bfb36883",
+      "review_evidence": "40 single-page, non-scriptural 9th–10th c. CE Latin Caroline Minuscule parchment manuscript pages across 4 manuscripts from BSB Munich and Stiftsbibliothek St. Gallen: 10 pp BSB Clm 6417 (Eutyches, Ars de Verbo, c. 900 CE), 9 pp BSB Clm 19437 (Alcuin, Dialogus de dialectica, 10th c. CE; excludes 00062 w/ U+F1F0), 10 pp Cod. Sang. 614 (Ratpert, Casus Sancti Galli, 9th/10th c. CE; excludes 078 title page), and 11 pp Cod. Sang. 231 (Isidore, Etymologiae, 9th c. CE; XML 00006–00016 matched to e-codices jp2 004–014). PAGE XML pulled verbatim from CMM_Dataset.zip (Zenodo 16613534, DOI 10.5281/zenodo.16613534, CC BY 4.0, MD5 86fa64e423713bb05d796fe1ea22cee7) and paired with full-res institutional IIIF JPEG scans (visual folio alignment verified on all 4 manuscripts; BSB Clm 3853 excluded after spotting an off-by-one folio offset). Extracted deterministically in ReadingOrder with per-line whitespace collapsed and NFC-normalized, keeping CMM's documented U+2027 punctus elevatus, U+00AC end-of-line hyphenation mark, and ę e-caudata; 0 PUA glyphs, 0 inline editorial tags, 0 manifest duplicates, 0/99,491 CHURRO-DS exact image hits. CHURRO-DS holds 1 other folio of Clm 6417 (caroline/bsb00065409_0035) and other Eutyches witnesses (14 normalized passage hits); exclude Transkribus CMM, CHURRO-3B, and CHURRO-DS- or CMM-trained models."
+    },
     "N7": {
       "gt_origin": "external-human-unreviewed",
       "publisher": "Japanese Wikisource contributors",
@@ -670,7 +678,7 @@
       "publisher_work": "https://github.com/FloChiff/ehri-dataset"
     }
   },
-  "readme_sha256": "7a96f914c23f74c82b07bec6986da7ae9d10f9450f5222afdec6af26cbbf91dd",
+  "readme_sha256": "0fb8047bf515f4d9640f8b64300c6b262a406799f6102fefd9898936c006eace",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -849,6 +857,7 @@
     "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
     "l38_ehri_czech_typescripts.py": "c5e808df7c849ea51e126f5bef955fb7e3599ec29dbb15e03ecfb5601b7ebabd",
     "e19_cremma_testaments.py": "88121d23b6ec4d1172def1a9a66e7f11ab9dc737a3aad359fdda57f0941727ae",
-    "l39_ehri_hungarian_typescripts.py": "fd226867e0f7a66458555d03216f63faff8a9f0598e661e4f1a0d59285adc42d"
+    "l39_ehri_hungarian_typescripts.py": "fd226867e0f7a66458555d03216f63faff8a9f0598e661e4f1a0d59285adc42d",
+    "n58_cmm_caroline.py": "41ed9112a104761dacbe829db1e1b249f96d7c9172c22828635bd8ddedb571cf"
   }
 }

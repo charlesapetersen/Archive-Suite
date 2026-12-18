@@ -2591,3 +2591,38 @@ python3 ArchiveProcessor/scripts/segbench/corpus/l39_ehri_hungarian_typescripts.
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-l39-ehri-hungarian-freeze.md).
+
+## N58 — 9th–10th century CE Caroline Minuscule Latin manuscripts (CMM)
+
+Forty single-page, non-scriptural Latin parchment manuscript pages (1,189 lines,
+48,275 characters, draw digest
+`f08b58da1146c9590bb4e483eb51bb84e7040d66d50019664469bb5ba4939f1e`), the
+benchmark's first `0–1000 CE` (`0_1000`) stratum, tagged `"track": "breadth"`.
+PAGE XML ground truth comes verbatim from *The Caroline Minuscule Model (CMM)*
+([Zenodo 16613534](https://zenodo.org/records/16613534),
+DOI `10.5281/zenodo.16613534`, CC BY 4.0) by Tim Geelhaar and Leon Pürstinger,
+paired with full-resolution institutional IIIF scans from Bayerische
+Staatsbibliothek (Munich) and e-codices / Stiftsbibliothek St. Gallen:
+
+- 10 pp `BSB Clm 6417` (*Eutyches: Ars de Verbo*, c. 900 CE, grammar)
+- 9 pp `BSB Clm 19437` (*Alcuin: Dialogus de dialectica*, 10th c. CE, logic; excludes `00062` with PUA `U+F1F0`)
+- 10 pp `Cod. Sang. 614` (*Ratpert: Casus Sancti Galli*, 9th/10th c. CE, history; excludes `078` title page)
+- 11 pp `Cod. Sang. 231` (*Isidore: Etymologiae*, 9th c. CE, encyclopedia; XML `00006`–`00016` → `jp2` `004`–`014`)
+
+Text follows the published *CMM Transcription Guidelines 2025* (original Latin
+orthography, expanded abbreviations, `U+2027` punctus elevatus, `U+00AC`
+end-of-line hyphenation mark; interlinear glosses, marginalia, and later hands
+excluded). Deterministic extraction in PAGE XML `ReadingOrder`, per-line
+whitespace collapsed, NFC-normalized; 0 PUA glyphs and 0 inline editorial tags.
+Pinned CHURRO-DS `cbeaba69` audit (`n58-cmm-churro-audit.json`): 0 exact image
+SHA-256 hits (0/99,491), 0 manifest duplicates, 0/780 intra-draw matches;
+CHURRO-DS holds 1 other folio of `Clm 6417` (`caroline/bsb00065409_0035`) and
+other Eutyches witnesses (14 normalized passage hits). Exclude Transkribus CMM,
+`CHURRO-3B`, and any CHURRO-DS- or CMM-trained model from scoring on `N58`.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n58_cmm_caroline.py \
+  /path/to/CMM_Dataset.zip /path/to/iiif-images /tmp/w52-n58-stage
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-ancient-n58-cmm-freeze.md).
