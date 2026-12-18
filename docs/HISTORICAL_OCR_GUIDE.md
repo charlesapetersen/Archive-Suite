@@ -247,6 +247,9 @@ and indexing treat `፡` as a word boundary.
 **19th-century Colombian Spanish handwritten correspondence.** On 40 handwritten manuscript pages from 36 Ospina family private letters (`L12`, 1849–1879, CorColombia scholarly paleographic edition, EAFIT archive), Gemini 4 Hydrogen Low — the first measured reader on `L12` — scored **97.77% strict NES** (95% CI **97.36%–98.16%**, median **97.93%**, range **93.66%–100.00%**, **39/40 ≥ 95%**), **94.42% strict word F1** (95% CI **93.41%–95.39%**, **37/40 ≥ 90%**), and **2.26% CER** (**0/40** refusals, median **14.0s/page**). Accuracy held even on the 38/40 small watermarked facsimiles (`< 1,100 px` long side, **97.74% strict NES** / **94.23% word F1**) and across all five writers (**97.28%–99.29% NES**), with minimal casing (**+0.02 pp**) or accent (**+0.35 pp**) drift.
 [Hydrogen L12 card](../ArchiveProcessor/segbench-results/bench-corpus/ext-l12-hydrogen-20261217.md).
 
+**Seventeenth-century English administrative letterpress (literal long `ſ`).** On 40 pages from five London imprints (`E1`, 1651–1698, Internet Archive microfilm paired with CC0 EEBO-TCP references), both frontier cloud readers performed near ceiling under the exact same prompt: GPT-6.2 Sol Low retained the lead at **99.85% strict NES** / **99.58% word F1** over Gemini 4 Hydrogen Low (**99.73% strict NES**, 95% CI **99.63%–99.81%**, median **99.84%**, **39/40 ≥ 99%**, **3** exact `100.00%` pages; **99.18% word F1**; **0.27% CER**; **0/40** refusals; prompt-matched paired **−0.12 pp** NES, `p = 0.0004`, higher on **9/40**, tied on **11/40**). Hydrogen preserved literal long `ſ` cleanly (**2,463** vs. **2,469** reference `ſ`, folding `ſ → s` adds only **+0.001 pp**), with the small word-F1 gap (**−0.40 pp**) coming mainly from line-wrap word joins in Potter's *Humble Proposalls*.
+[Hydrogen E1 card](../ArchiveProcessor/segbench-results/bench-corpus/ext-e1-hydrogen-20261217.md).
+
 ---
 
 ## A 4-step verification workflow for historians

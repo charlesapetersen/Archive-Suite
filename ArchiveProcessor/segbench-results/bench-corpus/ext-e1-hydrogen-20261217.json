@@ -1,0 +1,163 @@
+{
+  "report": "bench-corpus/ext-e1-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 40,
+  "selected_manifest_sha256": "2d33192820effc4a51d7906eceb8ad5b5a3af67fb9fa004258741299cbe29295",
+  "rows": [
+    {
+      "stratum": "E1",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "Early modern English main text prompt (prompt-matched with GPT-6.2 Sol), low effort",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.9972670411561066,
+      "nes_answered": 0.9972670411561066,
+      "word_f1": 0.9917955000035519,
+      "cer": 0.0027363552096487703,
+      "nes_ci95": [
+        0.9963083428730907,
+        0.9980586821929537
+      ],
+      "word_f1_ci95": [
+        0.9879681955267662,
+        0.9949497222808821
+      ],
+      "median_nes": 0.9983902156505187,
+      "chars_read": 76987,
+      "truth_chars": 76978,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 40,
+      "status_counts": {
+        "ok": 40
+      },
+      "report": "bench-corpus/ext-e1-hydrogen-20261217.md"
+    }
+  ],
+  "paired_vs_gpt_6_2_sol_prompt_matched": {
+    "comparator_report": "bench-corpus/ext-e1-gpt-6.2-sol.md",
+    "prompt_matched": true,
+    "pages": 40,
+    "nes": {
+      "mean_diff": -0.0011923392806993034,
+      "ci95": [
+        -0.0021131138206692906,
+        -0.000449987988597092
+      ],
+      "p_two_sided": 0.0004,
+      "hydrogen_higher": 9,
+      "hydrogen_lower": 20,
+      "tied": 11
+    },
+    "word_f1": {
+      "mean_diff": -0.00404153990527299,
+      "ci95": [
+        -0.007728339046317037,
+        -0.0011630300101259593
+      ],
+      "p_two_sided": 0.0002,
+      "hydrogen_higher": 5,
+      "hydrogen_lower": 16,
+      "tied": 19
+    }
+  },
+  "diagnostics": {
+    "answered_pages": 40,
+    "answered_nes": 0.9972670411561068,
+    "answered_word_f1": 0.991795500003552,
+    "answered_cer": 0.0027363552096487703,
+    "copyright_refusal_pages": [],
+    "case_folded_nes": 0.9972893487804552,
+    "long_s_folded_nes": 0.9972755823245386,
+    "long_s_folded_word_f1": 0.9918426698148728,
+    "long_s_truth_total": 2469,
+    "long_s_read_total": 2463,
+    "illegible_markers_total": 0,
+    "illegible_pages": 0,
+    "pages_ge_99_nes": 39,
+    "pages_ge_98_nes": 40,
+    "pages_ge_95_nes": 40,
+    "pages_ge_90_nes": 40,
+    "pages_ge_95_word_f1": 39,
+    "pages_ge_90_word_f1": 40,
+    "median_word_f1": 0.9950471217004611,
+    "min_word_f1": 0.9461663947797716,
+    "max_word_f1": 1.0,
+    "min_nes": 0.9861111111111112,
+    "max_nes": 1.0,
+    "exact_100_pages": 3,
+    "by_collection": {
+      "John Bland, Trade Revived (1659), ESTC R11152": {
+        "pages": 18,
+        "nes": 0.9980624074412268,
+        "word_f1": 0.9941970718805234,
+        "sol_nes": 0.9987604435688352,
+        "sol_word_f1": 0.9960832896956219,
+        "long_s_folded_nes": 0.9980813878155198
+      },
+      "London Commissioners for Sewers and Pavements, Order of 13 November (1671), ESTC R39338": {
+        "pages": 1,
+        "nes": 0.9959183673469387,
+        "word_f1": 0.9898477157360406,
+        "sol_nes": 0.99533527696793,
+        "sol_word_f1": 0.9898477157360406,
+        "long_s_folded_nes": 0.9959183673469387
+      },
+      "William Potter, Humble Proposalls to the Honorable the Councell for Trade (1651), ESTC R218337": {
+        "pages": 11,
+        "nes": 0.9966044117543653,
+        "word_f1": 0.983087361868373,
+        "sol_nes": 0.9988371605111834,
+        "sol_word_f1": 0.9940867032747733,
+        "long_s_folded_nes": 0.9966044117543653
+      },
+      "Reasons of the Decay of the Clothing-Trade (1691), ESTC R33774": {
+        "pages": 7,
+        "nes": 0.9955519052627854,
+        "word_f1": 0.9960662871435022,
+        "sol_nes": 0.9969479716399573,
+        "sol_word_f1": 0.9970258471533229,
+        "long_s_folded_nes": 0.9955519052627854
+      },
+      "D. T., Considerations on the Trade of Africa (1698), ESTC R230028": {
+        "pages": 3,
+        "nes": 0.9993760262725779,
+        "word_f1": 1.0,
+        "sol_nes": 0.9998357963875205,
+        "sol_word_f1": 1.0,
+        "long_s_folded_nes": 0.9993760262725779
+      }
+    }
+  },
+  "scoring": {
+    "prompt_sha256": "af51f54a3a6a4a3f1a5a9551b5ec3a7de2eb11147524b021d34e30d88ce2b102",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0,
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 46,
+    "workers": 3,
+    "transport_retries": 6,
+    "image_read_retries": 0,
+    "median_request_s": 26.357,
+    "sum_successful_request_s": 1301.176,
+    "output_tokens": 66599,
+    "quota_checks": 22,
+    "quota_start": {
+      "weekly": 0.8243468999862671,
+      "5h": 0.8968890905380249
+    },
+    "quota_end": {
+      "weekly": 0.8233334422111511,
+      "5h": 0.8900488615036011
+    }
+  }
+}

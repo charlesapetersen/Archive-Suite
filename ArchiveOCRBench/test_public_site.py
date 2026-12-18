@@ -231,9 +231,12 @@ class PublicPageTests(unittest.TestCase):
         self.assertEqual((e1["pages"], e1["era"], e1["medium"]), (40, "1500_1750", "print"))
         self.assertIn("trade pamphlets", e1["place"])
         e1_sol, = (row for row in self.global_public["public_corpus"]["extension_scores"]
-                   if row["stratum"] == "E1")
+                   if row["stratum"] == "E1" and "GPT-6.2 Sol" in row["reader"])
+        e1_hydrogen, = (row for row in self.global_public["public_corpus"]["extension_scores"]
+                        if row["stratum"] == "E1" and "Gemini 4 Hydrogen" in row["reader"])
         self.assertEqual(e1_sol["pages"], 40)
-        self.assertIn("GPT-6.2 Sol", e1_sol["reader"])
+        self.assertEqual(e1_hydrogen["pages"], 40)
+        self.assertEqual(e1["best_cloud"]["nes"], round(100 * max(e1_sol["nes"], e1_hydrogen["nes"]), 2))
         self.assertIsNone(e1["best_local"])
         urdu = next(row for row in world_era["items"] if row["id"] == "N10")
         self.assertEqual((urdu["pages"], urdu["era"], urdu["medium"], urdu["countries"]),
