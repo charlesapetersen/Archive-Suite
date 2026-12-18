@@ -2269,3 +2269,40 @@ python3 ArchiveProcessor/scripts/segbench/corpus/l37_rabearivelo_malagasy.py /tm
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-africa-l37-rabearivelo-freeze.md).
+
+## N53 — Maghrebi Arabic historical manuscripts from TariMa (BULAC, 19th century)
+
+Twenty full pages from five nineteenth-century Maghrebi Arabic historical
+manuscripts held at the BULAC library in Paris: *Tuḥfat al-ikhwān* on the
+sharifs of Wazzan (MS.ARA.410), a collection of Tunisian and Libyan
+histories (MS.ARA.427), an anonymous history of Tunisia to 1807 copied in
+1890 (MS.ARA.436C), the autobiography of Muḥammad Abū Raʾs al-Nāṣirī,
+*Fatḥ al-ilāh wa-minnatuh*, copied in 1864 (MS.ARA.453), and a political
+history of Ṣāliḥ Bey of Constantine (MS.ARA.794). These are all 22 BULAC
+manuscript pages in the TariMa ground truth except two MS.ARA.453 pages
+that fail the builder's main-text checks. The World/Eras pin uses Tunis
+as a regional anchor (`precision: "regional_anchor"`).
+[BULAC BiNA](https://bina.bulac.fr/s/bina/ark:/73193/bb8hbx) ·
+[TariMa PAGE XML](https://github.com/calfa-co/tarima/tree/b2ba9b4760b01e753888ec70b65ffa90928ef40d/page/mss) ·
+[RASAM 2 paper (CHR 2024)](https://enc.hal.science/hal-04722622).
+
+The reference text is Tier 1 (`external-human-verified`): the TariMa
+project's published PAGE XML (CNRS, BULAC, IREMAM, MMSH and Calfa,
+supervised by Antoine Perrier; Apache-2.0, pinned commit `b2ba9b47`),
+transcribed under the RASAM guidelines and published with the
+peer-reviewed RASAM 2 dataset paper. The builder joins the `MainZone`
+lines top to bottom by baseline and NFC-normalizes them (25,315
+characters). TariMa keeps misspellings, drops vocalization and leaves
+margins untranscribed. The images are 1,800-pixel-wide JPEGs from BULAC's
+IIIF server, checked against each PAGE XML's aspect ratio.
+
+CHURRO-DS takes TariMa as an upstream source, so `CHURRO-3B`, the
+BULAC/Calfa kraken Maghrebi models (Zenodo `7810571`), RASAM 2-trained
+models and Calfa Vision models are excluded from scoring on this stratum.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n53_tarima_bulac.py download /tmp/n53-raw
+python3 ArchiveProcessor/scripts/segbench/corpus/n53_tarima_bulac.py stage /tmp/n53-raw /tmp/w52-n53-stage
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-africa-north-sahel-n53-tarima-freeze.md).

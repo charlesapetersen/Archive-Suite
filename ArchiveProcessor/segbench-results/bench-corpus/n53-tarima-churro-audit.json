@@ -1,0 +1,270 @@
+{
+  "stratum": "N53",
+  "draw_sha256": "71e63ddbc8664436d73804c379432eee35f7e108a2857b95c502bd32c88b80ca",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "arabic_language_records": 2367,
+  "arabic_script_records": 3173,
+  "anchors": 987,
+  "identifier_dataset_counts": {
+    "tarima": 105,
+    "rasam": 363
+  },
+  "tarima_records_by_split": {
+    "train": 97,
+    "dev": 4,
+    "test": 4
+  },
+  "draw_pages_in_churro": [
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_410_0006"
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_410_0081"
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_410_0197"
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_410_0249"
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_410_0350"
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_427_0036"
+    ],
+    [
+      "dev",
+      "tarima/BULAC_MS_ARA_427_0068"
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_427_0291"
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_427_0428"
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_427_0458"
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_436C_0005"
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_436C_0006"
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_436C_0014"
+    ],
+    [
+      "test",
+      "tarima/BULAC_MS_ARA_436C_0018"
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_453_0012"
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_453_0052"
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_794_0006"
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_794_0009"
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_794_0023"
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_794_0031"
+    ]
+  ],
+  "draw_pages_in_churro_by_split": {
+    "train": 18,
+    "dev": 1,
+    "test": 1
+  },
+  "passage_hits": [
+    [
+      "dev",
+      "tarima/BULAC_MS_ARA_427_0068",
+      [
+        "ara427-p0068"
+      ]
+    ],
+    [
+      "test",
+      "tarima/BULAC_MS_ARA_436C_0018",
+      [
+        "ara436c-p0018"
+      ]
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_410_0081",
+      [
+        "ara410-p0081"
+      ]
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_410_0197",
+      [
+        "ara410-p0197"
+      ]
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_410_0249",
+      [
+        "ara410-p0249"
+      ]
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_410_0006",
+      [
+        "ara410-p0006"
+      ]
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_427_0036",
+      [
+        "ara427-p0036"
+      ]
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_410_0350",
+      [
+        "ara410-p0350"
+      ]
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_427_0291",
+      [
+        "ara427-p0291"
+      ]
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_427_0428",
+      [
+        "ara427-p0428"
+      ]
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_427_0458",
+      [
+        "ara427-p0458"
+      ]
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_436C_0005",
+      [
+        "ara436c-p0005"
+      ]
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_453_0052",
+      [
+        "ara453-p0052"
+      ]
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_436C_0014",
+      [
+        "ara436c-p0014"
+      ]
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_794_0031",
+      [
+        "ara794-p0031"
+      ]
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_794_0006",
+      [
+        "ara794-p0006"
+      ]
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_453_0012",
+      [
+        "ara453-p0012"
+      ]
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_794_0009",
+      [
+        "ara794-p0009"
+      ]
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_794_0023",
+      [
+        "ara794-p0023"
+      ]
+    ],
+    [
+      "train",
+      "tarima/BULAC_MS_ARA_436C_0006",
+      [
+        "ara436c-p0006"
+      ]
+    ]
+  ],
+  "passage_hits_outside_tarima": [],
+  "intradraw_pairs": 190,
+  "intradraw_matches": [],
+  "intradraw_loose": [],
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": [],
+    "shelfmark": []
+  },
+  "exclusions": [
+    "CHURRO-3B and any CHURRO-DS-trained model",
+    "BULAC/Calfa kraken Maghrebi models (Zenodo 7810571)",
+    "RASAM 2-trained models",
+    "Calfa Vision models"
+  ],
+  "method": "dataset_id/example_id/document_type/languages and cleaned/original transcription columns read over HTTP (huggingface_hub HfFileSystem + pyarrow column projection, 256-row batches, image column never read) across all 107 shards at the pinned release; peak RSS 1.6 GB; 48-char NFKD/diacritic/Arabic-letter-folded passage anchors at stride 20",
+  "image_check": "not run: the Archive Test image-hash inventory volume was offline on 2026-12-17; the overlap is already established by example_id and passage matches (all 20 pages are TariMa records)"
+}

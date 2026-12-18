@@ -583,9 +583,18 @@
       "sha256": "33704e2211d98f9c9b622a2d52ebbbb017f0735bfa7bde2e4cbdd74d91cd542a",
       "review_evidence": "Scholarly paleographic edition of the Ospina family letters (EAFIT archive) under the CHARTA transcription criteria; the project director, Elena Diez del Corral Areta, edited (transcribed or reviewed) every manuscript (site, Investigadores). Each folio opens with <pb facs=> naming its facsimile, so text and scan pair deterministically. The draw rule (letters with facsimiles; drop pages with gaps or supplied letters, under 150 characters, or facsimiles under 700 px; one page per letter in SHA-256 order of the id, then second pages, to 40) was fixed from the edition's markup and metadata before any reader ran. All 40 edition fragments and facsimiles were bit-identical across two independent downloads. All rights reserved; publish_image false; European-language source allowed by the owner on 2026-12-17 (South America counted apart from the Caribbean).",
       "publisher_work": "https://grafila.unil.ch/corcolombia/"
+    },
+    "N53": {
+      "gt_origin": "external-human-verified",
+      "publisher": "TariMa project (CNRS / BULAC / IREMAM / MMSH / Calfa)",
+      "url_field": "reference_url",
+      "host": "github.com",
+      "sha256": "71e63ddbc8664436d73804c379432eee35f7e108a2857b95c502bd32c88b80ca",
+      "review_evidence": "20 full pages from five 19th-century Maghrebi Arabic historical manuscripts at BULAC (MS.ARA.410, 427, 436C, 453, 794): all 22 BULAC manuscript pages in the TariMa ground truth except two MS.ARA.453 pages that fail the main-text checks. Reference text is the TariMa project's published PAGE XML (supervised by Antoine Perrier, CNRS; Apache-2.0, pinned commit b2ba9b4760b0), transcribed under the RASAM guidelines and published with the peer-reviewed RASAM 2 dataset paper (Vidal-Gorène et al., CHR 2024, CEUR vol. 3834). MainZone lines are joined top to bottom by baseline and NFC-normalized; no text is edited. Images are BULAC IIIF JPEGs (public domain).",
+      "publisher_work": "https://github.com/calfa-co/tarima"
     }
   },
-  "readme_sha256": "49f352efd66444c1e4a5ca444da9d2097f45c7519c028f0c54083ec65b3a3a24",
+  "readme_sha256": "29a2409e9ae088843294b7feed6aecf9df7206c2896a13432f950f5bd4fa21d5",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -616,6 +625,7 @@
     "farmshare_truth96.py": "603689029d42442ed0bf96b1cd22ddef0e7027366fcbc00bc682c769b63ae743",
     "ghtree.py": "a8c81e6978cc7422d9391d76015613dfcb9e2674099f1d189203fb87217ad491",
     "gt_integrity.py": "4f7210d67a03b70eb13d5d542f4af181d199dea7b6984e2da5c7395a29272de3",
+    "l12_corcolombia_letters.py": "ac6adaefcec5876032bab1b38c1e7bf59a9d15ce4b0d489fd4d4754e57645a99",
     "l15_danish_parish.py": "977de567034821b6a36ded658b9245f7e9361816f99876639d7c3586338b45dd",
     "l16_florentine_codex.py": "d6bda5563f0e3bb997666439819f545e7fcac057d1f4e10b718c309fcffaaca1",
     "l16_nahua_records.py": "5da4ec90cfffc3c406cceaaeceef84aa86564d89a6767fc44783d5199462a00e",
@@ -671,6 +681,7 @@
     "n50_coptic_clm359.py": "3fd13101e371f775af8b83d39845761db580987c1a8096f55b9c639c715456f9",
     "n51_geniza_judaeo_arabic.py": "645af47af9738d2d449172c16a7cb8a9531586ea0db5070474e5dd48276628bd",
     "n52_swahili_jaafari.py": "b8c55d51c4988acfc95296d4976d298807013ec0ef797ab296f21c08569ee3a5",
+    "n53_tarima_bulac.py": "3aab6648139b9307531444b5ba63a79f32d38d2012dd465abc555c29e0a25589",
     "n7_kokkaron.py": "1529ea50a96c83700927833c127f7c7082d041f4d203fcd7156bb41069524cc6",
     "n7_sol.py": "8daf3af9bc17c127d0ed4573b58908cec9b1a46cab4c09fa977fa8b203e7e34d",
     "open_sweep_collect.py": "b1a8084aa2744e8ee5e47d83a5f16cb3445b3256655d3d1ed737ff5aafa27ff0",
@@ -750,7 +761,6 @@
     "test_src_tapus.py": "6e89a875b7a1cb1301ee387f4663fd4a3e0ae37228e2ecc178ad5e27a9680243",
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
-    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
-    "l12_corcolombia_letters.py": "ac6adaefcec5876032bab1b38c1e7bf59a9d15ce4b0d489fd4d4754e57645a99"
+    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb"
   }
 }

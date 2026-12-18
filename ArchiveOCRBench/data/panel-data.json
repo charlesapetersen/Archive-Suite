@@ -40857,6 +40857,14 @@
     "pages": 40
    },
    {
+    "stratum": "N53",
+    "language": "Arabic",
+    "script": "Arab",
+    "era": "19th century (1864\u20131890)",
+    "kind": "Handwritten historical manuscript",
+    "pages": 20
+   },
+   {
     "stratum": "N7",
     "language": "Japanese",
     "script": "Jpan",
@@ -83112,6 +83120,81 @@
      "sample_image_url": null
     },
     {
+     "id": "N53",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "frozen_unscored",
+     "region": "mena",
+     "region_label": "Middle East & North Africa",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1864\u20131890",
+     "script": "Arabic (Maghrebi hand)",
+     "languages": "Arabic",
+     "kind": "Handwritten historical manuscripts",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 20,
+     "countries": [
+      "MA",
+      "DZ",
+      "TN",
+      "LY"
+     ],
+     "place": "Tunis, Tunisia",
+     "place_precision": "regional_anchor",
+     "place_basis": "The draw spans five BULAC manuscripts from across the Maghreb (a Wazzan hagiography from Morocco, the Algerian autobiography of Ab\u016b Ra\u02bes and a history of \u1e62\u0101li\u1e25 Bey of Constantine, and two Tunisian and Libyan chronicles). Nine of the twenty pages come from the Tunisian chronicles, so GeoNames 2464470 (Tunis) anchors the region; the catalogue does not record where each copy was made.",
+     "lon": 10.16579,
+     "lat": 36.81897,
+     "x": 504.84,
+     "y": 136.62,
+     "best_cloud": null,
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Twenty full pages from five nineteenth-century Maghrebi Arabic historical manuscripts at BULAC: a Wazzan hagiography, Tunisian and Libyan chronicles, a history of \u1e62\u0101li\u1e25 Bey of Constantine and the autobiography of Ab\u016b Ra\u02bes al-N\u0101\u1e63ir\u012b. References are the TariMa project\u2019s published PAGE XML (RASAM 2 guidelines). CHURRO-DS draws on TariMa, so CHURRO-trained models are excluded here.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://bina.bulac.fr/s/bina/ark:/73193/b98sxv"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/calfa-co/tarima/tree/b2ba9b4760b01e753888ec70b65ffa90928ef40d/page/mss"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://bina.bulac.fr/s/bina/ark:/73193/bb8hbx"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://bina.bulac.fr/s/bina/ark:/73193/bf1w3q"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://bina.bulac.fr/s/bina/ark:/73193/bg1khf"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://bina.bulac.fr/s/bina/ark:/73193/bksnpp"
+      }
+     ],
+     "licences": [
+      "BULAC BiNA catalogue: public domain (Domaine public); TariMa PAGE XML ground truth (CNRS / Collex-Pers\u00e9e / BULAC / IREMAM / Calfa): Apache License 2.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "N40",
      "corpus": "extension",
      "gt_origin": "external-human-verified",
@@ -83652,11 +83735,11 @@
     }
    ],
    "summary": {
-    "captured_strata": 89,
-    "captured_pages": 3487,
+    "captured_strata": 90,
+    "captured_pages": 3507,
     "frozen_pages": 895,
-    "extension_pages": 2597,
-    "total_pages": 3492,
+    "extension_pages": 2617,
+    "total_pages": 3512,
     "local_ready": 21,
     "open_ready": 9,
     "cloud_leads": 18,
