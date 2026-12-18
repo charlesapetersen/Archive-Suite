@@ -676,9 +676,19 @@
       "sha256": "169af80f5eb5caf9952d546de02191919a7505bc1ea0ccd2d6338b1cf9795706",
       "review_evidence": "30 full pages (10 DEGOB 1945–1946 survivor-testimony protocols, Hungarian Jewish Archives, Budapest; EHRI Early Holocaust Testimony) from FloChiff/ehri-dataset (data/hungarian, CC BY 4.0): edited human transcriptions from EHRI Online Editions with named institutional scholars/archivists in htr-united.yml. Draw: all 30 Hungarian pages in the repository meet a fixed completeness rule (>=12 lines, >=500 chars, <=140 chars/line, no empty lines) and all are frozen (above the 20-page floor). Text extracted deterministically from ALTO v4 XML (TextLines ordered top-to-bottom tie-breaking left-to-right; NFC; zero text edits; marginal handwriting and struck-out text excluded per EHRI guidelines). Not a CHURRO-DS upstream corpus; exclude EHRI-dataset-trained Kraken models.",
       "publisher_work": "https://github.com/FloChiff/ehri-dataset"
+    },
+    "L40": {
+      "gt_origin": "external-human-verified",
+      "track": "depth",
+      "publisher": "EHRI Multilingual Dataset (European Holocaust Research Infrastructure; Floriane Chiffoleau, Michal Frankl, Magdalena Sedlická, Daniela Bartáková et al.)",
+      "url_field": "reference_url",
+      "host": "raw.githubusercontent.com",
+      "sha256": "e1bcc611e96f236fe049b45b60a6613f9812742cf82d453fbcbc7391ca141402",
+      "review_evidence": "32 full pages (10 WWII Danish diplomatic reports and despatches, 1941–1944, Danish National Archives / Rigsarkivet, Copenhagen; EHRI Diplomatic Reports) from FloChiff/ehri-dataset (data/danish, CC BY 4.0): edited human transcriptions from EHRI Online Editions with named institutional scholars/archivists in htr-united.yml. Draw: 32 of 36 Danish pages in the repository meet a fixed completeness rule (>=12 lines, >=500 chars, <=140 chars/line, no empty lines); 4 short trailing/signature pages (3–11 lines, 127–494 chars) skipped. Text extracted deterministically from ALTO v4 XML (TextLines ordered top-to-bottom tie-breaking left-to-right; NFC; zero text edits; marginal handwriting and struck-out text excluded per EHRI guidelines). Not a CHURRO-DS upstream corpus (0 passage hits, 0 image SHA-256 hits, 0 heldout perceptual matches across 74,880 pairs); exclude danish_nfd_9783.mlmodel, ehri_nfd_9720.mlmodel, and any other EHRI-dataset-trained model.",
+      "publisher_work": "https://github.com/FloChiff/ehri-dataset"
     }
   },
-  "readme_sha256": "0fb8047bf515f4d9640f8b64300c6b262a406799f6102fefd9898936c006eace",
+  "readme_sha256": "286ca1a350fe59d19928a102dcdbd9fb552b9ef2ba1b13ac866f9069465e1c16",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -858,6 +868,7 @@
     "l38_ehri_czech_typescripts.py": "c5e808df7c849ea51e126f5bef955fb7e3599ec29dbb15e03ecfb5601b7ebabd",
     "e19_cremma_testaments.py": "88121d23b6ec4d1172def1a9a66e7f11ab9dc737a3aad359fdda57f0941727ae",
     "l39_ehri_hungarian_typescripts.py": "fd226867e0f7a66458555d03216f63faff8a9f0598e661e4f1a0d59285adc42d",
-    "n58_cmm_caroline.py": "41ed9112a104761dacbe829db1e1b249f96d7c9172c22828635bd8ddedb571cf"
+    "n58_cmm_caroline.py": "41ed9112a104761dacbe829db1e1b249f96d7c9172c22828635bd8ddedb571cf",
+    "l40_ehri_danish_typescripts.py": "d31ac492a29e09ba1cd3e471421cd53d383c38e9cb9ae6a2f7966ef334f80d86"
   }
 }

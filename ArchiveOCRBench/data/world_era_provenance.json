@@ -742,6 +742,13 @@
       "place": "Budapest, Hungary",
       "precision": "provenance",
       "basis": "Thirty full single-page Hungarian typewritten survivor-testimony protocols (DEGOB, 1945–1946) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0), held at the Hungarian Jewish Archives in Budapest. The pin uses Budapest coordinates (GeoNames 3054643)."
+    },
+    "L40": {
+      "lon": 12.5683,
+      "lat": 55.6761,
+      "place": "Copenhagen, Denmark",
+      "precision": "provenance",
+      "basis": "Thirty-two full single-page Danish typewritten diplomatic reports and despatches (1941–1944) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0), held at the Danish National Archives (Rigsarkivet) in Copenhagen. The pin uses Copenhagen coordinates (GeoNames 2618425)."
     }
   }
 }

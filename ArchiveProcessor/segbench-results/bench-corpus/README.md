@@ -2626,3 +2626,44 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n58_cmm_caroline.py \
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-ancient-n58-cmm-freeze.md).
+## L40 — Danish WWII diplomatic archival typescripts (EHRI Multilingual Dataset, 1941–1944)
+
+Thirty-two full single-page Danish typewritten diplomatic reports and despatches
+(1941–1944, from the *Diplomatic Reports* collection held at the Danish National
+Archives / *Rigsarkivet* in Copenhagen; ten dated reports from 1941-01-27 to
+1944-04-19) drawn from the `data/danish` sub-corpus of the EHRI Multilingual
+Dataset (European Holocaust Research Infrastructure; Floriane Chiffoleau, Michal
+Frankl, Magdalena Sedlická, Daniela Bartáková et al.; CC BY 4.0). Thirty-two of
+36 pages meet a fixed completeness rule (`>=12` lines, `>=500` chars,
+`<=140` chars/line, zero empty lines); the four skipped pages are short trailing
+or signature pages (3–11 lines, 127–494 chars). This is the benchmark's first
+20th-century Danish stratum (complementing the 1692–1720 parish register `L15`),
+tagged `"track": "depth"` (`W52.bench-expand-depth`). Thirty-two pages is above
+the 20-page floor.
+[GitHub repository](https://github.com/FloChiff/ehri-dataset) ·
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The reference text is Tier 1 (`external-human-verified`): edited human
+transcriptions from EHRI Online Editions with named institutional scholars and
+archivists in `htr-united.yml`, published as ALTO v4 XML. The builder reads
+`TextLine`s top to bottom (tie-breaking left to right) and NFC-normalizes the
+joined lines without altering any text (49,518 characters across 976 lines on
+32 pages). Original pre-1948 Danish orthography (including capitalised nouns,
+`aa`, `æ`/`ø`, journal numbers, and `§` notation) is preserved as transcribed;
+marginal handwritten additions and struck-out text are excluded per EHRI
+guidelines. Images are the original repository JPEGs, dimensions matched to each
+ALTO XML.
+
+Not a CHURRO-DS upstream corpus; the pinned CHURRO-DS `cbeaba69` audit record is
+`l40-ehri-danish-churro-audit.json` (0 passage hits, 0 image SHA-256 hits, 0
+intra-draw perceptual matches, 0 manifest duplicates, 0 heldout dev/test
+perceptual matches across 74,880 pairs). Exclude the EHRI Kraken models trained
+on this repository (`danish_nfd_9783.mlmodel`, `ehri_nfd_9720.mlmodel`) and any
+other EHRI-dataset-trained model from scoring on `L40`.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/l40_ehri_danish_typescripts.py \
+  /path/to/ehri-danish-xml /tmp/w52-l40-stage
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-l40-ehri-danish-freeze.md).
