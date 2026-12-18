@@ -2,6 +2,8 @@
 """Build a `vllm-ocr-ext` Colab batch pack over frozen extension strata (W52.bench-lang-script-expand batch mode).
 
   ext_colab_batch.py scan [--strata L17,N14,...] [--search DIR ...]   which strata have every page hash-verified on disk
+  ext_colab_batch.py plan [--gpu L4|T4-hm|T4-std] [--limit N] [--json] [--no-queue]
+                          rank next highest-value Colab (stratum, reader, gpu, rank) jobs by local/specialist coverage
   ext_colab_batch.py build NAME --strata L17,N14,... --candidates CANDS.json [--pilot STRATUM:RANK ...]
                           [--search DIR ...] [--work DIR]
 
@@ -19,6 +21,7 @@ import collections
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -27,9 +30,53 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 MANIFEST = REPO / 'ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl'
+GLOBAL_HTML = REPO / 'ArchiveOCRBench/public/global.html'
+COLAB_JOB_BIN = Path.home() / 'Claude/Agent Manager/bin/colab-job'
 CACHE = Path.home() / 'Library/Caches/ArchiveSuiteRehearsal'
 IMAGE_SUFFIXES = {'.jpg', '.jpeg', '.png', '.tif', '.tiff', '.webp'}
 SKIP_DIRS = {'results', 'routes', 'tmp', 'packs', '__pycache__', 'replies', 'scoring-python'}
+
+# Priority-3 sub-priority ranks (lower starts first in Agent Manager colab-job --priority 3 --rank N)
+RANK_ZERO_LOCAL = 100
+RANK_SPECIALIST = 200
+RANK_ONE_LOCAL = 300
+RANK_TWO_LOCAL = 400
+RANK_CHALLENGER = 500
+
+CORE_COLAB_READERS = (
+    ('paddle-vl16', 'T4-std'),
+    ('ovisocr3', 'T4-hm'),
+    ('lightonocr3-4b', 'L4'),
+)
+
+# Verified GPU/Mac specialists by ISO-15924 script code (from script-specialist-catalog.md)
+SCRIPT_SPECIALISTS: dict[str, tuple[str, str]] = {
+    'Arab': ('qari-ocr-v0.3-vl-2b', 'T4-hm'),
+    'Aran': ('urdu-nastaliq-qwen3vl-2b', 'L4'),
+    'Beng': ('indic-ocr-0.9b', 'T4-std'),
+    'Deva': ('indic-ocr-0.9b', 'T4-std'),
+    'Taml': ('indic-ocr-0.9b', 'T4-std'),
+    'Mlym': ('indic-ocr-0.9b', 'T4-std'),
+    'Telu': ('indic-ocr-0.9b', 'T4-std'),
+    'Knda': ('indic-ocr-0.9b', 'T4-std'),
+    'Orya': ('indic-ocr-0.9b', 'T4-std'),
+    'Guru': ('indic-ocr-0.9b', 'T4-std'),
+    'Gujr': ('indic-ocr-0.9b', 'T4-std'),
+    'Ethi': ('surya-fidel-hhd-ethiopic', 'L4'),
+    'Tibt': ('bdrc-tibetan-ocr', 'L4'),
+    'Sinh': ('sinhala-pali-lightonocr-1b', 'L4'),
+    'Jpan': ('honkoku-ocr', 'L4'),
+    'Hang': ('bandit-ocr', 'L4'),
+    'Kore': ('bandit-ocr', 'L4'),
+    'Hebr': ('midrash-geniza / tesseract-heb', 'T4-std'),
+    'Copt': ('coptic-all-calamari', 'T4-std'),
+    'Armn': ('hye-calfa-tesseract', 'T4-std'),
+    'Cyrl': ('ppocrv6-russian / old-cyrillic', 'T4-std'),
+}
+
+_CLOUD_KEYS = ('gpt-', 'gemini', 'claude', 'hydrogen', 'sol', 'sonnet', 'opus', '27b', '35b', '26b')
+_CHALL_KEYS = ('chandra', 'olmocr', 'deepseek', 'xiaomi', 'dots.ocr', 'churro', 'qwen3.5-9b',
+               'qwen3-vl-8b', 'glm-ocr', 'surya', 'unlimited-ocr', 'nemotron', 'infinity-parser')
 
 
 def sha(path: Path) -> str:
@@ -161,6 +208,253 @@ def scan(args: argparse.Namespace) -> int:
     return 0
 
 
+def _canonical_core_key(reader_name: str) -> str | None:
+    rl = reader_name.lower()
+    if 'apple vision' in rl:
+        return 'apple-vision'
+    if 'lightonocr' in rl:
+        return 'lightonocr3-4b'
+    if 'ovisocr' in rl:
+        return 'ovisocr3'
+    if 'paddleocr-vl' in rl or 'paddle-vl16' in rl:
+        return 'paddle-vl16'
+    return None
+
+
+def _classify_reader(reader_name: str) -> tuple[str, str]:
+    """Return (bucket, key) where bucket is cloud|core|challenger|specialist."""
+    rl = reader_name.lower()
+    if any(k in rl for k in _CLOUD_KEYS):
+        return ('cloud', rl)
+    core = _canonical_core_key(reader_name)
+    if core is not None:
+        return ('core', core)
+    if any(k in rl for k in _CHALL_KEYS):
+        return ('challenger', rl)
+    return ('specialist', rl)
+
+
+def _load_extension_scores(global_html: Path = GLOBAL_HTML) -> list[dict]:
+    if not global_html.exists():
+        return []
+    html = global_html.read_text(encoding='utf-8', errors='replace')
+    m = re.search(r'<script[^>]*id="public-data"[^>]*>(.*?)</script>', html, re.S)
+    if not m:
+        return []
+    data = json.loads(m.group(1))
+    return data.get('public_corpus', {}).get('extension_scores', [])
+
+
+def _load_inflight_pairs(cache_dir: Path = CACHE, colab_bin: Path = COLAB_JOB_BIN) -> set[tuple[str, str]]:
+    """Return {(stratum, model_key)} currently running or queued in the Colab lane."""
+    pairs: set[tuple[str, str]] = set()
+    if not colab_bin.exists():
+        return pairs
+    try:
+        out = subprocess.check_output([str(colab_bin), 'status', '--json'], text=True, timeout=10)
+        doc = json.loads(out)
+    except Exception:
+        return pairs
+    for bucket in ('running', 'queued'):
+        for job in doc.get(bucket, []):
+            argv = job.get('argv') or []
+            run_name = argv[argv.index('run') + 1] if 'run' in argv and argv.index('run') + 1 < len(argv) else ''
+            if run_name:
+                bj = cache_dir / f'W52.bench-lang-script-expand-{run_name}' / 'batch.json'
+                if bj.exists():
+                    try:
+                        bd = json.loads(bj.read_text(encoding='utf-8'))
+                        for s in bd.get('strata', {}):
+                            for c in bd.get('candidates', []):
+                                pairs.add((s, c))
+                        continue
+                    except Exception:
+                        pass
+            # Fallback: infer from run_name + note
+            text = f"{run_name} {job.get('note', '')}"
+            strata_found = set(re.findall(r'\b([ELN]\d+[a-z]?)\b', text.upper()))
+            model_key = None
+            tl = text.lower()
+            if '-lo-' in tl or 'lighton' in tl:
+                model_key = 'lightonocr3-4b'
+            elif '-ov-' in tl or '-ovl-' in tl or 'ovis' in tl:
+                model_key = 'ovisocr3'
+            elif 'paddle' in tl:
+                model_key = 'paddle-vl16'
+            if model_key:
+                for s in strata_found:
+                    pairs.add((s, model_key))
+    return pairs
+
+
+def compute_plan(
+    manifest_rows: list[dict],
+    scores: list[dict],
+    inflight: set[tuple[str, str]],
+) -> tuple[dict[str, int], list[dict]]:
+    """Compute coverage summary and prioritized next Colab jobs (rank 100..400)."""
+    strata_meta: dict[str, dict] = {}
+    for r in manifest_rows:
+        s = r['stratum']
+        if s not in strata_meta:
+            strata_meta[s] = {
+                'stratum': s,
+                'pages': 0,
+                'language': r.get('language', ''),
+                'script': r.get('script', ''),
+                'kind': r.get('kind', ''),
+            }
+        strata_meta[s]['pages'] += 1
+
+    cov: dict[str, dict] = {
+        s: {'core': set(), 'all_local': set(), 'specialist': set(), 'best_local_nes': None}
+        for s in strata_meta
+    }
+    for row in scores:
+        s = row.get('stratum')
+        if s not in cov:
+            continue
+        bucket, key = _classify_reader(row.get('reader', ''))
+        if bucket == 'cloud':
+            continue
+        cov[s]['all_local'].add(key)
+        if bucket == 'core':
+            cov[s]['core'].add(key)
+        elif bucket == 'specialist':
+            cov[s]['specialist'].add(key)
+        nes = row.get('nes')
+        if isinstance(nes, (int, float)):
+            prev = cov[s]['best_local_nes']
+            if prev is None or nes > prev:
+                cov[s]['best_local_nes'] = nes
+
+    summary = {
+        'active_strata': len(strata_meta),
+        'zero_local': sum(1 for s in cov if len(cov[s]['all_local']) == 0),
+        'one_local': sum(1 for s in cov if len(cov[s]['all_local']) == 1),
+        'two_local': sum(1 for s in cov if len(cov[s]['all_local']) == 2),
+        'three_plus_local': sum(1 for s in cov if len(cov[s]['all_local']) >= 3),
+        'with_specialist': sum(1 for s in cov if cov[s]['specialist']),
+    }
+
+    items: list[dict] = []
+    # Rotate 1st-read GPU slot across 0-read strata so L4, T4-hm, and T4-std drain in parallel
+    zero_idx = 0
+    for s in sorted(strata_meta):
+        meta = strata_meta[s]
+        n_local = len(cov[s]['all_local'])
+        scored_core = cov[s]['core']
+        inflight_core = {c for st, c in inflight if st == s and c in {k for k, _ in CORE_COLAB_READERS}}
+        effective_local = n_local + len(inflight_core - scored_core)
+
+        # Rank 100: 0 local reads -> schedule 1st core generalist
+        if effective_local == 0:
+            reader, gpu = CORE_COLAB_READERS[zero_idx % len(CORE_COLAB_READERS)]
+            zero_idx += 1
+            items.append({
+                'rank': RANK_ZERO_LOCAL,
+                'tier': '0-local (1st read)',
+                'stratum': s,
+                'pages': meta['pages'],
+                'language': meta['language'],
+                'script': meta['script'],
+                'reader': reader,
+                'gpu': gpu,
+                'local_reads': n_local,
+                'inflight': len(inflight_core),
+            })
+
+        # Rank 200: matching script specialist when none scored yet
+        spec = SCRIPT_SPECIALISTS.get(meta['script'])
+        if spec and not cov[s]['specialist']:
+            spec_reader, spec_gpu = spec
+            if (s, spec_reader) not in inflight:
+                items.append({
+                    'rank': RANK_SPECIALIST,
+                    'tier': 'specialist',
+                    'stratum': s,
+                    'pages': meta['pages'],
+                    'language': meta['language'],
+                    'script': meta['script'],
+                    'reader': spec_reader,
+                    'gpu': spec_gpu,
+                    'local_reads': n_local,
+                    'inflight': len(inflight_core),
+                    'best_local_nes': cov[s]['best_local_nes'],
+                })
+
+        # Rank 300: 1 local read -> schedule 2nd core generalist (complementary family)
+        if effective_local == 1:
+            missing = [(k, g) for k, g in CORE_COLAB_READERS if k not in scored_core and k not in inflight_core]
+            if missing:
+                reader, gpu = missing[0]
+                items.append({
+                    'rank': RANK_ONE_LOCAL,
+                    'tier': '1-local (2nd read)',
+                    'stratum': s,
+                    'pages': meta['pages'],
+                    'language': meta['language'],
+                    'script': meta['script'],
+                    'reader': reader,
+                    'gpu': gpu,
+                    'local_reads': n_local,
+                    'inflight': len(inflight_core),
+                })
+
+        # Rank 400: 2 local reads -> schedule 3rd core generalist
+        if effective_local == 2:
+            missing = [(k, g) for k, g in CORE_COLAB_READERS if k not in scored_core and k not in inflight_core]
+            if missing:
+                reader, gpu = missing[0]
+                items.append({
+                    'rank': RANK_TWO_LOCAL,
+                    'tier': '2-local (3rd read)',
+                    'stratum': s,
+                    'pages': meta['pages'],
+                    'language': meta['language'],
+                    'script': meta['script'],
+                    'reader': reader,
+                    'gpu': gpu,
+                    'local_reads': n_local,
+                    'inflight': len(inflight_core),
+                })
+
+    # Within specialist tier, prioritize strata with lowest existing local NES (or None first)
+    def sort_key(it: dict) -> tuple:
+        nes = it.get('best_local_nes')
+        nes_sort = -1.0 if nes is None else float(nes)
+        return (it['rank'], nes_sort, it['stratum'])
+
+    items.sort(key=sort_key)
+    return summary, items
+
+
+def plan(args: argparse.Namespace) -> int:
+    rows = [json.loads(line) for line in MANIFEST.read_bytes().splitlines() if line.strip()]
+    scores = _load_extension_scores()
+    inflight = set() if args.no_queue else _load_inflight_pairs()
+    summary, items = compute_plan(rows, scores, inflight)
+    if args.gpu:
+        items = [it for it in items if it['gpu'] == args.gpu]
+    shown = items[: args.limit] if args.limit > 0 else items
+    if args.json:
+        print(json.dumps({'summary': summary, 'items': shown}, indent=2))
+        return 0
+    print(
+        f"Active extension strata: {summary['active_strata']}  "
+        f"(0-local: {summary['zero_local']}, 1-local: {summary['one_local']}, "
+        f"2-local: {summary['two_local']}, 3+: {summary['three_plus_local']}, "
+        f"specialists: {summary['with_specialist']})"
+    )
+    print(f"{'RANK':>4}  {'TIER':<19}  {'STRATUM':<7}  {'PGS':>3}  {'GPU':<6}  {'READER':<28}  {'SCRIPT/LANG'}")
+    for it in shown:
+        print(
+            f"{it['rank']:>4}  {it['tier']:<19}  {it['stratum']:<7}  {it['pages']:>3}  "
+            f"{it['gpu']:<6}  {it['reader']:<28}  {it['script']} · {it['language']}"
+        )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
@@ -174,8 +468,17 @@ def main(argv: list[str] | None = None) -> int:
     sc = sub.add_parser('scan')
     sc.add_argument('--strata')
     sc.add_argument('--search', action='append')
+    pl = sub.add_parser('plan')
+    pl.add_argument('--gpu', choices=['L4', 'T4-hm', 'T4-std'])
+    pl.add_argument('--limit', type=int, default=25)
+    pl.add_argument('--json', action='store_true')
+    pl.add_argument('--no-queue', action='store_true')
     args = ap.parse_args(argv)
-    return build(args) if args.cmd == 'build' else scan(args)
+    if args.cmd == 'build':
+        return build(args)
+    if args.cmd == 'scan':
+        return scan(args)
+    return plan(args)
 
 
 if __name__ == '__main__':
