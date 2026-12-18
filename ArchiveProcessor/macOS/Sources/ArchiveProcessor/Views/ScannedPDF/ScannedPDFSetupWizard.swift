@@ -28,6 +28,14 @@ struct ScannedPDFSetupWizard: View {
     @State private var presetNote: String?
     @State private var keyed: Set<LLMProvider> = []
     @State private var showsMore = false
+    @State private var folderError: String?
+    // Read so the Reader menu follows a model download, a key, the gateway or the agent set up in Settings meanwhile.
+    @ObservedObject private var managedOCR = ManagedLocalOCR.shared
+    @AppStorage(DefaultsKeys.gatewayBaseURL) private var gatewayBaseURL = ""
+    @AppStorage(DefaultsKeys.gatewayModelID) private var gatewayModelID = ""
+    @AppStorage(DefaultsKeys.gatewayLocalModel) private var gatewayLocalModel = false
+    @AppStorage(DefaultsKeys.localAgentTool) private var localAgentTool: LocalAgentTool = .claude
+    @AppStorage(DefaultsKeys.offerExperimentalRoutes) private var offerExperimental = false
 
     init(initial: ScannedPDFSettings, defaults: UserDefaults = .standard,
          onFinish: @escaping (ScannedPDFSettings?) -> Void) {
@@ -53,7 +61,7 @@ struct ScannedPDFSetupWizard: View {
                 }
             }
             .formStyle(.grouped)
-            .frame(minHeight: 300)
+            .frame(minHeight: 300, idealHeight: 440)
             HStack {
                 Button("Cancel", role: .cancel) { onFinish(nil) }
                     .keyboardShortcut(.cancelAction)
@@ -79,12 +87,15 @@ struct ScannedPDFSetupWizard: View {
         .frame(width: 520)
         .accessibilityIdentifier("ap.scannedPDF.wizard")
         .onAppear { keyed = ScannedPDFReaderSection.keyedProviders() }
+        .onReceive(NotificationCenter.default.publisher(for: .apiKeyChanged)) { _ in
+            keyed = ScannedPDFReaderSection.keyedProviders()
+        }
     }
 
     /// A step's choices are complete: a reader this Mac offers, and a folder when results do not go beside the originals.
     private func canLeave(_ step: Step) -> Bool {
         switch step {
-        case .reader: return draft.reader != nil
+        case .reader: return readerOffered
         case .destination: return draft.besideOriginal || draft.outputFolderBookmark != nil
         case .sizeAndExtras: return true
         }
@@ -98,10 +109,17 @@ struct ScannedPDFSetupWizard: View {
 
     // MARK: Step 1 — the reader
 
+    private var readerSections: [ScannedPDFReaderSection] {
+        _ = (gatewayBaseURL, gatewayModelID, gatewayLocalModel, localAgentTool, offerExperimental)
+        return ScannedPDFReaderSection.available(current: draft.readerTag, keyed: keyed, defaults: defaults)
+    }
+
+    private var readerOffered: Bool { ScannedPDFReaderSection.offers(draft.readerTag, in: readerSections) }
+
     private var readerStep: some View {
         Section {
             Picker("Reader", selection: $draft.readerTag) {
-                ForEach(ScannedPDFReaderSection.available(current: draft.readerTag, keyed: keyed, defaults: defaults)) { section in
+                ForEach(readerSections) { section in
                     Section(section.title) {
                         ForEach(section.options) { Text($0.label).tag($0.tag) }
                     }
@@ -120,6 +138,9 @@ struct ScannedPDFSetupWizard: View {
     }
 
     private var readerNote: String {
+        guard readerOffered else {
+            return "This reader is not available on this Mac now. Choose another, or set it up in Settings first."
+        }
         switch draft.reader {
         case .appleVision, .onDevice:
             return "Reads every page on this Mac, with no key and no charge."
@@ -166,6 +187,11 @@ struct ScannedPDFSetupWizard: View {
             Section {
                 Toggle("Save beside each original", isOn: $draft.besideOriginal)
                     .accessibilityIdentifier("ap.scannedPDF.wizard.besideOriginal")
+                if !draft.besideOriginal, let folderError {
+                    Text(folderError).font(.caption).foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("ap.scannedPDF.wizard.folderError")
+                }
                 if !draft.besideOriginal {
                     HStack {
                         Text(draft.outputFolderPath.map { ($0 as NSString).abbreviatingWithTildeInPath } ?? "No folder chosen")
@@ -189,11 +215,15 @@ struct ScannedPDFSetupWizard: View {
         panel.canCreateDirectories = true
         panel.prompt = "Choose"
         panel.message = "Choose the folder for the finished files."
-        guard panel.runModal() == .OK, let url = panel.url,
-              let bookmark = try? url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil,
-                                                   relativeTo: nil) else { return }
-        draft.outputFolderBookmark = bookmark
-        draft.outputFolderPath = url.path
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            draft.outputFolderBookmark = try url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil,
+                                                              relativeTo: nil)
+            draft.outputFolderPath = url.path
+            folderError = nil
+        } catch {
+            folderError = "The app could not keep access to “\(url.lastPathComponent)”. Choose another folder, or save beside each original."
+        }
     }
 
     // MARK: Step 3 — file size and extras
@@ -231,10 +261,19 @@ struct ScannedPDFSetupWizard: View {
                 }
                 .accessibilityIdentifier("ap.scannedPDF.wizard.rebuildMode")
                 Text(draft.rebuildMode.blurb).font(.caption)
+                Picker("Photographed pages", selection: $draft.imageDetail) {
+                    ForEach(Prefs.ImageDetail.allCases) { Text($0.label).tag($0) }
+                }
+                .accessibilityIdentifier("ap.scannedPDF.wizard.imageDetail")
+                Text(draft.imageDetail.blurb).font(.caption)
                 Toggle("Replace old selectable text", isOn: $draft.rebuildImages)
                     .accessibilityIdentifier("ap.scannedPDF.wizard.rebuildImages")
                 Toggle("Ask first if a PDF already has selectable text", isOn: $draft.warnDigitalText)
                     .accessibilityIdentifier("ap.scannedPDF.wizard.warnDigitalText")
+                Toggle("Find words broken across two lines", isOn: $draft.joinHyphenated)
+                    .accessibilityIdentifier("ap.scannedPDF.wizard.joinHyphenated")
+                Toggle("Use spelling and context to help", isOn: $draft.languageCorrection)
+                    .accessibilityIdentifier("ap.scannedPDF.wizard.languageCorrection")
             }
             Section {
                 DisclosureGroup("More options", isExpanded: $showsMore) {

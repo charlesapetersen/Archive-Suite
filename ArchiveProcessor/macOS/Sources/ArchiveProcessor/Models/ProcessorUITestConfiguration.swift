@@ -253,9 +253,9 @@ enum ProcessorUITestConfiguration {
 
     static var showsGemmaOffer: Bool { isActive && arguments.contains("-APUITestGemmaOffer") }
     /// W52.proc-pdf-settings-wizard: open the Scanned PDFs setup wizard at launch (the mode's own entry points arrive with
-    /// W52.proc-pdf-ui); `-APUITestResetScannedPDF` first forgets its saved settings, so a test starts from a fresh setup.
+    /// W52.proc-pdf-ui). Its saved settings are forgotten at every UI-test launch (`installScratchDefaults`) unless the
+    /// launch passes `-APUITestKeepScannedPDF`, the relaunch that checks they were saved.
     static var showsScannedPDFSetup: Bool { isActive && arguments.contains("-APUITestScannedPDFSetup") }
-    static var resetsScannedPDFSettings: Bool { isActive && arguments.contains("-APUITestResetScannedPDF") }
     static var showsLabelFallback: Bool { isActive && arguments.contains("-APUITestLabelFallback") }
 
     @MainActor static func receiveLabelFallback(in session: CaptureSession) {
@@ -524,6 +524,10 @@ enum ProcessorUITestConfiguration {
                 domain[OpenRouterListing.defaultsKey] = data
                 defaults.setVolatileDomain(domain, forName: UserDefaults.argumentDomain)
             }
+        }
+        // A test's Scanned PDFs setup must not reach the next test either; the relaunch check keeps it.
+        if !arguments.contains("-APUITestKeepScannedPDF") {
+            defaults.removeObject(forKey: DefaultsKeys.scannedPDFSettings)
         }
         // A test that picks Light or Dark must not leave the next test in that mode; the relaunch check keeps it.
         if !arguments.contains("-APUITestKeepAppearance") {

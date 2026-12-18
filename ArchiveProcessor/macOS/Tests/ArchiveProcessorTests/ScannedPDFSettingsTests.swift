@@ -91,6 +91,15 @@ final class ScannedPDFSettingsTests: XCTestCase {
         XCTAssertFalse(s.hasCompletedSetup)
     }
 
+    func testAFolderPathWithoutItsBookmarkReadsAsNoFolder() {
+        defaults.set(Data(#"{"readerTag":"appleVision","besideOriginal":false,"outputFolderPath":"/tmp/out"}"#.utf8),
+                     forKey: ScannedPDFSettingsStore.key)
+        let s = ScannedPDFSettingsStore.load(defaults) { "" }
+        XCTAssertFalse(s.besideOriginal)
+        XCTAssertNil(s.outputFolderBookmark)
+        XCTAssertNil(s.outputFolderPath)
+    }
+
     func testDamagedOrReaderlessValueStartsFresh() {
         defaults.set(Data("not json".utf8), forKey: ScannedPDFSettingsStore.key)
         XCTAssertEqual(ScannedPDFSettingsStore.load(defaults) { "appleVision" }, ScannedPDFSettings(readerTag: "appleVision"))

@@ -31,7 +31,14 @@ struct ScannedPDFReaderSection: Identifiable {
 
     let title: String
     let options: [Option]
+    /// False for the one group that holds a saved reader this Mac no longer offers, kept only so the menu can name it.
+    var offered = true
     var id: String { title }
+
+    /// Whether `tag` is a reader these groups offer, the test the wizard's Continue makes.
+    static func offers(_ tag: String, in sections: [ScannedPDFReaderSection]) -> Bool {
+        sections.contains { $0.offered && $0.options.contains { $0.tag == tag } }
+    }
 
     /// The readers this Mac can use now, grouped as the Settings Reader menu groups them: on this Mac, by subscription,
     /// by API key. Cloud models appear only for a provider with a saved key, and the gateway only once it is set up;
@@ -50,6 +57,9 @@ struct ScannedPDFReaderSection: Identifiable {
         var mac: [Option] = ManagedOCRModel.allCases.filter { $0.canBeDefaultReader && installed($0) }
             .map { Option(tag: ReaderChoice.managed($0).tag, label: $0.pick.displayName) }
         mac.append(Option(tag: ReaderChoice.appleVision.tag, label: "Apple Vision (on this Mac)"))
+        if d.bool(forKey: DefaultsKeys.offerExperimentalRoutes) {
+            mac.append(Option(tag: ReaderChoice.onDevice.tag, label: "macOS on-device model (experimental)"))
+        }
         if gatewaySet && gatewayLocal {
             mac.append(Option(tag: ReaderChoice.gateway.tag, label: "\(gatewayName) (local server on this Mac)"))
         }
@@ -69,7 +79,8 @@ struct ScannedPDFReaderSection: Identifiable {
         if !cloud.isEmpty { sections.append(ScannedPDFReaderSection(title: "Cloud API — pay per page", options: cloud)) }
         if !sections.contains(where: { $0.options.contains { $0.tag == current } }) {
             sections.append(ScannedPDFReaderSection(title: "No longer available",
-                                                    options: [Option(tag: current, label: unavailableLabel(current))]))
+                                                    options: [Option(tag: current, label: unavailableLabel(current))],
+                                                    offered: false))
         }
         return sections
     }
@@ -82,11 +93,13 @@ struct ScannedPDFReaderSection: Identifiable {
 
     private static func unavailableLabel(_ tag: String) -> String {
         switch ReaderChoice(tag: tag) {
-        case .managed(let m): return "\(m.pick.displayName) — not downloaded"
-        case .direct(let p, let id):
-            let name = p.models.first { $0.id == id }?.displayName ?? id
-            return "\(p.rawValue) · \(name) — add its key in Settings › APIs"
+        case .managed(let m):
+            return m.canBeDefaultReader ? "\(m.pick.displayName) — not downloaded" : "\(m.pick.displayName) — not offered as a reader"
+        case .direct(let p, let id) where p != .appleVision:
+            guard let model = p.models.first(where: { $0.id == id }) else { return "\(p.rawValue) · \(id) — no longer offered" }
+            return "\(p.rawValue) · \(model.displayName) — add its key in Settings › APIs"
         case .gateway: return "Gateway — set it up in Settings › Advanced"
+        case .onDevice: return "macOS on-device model — experimental readers are off"
         default: return "A reader this Mac no longer offers"
         }
     }

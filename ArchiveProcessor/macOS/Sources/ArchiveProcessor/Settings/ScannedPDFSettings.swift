@@ -126,7 +126,8 @@ extension ScannedPDFSettings: Codable {
         textFormat = raw(.textFormat, textFormat)
         besideOriginal = value(.besideOriginal, besideOriginal)
         outputFolderBookmark = value(.outputFolderBookmark, Data?.none)
-        outputFolderPath = value(.outputFolderPath, String?.none)
+        // A path is shown only beside the bookmark that grants it, so a lost bookmark reads as no folder chosen.
+        outputFolderPath = outputFolderBookmark == nil ? nil : value(.outputFolderPath, String?.none)
         openWhenDone = value(.openWhenDone, openWhenDone)
         rebuildImages = value(.rebuildImages, rebuildImages)
         warnDigitalText = value(.warnDigitalText, warnDigitalText)
