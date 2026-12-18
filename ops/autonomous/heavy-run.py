@@ -506,7 +506,14 @@ def run(state, command, ready):
                             # ONCE. Never wait for it holding heavy.lock: its holder may need heavy.lock
                             # next (a hand-run `mac-heavy-lock.py run`), and that would deadlock.
                             try:
-                                got = try_mac(taker, label)
+                                if manager is not None and taker is not None and getattr(manager, "pressure_critical", lambda: False)():
+                                    taker._clear_preempts()
+                                    taker.pressure = True
+                                    got = {"pid": "?", "project": "machine", "label": "memory pressure is critical"}
+                                else:
+                                    if taker is not None:
+                                        taker.pressure = False
+                                    got = try_mac(taker, label)
                             except Exception as error:
                                 if taker is None or taker.fd is not None or taker.old is not None:
                                     raise  # it holds something: refuse, as before
