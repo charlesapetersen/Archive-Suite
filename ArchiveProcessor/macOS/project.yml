@@ -106,6 +106,13 @@ targets:
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/jbig2
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/qpdf
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/ThirdParty/compression
+      # VisionOCRKit's recognition helper (Recogniser.helperPath): compiled once per source/arch into
+      # $OBJROOT, then copied and signed with the app's identity on every build (W52.proc-pdf-helper-bundle).
+      - name: Bundle recognition helper
+        script: 'python3 "$PROJECT_DIR/../scripts/bundle-recognise-helper.py"'
+        basedOnDependencyAnalysis: false
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/visionocr-recognise
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.archivelabapp.processor

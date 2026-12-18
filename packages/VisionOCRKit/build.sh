@@ -81,15 +81,13 @@ fi
 # baseline depends on the helper and the app recognising identically, and the
 # only way to guarantee that is for there to be one implementation. The file
 # list is the transitive closure Recogniser needs and nothing more — no views,
-# no model, so no SwiftUI in a command-line binary.
+# no model, so no SwiftUI in a command-line binary. The list lives in
+# helper-sources.txt, which run_tests.sh and Archive Processor's build read too.
 HELPER_NAME="visionocr-recognise"
-HELPER_SOURCES=(
-  Sources/VisionOCRKit/Prefs.swift Sources/VisionOCRKit/Runner.swift Sources/VisionOCRKit/Recogniser.swift
-  Sources/VisionOCRKit/SearchableWriter.swift Sources/VisionOCRKit/Flattener.swift Sources/VisionOCRKit/JBIG2.swift
-  Sources/VisionOCRKit/OCRScriptLayout.swift Sources/VisionOCRKit/GlyphlessPDF.swift Sources/VisionOCRKit/QuartzPDFTextOverlay.swift
-  Sources/VisionOCRKit/PDFChildBudget.swift
-  Helper/main.swift
-)
+HELPER_SOURCES=()
+while IFS= read -r source || [ -n "$source" ]; do
+  [ -n "$source" ] && HELPER_SOURCES+=("$source")
+done < helper-sources.txt
 HELPER="$APP/Contents/Resources/$HELPER_NAME"
 if [ "$UNIVERSAL" = 1 ]; then
   echo "==> Compiling the recognition helper (universal: arm64 + x86_64)"

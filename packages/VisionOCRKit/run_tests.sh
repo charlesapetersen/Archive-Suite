@@ -55,11 +55,11 @@ TARGET="$(uname -m)-apple-macos14.0"
 TESTS_FLAGS=(-O -target "$TARGET")
 HELPER_FLAGS=(-O -target "$TARGET")
 PLATES_FLAGS=(-target "$TARGET")
-# The recognition helper's sources: Recogniser's own closure, as build.sh builds it.
-HELPER_SOURCES=(Sources/VisionOCRKit/Prefs.swift Sources/VisionOCRKit/Runner.swift Sources/VisionOCRKit/Recogniser.swift
-  Sources/VisionOCRKit/SearchableWriter.swift Sources/VisionOCRKit/Flattener.swift Sources/VisionOCRKit/JBIG2.swift
-  Sources/VisionOCRKit/OCRScriptLayout.swift Sources/VisionOCRKit/GlyphlessPDF.swift Sources/VisionOCRKit/QuartzPDFTextOverlay.swift
-  Sources/VisionOCRKit/PDFChildBudget.swift Helper/main.swift)
+# The recognition helper's sources: Recogniser's own closure, one list shared with build.sh.
+HELPER_SOURCES=()
+while IFS= read -r source || [ -n "$source" ]; do
+  [ -n "$source" ] && HELPER_SOURCES+=("$source")
+done < helper-sources.txt
 
 # ── The compiled-binary cache and the green stamp (Agent Manager EFFICIENCY-PLAN rounds 1-2) ──────────
 # CACHE. Each of the three binaries is keyed by the sha-256 of everything that goes into compiling it: the

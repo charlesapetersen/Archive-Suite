@@ -211,7 +211,7 @@ def audit_app(app, archives, libusb_library=None, libusb_source=None, libusb_rel
     required = {executable}
     resources = contents / "Resources"
     if app.stem == "ArchiveProcessor":
-        required.update(resources / name for name in ("jbig2", "qpdf"))
+        required.update(resources / name for name in ("jbig2", "qpdf", "visionocr-recognise"))
     for notice in ("ThirdParty/README.txt", *NOTICES[app.stem]):
         path = resources / notice
         require(path.is_file() and path.stat().st_size > 0, f"missing notice: {notice}")
