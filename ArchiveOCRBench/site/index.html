@@ -48106,6 +48106,40 @@ true,
 "report":"bench-corpus/ext-n53-hydrogen-20261217.md"
 },
 {
+"stratum":"N54",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.656505412972225,
+"nes_answered":0.656505412972225,
+"median_nes":0.6548060115224295,
+"word_f1":0.38812263091761157,
+"chrf":0.5415261128815534,
+"cer":0.4448817109821594,
+"nes_ci95":[
+0.6471771601016472,
+0.666207083799906
+],
+"word_f1_ci95":[
+0.3525988759434459,
+0.42640489295989875
+],
+"chrf_ci95":[
+0.5152735143070875,
+0.5691952456015162
+],
+"chars_read":32731,
+"truth_chars":25071,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-n54-hydrogen-20261218.md"
+},
+{
 "stratum":"N7",
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "setting":"Printed Meiji vertical Japanese book prompt (ky\u016bjitai), low effort",
@@ -86194,7 +86228,7 @@ true,
 "corpus":"extension",
 "gt_origin":"external-human-verified",
 "gt_tier":"Tier 1",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"se_asia_other",
 "region_label":"Southeast Asia & Other",
 "era":"1750_1900",
@@ -86216,17 +86250,41 @@ true,
 "lat":1.28967,
 "x":751.42,
 "y":244.1,
-"best_cloud":null,
+"best_cloud":{
+"nes":65.65,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":65.65,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
+},
 "best_local":null,
 "best_app_local":null,
 "score_scope":"stratum",
 "score_details":{
-"cloud":[],
+"cloud":[
+{
+"nes":65.65,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":65.65,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
+}
+],
 "local":[]
 },
 "parent_stratum":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"both_struggle",
 "note":"Forty pages of a Jawi volume on the customs of the Malay kings, credited on Commons to Abdullah bin Abdul Kadir and dated 1837, from a Google/HathiTrust scan. The references are Validated Malay Wikisource pages. The map pin anchors Singapore.",
 "source_links":[
 {
@@ -87044,7 +87102,7 @@ true,
 "local_ready":27,
 "open_ready":7,
 "cloud_leads":20,
-"both_struggle":22,
+"both_struggle":23,
 "awaiting_local":15,
 "awaiting_cloud":0
 }
