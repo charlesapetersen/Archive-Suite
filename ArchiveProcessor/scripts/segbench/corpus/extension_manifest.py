@@ -1,7 +1,9 @@
 """The versioned public OCR extension, alongside the frozen 895-page benchmark."""
 from collections import Counter
+from hashlib import sha256
 from pathlib import Path
 import re
+import unicodedata
 from urllib.parse import urlsplit
 
 import common as C
@@ -96,3 +98,85 @@ def read(path: Path, baseline, *, complete=False):
 def coverage(rows):
     counts = Counter(tuple(row[field] for field in AXES) for row in rows)
     return [{**dict(zip(AXES, labels)), 'pages': count} for labels, count in sorted(counts.items())]
+
+
+# --- shared freeze steps (W52.bench-corpus-shared-helpers) -------------------------------------------
+# A new stratum's freeze script pins its edition, reads the published truth deterministically and hands each
+# page to stage_stratum; the image checks, hashes, file layout and source-pairs.jsonl are the same everywhere.
+#
+#   pages = [E.StagedPage(f'p{n:03d}', C.pdf_extract_jpegs(pdf, n)[0], truth_for(n), {'source_page': n})
+#            for n in E.even_sample(eligible, 40)]
+#   E.stage_stratum(out_dir, pages, fields=dict(stratum='N60', source=SOURCE, ...), image_checks={...})
+
+def even_sample(items, count, *, ends=False):
+    """`count` items spread evenly through `items`, in order.
+
+    By default each pick is the middle of its equal share, items[(2i+1)n // 2count] (N52's draw); with
+    `ends` the first and last items are kept, items[round(i(n-1) / (count-1))] (L24's draw)."""
+    items = list(items)
+    n = len(items)
+    if count > n:
+        raise ValueError(f'asked for {count} of {n} items')
+    if count <= 0:
+        return []
+    if ends:
+        if count == 1:
+            return [items[0]]
+        return [items[round(i * (n - 1) / (count - 1))] for i in range(count)]
+    return [items[(2 * i + 1) * n // (2 * count)] for i in range(count)]
+
+
+class StagedPage:
+    """One drawn page: its id, the image bytes exactly as published, its truth text and row fields."""
+
+    def __init__(self, page_id, image, truth, fields=None, suffix='.jpg'):
+        self.page_id, self.image, self.truth, self.fields, self.suffix = page_id, image, truth, fields or {}, suffix
+
+
+REQUIRED = (*AXES, 'source', 'collection', 'item_url', 'licence', 'convention', 'contamination')
+
+
+def stage_stratum(out_dir, pages, *, fields, image_checks=None, normalize='NFC', min_pages=None,
+                  verify=False, writer=C.write_jsonl):
+    """Write pages/<source>__<page_id>.<ext|txt> and source-pairs.jsonl under `out_dir`; return the rows.
+
+    `fields` are shared by every row and a page's own fields override them. Each image is decoded and
+    checked with C.verify_image(**image_checks); width, height, truth_chars and both SHA-256s are added and
+    publish_image is always False. Truth is written as given (NFC unless normalize=None) plus one newline.
+    The draw digest is printed for gt_review.json; verify=True also checks the reviewed pin."""
+    out_dir = Path(out_dir)
+    pages = list(pages)
+    floor = gt.MIN_PAGES if min_pages is None else min_pages
+    if len(pages) < floor:
+        raise ValueError(f'{len(pages)} pages staged, at least {floor} required')
+    pages_dir = out_dir / 'pages'
+    pages_dir.mkdir(parents=True, exist_ok=True)
+    rows, seen = [], set()
+    for page in pages:
+        row = {**fields, **page.fields, 'page_id': page.page_id}
+        label = f"{row.get('source')}:{page.page_id}"
+        missing = [f for f in REQUIRED if not isinstance(row.get(f), str) or not row[f].strip()]
+        if missing:
+            raise ValueError(f'{label}: missing {missing}')
+        if label in seen:
+            raise ValueError(f'{label}: staged twice')
+        seen.add(label)
+        text = page.truth.rstrip('\n')
+        if normalize:
+            text = unicodedata.normalize(normalize, text)
+        if not text.strip():
+            raise ValueError(f'{label}: empty truth')
+        width, height = C.verify_image(page.image, **(image_checks or {}))
+        truth = (text + '\n').encode('utf-8')
+        stem = pages_dir / f"{row['source']}__{page.page_id}"
+        stem.with_suffix(page.suffix).write_bytes(page.image)
+        stem.with_suffix('.txt').write_bytes(truth)
+        row.update(width=width, height=height, truth_chars=len(text), publish_image=False,
+                   image_sha256=sha256(page.image).hexdigest(), truth_sha256=sha256(truth).hexdigest())
+        rows.append(row)
+    writer(out_dir / 'source-pairs.jsonl', rows)
+    print(f"Staged {len(rows)} pages, {sum(r['truth_chars'] for r in rows)} chars -> {out_dir}. "
+          f'Draw digest {gt.draw_digest(rows)}.', flush=True)
+    if verify:
+        gt.verify_draws(rows)
+    return rows

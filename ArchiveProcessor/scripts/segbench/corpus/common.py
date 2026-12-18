@@ -17,6 +17,11 @@ from pathlib import Path
 import re
 import struct
 import subprocess
+import tempfile
+import time
+import unicodedata
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
 import zlib
 
@@ -93,6 +98,139 @@ def cached(dest: str, data: bytes) -> Path:
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+# --- extension freezes: direct HTTPS with retries (W52.bench-corpus-shared-helpers) -----------------
+# The extension strata read publisher hosts that fetch.sh's 2026-10-16 list does not name, so each freeze
+# script carried its own urllib retry loop. These are the shared copies; a freeze script needs only its pins.
+
+USER_AGENT = 'ArchiveSuite-bench/1.0'
+RETRY_CODES = frozenset({429, 500, 502, 503, 504})
+
+
+def http_fetch(url: str, *, retries: int = 5, timeout: int = 60, user_agent: str = USER_AGENT,
+               missing_ok: bool = False, data: bytes | None = None, opener=urlopen, sleep=time.sleep):
+    """GET (or POST `data`) with retries on 429/5xx and network errors. A 404 returns None when `missing_ok`."""
+    for attempt in range(retries):
+        try:
+            with opener(Request(url, data=data, headers={'User-Agent': user_agent}), timeout=timeout) as reply:
+                return reply.read()
+        except HTTPError as error:
+            if error.code not in RETRY_CODES and not (error.code == 404 and missing_ok) or (
+                    error.code in RETRY_CODES and attempt == retries - 1):
+                raise
+            error.close()  # release the error response before the next attempt
+            if error.code == 404:
+                return None
+        except (URLError, TimeoutError, OSError):
+            if attempt == retries - 1:
+                raise
+        sleep(min(60, 5 * 2 ** attempt))
+    raise IOError(f'{url}: no attempts made')
+
+
+def http_download(url: str, dest: Path, *, sha256_pin: str | None = None, **fetch) -> Path:
+    """Fetch `url` to `dest` once (atomic rename), refusing bytes that differ from a pinned SHA-256."""
+    dest = Path(dest)
+    if dest.exists() and (sha256_pin is None or sha256(dest) == sha256_pin):
+        return dest
+    data = http_fetch(url, **fetch)
+    if sha256_pin is not None and hashlib.sha256(data).hexdigest() != sha256_pin:
+        raise ValueError(f'{url}: SHA-256 {hashlib.sha256(data).hexdigest()} differs from pinned {sha256_pin}')
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(dest.name + '.part')
+    tmp.write_bytes(data)
+    tmp.replace(dest)
+    return dest
+
+
+# --- IIIF ---------------------------------------------------------------------------------------------
+
+def iiif_canvases(manifest: dict) -> list[dict]:
+    """Canvases of a IIIF Presentation 2 or 3 manifest: id, label, image service, width and height."""
+    def label_of(value):
+        if isinstance(value, dict):  # v3 language map: {'none': ['12r']}
+            value = next(iter(value.values()), [''])
+        if isinstance(value, list):
+            value = value[0] if value else ''
+        return str(value)
+
+    def service_of(body):
+        service = body.get('service')
+        if isinstance(service, list):
+            service = service[0] if service else None
+        return (service or {}).get('@id') or (service or {}).get('id')
+
+    out = []
+    if 'sequences' in manifest:
+        canvases = [(c, c['images'][0]['resource']) for c in manifest['sequences'][0]['canvases']]
+    else:
+        canvases = [(c, c['items'][0]['items'][0]['body']) for c in manifest['items']]
+    for canvas, body in canvases:
+        out.append({'id': canvas.get('@id') or canvas.get('id'), 'label': label_of(canvas.get('label', '')),
+                    'service': (service_of(body) or '').rstrip('/') or None,
+                    'image': body.get('@id') or body.get('id'),
+                    'width': canvas.get('width'), 'height': canvas.get('height')})
+    return out
+
+
+def iiif_url(service: str, *, size: str = 'max', region: str = 'full', rotation: str = '0',
+             quality: str = 'default', fmt: str = 'jpg') -> str:
+    """A IIIF Image API URL. Pass size='1800,' for a fixed width; Image API 2 servers may need size='full'."""
+    return f"{service.rstrip('/')}/{region}/{size}/{rotation}/{quality}.{fmt}"
+
+
+def iiif_fetch(service: str, dest: Path | None = None, **params) -> bytes:
+    """Fetch one IIIF image (cached at `dest` when given). Keyword arguments go to iiif_url, then http_fetch."""
+    url_params = {k: params.pop(k) for k in ('size', 'region', 'rotation', 'quality', 'fmt') if k in params}
+    url = iiif_url(service, **url_params)
+    if dest is not None:
+        return http_download(url, dest, **params).read_bytes()
+    return http_fetch(url, **params)
+
+
+# --- PDF and image checks -----------------------------------------------------------------------------
+
+def pdf_extract_jpegs(pdf: Path, page: int, *, count: int = 1) -> list[bytes]:
+    """The embedded JPEG(s) of one PDF page, byte for byte (pdfimages -all), refusing any other image type.
+
+    A scan stored as JPEG in a PDF is the publisher's original; extracting it avoids a lossy re-render."""
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(['pdfimages', '-all', '-f', str(page), '-l', str(page), str(pdf), f'{tmp}/scan'],
+                       check=True, capture_output=True)
+        found = sorted(Path(tmp).iterdir())
+        if len(found) != count or any(p.suffix != '.jpg' for p in found):
+            raise ValueError(f'{pdf} page {page}: expected {count} JPEG(s), found {[p.name for p in found]}')
+        return [p.read_bytes() for p in found]
+
+
+def verify_image(image: bytes | Path, *, fmt: str | None = 'JPEG', width: int | None = None,
+                 min_side: int = 0, max_side: int | None = None, portrait: bool | None = None,
+                 aspect: float | None = None, aspect_tolerance: float = 0.025) -> tuple[int, int]:
+    """Decode the whole image (catching truncation) and check it; returns (width, height).
+
+    `aspect` is the expected width/height, e.g. from a PAGE XML's imageWidth/imageHeight."""
+    from io import BytesIO
+    from PIL import Image
+    data = image if isinstance(image, (bytes, bytearray)) else Path(image).read_bytes()
+    with Image.open(BytesIO(data)) as scan:
+        found_fmt = scan.format
+        scan.load()
+        w, h = scan.size
+    problems = []
+    if fmt and found_fmt != fmt:
+        problems.append(f'format {found_fmt}, expected {fmt}')
+    if width is not None and w != width:
+        problems.append(f'width {w}, expected {width}')
+    if min(w, h) < min_side or (max_side is not None and max(w, h) > max_side):
+        problems.append(f'size {w}x{h} outside {min_side}..{max_side}')
+    if portrait is not None and (h > w) != portrait:
+        problems.append(f'size {w}x{h} is not {"portrait" if portrait else "landscape"}')
+    if aspect is not None and abs(w / h - aspect) > aspect_tolerance:
+        problems.append(f'aspect {w / h:.4f}, expected {aspect:.4f}')
+    if problems:
+        raise ValueError('image: ' + '; '.join(problems))
+    return w, h
 
 
 # --- a zip read over HTTP ranges ------------------------------------------------------------------
@@ -223,6 +361,74 @@ def page_xml_text(data: bytes) -> str:
         if texts:
             out.append('\n'.join(texts))
     return '\n\n'.join(out).strip()
+
+
+@dataclasses.dataclass
+class PageLine:
+    region: str          # TextRegion id
+    region_type: str     # the region's @type, else the 'type:' value in its @custom, else ''
+    line: str            # TextLine id
+    text: str            # TextEquiv/Unicode, whitespace collapsed
+    baseline: list       # [(x, y), ...]; empty when the line has none
+    y: float             # mean baseline y, else the mean Coords y, else 0
+
+
+@dataclasses.dataclass
+class PageXml:
+    width: int
+    height: int
+    lines: list
+
+    def text(self, *, order: str = 'document', regions=None, normalize: str | None = 'NFC') -> str:
+        """Line text joined by newlines: in file order, or top to bottom by baseline (order='baseline').
+
+        `regions` keeps only lines whose region_type is in it. Empty lines are dropped."""
+        lines = [ln for ln in self.lines if ln.text and (regions is None or ln.region_type in regions)]
+        if order == 'baseline':
+            lines = sorted(lines, key=lambda ln: ln.y)
+        elif order != 'document':
+            raise ValueError(f'unknown order {order!r}')
+        out = '\n'.join(ln.text for ln in lines)
+        return unicodedata.normalize(normalize, out) if normalize else out
+
+
+def _points(el) -> list:
+    if el is None or not el.get('points'):
+        return []
+    return [tuple(int(float(v)) for v in pair.split(',')) for pair in el.get('points').split()]
+
+
+def pagexml_parse(data: bytes) -> PageXml:
+    """Every TextLine of a PAGE XML page with its region, baseline and text, in file order (no reordering).
+
+    Callers apply their stratum's own admission checks (region types, line counts, bounds)."""
+    root = ET.fromstring(data)
+    page = next((e for e in root.iter() if _local(e.tag) == 'Page'), None)
+    if page is None:
+        raise ValueError('PAGE XML without a <Page>')
+    lines = []
+    for reg in page.iter():
+        if _local(reg.tag) != 'TextRegion':
+            continue
+        custom = re.search(r'type:\s*([^;}\s]+)', reg.get('custom', ''))
+        rtype = reg.get('type') or (custom[1] if custom else '')
+        for ln in reg:
+            if _local(ln.tag) != 'TextLine':
+                continue
+            text, baseline, coords = '', [], []
+            for child in ln:
+                tag = _local(child.tag)
+                if tag == 'TextEquiv' and not text:
+                    u = next((x for x in child if _local(x.tag) == 'Unicode'), None)
+                    text = ' '.join((u.text or '').split()) if u is not None else ''
+                elif tag == 'Baseline':
+                    baseline = _points(child)
+                elif tag == 'Coords':
+                    coords = _points(child)
+            ys = [y for _, y in (baseline or coords)]
+            lines.append(PageLine(reg.get('id', ''), rtype, ln.get('id', ''), text, baseline,
+                                  sum(ys) / len(ys) if ys else 0.0))
+    return PageXml(int(page.get('imageWidth', 0)), int(page.get('imageHeight', 0)), lines)
 
 
 def alto_text(data: bytes, rtl: bool = False) -> str:
