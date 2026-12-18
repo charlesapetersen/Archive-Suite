@@ -40060,6 +40060,14 @@
     "pages": 40
    },
    {
+    "stratum": "E19",
+    "language": "French",
+    "script": "Latn",
+    "era": "1898\u20131918 (WWI soldier's will)",
+    "kind": "Handwritten French WWI soldier's will",
+    "pages": 40
+   },
+   {
     "stratum": "E2",
     "language": "English",
     "script": "Latn",
@@ -40482,6 +40490,22 @@
     "era": "20th century (1925\u20131928)",
     "kind": "Archival typescripts and handwritten manuscript",
     "pages": 20
+   },
+   {
+    "stratum": "L38",
+    "language": "Czech",
+    "script": "Latn",
+    "era": "1938\u20131946 (WWII & postwar Czech archival typescripts)",
+    "kind": "Typewritten Czech archival report (BeGrenzte Flucht, 1938)",
+    "pages": 17
+   },
+   {
+    "stratum": "L38",
+    "language": "Czech",
+    "script": "Latn",
+    "era": "1938\u20131946 (WWII & postwar Czech archival typescripts)",
+    "kind": "Typewritten Czech archival testimony protocol (Early Holocaust Testimony, 1945\u20131946)",
+    "pages": 23
    },
    {
     "stratum": "N10",
@@ -41178,6 +41202,14 @@
     "era": "1940 (letter/diary date)",
     "kind": "Handwritten Norwegian letter or diary page",
     "pages": 1
+   },
+   {
+    "stratum": "N57",
+    "language": "Ancient Greek",
+    "script": "Grek",
+    "era": "3rd century BCE (c. 260\u2013240 BCE)",
+    "kind": "Documentary Greek papyrus (Ptolemaic Egypt)",
+    "pages": 21
    },
    {
     "stratum": "N7",
@@ -45334,6 +45366,40 @@
     "report": "bench-corpus/ext-e18-hydrogen-20261217.md"
    },
    {
+    "stratum": "E19",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.7415831349456559,
+    "nes_answered": 0.7415831349456559,
+    "median_nes": 0.7308675227059191,
+    "word_f1": 0.8255962788244222,
+    "chrf": 0.8654546045042741,
+    "cer": 0.3771689255782088,
+    "nes_ci95": [
+     0.6991090973131789,
+     0.7832611917423036
+    ],
+    "word_f1_ci95": [
+     0.796893970199773,
+     0.8535336230129673
+    ],
+    "chrf_ci95": [
+     0.8430254908367041,
+     0.8860736020618261
+    ],
+    "chars_read": 25340,
+    "truth_chars": 19728,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    },
+    "report": "bench-corpus/ext-e19-hydrogen-20261218.md"
+   },
+   {
     "stratum": "E2",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "English letterpress notices and reports prompt, low effort",
@@ -47557,6 +47623,40 @@
      "ok": 40
     },
     "report": "bench-corpus/ext-n56-hydrogen-20261218.md"
+   },
+   {
+    "stratum": "N57",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 21,
+    "with_text": 21,
+    "nes": 0.11199144875547473,
+    "nes_answered": 0.11199144875547473,
+    "median_nes": 0.05755395683453235,
+    "word_f1": 0.08556951058718443,
+    "chrf": 0.06305653758752898,
+    "cer": 1.5070153106465924,
+    "nes_ci95": [
+     0.05568962324575745,
+     0.18846086947274915
+    ],
+    "word_f1_ci95": [
+     0.055269804962413786,
+     0.12084180098369844
+    ],
+    "chrf_ci95": [
+     0.008604967087542197,
+     0.14250734907938228
+    ],
+    "chars_read": 5933,
+    "truth_chars": 4574,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 21,
+    "status_counts": {
+     "ok": 21
+    },
+    "report": "bench-corpus/ext-n57-hydrogen-20261218.md"
    },
    {
     "stratum": "N7",
@@ -72038,6 +72138,398 @@
      "sample_image_url": null
     },
     {
+     "id": "E19",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1898\u20131918",
+     "script": "Latin (French cursive)",
+     "languages": "French",
+     "kind": "Handwritten WWI soldiers\u2019 wills",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 40,
+     "countries": [
+      "FR"
+     ],
+     "place": "Paris, France",
+     "place_precision": "provenance",
+     "place_basis": "Forty full single-page handwritten French WWI soldiers' wills (1898\u20131918, forty distinct writers) from batch-2 of CREMMA-AN-TestamentDePoilus (Archives nationales / ALMAnaCH Inria Paris / Centre Jean Mabillon; Zenodo DOI 10.5281/zenodo.10177106, CC BY 4.0). The pin uses Paris coordinates (GeoNames 2988507), where the Archives nationales hold and curate the corpus.",
+     "lon": 2.3488,
+     "lat": 48.85341,
+     "x": 485.42,
+     "y": 100.74,
+     "best_cloud": {
+      "nes": 74.16,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 74.16,
+      "answered_pages": 40,
+      "refused_pages": 0,
+      "pages_scored": 40,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 74.16,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 74.16,
+        "answered_pages": 40,
+        "refused_pages": 0,
+        "pages_scored": 40,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "both_struggle",
+     "note": "Forty full pages (forty distinct writers) of handwritten French WWI soldiers\u2019 wills (1898\u20131918) from batch-2 of the Archives nationales Testaments de Poilus project (CREMMA-AN-TestamentDePoilus, Zenodo DOI 10.5281/zenodo.10177106, CC BY 4.0). Track 2 depth stratum. CHURRO-DS draws on cremma-testament, so CHURRO-trained and CREMMA-Testaments-trained models are excluded here.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AD78_0002-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AD78_0002-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AD78_0003-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AD78_0003-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AD78_0009-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AD78_0009-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AD78_0020-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AD78_0020-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AD78_0022-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AD78_0022-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AD78_0030-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AD78_0030-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AD78_0054-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AD78_0054-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AD95_0019-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AD95_0019-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AD95_0036-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AD95_0036-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AD95_0039-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AD95_0039-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AD95_0042-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AD95_0042-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0006-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0006-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0021-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0021-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0030-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0030-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0043-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0043-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0050-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0050-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0073-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0073-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0074-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0074-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0091-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0091-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0107-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0107-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0114-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0114-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0168-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0168-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0180-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0180-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0182-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0182-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0194-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0194-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0199-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0199-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0200-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0200-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0218-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0218-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0225-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0225-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0240-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0240-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0244-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0244-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0248-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0248-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0252-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0252-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0265-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0265-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0324-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0324-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0325-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0325-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0334-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0334-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0337-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0337-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0340-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0340-0.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus/blob/main/data/batch-2/TestamentsDePoilus_will_AN_0344-0.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/CREMMA-AN-TestamentsDePoilus/main/data/batch-2/TestamentsDePoilus_will_AN_0344-0.xml"
+      }
+     ],
+     "licences": [
+      "CREMMA-AN-TestamentDePoilus (Archives nationales / ALMAnaCH Inria Paris / Centre Jean Mabillon; Chagu\u00e9, Cl\u00e9rice, Mazoue & Van Kote; Zenodo 10.5281/zenodo.10177106): Creative Commons Attribution 4.0 International (CC BY 4.0)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "L10",
      "corpus": "extension",
      "gt_origin": "external-human-verified",
@@ -76522,6 +77014,374 @@
      ],
      "licences": [
       "TEI-XML scholarly edition by Claire Riffard (ITEM, UMR 8132 CNRS\u2013ENS) and Cl\u00e9ment Plancq (Lattice), CC BY-SA 4.0 (clement-plancq/rabearivelo). Archival scans hosted by EMAN (eman-archives.org/francophone, Manuscrits de Jean-Joseph Rabearivelo, Antananarivo 1925\u20131928); non-redistribution local evaluation only (publish_image: false)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "L38",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "frozen_unscored",
+     "region": "central_eastern_europe",
+     "region_label": "Central & Eastern Europe",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1938\u20131946",
+     "script": "Latin",
+     "languages": "Czech",
+     "kind": "Archival WWII & postwar typescripts",
+     "medium": "typescript",
+     "medium_label": "Typescripts",
+     "pages": 40,
+     "countries": [
+      "CZ"
+     ],
+     "place": "Prague, Czech Republic",
+     "place_precision": "provenance",
+     "place_basis": "Forty full single-page Czech archival typescripts (1938\u20131946: 17 March 1938 BeGrenzte Flucht police/border reports and 23 1945\u20131946 Early Holocaust Testimony protocols) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0). The pin uses Prague coordinates (GeoNames 3067696), where the Jewish Museum in Prague and National Archives Prague hold the majority of the drawn documents (alongside the Moravian State Archives).",
+     "lon": 14.42076,
+     "lat": 50.08804,
+     "x": 513.03,
+     "y": 97.09,
+     "best_cloud": null,
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Forty full single-page Czech archival typescripts (17 March 1938 BeGrenzte Flucht border/police reports and 23 1945\u20131946 Jewish Museum in Prague Early Holocaust Testimony protocols) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0). Track 2 depth stratum; Tier 1 reference from EHRI Online Editions ALTO v4 XML. Not in CHURRO-DS; EHRI Kraken models trained on this repo are excluded.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-BF-19380311b_CZ_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-BF-19380311b_CZ_01.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-BF-19380311b_CZ_02.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-BF-19380311b_CZ_02.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-BF-19380311b_CZ_03.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-BF-19380311b_CZ_03.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-BF-19380311b_CZ_04.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-BF-19380311b_CZ_04.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-BF-19380311b_CZ_06.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-BF-19380311b_CZ_06.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-BF-19380311b_CZ_07.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-BF-19380311b_CZ_07.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-BF-19380311b_CZ_08.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-BF-19380311b_CZ_08.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-BF-19380311b_CZ_09.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-BF-19380311b_CZ_09.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-BF-19380311b_CZ_10.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-BF-19380311b_CZ_10.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-BF-19380311b_CZ_11.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-BF-19380311b_CZ_11.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-BF-19380311b_CZ_12.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-BF-19380311b_CZ_12.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-BF-19380311b_CZ_13.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-BF-19380311b_CZ_13.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-BF-19380314-CZ_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-BF-19380314-CZ_01.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-BF-19380314-CZ_02.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-BF-19380314-CZ_02.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-BF-19380314-CZ_03.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-BF-19380314-CZ_03.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-BF-19380314-CZ_04.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-BF-19380314-CZ_04.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-BF-19380314-CZ_05.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-BF-19380314-CZ_05.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP001_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP001_01.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP001_02.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP001_02.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP002_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP002_01.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP006_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP006_01.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP007_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP007_01.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP007_02.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP007_02.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP008_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP008_01.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP008_02.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP008_02.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP008_03.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP008_03.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP009_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP009_01.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP009_02.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP009_02.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP010_02.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP010_02.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP010_03.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP010_03.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP010_04.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP010_04.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP010_05.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP010_05.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP010_06.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP010_06.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP010_07.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP010_07.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP011_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP011_01.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP011_02.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP011_02.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP011_04.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP011_04.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP013_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP013_01.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP014_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP014_01.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/czech/EHRI-ET-JMP015_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/czech/EHRI-ET-JMP015_01.xml"
+      }
+     ],
+     "licences": [
+      "EHRI Multilingual Dataset (European Holocaust Research Infrastructure / Floriane Chiffoleau, Michal Frankl, Magdalena Sedlick\u00e1, Daniela Bart\u00e1kov\u00e1 et al.; FloChiff/ehri-dataset): Creative Commons Attribution 4.0 International (CC BY 4.0)."
      ],
      "has_sample": false,
      "sample_url": null,
@@ -86435,6 +87295,166 @@
      "sample_image_url": null
     },
     {
+     "id": "N57",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "mena",
+     "region_label": "Middle East & North Africa",
+     "era": "pre0",
+     "era_label": "Pre-0 BCE (Antiquity)",
+     "period_detail": "3rd c. BCE (c. 260\u2013240 BCE)",
+     "script": "Greek (Ptolemaic documentary)",
+     "languages": "Ancient Greek",
+     "kind": "Documentary Greek papyri",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 21,
+     "countries": [
+      "EG"
+     ],
+     "place": "Philadelphia (Fayum), Egypt",
+     "place_precision": "provenance",
+     "place_basis": "Twenty-one 3rd-century BCE Ptolemaic Greek documentary papyri (letters, accounts, and memoranda) from the Zenon archive excavated at ancient Philadelphia (Kom el-Kharaba el-Kebir) in the Fayum, Egypt, from the D-Scribes Ground-Truthed Data Set of Zenon Papyri (Marthot-Santaniello & Hodel, Universities of Basel and Bern; Zenodo 6565706, CC BY 4.0). Coordinates follow Pleiades record 737011 for Philadelphia in the Arsinoite nome.",
+     "lon": 31.0833,
+     "lat": 29.45,
+     "x": 557.91,
+     "y": 158.83,
+     "best_cloud": {
+      "nes": 11.2,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 11.2,
+      "answered_pages": 21,
+      "refused_pages": 0,
+      "pages_scored": 21,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 11.2,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 11.2,
+        "answered_pages": 21,
+        "refused_pages": 0,
+        "pages_scored": 21,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "both_struggle",
+     "note": "Twenty-one 3rd-century BCE Ptolemaic Greek documentary papyri (letters, accounts, memoranda) from the Zenon archive at Philadelphia in the Fayum, Egypt, from the D-Scribes Ground-Truthed Data Set of Zenon Papyri (Marthot-Santaniello & Hodel; Zenodo 6565706, CC BY 4.0). First Pre-0 BCE stratum; diplomatic original-script Greek Unicode without editorial restorations. CHURRO-DS draws on Zenon papyri, so CHURRO-trained and D-Scribes Zenon-trained models are excluded here.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://zenodo.org/records/6565706"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59376.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59381r.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59390r.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59391.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59392.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59408.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59409.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59412.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59414r.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59416r.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59419.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59422.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59423.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59425.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59426.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59428.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59429.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59430r.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59431.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59432r.xml/content"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/6565706/files/P.Cair.Zen.III.59434.xml/content"
+      }
+     ],
+     "licences": [
+      "Ground-Truthed Data Set of Zenon Papyri for Handwritten Text Recognition (Isabelle Marthot-Santaniello & Tobias Hodel, D-Scribes, Universities of Basel and Bern; Zenodo 6565706, DOI 10.5281/zenodo.6565706): Creative Commons Attribution 4.0 International (CC BY 4.0)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "N40",
      "corpus": "extension",
      "gt_origin": "external-human-verified",
@@ -87069,15 +88089,15 @@
     }
    ],
    "summary": {
-    "captured_strata": 94,
-    "captured_pages": 3649,
+    "captured_strata": 97,
+    "captured_pages": 3750,
     "frozen_pages": 895,
-    "extension_pages": 2759,
-    "total_pages": 3654,
+    "extension_pages": 2860,
+    "total_pages": 3755,
     "local_ready": 27,
     "open_ready": 7,
     "cloud_leads": 20,
-    "both_struggle": 24,
+    "both_struggle": 26,
     "awaiting_local": 16,
     "awaiting_cloud": 0
    }
