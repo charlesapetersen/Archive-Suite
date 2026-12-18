@@ -2348,3 +2348,43 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n53_tarima_bulac.py stage /tmp/
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-africa-north-sahel-n53-tarima-freeze.md).
+
+## N55 — Frankfurt am Main Jewish community pinkas (The Pinkas Dataset, 1640–1675)
+
+Twenty-two full pages from the seventeenth-century Ashkenazi Jewish community
+minute book (*pinkas*) of Frankfurt am Main (*q"q Vrankburt*), containing
+communal enactments, elections, burial-society (*Chevra Kadisha*) minutes,
+and administrative records dated 1640–1675 in semi-cursive and cursive Hebrew
+script (with early modern Western Yiddish legal and communal phrasing) by
+multiple non-professional hands. These are all 22 completely transcribed pages
+out of 30 in *The Pinkas Dataset* (B. Kurar Barakat, I. Rabaev, and J. El-Sana,
+ICDAR 2019, pp. 732–737), excluding 4 empty/near-empty pages (`Page 107_2`,
+`Page 114_1`, `Page 115_2`, `Page 116_1`), 1 page with a corrupted merged line
+(`Page 127_1`), and 3 pages with untranscribed empty `TextLine` elements
+(`Page 113_1`, `Page 121_2`, `Page 130_2`). Tagged `"track": "depth"` for
+Track 2 (`W52.bench-expand-depth`).
+[Zenodo deposit (3569694)](https://zenodo.org/records/3569694) ·
+[DOI `10.1109/ICDAR.2019.00122_dataset`](https://doi.org/10.1109/ICDAR.2019.00122_dataset) ·
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The reference text is Tier 1 (`external-human-verified`): expert historical
+Hebrew manuscript transcriptions published in PAGE XML alongside the
+peer-reviewed ICDAR 2019 dataset paper (`pinkas_dataset.zip`, MD5
+`802f14fbdb400efab9cb0808c3620be8`, SHA-256
+`40857c02c106dcd0e7d7467977c44373dad77a8b680557fbd6f3e560cc42ee6d`). The
+builder orders `TextRegion` elements top to bottom by minimum Y and `TextLine`
+elements top to bottom by mean Y, then NFC-normalizes the joined lines without
+altering any text (59,029 characters across 22 pages). Images are the original
+full-color JPEGs (2,492 × 3,976 or 2,732 × 3,976) checked against each PAGE
+XML's dimensions.
+
+CHURRO-DS includes `pinkas` as an upstream source (26 rows across dev, test,
+and 1 train page), so `CHURRO-3B` and any CHURRO-DS-trained or Pinkas-trained
+specialist models are excluded from scoring on `N55`.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n55_pinkas_hebrew.py \
+  /path/to/pinkas_dataset.zip /tmp/w52-n55-stage
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-n55-pinkas-hebrew-freeze.md).

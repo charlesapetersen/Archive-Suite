@@ -610,9 +610,19 @@
       "sha256": "1b3f294c86d9995278dc8b2ab3636d9b4f5aec65f825edc102d40f2b81f9b61e",
       "review_evidence": "40 pinned Validated (level 4) revisions of Malay Wikisource pages (2023-12 to 2026-02). The page histories show revisions by at least two contributors on every drawn page (validators: Agus Damanik 18, Hadithfajri 14, Hakimi97 6, Tofeiku 2). Rendered mechanically from the published text; pages with other markup, illegible-word placeholders, or only Proofread (level 3) status were excluded, not amended.",
       "publisher_work": "https://ms.wikisource.org/wiki/Indeks:The_customs_of_the_Malay_kings_especially_concerning_child_birth.pdf"
+    },
+    "N55": {
+      "gt_origin": "external-human-verified",
+      "track": "depth",
+      "publisher": "The Pinkas Dataset (B. Kurar Barakat, I. Rabaev & J. El-Sana, Ben-Gurion University / Shamoon College, ICDAR 2019)",
+      "url_field": "reference_url",
+      "host": "zenodo.org",
+      "sha256": "b62c3073ff0e3faa7883fdc17e6bd6a34fc931f5dbca22e4ec5bcc3482b053a3",
+      "review_evidence": "22 full pages from the 17th-century Frankfurt am Main Jewish community minute book (pinkas, 1640–1675) in The Pinkas Dataset (Zenodo 3569694, DOI 10.1109/ICDAR.2019.00122_dataset, CC BY 4.0, pinkas_dataset.zip MD5 802f14fbdb400efab9cb0808c3620be8, SHA-256 40857c02c106dcd0e7d7467977c44373dad77a8b680557fbd6f3e560cc42ee6d): all 22 completely transcribed pages out of 30 in the peer-reviewed ICDAR 2019 dataset paper (excluding 4 empty/single-word pages, 1 page with a corrupted merged line, and 3 pages with untranscribed empty TextLines). Reference text is extracted deterministically from the published PAGE XML (regions ordered top to bottom by min Y, lines top to bottom by mean Y, NFC-normalized; zero text edits). Images are the original full-color JPEGs verified against PAGE XML dimensions. CHURRO-DS includes pinkas (26 rows), so CHURRO-3B and CHURRO-DS-trained or Pinkas-trained models are excluded from scoring on N55.",
+      "publisher_work": "https://zenodo.org/records/3569694"
     }
   },
-  "readme_sha256": "1125f5afef0b3a94b6bfaed58f0091c58a642a5b01fbf9b96c7a90b173f7cc87",
+  "readme_sha256": "cbb362e915a8028a5f14034e35d670fe173cf075aa671dcbcfba8bb580dbde06",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -703,6 +713,7 @@
     "n52_swahili_jaafari.py": "b8c55d51c4988acfc95296d4976d298807013ec0ef797ab296f21c08569ee3a5",
     "n53_tarima_bulac.py": "3aab6648139b9307531444b5ba63a79f32d38d2012dd465abc555c29e0a25589",
     "n54_malay_customs_jawi.py": "97c8b36de49ae3e2cca5e97e85f03052cb1635301f6395289b91ef8a114c1746",
+    "n55_pinkas_hebrew.py": "1d248dfe1864be82b716416a0e131eff0ce863d8e7d1a216d72898d1505b77df",
     "n7_kokkaron.py": "1529ea50a96c83700927833c127f7c7082d041f4d203fcd7156bb41069524cc6",
     "n7_sol.py": "8daf3af9bc17c127d0ed4573b58908cec9b1a46cab4c09fa977fa8b203e7e34d",
     "open_sweep_collect.py": "b1a8084aa2744e8ee5e47d83a5f16cb3445b3256655d3d1ed737ff5aafa27ff0",

@@ -693,6 +693,13 @@
       "place": "Antananarivo, Madagascar",
       "precision": "provenance",
       "basis": "Twenty complete single-page Malagasy archival leaves (19 faded 1925–1928 typescripts and 1 cursive handwritten manuscript leaf) from Jean-Joseph Rabearivelo’s Poèmes épars en malgache, written and preserved in Antananarivo (family Malle de documents; digitized on EMAN and edited in TEI-XML by Claire Riffard and Clément Plancq, ITEM CNRS–ENS). The pin uses standard Antananarivo coordinates (GeoNames 1070940)."
+    },
+    "N55": {
+      "lon": 8.68417,
+      "lat": 50.11552,
+      "place": "Frankfurt am Main, Germany",
+      "precision": "provenance",
+      "basis": "Twenty-two full pages from the seventeenth-century Frankfurt am Main Jewish community minute book (pinkas), dated 1640–1675 and naming 'q\"q Vrankburt' (the Holy Community of Frankfurt) directly in the communal enactments (Pages 105_2 and 121_1), from The Pinkas Dataset (Kurar Barakat, Rabaev & El-Sana, ICDAR 2019; Zenodo 3569694, CC BY 4.0). The pin uses Frankfurt am Main coordinates (GeoNames 2925533)."
     }
   }
 }

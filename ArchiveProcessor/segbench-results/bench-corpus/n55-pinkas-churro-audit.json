@@ -1,0 +1,673 @@
+{
+  "stratum": "N55",
+  "draw_sha256": "",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 2235,
+  "anchor_len": 48,
+  "anchor_stride": 20,
+  "metadata_identifier_hits": [
+    [
+      "dev-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 107_1"
+    ],
+    [
+      "dev-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 112_2"
+    ],
+    [
+      "dev-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 122_1"
+    ],
+    [
+      "dev-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 127_2"
+    ],
+    [
+      "dev-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 105_2"
+    ],
+    [
+      "dev-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 133_1"
+    ],
+    [
+      "dev-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 113_2"
+    ],
+    [
+      "dev-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 133_2"
+    ],
+    [
+      "dev-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 105_1"
+    ],
+    [
+      "dev-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 121_2"
+    ],
+    [
+      "dev-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 113_1"
+    ],
+    [
+      "dev-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 132_1"
+    ],
+    [
+      "dev-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 116_2"
+    ],
+    [
+      "dev-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 131_1"
+    ],
+    [
+      "test-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 134_1"
+    ],
+    [
+      "test-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 122_2"
+    ],
+    [
+      "test-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 130_2"
+    ],
+    [
+      "test-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 134_2"
+    ],
+    [
+      "test-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 130_1"
+    ],
+    [
+      "test-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 132_2"
+    ],
+    [
+      "test-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 127_1"
+    ],
+    [
+      "test-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 115_1"
+    ],
+    [
+      "test-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 112_1"
+    ],
+    [
+      "test-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 121_1"
+    ],
+    [
+      "test-00000-of-00003",
+      "pinkas",
+      "pinkas/Page 131_2"
+    ],
+    [
+      "train-00100-of-00101",
+      "pinkas",
+      "pinkas/Page 114_2"
+    ]
+  ],
+  "text_identifier_hits": 1159,
+  "text_identifier_samples": [
+    [
+      "dev-00000-of-00003",
+      "germany",
+      "germany/Koelnische_Zeitung_1866-06_1866-09_0435"
+    ],
+    [
+      "dev-00000-of-00003",
+      "newseye-aus",
+      "newseye-aus/ONB_ibn_18640702_002"
+    ],
+    [
+      "dev-00000-of-00003",
+      "finlam",
+      "finlam/train_443"
+    ],
+    [
+      "dev-00001-of-00003",
+      "newseye-swe",
+      "newseye-swe/0356-0724_1884_07_17_pr-00003"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00674591"
+    ],
+    [
+      "test-00000-of-00003",
+      "newseye-aus",
+      "newseye-aus/ONB_nfp_18730705_009"
+    ],
+    [
+      "test-00000-of-00003",
+      "germany",
+      "germany/Koelnische_Zeitung_1866-06_1866-09_0101"
+    ],
+    [
+      "test-00001-of-00003",
+      "newseye-swe",
+      "newseye-swe/0356-0724_1882_07_20_pr-00001"
+    ],
+    [
+      "test-00001-of-00003",
+      "europeana",
+      "europeana/00762179"
+    ],
+    [
+      "train-00000-of-00101",
+      "ahisto",
+      "ahisto/117_400"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00630975"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00631187"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00663011"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00663919"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00663930"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00663940"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00663962"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00663970"
+    ],
+    [
+      "train-00001-of-00101",
+      "impact",
+      "impact/00664041"
+    ],
+    [
+      "train-00003-of-00101",
+      "slovensky",
+      "slovensky/2386879_0248_70958038"
+    ]
+  ],
+  "passage_hits": [
+    "אאואיזההתנגדותמחויבליתןתכףבליהנחהלצדקהעשריםרייכש",
+    "אוהפסקאותביעתבעלפהמחויבהגבאילשלוחלהנכרילשלםלהבבא",
+    "אומבנינווחתנינושוםדיןבושתאוהתמניותלפניהחבוראקדיש",
+    "אוןהאבדיצוזיצטיקחהאבדחלקומןהמעודהיינולפימספרהדיי",
+    "אחרקבלתשבתהיאוועקנאךהישטגיפאריןאונכפיהנראהוכפיהנ",
+    "איזמןמודיזאמןאיברלנגאודירקארץווערטדרויףקומיןמיומ",
+    "איטליכרמיושביקהלתינובייאחרםשולדיגדעןזעלביגןמאןדע",
+    "אלוהןההכהררמשהאוליףוההכמראהרןפולדההכמוהררזעלקליו",
+    "אלוףהפרנסכמוהררמיכלשפייארההכהרראברליןאיטינגיןהנע",
+    "אלוףהפרנסכמרמשהבינגוהאלוףהפרנסכהררמשהאוליףוההכמר",
+    "אליאעשהואינניחפץבבאויוכללומראניחפץליקחארבעהבבמקל",
+    "אליןזיאפרנסאחדהויסןלאזןכלאלוהדבריםיאמרוויגידולהכ",
+    "אלפניפתחביתהואםתצאלחוץמוזמוזזיאזיךתכףומידוועקמאכ",
+    "אםפרנסאחדאויותרזאלטעוקרדירהמכאןזייןאודרקודםברירת",
+    "אמוזןבפרנסיםהויסןלאזןאונשניבעליבתיםבמקומםשרייבןו",
+    "אנעמןזואזיאיותרקריאיעדהדרבייאהאבןוואליןאלזוזאלין",
+    "אנשימפרנסייצורמשהגאנשרקלמןולקליזרווימפרןמאזושלשה",
+    "אספויחדהחבורהקדישאיץבצירוףאלופיקריאהעדהיץהנקוביב",
+    "ארבעיוערכםחמשתאלפיםומעלהמוזןאברדוקאאייןאמפטבקהיל",
+    "ארהפרנסיםשיהיותמידבמושבהפרנסיםולאיעשודברזולתהארב",
+    "ארמצותאףאםיהיהחיובלקרותבתורהאמנםהמצוהשקנהבשנהשעב",
+    "אשניפרנסיםבכלזאתזאליןהשניבעליבתיםבמקוםהפרנסיםזיי",
+    "באדרוועןאייןפסקדאאיזמיזלהמסרבמלשלםמכריזזייןבעונש",
+    "באיקהליצומוזאותופרנסאויףשטיןאונזאערניטתכףאויףשטי",
+    "באםישעודפרנסיםדשערבייאזיךהלטזיאווערןזיינישונאיםי",
+    "באשרהמהמארבעישנהומעלהואףאםאינםבערךעשרתאלפיםרקחמש",
+    "בבפנקסהקהליצודףקיאשאיןרשותלהגאוןהאבדלכתובולחתוכת",
+    "בדברהזהעדאחרגמרהדברבעונשקנסהנלואםגםבזאתלאישמעולא",
+    "בואובעלידינןאםהואפסולכנלזאלערהוועקגיןואםיעבוראוי",
+    "בוכללויכוליםלעשותמינויפרנסיםבאופןזהאמנםאותההתקנה",
+    "בוראקדישאיצושהאלוףהפרנסכהרראברםטרךוהאלוףכמרדוטרו",
+    "בורגהוטאייןמעשהרעגיטוןאונרירמיהמבורגזיינןזאכןמעק",
+    "בורקדישאיצובצירוףשארבתידיניארגענטדשהעונשהנלזולמש",
+    "בילכמקדםועודמחדשהוסיפוהקהלתקנהיצוחדשהשמהיוםוהלאה",
+    "ביתאחרבמקומולגובהואםיעדרחואחדמהגובייבוררתכףאחרלי",
+    "ביתחועוברווערזאלחלעליוזייןעונשחרםהנלדאךהשררהירהא",
+    "ביתשישלובתשהרהלזנוניםחלעלאביההחרםלשלחהתוךחצישנהמ",
+    "בלאחופהוקידושיןהימישיהיזכראונקבהלאיותןפהקדושיןלו",
+    "בןבדצוארמיינןדשקייןבדגעלטורגעסיןווירטוישגיחגככןד",
+    "בערךשלשיבבואלוחזרוכתבושבעהאנשיםכשריםכנלואלוהןהשב",
+    "בקודםברכווהגבאימחויבליתןהקנסהנלובכלהפרטיםשמוטלעל",
+    "בקלפיההקדשגבאיםוגםדיאגוועזניהקדשגבאיםוגםכלהבבשהם",
+    "בקנסותובעונשיםקשידשאיםוכלבנימשפחתוצושווערפליןווע",
+    "ברותאאינםרשאילעשותלשוםבבמשפטנעלםרקלשלוחאחריוולהו",
+    "בתיםאשרהתועדולמנותעליהםהאבדמחדשכמנהגוכסדרמימיםקד",
+    "בתיםשיכתבוהפרנסיכנלזאליןקייןפסוליםמחמתקורבהאוגמח",
+    "גבאיהקהליצוצוברענגןדרףאיםאבירניטצוזאגןפוןוועםעשא",
+    "גובאיםובעלימעריכילעשותערכהחדשהכנהוגמקדםבכןנבחרוע",
+    "גנומןבעדקרטוכדיאוטליכרחלקבמצוהזאלהבןהוטמןמסכיםגי",
+    "גקלותבנידויהזהאיזיהיהמוחרםכמוהוגםזאלזיךקיינרמקהל"
+  ],
+  "passage_hit_count": 397,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [
+    {
+      "shard": "dev-00000-of-00003",
+      "row_index": 242,
+      "image_sha256": "f4a9f2b4356788fde960677d142d062fa836fe9806dc073595c626d5e85b4ca5",
+      "candidate_page_id": "p107-1"
+    },
+    {
+      "shard": "dev-00000-of-00003",
+      "row_index": 245,
+      "image_sha256": "78b91613657a288963c97ca4ec86dc292f1d852c00b10fc0d5a5bbdbed82a3ae",
+      "candidate_page_id": "p112-2"
+    },
+    {
+      "shard": "dev-00000-of-00003",
+      "row_index": 247,
+      "image_sha256": "c3de031184f2a9f70144c9f44da8d1a3f2b38d2090698e65a7d1be3e6b631271",
+      "candidate_page_id": "p122-1"
+    },
+    {
+      "shard": "dev-00000-of-00003",
+      "row_index": 249,
+      "image_sha256": "37766897c0689742bf0d3c12648d30b8fd2844aeb133f28b3f59a7d2c8354a0c",
+      "candidate_page_id": "p127-2"
+    },
+    {
+      "shard": "dev-00000-of-00003",
+      "row_index": 251,
+      "image_sha256": "ddcf5c85faea72a8069698beb2eeb4938abb036c1a1abf45957b0bedcce61051",
+      "candidate_page_id": "p105-2"
+    },
+    {
+      "shard": "dev-00000-of-00003",
+      "row_index": 253,
+      "image_sha256": "2d8a8c76220b91fdd33616f703324a95a029886c403e3f6b9f312bd960b36556",
+      "candidate_page_id": "p133-1"
+    },
+    {
+      "shard": "dev-00000-of-00003",
+      "row_index": 255,
+      "image_sha256": "a1f5f781b096df03269be44b50985577202b3c740cab5094bc706e36ed43b90e",
+      "candidate_page_id": "p113-2"
+    },
+    {
+      "shard": "dev-00000-of-00003",
+      "row_index": 257,
+      "image_sha256": "4bba40c02deb414f6cea7296cd30a86bb8e101ae3702c1192254b2c0ec8ba498",
+      "candidate_page_id": "p133-2"
+    },
+    {
+      "shard": "dev-00000-of-00003",
+      "row_index": 259,
+      "image_sha256": "dacadc155e1dd41941728733e87e3689cd5e3b61d7ac828a3ce3288033784664",
+      "candidate_page_id": "p105-1"
+    },
+    {
+      "shard": "dev-00000-of-00003",
+      "row_index": 265,
+      "image_sha256": "87129d6203378a4bf20ecf82f197c8eca6b3f7dde087ca0963e94849b9e697f7",
+      "candidate_page_id": "p132-1"
+    },
+    {
+      "shard": "dev-00000-of-00003",
+      "row_index": 267,
+      "image_sha256": "71e969a2642b578012520ef976be1f25cbbd85e4efe369a07ea67d926a560973",
+      "candidate_page_id": "p116-2"
+    },
+    {
+      "shard": "dev-00000-of-00003",
+      "row_index": 269,
+      "image_sha256": "c2cd264d551822ad01ac5ea7140a17bb3d5736ab61ac62a5c71ce68afe1c3125",
+      "candidate_page_id": "p131-1"
+    },
+    {
+      "shard": "test-00000-of-00003",
+      "row_index": 241,
+      "image_sha256": "39abd513c367fd632980d3559eb418679cc099e36cf6be7d6d6aa4edeeb7b7b3",
+      "candidate_page_id": "p134-1"
+    },
+    {
+      "shard": "test-00000-of-00003",
+      "row_index": 243,
+      "image_sha256": "e9bf06ba8b65c9756e06239ddd231330c90c1714f5565f65c70967ab9d0495da",
+      "candidate_page_id": "p122-2"
+    },
+    {
+      "shard": "test-00000-of-00003",
+      "row_index": 247,
+      "image_sha256": "20a4a0d1fe34003ad67b137b38aaafa1c393aa3d11d6bdac87edd42eb25a2095",
+      "candidate_page_id": "p134-2"
+    },
+    {
+      "shard": "test-00000-of-00003",
+      "row_index": 249,
+      "image_sha256": "5988a904e86fb150e31a0f228cdd6b12ea7e1b3b797ab8020b944113284c25e0",
+      "candidate_page_id": "p130-1"
+    },
+    {
+      "shard": "test-00000-of-00003",
+      "row_index": 251,
+      "image_sha256": "5d558a72cac17dd913cb4c1572525720b5dd07f19a6a4b542574d5005db5a59f",
+      "candidate_page_id": "p132-2"
+    },
+    {
+      "shard": "test-00000-of-00003",
+      "row_index": 255,
+      "image_sha256": "818bd985a897175c623067f427c0af8d66c1418c7ca5f7f2e36199e320571dac",
+      "candidate_page_id": "p115-1"
+    },
+    {
+      "shard": "test-00000-of-00003",
+      "row_index": 257,
+      "image_sha256": "71e95a791d8123c646272bd4183acf34f97465bae7dd53bed03dcd841d490902",
+      "candidate_page_id": "p112-1"
+    },
+    {
+      "shard": "test-00000-of-00003",
+      "row_index": 259,
+      "image_sha256": "8f9b1a42ca6f3b8ef0e05390d226b679e7ef4195d8111c32d2b0920f6f94e4b8",
+      "candidate_page_id": "p121-1"
+    },
+    {
+      "shard": "test-00000-of-00003",
+      "row_index": 261,
+      "image_sha256": "792384defffc20d976482364e2f214604ebb782d2b998fe87467ce566cddf8b2",
+      "candidate_page_id": "p131-2"
+    },
+    {
+      "shard": "train-00100-of-00101",
+      "row_index": 235,
+      "image_sha256": "6aef8cdb7dc125095069c37a7e2862e67fc1081b5ccd1af693d44edb0bcc2be1",
+      "candidate_page_id": "p114-2"
+    }
+  ],
+  "intradraw_pairs": 231,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 1,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": false,
+  "heldout_perceptual": {
+    "checked": true,
+    "skipped": false,
+    "dir": "/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52.bench-lang-script-expand-20261214-n20/churro-dev-test"
+  },
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 51480,
+  "heldout_matches": [
+    [
+      "dev-00000-of-00003.parquet",
+      243,
+      "p107-1",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "dev-00000-of-00003.parquet",
+      246,
+      "p112-2",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "dev-00000-of-00003.parquet",
+      248,
+      "p122-1",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "dev-00000-of-00003.parquet",
+      250,
+      "p127-2",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "dev-00000-of-00003.parquet",
+      252,
+      "p105-2",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "dev-00000-of-00003.parquet",
+      254,
+      "p133-1",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "dev-00000-of-00003.parquet",
+      256,
+      "p113-2",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "dev-00000-of-00003.parquet",
+      258,
+      "p133-2",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "dev-00000-of-00003.parquet",
+      260,
+      "p105-1",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "dev-00000-of-00003.parquet",
+      266,
+      "p132-1",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "dev-00000-of-00003.parquet",
+      268,
+      "p116-2",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "dev-00000-of-00003.parquet",
+      270,
+      "p131-1",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      242,
+      "p134-1",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      244,
+      "p122-2",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      248,
+      "p134-2",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      250,
+      "p130-1",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      252,
+      "p132-2",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      256,
+      "p115-1",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      258,
+      "p112-1",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      260,
+      "p121-1",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      262,
+      "p131-2",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ]
+  ],
+  "heldout_borderline_count": 2,
+  "heldout_borderline_top": [
+    [
+      "dev-00000-of-00003.parquet",
+      243,
+      "p112-1",
+      "borderline",
+      4,
+      73,
+      0.8619
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      258,
+      "p107-1",
+      "borderline",
+      4,
+      73,
+      0.8619
+    ]
+  ],
+  "peak_rss_mb": 2808.03,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+  "hebrew_language_records": 155
+}
