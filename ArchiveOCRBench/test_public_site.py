@@ -408,11 +408,13 @@ class PublicPageTests(unittest.TestCase):
                              if row["stratum"] == "L21")
         self.assertEqual((hassall_coverage["language"], hassall_coverage["script"], hassall_coverage["pages"]),
                          ("English", "Latin", 40))
-        hassall_score, = (row for row in self.global_public["public_corpus"]["extension_scores"]
-                          if row["stratum"] == "L21")
+        hassall_score = next(row for row in self.global_public["public_corpus"]["extension_scores"]
+                             if row["stratum"] == "L21" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual((hassall_score["pages"], hassall_score["with_text"], hassall_score["setting"]),
                          (40, 40, "Australian handwritten letterbook prompt, low effort"))
-        self.assertEqual(hassall["best_cloud"]["nes"], round(100 * hassall_score["nes"], 2))
+        hassall_cloud = {(row["reader"], row["nes"]) for row in hassall["score_details"]["cloud"]}
+        self.assertIn(round(100 * hassall_score["nes"], 2), {nes for _, nes in hassall_cloud})
+        self.assertEqual(hassall["best_cloud"]["nes"], max(nes for _, nes in hassall_cloud))
         helsinki = next(row for row in world_era["items"] if row["id"] == "L27")
         self.assertEqual((helsinki["pages"], helsinki["corpus"], helsinki["region"], helsinki["era"],
                           helsinki["medium"], helsinki["countries"], helsinki["place"], helsinki["place_precision"]),
@@ -425,7 +427,10 @@ class PublicPageTests(unittest.TestCase):
         helsinki_score = next(row for row in self.global_public["public_corpus"]["extension_scores"]
                               if row["stratum"] == "L27" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual((helsinki_score["pages"], helsinki_score["with_text"]), (40, 40))
-        self.assertEqual(helsinki["best_cloud"]["nes"], round(100 * helsinki_score["nes"], 2))
+        # Gemini 4 Hydrogen now outscores GPT-6.2 Sol on L27, so check the rule, not a name.
+        helsinki_cloud = {(row["reader"], row["nes"]) for row in helsinki["score_details"]["cloud"]}
+        self.assertIn(round(100 * helsinki_score["nes"], 2), {nes for _, nes in helsinki_cloud})
+        self.assertEqual(helsinki["best_cloud"]["nes"], max(nes for _, nes in helsinki_cloud))
         parish = next(row for row in world_era["items"] if row["id"] == "L15")
         self.assertEqual((parish["pages"], parish["corpus"], parish["region"], parish["era"], parish["medium"],
                           parish["countries"], parish["place"]),
@@ -711,7 +716,10 @@ class PublicPageTests(unittest.TestCase):
                               if row["stratum"] == "N40" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual((maghrebi_score["pages"], maghrebi_score["setting"]),
                          (40, "Maghrebi Arabic main column prompt, low effort"))
-        self.assertEqual(maghrebi["best_cloud"]["nes"], round(100 * maghrebi_score["nes"], 2))
+        # Gemini 4 Hydrogen now outscores GPT-6.2 Sol on N40, so check the rule, not a name.
+        maghrebi_cloud = {(row["reader"], row["nes"]) for row in maghrebi["score_details"]["cloud"]}
+        self.assertIn(round(100 * maghrebi_score["nes"], 2), {nes for _, nes in maghrebi_cloud})
+        self.assertEqual(maghrebi["best_cloud"]["nes"], max(nes for _, nes in maghrebi_cloud))
         wolof = next(row for row in world_era["items"] if row["id"] == "N45")
         self.assertEqual((wolof["pages"], wolof["region"], wolof["era"], wolof["medium"],
                           wolof["countries"], wolof["place"], wolof["place_precision"]),

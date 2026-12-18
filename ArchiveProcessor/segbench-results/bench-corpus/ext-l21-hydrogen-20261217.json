@@ -1,0 +1,115 @@
+{
+  "report": "bench-corpus/ext-l21-hydrogen-20261217.md",
+  "model": "gemini-4-hydrogen-low",
+  "route": "agy-subscription",
+  "selected_pages": 40,
+  "selected_manifest_sha256": "b776323803736b3c740790a75276ebbc7d47888ac46583a5d573d7c971ecc1f2",
+  "rows": [
+    {
+      "stratum": "L21",
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "setting": "L21 prompt (matched to GPT-6.2 Sol), low effort",
+      "pages": 40,
+      "with_text": 21,
+      "nes": 0.48181809721078295,
+      "nes_answered": 0.9177487565919675,
+      "median_nes": 0.6472374429223744,
+      "word_f1": 0.49340455674631434,
+      "chrf": 0.4705998789484108,
+      "cer": 0.5191206781385878,
+      "nes_ci95": [
+        0.3380803760782767,
+        0.62553251140185
+      ],
+      "word_f1_ci95": [
+        0.350395141379141,
+        0.6361277053184692
+      ],
+      "chrf_ci95": [
+        0.3319089205705084,
+        0.6096428255511019
+      ],
+      "chars_read": 16654,
+      "truth_chars": 33469,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 21,
+      "status_counts": {
+        "ok": 21,
+        "copyright_refusal": 19
+      },
+      "report": "bench-corpus/ext-l21-hydrogen-20261217.md"
+    }
+  ],
+  "diagnostics": {
+    "median_word_f1": 0.8840301444823118,
+    "median_chrf": 0.7585322552452528,
+    "min_nes": 0.0,
+    "max_nes": 0.9892008639308856,
+    "pages_ge_95_nes": 14,
+    "pages_ge_90_nes": 17,
+    "pages_ge_80_nes": 18,
+    "pages_lt_80_nes": 22,
+    "illegible_markers_total": 5,
+    "copyright_refusal_pages": [
+      "FL14364032-left",
+      "FL14364036-left",
+      "FL14364036-right",
+      "FL14364039-right",
+      "FL14364046-right",
+      "FL14364047-left",
+      "FL14364049-left",
+      "FL14364050-left",
+      "FL14364050-right",
+      "FL14364052-left",
+      "FL14364052-right",
+      "FL14364054-right",
+      "FL14364055-left",
+      "FL14364055-right",
+      "FL14364056-left",
+      "FL14364056-right",
+      "FL14364057-left",
+      "FL14364057-right",
+      "FL14364058-right"
+    ]
+  },
+  "scoring": {
+    "prompt_name": "n7_sol.L21_PROMPT",
+    "prompt_sha256": "16d15b55fe7cf06298a194d30d62ab97e35583ef46de6828821e84353a2ecfa8",
+    "parser": "ocr_truth.parse_draft",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0.0,
+    "api_cost_fmt": "$0.0000",
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 40,
+    "cached_reused": 0,
+    "new_requests": 40,
+    "workers": 5,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 20.577,
+    "sum_successful_request_s": 843.512,
+    "output_tokens": 56489,
+    "quota_checks": 2,
+    "quota_start": {
+      "weekly": 0.7793887853622437,
+      "5h": 0.8456382155418396
+    },
+    "quota_end": {
+      "weekly": 0.7758806943893433,
+      "5h": 0.8365247249603271
+    },
+    "quota_delta": {
+      "weekly_delta": -0.003508,
+      "5h_delta": -0.009113
+    }
+  }
+}
