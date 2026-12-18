@@ -1,0 +1,146 @@
+import AppKit
+import CoreGraphics
+import Foundation
+import ImageIO
+import PDFKit
+import UniformTypeIdentifiers
+import VisionOCRKit
+
+/// App-side wiring for `ScannedPDFProcessor`: resolves a `ReaderChoice` tag through `PageReaders.reader`, keeps a
+/// downloaded local model resident through `LocalModelSupervisor.serving.withInstalledStage`, runs optional
+/// `PDFNoteLinkWriter.linkedCandidate`, and reveals outputs in Finder.
+extension ScannedPDFProcessor {
+    convenience init(defaults: UserDefaults = .standard) {
+        self.init(
+            resolveRoute: { tag in
+                try ScannedPDFReaderRoute.resolve(tag, defaults: defaults).asRunRoute()
+            },
+            makeLinker: { settings, control in
+                { staged in
+                    let pages = PDFDocument(url: staged)?.pageCount ?? 1
+                    let budget = PDFChildBudget(seconds: PDFChildBudget.secondsPerPage * Double(max(pages, 1)),
+                                                isCancelled: { control.isCancelled })
+                    let linked = try PDFNoteLinkWriter.linkedCandidate(staged, budget: budget,
+                                                                       notes: settings.linkPrintedNotes,
+                                                                       navigation: settings.linkPrintedNavigation)
+                    return (linked.url, linked.report.details().map { ["Printed links: " + $0] } ?? [])
+                }
+            },
+            reveal: { NSWorkspace.shared.activateFileViewerSelecting($0) }
+        )
+    }
+}
+
+/// The run's reader, resolved from a `ReaderChoice` tag against what the Mac has now.
+struct ScannedPDFReaderRoute: Sendable {
+    enum Failure: LocalizedError {
+        case unavailable(String)
+        var errorDescription: String? {
+            switch self { case .unavailable(let why): return why }
+        }
+    }
+
+    /// The reader's name, heading a handwritten page's text page.
+    let name: String
+    /// Vision OCR's own recognition inside the engine; `pageReader` is nil.
+    let builtIn: Bool
+    /// A downloaded model to keep loaded for the run.
+    let worker: LocalModelSupervisor.Model?
+    let pageReader: ScannedPDFEngine.PageReader?
+
+    func asRunRoute() -> ScannedPDFRunRoute {
+        let model = worker
+        return ScannedPDFRunRoute(
+            name: name, builtIn: builtIn, pageReader: pageReader,
+            withStage: { body in
+                await LocalModelSupervisor.serving.withInstalledStage(model) { await body() }
+            }
+        )
+    }
+
+    @MainActor static func resolve(_ tag: String, defaults d: UserDefaults = .standard) throws -> ScannedPDFReaderRoute {
+        guard let choice = ReaderChoice(tag: tag) else {
+            throw Failure.unavailable("The reader chosen in Setup is no longer offered. Choose another in Setup.")
+        }
+        let vision = LLMProvider.appleVision.models[0]
+        switch choice {
+        case .appleVision:
+            return ScannedPDFReaderRoute(name: "Apple Vision", builtIn: true, worker: nil, pageReader: nil)
+        case .onDevice:
+            guard let model = LLMProvider.appleVision.models.first(where: { $0.id == OnDeviceModelClient.modelID }) else {
+                throw Failure.unavailable("The macOS on-device model is not available on this Mac.")
+            }
+            return try route(model.displayName, provider: .appleVision, model: model, apiKey: "", worker: nil)
+        case .localAgent:
+            // Scanned PDFs mode is independent of Archival Photos' active backend flag (`DefaultsKeys.useLocalAgent`),
+            // so read the configured subscription CLI directly, just as `.gateway` reads `customFromDefaults`.
+            let agent = LocalAgentConfig.configured(d)
+            return try route(agent.tool.displayName, provider: .appleVision, model: vision, apiKey: "", worker: nil,
+                             localAgent: agent)
+        case .gateway:
+            guard let gateway = GatewayConfig.customFromDefaults(d) else {
+                throw Failure.unavailable("The gateway is not set up. Set it up in Settings › Advanced.")
+            }
+            return try route(gateway.displayName, provider: .appleVision, model: vision,
+                             apiKey: "", worker: nil, gateway: gateway)
+        case .managed(let m):
+            guard m.canBeDefaultReader else {
+                throw Failure.unavailable("\(m.pick.displayName) is not offered as a page reader. Choose another reader in Setup.")
+            }
+            guard let gateway = GatewayConfig.managed(m, d) else {
+                throw Failure.unavailable("\(m.pick.displayName) is not downloaded. Download it in Settings › Models, "
+                                          + "or choose another reader in Setup.")
+            }
+            return try route(m.pick.displayName, provider: .appleVision, model: vision,
+                             apiKey: "", worker: gateway.managedWorkerModel, gateway: gateway)
+        case .direct(let provider, let id):
+            guard provider != .appleVision, let model = provider.models.first(where: { $0.id == id }) else {
+                throw Failure.unavailable("The reader chosen in Setup is no longer offered. Choose another in Setup.")
+            }
+            guard let key = KeychainHelper.load(account: provider.rawValue), !key.isEmpty else {
+                throw Failure.unavailable("No \(provider.rawValue) key is saved. Add it in Settings › APIs.")
+            }
+            return try route("\(provider.rawValue) · \(model.displayName)", provider: provider, model: model,
+                             apiKey: key, worker: nil)
+        }
+    }
+
+    private static func route(_ name: String, provider: LLMProvider, model: LLMModel, apiKey: String,
+                              worker: LocalModelSupervisor.Model?, gateway: GatewayConfig? = nil,
+                              localAgent: LocalAgentConfig? = nil) throws -> ScannedPDFReaderRoute {
+        let reader = try PageReaders.reader(provider: provider, model: model, apiKey: apiKey, thinkingLevel: nil,
+                                            gateway: gateway, localAgent: localAgent)
+        return ScannedPDFReaderRoute(name: name, builtIn: false, worker: worker,
+                                     pageReader: { image, number in try await read(image, page: number, with: reader) })
+    }
+
+    /// One page through the reader: the render handed over as a JPEG in a private scratch folder (removed after), and
+    /// the reply's page kind (or, when the reader names none, the page-kind check) deciding whether it is handwriting.
+    private static func read(_ image: CGImage, page: Int, with reader: any PageReader<OCRResult>) async throws
+        -> ScannedPDFPageReading {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("ap-scannedpdf-" + UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        ProcessorScratch.excludeFromBackup(dir)
+        defer { try? fm.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("page-\(page).jpg")
+        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
+        else { throw Failure.unavailable("the page could not be prepared for the reader") }
+        CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: 0.92] as CFDictionary)
+        guard CGImageDestinationFinalize(dest) else { throw Failure.unavailable("the page could not be prepared for the reader") }
+        let result = try await reader.read(PageReaderInput(imageURL: url)).detail
+        guard let text = result.text else {
+            return ScannedPDFPageReading(text: nil, failure: result.errorMessage ?? "the reader returned no text")
+        }
+        let kind = TextLayerRule.placementKind(TextLayerRule.kind(explicit: nil, result: result), result: result)
+        let handwritten: Bool
+        if let kind {
+            handwritten = TextLayerRule.isHand(kind)
+        } else {
+            handwritten = try await ScannedPDFEngine.blocking {
+                PageKindClassifier.handwritingForPlacement(image) == true
+            }
+        }
+        return ScannedPDFPageReading(text: text, handwritten: handwritten)
+    }
+}

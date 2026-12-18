@@ -170,6 +170,8 @@ targets:
       - path: Sources/ArchiveProcessor/OCR/OCRLocalFallback.swift
       - path: Sources/ArchiveProcessor/Settings/SettingsAdvisorIntake.swift
       - path: Sources/ArchiveProcessor/Settings/ScannedPDFSettings.swift
+      - path: Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFEngine.swift
+      - path: Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFProcessor.swift
       - path: Sources/ArchiveProcessor/Models/DefaultsKeys.swift
       - path: Sources/ArchiveProcessor/Views/ProcessingStageMeter.swift
       - path: Sources/ArchiveProcessor/Views/ReviewWindowPresenter.swift

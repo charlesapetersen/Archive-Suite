@@ -629,6 +629,14 @@ OCR/                           OCR pipeline + provider clients:
   PDFGenerator.swift           Build the 2-page output PDF (image + dynamic-height OCR-text page).
   PDFTextExtractor.swift       Read OCR text + classification back out of existing PDFs.
   PDFToImageConverter.swift    Render PDF pages to JPEGs for OCR input.
+  ScannedPDF/ScannedPDFEngine.swift     Scanned PDFs mode, one file (W52.proc-pdf-engine): intake, `.ocr.pdf` names,
+                               fake-reader-testable read loop over `CompressedDocument` (C29 pages skipped, one render
+                               at a time, placed or text page), extract text, exclusive-rename publish; no Reader artifacts.
+  ScannedPDF/ScannedPDFProcessor.swift  Its @MainActor run coordinator: list, Start/Cancel/Retry Failed, digital-text
+                               prompt/remember, destination reservation, output-folder bookmark, helper concurrency.
+  ScannedPDF/ScannedPDFReaderRoute.swift App wiring for `ScannedPDFProcessor`: resolves `ReaderChoice` via
+                               `PageReaders.reader` (built-in = the engine's own recognition), `LocalModelSupervisor`
+                               stage, `PDFNoteLinkWriter`, and Finder reveal.
   SampleOCRTester.swift        One-off sample-OCR test helper.
 Tagging/                       Finder-tag writing + segmentation (Tier-2 — writes irreplaceable data):
   MacOSTagger.swift            Fresh-write ADAPTER over `ArchiveCore.CoordinatedTagWriter`; writes Finder tags

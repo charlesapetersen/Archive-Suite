@@ -21,7 +21,7 @@ struct ScannedPDFSettings: Equatable, Sendable {
     /// The reader for every page, as a `ReaderChoice` tag.
     var readerTag: String
     /// Optional readers for particular kinds of page (page-kind raw value → `ReaderChoice` tag); empty means the reader
-    /// above reads everything. The engine (W52.proc-pdf-engine) consults it; nothing in the setup wizard shows it.
+    /// above reads everything. Nothing sets it yet and the engine does not consult it (W52.proc-pdf-page-kind-readers).
     var pageKindReaderTags: [String: String] = [:]
     var outputMode: OutputMode = .searchablePDF
     var textFormat: Prefs.TextFormat = .text

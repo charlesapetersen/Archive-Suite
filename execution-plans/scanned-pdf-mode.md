@@ -7,7 +7,7 @@ items:
   - 1: W52.proc-pdf-kit-surface (DONE)
   - 2: W52.proc-pdf-helper-bundle (DONE)
   - 3: W52.proc-pdf-settings-wizard (DONE)
-  - 4: W52.proc-pdf-engine (OPEN)
+  - 4: W52.proc-pdf-engine (DONE)
   - 5: W52.proc-pdf-spreads-and-resume (OPEN)
   - 6: W52.proc-pdf-ui (OPEN)
   - 7: W52.proc-pdf-closeout (OPEN, closeout gate)
@@ -123,6 +123,7 @@ W52.proc-pdf-helper-bundle ─────────────────�
   7. Record `beforeBytes`, `afterBytes`, outcome (`.succeeded`, `.failed`, `.cancelled`), and all engine notes. Support **Cancel** (cancels `RunControl`, killing child process groups) and **Retry Failed**.
   8. **Zero Reader artifacts:** no Finder tags, no `Unread`, no `PDFHeaderCarrier`, no `CataloguePDFIdentity`, no `Preservation/` copy, no PDF/A-2b metadata.
 - **Done when:** `scripts/check-page-reader-seam.sh` and `scripts/check-local-model-seam.sh` pass; unit tests in `ArchiveProcessorTests` (using injected fake `PageReader` on scratch PDFs) pass; Tier-2 adversarial review clean.
+- **Shipped (2026-12-18):** `OCR/ScannedPDF/ScannedPDFEngine.swift` (`ScannedPDFJob`, `ScannedPDFIntake.collect` with `dev:ino`/canonical dedupe, `ScannedPDFDestination.reserve` with `realpath` + case-folded slot & `sameLocation`, `ScannedPDFEngine.run` with injected `PageReader` + optional `Linker`, lazy destination staging with fixed internal filename, C29 passthrough skip, `.cropBox` extract-text rendering, `publish` with exclusive rename + `EXDEV`/`ENOTSUP` fallbacks), `ScannedPDFProcessor.swift` (`@MainActor ObservableObject`: `add`/`remove`/`clear`/`setPassword`/`start`/`cancel`/`retryFailed`, `DigitalTextChoice` proceed/skip/proceedAll/skipAll, monotonic progress, output-folder bookmark, helper-parallel built-in Vision concurrency), and `ScannedPDFReaderRoute.swift` (`PageReaders.reader` independent of Archival Photos flags, `LocalModelSupervisor.serving.withInstalledStage`, `PDFNoteLinkWriter.linkedCandidate`, Finder reveal). Verified by `ScannedPDFEngineTests` (20/20) + `ScannedPDFSettingsTests` (10/10), seam checks, and Tier-2 adversarial review (3 HIGH + 4 MEDIUM fixed and re-reviewed clean). `pageKindReaderTags` is not consulted yet (`W52.proc-pdf-page-kind-readers`). Stage 6 drives the processor; Stage 5 adds spreads and checkpoints around `ScannedPDFEngine.run`.
 
 ### Stage 5 — `W52.proc-pdf-spreads-and-resume`
 - **Facing-page spread splitting:**

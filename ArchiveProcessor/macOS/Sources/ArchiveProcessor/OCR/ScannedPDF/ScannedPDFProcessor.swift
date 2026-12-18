@@ -1,0 +1,326 @@
+import Combine
+import Foundation
+import ProcessorCore
+import VisionOCRKit
+
+/// What a resolved reader hands to `ScannedPDFProcessor` for a run: its name, whether it uses Vision OCR's built-in
+/// whole-document recognition (`pageReader == nil`), the per-page reader closure, and a stage wrapper that keeps a
+/// downloaded local model resident for the run.
+struct ScannedPDFRunRoute: Sendable {
+    typealias StageWrapper = @Sendable (@Sendable () async -> Void) async -> Void
+
+    let name: String
+    let builtIn: Bool
+    let pageReader: ScannedPDFEngine.PageReader?
+    let withStage: StageWrapper
+
+    init(name: String, builtIn: Bool, pageReader: ScannedPDFEngine.PageReader?,
+         withStage: @escaping StageWrapper = { body in await body() }) {
+        self.name = name
+        self.builtIn = builtIn
+        self.pageReader = pageReader
+        self.withStage = withStage
+    }
+}
+
+/// Scanned PDFs mode's run coordinator (W52.proc-pdf-engine; plan `execution-plans/scanned-pdf-mode.md` §4 Stage 4):
+/// the file list, Start / Cancel / Retry Failed, digital-text prompting, destination reservation and concurrency.
+///
+/// The app wires `resolveRoute`, `makeLinker` and `reveal` in `ScannedPDFReaderRoute.swift` (`PageReaders.reader`,
+/// `LocalModelSupervisor.serving.withInstalledStage`, `PDFNoteLinkWriter.linkedCandidate`, `NSWorkspace`); unit tests
+/// inject fakes directly against this class. Outputs carry nothing of Archive Reader's.
+@MainActor
+final class ScannedPDFProcessor: ObservableObject {
+    enum DigitalTextChoice: Equatable, Sendable {
+        case proceed, skip
+        /// Remember the decision for every remaining file in this run.
+        case proceedAll, skipAll
+    }
+
+    typealias RouteResolver = @MainActor (String) throws -> ScannedPDFRunRoute
+    typealias LinkerFactory = @Sendable (ScannedPDFSettings, RunControl) -> ScannedPDFEngine.Linker?
+    typealias EngineRunner = @Sendable (
+        ScannedPDFEngine.Request, RunControl, ScannedPDFEngine.PageReader?, ScannedPDFEngine.Linker?,
+        @escaping @Sendable (Double) -> Void
+    ) async -> ScannedPDFEngine.Outcome
+
+    @Published private(set) var jobs: [ScannedPDFJob] = []
+    /// Files from the last drop that were not PDFs.
+    @Published private(set) var ignored: [URL] = []
+    @Published private(set) var isRunning = false
+
+    /// Asked before a file that already has selectable text when `warnDigitalText` is on; nil proceeds.
+    var digitalTextPrompt: ((ScannedPDFJob) async -> DigitalTextChoice)?
+
+    private var passwords: [UUID: String] = [:]
+    private var control: RunControl?
+    private var runTask: Task<Void, Never>?
+    private let resolveRoute: RouteResolver
+    private let makeLinker: LinkerFactory
+    private let runFile: EngineRunner
+    private let helperAvailable: () -> Bool
+    private let reveal: ([URL]) -> Void
+
+    init(resolveRoute: @escaping RouteResolver,
+         makeLinker: @escaping LinkerFactory = { _, _ in nil },
+         runFile: @escaping EngineRunner = { request, control, reader, linker, progress in
+             await ScannedPDFEngine.run(request, control: control, reader: reader, linker: linker, progress: progress)
+         },
+         helperAvailable: @escaping () -> Bool = { CompressedDocument.isHelperAvailable },
+         reveal: @escaping ([URL]) -> Void = { _ in }) {
+        self.resolveRoute = resolveRoute
+        self.makeLinker = makeLinker
+        self.runFile = runFile
+        self.helperAvailable = helperAvailable
+        self.reveal = reveal
+    }
+
+    var hasRetryable: Bool { !isRunning && jobs.contains { $0.status.isRetryable } }
+
+    // MARK: The list
+
+    func add(_ urls: [URL]) {
+        guard !isRunning else { return }
+        let intake = ScannedPDFIntake.collect(urls, existing: jobs.map(\.source))
+        jobs += intake.files.map { ScannedPDFJob(source: $0) }
+        ignored = intake.ignored
+    }
+
+    func remove(_ ids: Set<UUID>) {
+        guard !isRunning else { return }
+        jobs.removeAll { ids.contains($0.id) }
+        ids.forEach { passwords[$0] = nil }
+    }
+
+    func clear() {
+        guard !isRunning else { return }
+        jobs = []
+        ignored = []
+        passwords = [:]
+    }
+
+    /// The password for a locked file; kept for this list only, never saved. An empty string clears it.
+    func setPassword(_ password: String, for id: UUID) {
+        passwords[id] = password.isEmpty ? nil : password
+        if let i = jobs.firstIndex(where: { $0.id == id }), jobs[i].status == .needsPassword {
+            jobs[i].status = .queued
+            jobs[i].message = ""
+        }
+    }
+
+    // MARK: Running
+
+    /// Processes every queued file with `settings`.
+    func start(settings: ScannedPDFSettings) {
+        guard !isRunning, jobs.contains(where: { $0.status == .queued }) else { return }
+        let control = RunControl()
+        self.control = control
+        isRunning = true
+        runTask = Task { [weak self] in
+            await self?.run(settings: settings, control: control)
+            self?.finish(control: control)
+        }
+    }
+
+    /// Stops the run: the file being written is abandoned (nothing published) and its children are stopped.
+    func cancel() {
+        control?.cancel()
+        runTask?.cancel()
+    }
+
+    /// Puts every failed, cancelled or locked file back in the queue and starts again.
+    func retryFailed(settings: ScannedPDFSettings) {
+        guard !isRunning else { return }
+        for i in jobs.indices where jobs[i].status.isRetryable {
+            jobs[i].status = .queued
+            jobs[i].fraction = 0
+            jobs[i].message = ""
+            jobs[i].notes = []
+        }
+        start(settings: settings)
+    }
+
+    /// Waits for the current run (if any) to finish; useful in tests and clean teardown.
+    func waitUntilFinished() async {
+        await runTask?.value
+    }
+
+    private func finish(control: RunControl) {
+        guard self.control === control else { return }
+        self.control = nil
+        runTask = nil
+        isRunning = false
+    }
+
+    private func run(settings: ScannedPDFSettings, control: RunControl) async {
+        let queued = jobs.filter { $0.status == .queued }.map(\.id)
+        let route: ScannedPDFRunRoute
+        do {
+            route = try resolveRoute(settings.readerTag)
+        } catch {
+            for id in queued { update(id) { $0.status = .failed; $0.message = error.localizedDescription } }
+            return
+        }
+        let folder: OutputFolder?
+        if settings.besideOriginal {
+            folder = nil
+        } else {
+            guard let opened = OutputFolder(settings.outputFolderBookmark) else {
+                for id in queued {
+                    update(id) {
+                        $0.status = .failed
+                        $0.message = "The output folder could not be opened. Choose it again in Setup."
+                    }
+                }
+                return
+            }
+            folder = opened
+        }
+        // Several files side by side only for the built-in reader, whose recognition runs in its helper process; a
+        // model or a cloud reader reads one file, and one page, at a time.
+        let width = route.builtIn ? settings.concurrency : 1
+        let useHelper = route.builtIn && queued.count > 1 && width > 1 && helperAvailable()
+        let folderURL = folder?.url
+        let sink = PublishedSink()
+        await route.withStage {
+            await self.drainQueue(queued, settings: settings, folderURL: folderURL, width: width,
+                                  useHelper: useHelper, route: route, control: control, sink: sink)
+        }
+        if settings.openWhenDone, !sink.urls.isEmpty, !control.isCancelled, !Task.isCancelled {
+            reveal(sink.urls)
+        }
+        withExtendedLifetime(folder) {}
+    }
+
+    @MainActor
+    private final class PublishedSink {
+        var urls: [URL] = []
+    }
+
+    private func drainQueue(_ queued: [UUID], settings: ScannedPDFSettings, folderURL: URL?, width: Int,
+                            useHelper: Bool, route: ScannedPDFRunRoute, control: RunControl,
+                            sink: PublishedSink) async {
+        var reserved = Set<String>()
+        var rememberedDigitalText: DigitalTextChoice?
+        await withTaskGroup(of: URL?.self) { group in
+            var running = 0
+            for id in queued {
+                if control.isCancelled || Task.isCancelled { break }
+                if running >= width, let done = await group.next() {
+                    running -= 1
+                    if let done { sink.urls.append(done) }
+                }
+                if control.isCancelled || Task.isCancelled { break }
+                guard let request = await self.prepare(id, settings: settings, folder: folderURL,
+                                                       reserved: &reserved, route: route, useHelper: useHelper,
+                                                       rememberedDigitalText: &rememberedDigitalText,
+                                                       control: control) else { continue }
+                if control.isCancelled || Task.isCancelled { break }
+                running += 1
+                group.addTask { await self.process(id, request: request, route: route, control: control) }
+            }
+            for await done in group { if let done { sink.urls.append(done) } }
+        }
+    }
+
+    /// The file's request, after the selectable-text question; nil when the file is skipped or cancelled.
+    private func prepare(_ id: UUID, settings: ScannedPDFSettings, folder: URL?, reserved: inout Set<String>,
+                         route: ScannedPDFRunRoute, useHelper: Bool,
+                         rememberedDigitalText: inout DigitalTextChoice?,
+                         control: RunControl) async -> ScannedPDFEngine.Request? {
+        if control.isCancelled || Task.isCancelled { return nil }
+        guard let job = jobs.first(where: { $0.id == id }) else { return nil }
+        let password = passwords[id]
+        if settings.warnDigitalText, let prompt = digitalTextPrompt {
+            let source = job.source
+            let hasText = (try? await ScannedPDFEngine.blocking {
+                CompressedDocument.hasEmbeddedText(in: source, password: password)
+            }) ?? false
+            if control.isCancelled || Task.isCancelled { return nil }
+            if hasText {
+                let choice: DigitalTextChoice
+                if let remembered = rememberedDigitalText {
+                    choice = remembered
+                } else {
+                    let asked = await prompt(job)
+                    if asked == .proceedAll || asked == .skipAll { rememberedDigitalText = asked }
+                    choice = asked
+                }
+                if control.isCancelled || Task.isCancelled { return nil }
+                if choice == .skip || choice == .skipAll {
+                    update(id) {
+                        $0.status = .skipped
+                        $0.message = "Skipped: this PDF already has selectable text."
+                    }
+                    return nil
+                }
+            }
+        }
+        let beside = settings.besideOriginal || folder == nil
+        let suffix = ScannedPDFDestination.suffix(for: settings, beside: beside)
+        let destination = ScannedPDFDestination.reserve(for: job.source, settings: settings, outputFolder: folder,
+                                                        reserved: &reserved)
+        return ScannedPDFEngine.Request(source: job.source, destination: destination, password: password,
+                                        settings: settings, useHelper: useHelper, readerName: route.name,
+                                        destinationSuffix: suffix)
+    }
+
+    /// Runs one file and records its outcome; the published URL on success.
+    private func process(_ id: UUID, request: ScannedPDFEngine.Request, route: ScannedPDFRunRoute,
+                         control: RunControl) async -> URL? {
+        update(id) {
+            $0.status = .running
+            $0.fraction = 0
+            $0.message = ""
+            $0.notes = []
+        }
+        let progress: @Sendable (Double) -> Void = { [weak self] fraction in
+            let clamped = min(max(fraction, 0), 1)
+            Task { @MainActor in
+                self?.update(id) { if $0.status == .running { $0.fraction = max($0.fraction, clamped) } }
+            }
+        }
+        let linker = makeLinker(request.settings, control)
+        // Not detached, so Cancel's task cancellation reaches a reader waiting on a reply; the engine is nonisolated
+        // and runs off the main actor.
+        let outcome = await runFile(request, control, route.pageReader, linker, progress)
+        update(id) {
+            $0.status = outcome.status
+            $0.output = outcome.output
+            $0.pageCount = outcome.pageCount
+            $0.beforeBytes = outcome.beforeBytes
+            $0.afterBytes = outcome.afterBytes
+            $0.message = outcome.message
+            $0.notes = outcome.notes
+            if outcome.status == .succeeded { $0.fraction = 1 }
+        }
+        return outcome.status == .succeeded ? outcome.output : nil
+    }
+
+    private func update(_ id: UUID, _ change: (inout ScannedPDFJob) -> Void) {
+        guard let i = jobs.firstIndex(where: { $0.id == id }) else { return }
+        change(&jobs[i])
+    }
+
+    /// The chosen output folder, opened from its security-scoped bookmark for the length of the run.
+    private final class OutputFolder {
+        let url: URL
+        private let started: Bool
+
+        init?(_ bookmark: Data?) {
+            guard let bookmark else { return nil }
+            var stale = false
+            guard let url = try? URL(resolvingBookmarkData: bookmark,
+                                     options: [.withSecurityScope, .withoutUI, .withoutMounting],
+                                     relativeTo: nil, bookmarkDataIsStale: &stale) else { return nil }
+            self.url = url
+            started = url.startAccessingSecurityScopedResource()
+            // The app is not sandboxed: a folder it can already write needs no extra grant.
+            guard started || FileManager.default.isWritableFile(atPath: url.path) else { return nil }
+        }
+
+        deinit {
+            if started { url.stopAccessingSecurityScopedResource() }
+        }
+    }
+}
