@@ -2297,7 +2297,10 @@ grounds, is `cli_recitation` (`LocalAgentVerification`), and `OCRRefusalFallback
 other subscription CLIs first (`claude` on the plan, then `codex`), then the keys above, and with no cloud route an installed
 managed reader on this Mac. Live Capture files an unread `cli_recitation` page image-only, as a verdict. Residual limit: the
 detection reads `agy`'s wording, which Google does not document; a refusal worded otherwise stays a plain CLI failure for the
-operator's Retry (queued: W52.proc-agy-refusal-wording).
+operator's Retry. W52.proc-agy-refusal-wording tried to capture a real one: on 2026-12-17 (`agy` 1.5.22) gemini-4-hydrogen-low
+and gemini-4-neon-low both read the two pages every AI Studio Gemini route refused in W41 (p018, p074) and returned SUCCESS with
+the full text, so there is no refusal wording to pin; the contract pins that measured SUCCESS stream instead (accepted: measured
+provider behaviour, W52.proc-agy-refusal-wording).
 
 ## ✅ FIXED (W41.ocr-smoke-term): the smoke hung under a blocked TERM and passed failed jobs
 

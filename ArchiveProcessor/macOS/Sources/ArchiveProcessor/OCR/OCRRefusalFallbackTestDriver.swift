@@ -396,6 +396,10 @@ enum OCRRefusalFallbackTestDriver {
               apology) printf '%s\n' '{"event":"result","result":{"status":"SUCCESS","response":"I am sorry, but I cannot transcribe this page because it reproduces copyrighted material."}}' ;;
               notice) printf '%s\n' '{"event":"result","result":{"status":"SUCCESS","response":"[document_start]\nCopyright 1923 by Scribner. It cannot be reprinted without permission. AGY-TEXT"}}' ;;
               ratelimit) printf '%s\n' '{"event":"result","result":{"status":"ERROR","error":"rate limit exceeded"}}' ;;
+              measured)
+                printf '%s\n' '{"event":"init","conversation_id":"c1","init":{"model":"gemini-4-hydrogen-low","cwd":"/tmp","permission_mode":"default","tools":["read_file","write_file"]}}'
+                printf '%s\n' '{"event":"step_update","step_update":{"conversation_id":"c1","step_index":1,"state":"DONE","step_type":"agent_response","usage":{"input_tokens":14624,"output_tokens":74}}}'
+                printf '%s\n' '{"event":"result","result":{"conversation_id":"c1","status":"SUCCESS","response":"[document_start]\nAGY-TEXT","duration_seconds":9.1,"num_turns":2,"usage":{"input_tokens":14624,"output_tokens":712}}}' ;;
             esac
             """#
         try? fakeAgy.write(toFile: agyPath, atomically: true, encoding: .utf8)
@@ -434,6 +438,14 @@ enum OCRRefusalFallbackTestDriver {
         calls = await script.calls()
         check("a transcribed page that prints a copyright notice is agy's text; no second route is called",
               r.text?.contains("AGY-TEXT") == true && r.secondReader == nil && calls.isEmpty)
+        // W52.proc-agy-refusal-wording (measured 2026-12-17, agy 1.5.22): Gemini behind `agy` did NOT refuse the W41
+        // panel's two refused printed pages (p018, p074) — gemini-4-hydrogen-low and gemini-4-neon-low both returned
+        // SUCCESS with the full page text. The `measured` mode replays that stream's shape (nested init, step_update,
+        // result with conversation_id/usage; placeholder text, never the owner's page), which must stay agy's answer.
+        r = await agyOCR("measured", routes: [claude])
+        calls = await script.calls()
+        check("agy's measured SUCCESS stream on a page AI Studio refuses is agy's text; no second route is called",
+              r.text?.contains("AGY-TEXT") == true && r.secondReader == nil && r.errorCode == nil && calls.isEmpty)
         r = await agyOCR("ratelimit", routes: [claude])
         calls = await script.calls()
         check("an agy usage limit is not a refusal: it fails as itself and no second route is called",
