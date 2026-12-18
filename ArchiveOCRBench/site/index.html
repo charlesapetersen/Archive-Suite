@@ -46241,6 +46241,40 @@ true,
 "terms":0
 },
 {
+"stratum":"L17",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"L17 prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.5748093597134825,
+"nes_answered":0.5748093597134825,
+"median_nes":0.59531972940733,
+"word_f1":0.523198444387712,
+"chrf":0.6376794583629233,
+"cer":0.4253886666705598,
+"nes_ci95":[
+0.5393697399590608,
+0.6107556365596494
+],
+"word_f1_ci95":[
+0.4940627571801444,
+0.553572128295821
+],
+"chrf_ci95":[
+0.6062519121946983,
+0.668531873960716
+],
+"chars_read":573594,
+"truth_chars":719985,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-l17-hydrogen-20261217.md"
+},
+{
 "stratum":"L19",
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "setting":"Handwritten diary overtext prompt, low effort",
@@ -46359,6 +46393,40 @@ true,
 "copyright_refusal":19
 },
 "report":"bench-corpus/ext-l21-hydrogen-20261217.md"
+},
+{
+"stratum":"L23",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.8044298266089553,
+"nes_answered":0.8044298266089553,
+"median_nes":0.8612930376916805,
+"word_f1":0.782876970076803,
+"chrf":0.7321374010204049,
+"cer":0.21772915397726492,
+"nes_ci95":[
+0.7501096455829263,
+0.8531958156296411
+],
+"word_f1_ci95":[
+0.7287179647913122,
+0.8273248131984089
+],
+"chrf_ci95":[
+0.6715234026421831,
+0.7873204424859453
+],
+"chars_read":21901,
+"truth_chars":20405,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-l23-hydrogen-20261217.md"
 },
 {
 "stratum":"L24",
@@ -47680,6 +47748,40 @@ true,
 "truth_chars":45288,
 "terms_found":0,
 "terms":0
+},
+{
+"stratum":"N45",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"N45 prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.38287269650998496,
+"nes_answered":0.38287269650998496,
+"median_nes":0.3927789363920751,
+"word_f1":0.04427464665396121,
+"chrf":0.2655285602048787,
+"cer":0.6307420680259263,
+"nes_ci95":[
+0.35659025292327134,
+0.4083225603083639
+],
+"word_f1_ci95":[
+0.03756033084915644,
+0.05117477551568318
+],
+"chrf_ci95":[
+0.2527877523651174,
+0.27975954391893576
+],
+"chars_read":37722,
+"truth_chars":40057,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-n45-hydrogen-20261217.md"
 },
 {
 "stratum":"N48",
@@ -73808,6 +73910,12 @@ true,
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
 "parent_stratum":null
+},
+{
+"nes":57.48,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
 }
 ],
 "local":[
@@ -74590,7 +74698,7 @@ true,
 "corpus":"extension",
 "gt_origin":"external-human-verified",
 "gt_tier":"Tier 1",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"south_america",
 "region_label":"South America",
 "era":"1750_1900",
@@ -74612,17 +74720,29 @@ true,
 "lat":-22.9068,
 "x":369.93,
 "y":317.36,
-"best_cloud":null,
+"best_cloud":{
+"nes":80.44,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "best_local":null,
 "best_app_local":null,
 "score_scope":"stratum",
 "score_details":{
-"cloud":[],
+"cloud":[
+{
+"nes":80.44,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
+}
+],
 "local":[]
 },
 "parent_stratum":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"awaiting_local",
 "note":"Forty handwritten pages from 40 letters written in Rio de Janeiro, Bahia and other Brazilian places, 1809\u20131889, to Bahian statesmen and kin. The references are the semi-diplomatic edition of Cartas Brasileiras (UEFS Editora, 2011), with the editors\u2019 expansions of abbreviations omitted. The facsimiles are small (500\u2013650 px).",
 "source_links":[
 {
@@ -85720,6 +85840,12 @@ true,
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
 "parent_stratum":null
+},
+{
+"nes":38.29,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null
 }
 ],
 "local":[]
@@ -85899,7 +86025,7 @@ true,
 "open_ready":7,
 "cloud_leads":18,
 "both_struggle":22,
-"awaiting_local":16,
+"awaiting_local":17,
 "awaiting_cloud":0
 }
 }
