@@ -23,6 +23,9 @@ preset() {
       IC_MODEL=Qwen/Qwen3.6-27B; IC_GPUS=1; IC_DISK_GB=56; IC_EXTRA="--quantization fp8" ;;
     qwen3.6-35b-a3b)   # fast MoE (3B active). Panel 93.02 (DeepInfra fp8), 96/96 completed.
       IC_MODEL=Qwen/Qwen3.6-35B-A3B-FP8; IC_GPUS=1; IC_DISK_GB=38 ;;
+    qwen3.5-9b)        # W49.colab-corpus-convert-full: the disagreement checker beside qwen3.6-35b-a3b (bf16, as measured on
+                       # Sherlock job 49202328: 93.20 NES on the 96, 3,899 photos/h/GPU).
+      IC_MODEL=Qwen/Qwen3.5-9B; IC_GPUS=1; IC_DISK_GB=20 ;;
     qwen3-vl-8b)       # cheap floor that ran at the precision measured (bf16). Panel 91.81; clippings 93.47.
       IC_MODEL=Qwen/Qwen3-VL-8B-Instruct; IC_GPUS=1; IC_DISK_GB=18 ;;
     qwen3.5-27b)       # segmentation's best open model (W41.seg-large: 95.0% on Deaver at fp8; submit.sh seg). OCR 95.76 completed-only.
@@ -43,14 +46,14 @@ preset() {
     seg-student)       # W41.seg-finetune: a merged student (train.sbatch), served under IC_STUDENT_NAME
       IC_MODEL="${IC_STUDENT:?IC_STUDENT=<a merged model directory>}"; IC_SERVED="${IC_STUDENT_NAME:?IC_STUDENT_NAME=<served name>}"
       IC_EXTRA="--served-model-name $IC_SERVED"; IC_GPUS=1; IC_DISK_GB=10 ;;
-    *) echo "unknown preset '$1' (qwen3.6-27b qwen3.8-27b qwen3.6-27b-dyn qwen3.6-35b-a3b qwen3-vl-8b qwen3.5-27b qwen3.5-122b-a10b glm-ocr qwen3.5-4b qwen3.5-2b seg-student)" >&2
+    *) echo "unknown preset '$1' (qwen3.6-27b qwen3.8-27b qwen3.6-27b-dyn qwen3.6-35b-a3b qwen3.5-9b qwen3-vl-8b qwen3.5-27b qwen3.5-122b-a10b glm-ocr qwen3.5-4b qwen3.5-2b seg-student)" >&2
        return 2 ;;
   esac
   # Conservative serving budgets: weights plus KV/cache and runtime headroom. A preset can use tensor
   # parallelism on 24 GB cards; larger cards serve the same checkpoint without pretending quality improved.
   local required=48
   case "$name" in
-    qwen3-vl-8b|qwen3.5-4b|qwen3.5-2b|seg-student|glm-ocr) required=24;;
+    qwen3-vl-8b|qwen3.5-9b|qwen3.5-4b|qwen3.5-2b|seg-student|glm-ocr) required=24;;
     qwen3.6-27b-dyn) required=80;;
     qwen3.5-122b-a10b) required=192;;
   esac
