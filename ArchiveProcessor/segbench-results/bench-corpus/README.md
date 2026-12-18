@@ -2553,3 +2553,41 @@ python3 ArchiveProcessor/scripts/segbench/corpus/l38_ehri_czech_typescripts.py \
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-l38-ehri-czech-freeze.md).
+
+## L39 — Hungarian postwar archival typescripts (EHRI Multilingual Dataset, 1945–1946)
+
+Thirty full single-page Hungarian typewritten survivor-testimony protocols
+(*DEGOB*, 1945–1946, from the *Early Holocaust Testimony* collection held at the
+Hungarian Jewish Archives in Budapest; ten protocols of two to four pages each)
+drawn from the `data/hungarian` sub-corpus of the EHRI Multilingual Dataset
+(European Holocaust Research Infrastructure; Floriane Chiffoleau, Michal
+Frankl, Magdalena Sedlická, Daniela Bartáková et al.; CC BY 4.0). All 30 pages in
+the repository meet a fixed completeness rule (`>=12` lines, `>=500` chars,
+`<=140` chars/line, zero empty lines), so the builder freezes every page. This
+is the benchmark's first Hungarian stratum, tagged `"track": "depth"`
+(`W52.bench-expand-depth`). Thirty pages is above the 20-page floor and is the
+whole published sub-corpus.
+[GitHub repository](https://github.com/FloChiff/ehri-dataset) ·
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The reference text is Tier 1 (`external-human-verified`): edited human
+transcriptions from EHRI Online Editions with named institutional scholars and
+archivists in `htr-united.yml`, published as ALTO v4 XML. The builder reads
+`TextLine`s top to bottom (tie-breaking left to right) and NFC-normalizes the
+joined lines without altering any text (74,557 characters on 30 pages). Original
+Hungarian orthography, including double-acute ő and ű, is preserved as
+transcribed; marginal handwritten additions and struck-out text are excluded per
+EHRI guidelines. Images are the original repository JPEGs, dimensions matched
+to each ALTO XML.
+
+Not a CHURRO-DS upstream corpus; the pinned CHURRO-DS `cbeaba69` audit record is
+`l39-ehri-hungarian-churro-audit.json`. Exclude the EHRI Kraken models trained
+on this repository and any other EHRI-dataset-trained model from scoring on
+`L39`.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/l39_ehri_hungarian_typescripts.py \
+  /path/to/ehri-hungarian-xml /tmp/w52-l39-stage
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-l39-ehri-hungarian-freeze.md).

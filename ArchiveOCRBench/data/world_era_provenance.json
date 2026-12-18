@@ -728,6 +728,13 @@
       "place": "Prague, Czech Republic",
       "precision": "provenance",
       "basis": "Forty full single-page Czech archival typescripts (1938–1946: 17 March 1938 BeGrenzte Flucht police/border reports and 23 1945–1946 Early Holocaust Testimony protocols) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0). The pin uses Prague coordinates (GeoNames 3067696), where the Jewish Museum in Prague and National Archives Prague hold the majority of the drawn documents (alongside the Moravian State Archives)."
+    },
+    "L39": {
+      "lon": 19.0402,
+      "lat": 47.4979,
+      "place": "Budapest, Hungary",
+      "precision": "provenance",
+      "basis": "Thirty full single-page Hungarian typewritten survivor-testimony protocols (DEGOB, 1945–1946) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0), held at the Hungarian Jewish Archives in Budapest. The pin uses Budapest coordinates (GeoNames 3054643)."
     }
   }
 }

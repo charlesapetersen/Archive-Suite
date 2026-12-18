@@ -658,9 +658,19 @@
       "sha256": "86ca154d4b8184fb9319d8e2be53acdf731a44debf0c9df30c0705a08db33def",
       "review_evidence": "40 full pages (17 BeGrenzte Flucht 1938 border/police reports + 23 Early Holocaust Testimony 1945–1946 Jewish Museum in Prague protocols) from FloChiff/ehri-dataset (data/czech, CC BY 4.0): edited human transcriptions from EHRI Online Editions with 19 named institutional scholars/archivists in htr-united.yml (F. Chiffoleau, M. Frankl, M. Sedlická, D. Bartáková, W. Schellenbacher, et al.). Draw: 45 of 46 Czech pages meet a fixed completeness rule (>=12 lines, >=500 chars, <=140 chars/line, no empty lines); the 40 are evenly spaced ranks sorted by filename. Text extracted deterministically from ALTO v4 XML (TextLines ordered top-to-bottom tie-breaking left-to-right; NFC; zero text edits; original typewriter x-out strikeouts preserved as typed; marginal handwritten notes excluded per EHRI guidelines). Not a CHURRO-DS upstream corpus (0 passage hits, 0 image SHA-256 hits, 0 heldout perceptual matches across 93,600 pairs); exclude EHRI Kraken models (czech_nfd_9668.mlmodel, ehri_nfd_9720.mlmodel).",
       "publisher_work": "https://github.com/FloChiff/ehri-dataset"
+    },
+    "L39": {
+      "gt_origin": "external-human-verified",
+      "track": "depth",
+      "publisher": "EHRI Multilingual Dataset (European Holocaust Research Infrastructure; Floriane Chiffoleau, Michal Frankl, Magdalena Sedlická, Daniela Bartáková et al.)",
+      "url_field": "reference_url",
+      "host": "raw.githubusercontent.com",
+      "sha256": "169af80f5eb5caf9952d546de02191919a7505bc1ea0ccd2d6338b1cf9795706",
+      "review_evidence": "30 full pages (10 DEGOB 1945–1946 survivor-testimony protocols, Hungarian Jewish Archives, Budapest; EHRI Early Holocaust Testimony) from FloChiff/ehri-dataset (data/hungarian, CC BY 4.0): edited human transcriptions from EHRI Online Editions with named institutional scholars/archivists in htr-united.yml. Draw: all 30 Hungarian pages in the repository meet a fixed completeness rule (>=12 lines, >=500 chars, <=140 chars/line, no empty lines) and all are frozen (above the 20-page floor). Text extracted deterministically from ALTO v4 XML (TextLines ordered top-to-bottom tie-breaking left-to-right; NFC; zero text edits; marginal handwriting and struck-out text excluded per EHRI guidelines). Not a CHURRO-DS upstream corpus; exclude EHRI-dataset-trained Kraken models.",
+      "publisher_work": "https://github.com/FloChiff/ehri-dataset"
     }
   },
-  "readme_sha256": "928554ffc810a44fcb94ff77f6b64f3a12c3955711eb96f3858a8281263e812c",
+  "readme_sha256": "7a96f914c23f74c82b07bec6986da7ae9d10f9450f5222afdec6af26cbbf91dd",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -838,6 +848,7 @@
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
     "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
     "l38_ehri_czech_typescripts.py": "c5e808df7c849ea51e126f5bef955fb7e3599ec29dbb15e03ecfb5601b7ebabd",
-    "e19_cremma_testaments.py": "88121d23b6ec4d1172def1a9a66e7f11ab9dc737a3aad359fdda57f0941727ae"
+    "e19_cremma_testaments.py": "88121d23b6ec4d1172def1a9a66e7f11ab9dc737a3aad359fdda57f0941727ae",
+    "l39_ehri_hungarian_typescripts.py": "fd226867e0f7a66458555d03216f63faff8a9f0598e661e4f1a0d59285adc42d"
   }
 }
