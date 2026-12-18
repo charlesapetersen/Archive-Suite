@@ -271,9 +271,56 @@ def disambiguate_path(derived: str, used_keys: set[str], reasons: list[str]) -> 
         n += 1
 
 
+MONTH_NAMES = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+               "november", "december")
+
+
+def exclusive_group(tag: str) -> tuple[str, str] | None:
+    """(group, facet) for tags of which a document carries at most one per facet (SPEC/tag-format.md), else None.
+
+    Read state; Quality with its legacy Priority alias (`P8`-`P10` read as `Q1`-`Q3`, `P7` as unrated); and the own date,
+    whose facets (Year, Decade, Historical date, Month, Day, `Date Uncertain`) form one group so that a duplicate's date
+    is never cross-paired with the kept copy's. `Sent With` is its own group.
+    """
+    low = tag.strip().lower()
+    if low in ("read", "unread"):
+        return "read-state", "read-state"
+    if re.fullmatch(r"Q[1-3]|P(?:7|8|9|10)", tag):
+        return "quality", "quality"
+    if re.fullmatch(r"\d{3,4}", tag):
+        return "date", "year"
+    if re.fullmatch(r"\d{2,3}0s", tag):
+        return "date", "decade"
+    if tag.startswith("Date ") and low != "date uncertain":
+        return "date", "historical"
+    if low == "date uncertain":
+        return "date", "uncertain"
+    month = re.fullmatch(r"(\d{1,2}) (\w+)", tag)
+    if month and 1 <= int(month[1]) <= 12 and month[2].lower() == MONTH_NAMES[int(month[1]) - 1]:
+        return "date", "month"
+    if re.fullmatch(r"Day \d{1,2}", tag) and 1 <= int(tag[4:]) <= 31:
+        return "date", "day"
+    if tag.startswith("Sent With "):
+        return "sent-with", "sent-with"
+    return None
+
+
 def merge_tags(primary_tags: list[str], primary_colour: str | None, extra_tags: list[str], extra_colour: str | None) -> tuple[list[str], str | None, list[str]]:
-    seen = set(primary_tags)
-    added = [t for t in extra_tags if t not in seen]
+    """Add a duplicate's tags to the primary's. A duplicate never adds to a group the primary already has a tag in (a
+    copy's `Unread` stamp must not contradict the kept copy's `Read`, nor its year the kept copy's date); within the
+    duplicate, the first tag of each facet wins."""
+    seen = {t.lower() for t in primary_tags}
+    held = {g[0] for g in map(exclusive_group, primary_tags) if g}
+    facets: set[str] = set()
+    added = []
+    for t in extra_tags:
+        group = exclusive_group(t)
+        if t.lower() in seen or (group and (group[0] in held or group[1] in facets)):
+            continue
+        added.append(t)
+        seen.add(t.lower())
+        if group:
+            facets.add(group[1])
     merged_tags = [*primary_tags, *added]
     merged_colour = primary_colour if primary_colour is not None else extra_colour
     return merged_tags, merged_colour, added
@@ -871,6 +918,10 @@ def build_phase2_inventory(
         idx = register_entry(entry, rel, derived, reasons)
         ap_image_sha_to_entry_idx.setdefault(row["sha256"], idx)
 
+    # Audio and misc files copied inline, by SHA-256: an exact copy under JPEGS/ is skipped like any other duplicate.
+    ap_inline_sha_to_idx: dict[str, int] = {}
+    jpegs_inline_sha_to_idx: dict[str, int] = {}
+
     # 3. Group C: Archival Photos/ Audio (inline copy + Whisper transcription + metadata)
     for row in ap_audio:
         rel = row["relativePath"]
@@ -895,6 +946,7 @@ def build_phase2_inventory(
             ),
         }
         ap_rel_to_idx[rel] = register_entry(entry, rel, derived, reasons)
+        ap_inline_sha_to_idx.setdefault(row["sha256"], ap_rel_to_idx[rel])
 
     # 4. Group D: Archival Photos/ Misc Docs (inline copy + sidecar metadata)
     for row in ap_misc:
@@ -915,7 +967,7 @@ def build_phase2_inventory(
             "pageCount": 0,
             "documentUUID": doc_uuid,
         }
-        register_entry(entry, rel, derived, reasons)
+        ap_inline_sha_to_idx.setdefault(row["sha256"], register_entry(entry, rel, derived, reasons))
 
     # Helper to compute target relative path under New Conversions To Review/
     def jpegs_target_rel(jrel: str) -> tuple[str, bool]:
@@ -1048,6 +1100,12 @@ def build_phase2_inventory(
     # 7. Archival Photos JPEGS/ Audio & Misc Docs (under New Conversions To Review/)
     for row in sorted(jpegs_audio, key=lambda r: r["relativePath"]):
         rel = row["relativePath"]
+        if row["sha256"] in ap_inline_sha_to_idx:
+            record_duplicate(row, ap_inline_sha_to_idx[row["sha256"]], "duplicate-of-ap-audio")
+            continue
+        if row["sha256"] in jpegs_inline_sha_to_idx:
+            record_duplicate(row, jpegs_inline_sha_to_idx[row["sha256"]], "duplicate-of-jpegs-audio")
+            continue
         target_rel, _ = jpegs_target_rel(rel)
         doc_uuid = deterministic_doc_uuid(JPEGS_TREE, rel)
         derived, reasons = sanitize_relative_path(target_rel, force_pdf_ext=False, prefix_dir=NEW_CONVERSIONS_DIR)
@@ -1066,10 +1124,16 @@ def build_phase2_inventory(
             "documentUUID": doc_uuid,
             "transcription": {"routes": [WHISPER_ROUTE], "source": "self"},
         }
-        register_entry(entry, rel, derived, reasons)
+        jpegs_inline_sha_to_idx.setdefault(row["sha256"], register_entry(entry, rel, derived, reasons))
 
     for row in sorted(jpegs_misc, key=lambda r: r["relativePath"]):
         rel = row["relativePath"]
+        if row["sha256"] in ap_inline_sha_to_idx:
+            record_duplicate(row, ap_inline_sha_to_idx[row["sha256"]], "duplicate-of-ap-misc")
+            continue
+        if row["sha256"] in jpegs_inline_sha_to_idx:
+            record_duplicate(row, jpegs_inline_sha_to_idx[row["sha256"]], "duplicate-of-jpegs-misc")
+            continue
         target_rel, _ = jpegs_target_rel(rel)
         doc_uuid = deterministic_doc_uuid(JPEGS_TREE, rel)
         derived, reasons = sanitize_relative_path(target_rel, force_pdf_ext=False, prefix_dir=NEW_CONVERSIONS_DIR)
@@ -1087,7 +1151,7 @@ def build_phase2_inventory(
             "pageCount": 0,
             "documentUUID": doc_uuid,
         }
-        register_entry(entry, rel, derived, reasons)
+        jpegs_inline_sha_to_idx.setdefault(row["sha256"], register_entry(entry, rel, derived, reasons))
 
     # 8. §9.13 local Cold Storage, deduplicated by SHA-256 against everything above, into
     # New Conversions To Review/Cold Storage/.

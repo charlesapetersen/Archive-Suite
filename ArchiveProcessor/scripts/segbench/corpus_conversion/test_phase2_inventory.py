@@ -29,6 +29,18 @@ class Phase2InventoryTest(unittest.TestCase):
                 w.writerow([rel, len(payload), sha256_bytes(payload), colour, json.dumps(tags)])
         return tsv
 
+    def test_merge_never_contradicts_one_per_document_facets(self):
+        tags, colour, added = P2.merge_tags(["Read", "Q1"], None, ["unread", "P10", "P5", "Silicon Valley", "P5"], "gray")
+        self.assertEqual((tags, colour, added), (["Read", "Q1", "P5", "Silicon Valley"], "gray", ["P5", "Silicon Valley"]))
+        # The kept copy's date wins whole: no second year, month, decade or uncertainty flag from the copy.
+        _, _, added = P2.merge_tags(["1961", "4 April"], None, ["1962", "5 May", "1960s", "Date Uncertain", "Day 3"], None)
+        self.assertEqual(added, [])
+        # A kept copy with no date takes the copy's whole date; within the copy the first of each facet wins.
+        _, _, added = P2.merge_tags(["Admissions"], None, ["1962", "5 May", "1963", "Unread", "Read", "P9", "Q3"], None)
+        self.assertEqual(added, ["1962", "5 May", "Unread", "P9"])
+        self.assertIsNone(P2.exclusive_group("13 Monkeys"))
+        self.assertIsNone(P2.exclusive_group("3 May Day"))
+
     def test_sanitize_all_odd_names(self):
         # .pdf-named folder + space-named file
         d1, r1 = P2.sanitize_relative_path("Stanford/0 — Re-OCRed/UA part 1.pdf/ .pdf")
@@ -96,6 +108,11 @@ class Phase2InventoryTest(unittest.TestCase):
                 # Audio & misc inline in Archival Photos
                 ("Archival Photos/USC/interview.mp3", audio_bytes, 0, ["OralHistory"]),
                 ("Archival Photos/USC/notes.rtf", misc_bytes, 0, []),
+                # Byte copies of inline audio/misc under JPEGS/ are skipped (tags merged); a JPEGS-only pair keeps one
+                ("Archival Photos JPEGS/USC/interview.mp3", audio_bytes, 0, ["FromJpegsAudio"]),
+                ("Archival Photos JPEGS/USC/notes.rtf", misc_bytes, 0, []),
+                ("Archival Photos JPEGS/Oral/a part 1.mp3", b"ID3-jpegs-only", 0, []),
+                ("Archival Photos JPEGS/Oral/a part 2.mp3", b"ID3-jpegs-only", 0, []),
                 # Unmatched collection in JPEGS/
                 ("Archival Photos JPEGS/Harvard/Rawls/00010 — Rawls.jpg", unmatched_coll_bytes, 0, []),
                 # HEIC + duplicate HEIC
@@ -142,7 +159,12 @@ class Phase2InventoryTest(unittest.TestCase):
             self.assertEqual(s["phase1Linked"], 1)
             self.assertEqual(s["phase1SHAMismatches"], 0)
             self.assertEqual(s["matchedJPEGs"], 1)
-            self.assertEqual(s["skippedDuplicates"], 4)  # orig1 matched, orig1 unmatched, dup heic, dup pdf
+            # orig1 matched, orig1 unmatched, dup heic, dup pdf, JPEGS audio, JPEGS misc, JPEGS-only audio pair
+            self.assertEqual(s["skippedDuplicates"], 7)
+            self.assertEqual(
+                {k: v for k, v in s["skippedDuplicatesByReason"].items() if "audio" in k or "misc" in k},
+                {"duplicate-of-ap-audio": 1, "duplicate-of-ap-misc": 1, "duplicate-of-jpegs-audio": 1},
+            )
             self.assertEqual(s["finderAliases"], 1)
             self.assertEqual(s["excluded"], 1)
             self.assertEqual(s["pdfNamedFolders"], 1)
@@ -158,6 +180,11 @@ class Phase2InventoryTest(unittest.TestCase):
             self.assertIn("ExtraTag", e_p1["tags"])
             self.assertIn("FromJpegsPdfDup", e_p1["tags"])
             self.assertEqual(e_p1["tags"].count("Unread"), 1)
+
+            self.assertIn("FromJpegsAudio", by_orig[("Archival Photos", "USC/interview.mp3")]["tags"])
+            self.assertIn(("Archival Photos JPEGS", "Oral/a part 1.mp3"), by_orig)
+            self.assertNotIn(("Archival Photos JPEGS", "Oral/a part 2.mp3"), by_orig)
+            self.assertNotIn(("Archival Photos JPEGS", "USC/interview.mp3"), by_orig)
 
             # Verify partly-converted JPEG routed to New Conversions To Review/Cambridge/Young, Michael/
             e_partly = by_orig[("Archival Photos JPEGS", "Churchill/Young, Michael/00002 — Young.jpg")]
