@@ -42476,6 +42476,118 @@ true,
 "report":"bench-corpus/ext-b12-paddle-20261217.md"
 },
 {
+"stratum":"N10",
+"reader":"OvisOCR3 (Colab L4)",
+"setting":"Whole page, greedy (8,192 tok cap)",
+"pages":40,
+"with_text":38,
+"nes":0.20696308315106532,
+"word_f1":0.020539428617305407,
+"chars_read":98989,
+"truth_chars":51720,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.15314070617110692,
+0.2616429037072816
+],
+"word_f1_ci95":[
+0.011439643647706433,
+0.030927560242182284
+],
+"median_nes":0.1948542024013722,
+"cap_pages":19,
+"error_pages":2,
+"non_cap_nes":0.37416704879817475,
+"non_cap_word_f1":0.04032547871156258,
+"wall_seconds":665.19,
+"report":"bench-corpus/ext-b14-ovl-20261217.md"
+},
+{
+"stratum":"N12",
+"reader":"OvisOCR3 (Colab L4)",
+"setting":"Whole page, greedy (8,192 tok cap)",
+"pages":40,
+"with_text":40,
+"nes":0.7826918570264347,
+"word_f1":0.8693937685881183,
+"chars_read":51836,
+"truth_chars":51042,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.7172997614373416,
+0.846370823036299
+],
+"word_f1_ci95":[
+0.8447932184921833,
+0.8868724173921583
+],
+"median_nes":0.9605530703538023,
+"cap_pages":0,
+"error_pages":0,
+"non_cap_nes":0.7826918570264347,
+"non_cap_word_f1":0.8693937685881183,
+"wall_seconds":109.97,
+"report":"bench-corpus/ext-b14-ovl-20261217.md"
+},
+{
+"stratum":"N37",
+"reader":"OvisOCR3 (Colab L4)",
+"setting":"Whole page, greedy (8,192 tok cap)",
+"pages":40,
+"with_text":40,
+"nes":0.002303648411298459,
+"word_f1":0.0,
+"chars_read":9927,
+"truth_chars":35437,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.0021817416825606643,
+0.0023751300735054743
+],
+"word_f1_ci95":[
+0.0,
+0.0
+],
+"median_nes":0.002358490566037763,
+"cap_pages":1,
+"error_pages":0,
+"non_cap_nes":0.002359608692854459,
+"non_cap_word_f1":0.0,
+"wall_seconds":66.24,
+"report":"bench-corpus/ext-b14-ovl-20261217.md"
+},
+{
+"stratum":"N39",
+"reader":"OvisOCR3 (Colab L4)",
+"setting":"Whole page, greedy (8,192 tok cap)",
+"pages":40,
+"with_text":40,
+"nes":0.9261006027505557,
+"word_f1":0.9079354838029579,
+"chars_read":47701,
+"truth_chars":43800,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.8653848619772869,
+0.9732087210902307
+],
+"word_f1_ci95":[
+0.862848387823244,
+0.9419691619205519
+],
+"median_nes":0.9816360601001669,
+"cap_pages":0,
+"error_pages":0,
+"non_cap_nes":0.9261006027505557,
+"non_cap_word_f1":0.9079354838029579,
+"wall_seconds":56.01,
+"report":"bench-corpus/ext-b14-ovl-20261217.md"
+},
+{
 "stratum":"N50",
 "reader":"OvisOCR3 (Colab T4)",
 "setting":"vLLM greedy, 8192 tok, float16",
@@ -80340,6 +80452,12 @@ true,
 "parent_stratum":null
 },
 {
+"nes":20.7,
+"reader":"OvisOCR3 (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
 "nes":46.4,
 "reader":"Apple Vision",
 "scope":"stratum",
@@ -81008,12 +81126,17 @@ true,
 "parent_stratum":null
 },
 "best_local":{
-"nes":77.86,
-"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"nes":78.27,
+"reader":"OvisOCR3 (Colab L4)",
 "scope":"stratum",
 "parent_stratum":null
 },
-"best_app_local":null,
+"best_app_local":{
+"nes":78.27,
+"reader":"OvisOCR3 (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "score_scope":"stratum",
 "score_details":{
 "cloud":[
@@ -81042,11 +81165,17 @@ true,
 "reader":"PaddleOCR-VL-1.6 (Colab T4)",
 "scope":"stratum",
 "parent_stratum":null
+},
+{
+"nes":78.27,
+"reader":"OvisOCR3 (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
 }
 ]
 },
 "parent_stratum":null,
-"cloud_local_gap":21.68,
+"cloud_local_gap":21.27,
 "verdict":"cloud_leads",
 "note":"Forty pages on public health, infrastructure, trade and local administration from a Hanoi imprint. Validated Vietnamese Wikisource references. The VietAge-OCR check found zero matches.",
 "source_links":[
@@ -85631,7 +85760,12 @@ true,
 "scope":"stratum",
 "parent_stratum":null
 },
-"best_app_local":null,
+"best_app_local":{
+"nes":0.23,
+"reader":"OvisOCR3 (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "score_scope":"stratum",
 "score_details":{
 "cloud":[
@@ -85658,6 +85792,12 @@ true,
 {
 "nes":0.24,
 "reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+{
+"nes":0.23,
+"reader":"OvisOCR3 (Colab L4)",
 "scope":"stratum",
 "parent_stratum":null
 }
@@ -86112,12 +86252,17 @@ true,
 "parent_stratum":null
 },
 "best_local":{
-"nes":92.53,
-"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"nes":92.61,
+"reader":"OvisOCR3 (Colab L4)",
 "scope":"stratum",
 "parent_stratum":null
 },
-"best_app_local":null,
+"best_app_local":{
+"nes":92.61,
+"reader":"OvisOCR3 (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "score_scope":"stratum",
 "score_details":{
 "cloud":[
@@ -86146,12 +86291,18 @@ true,
 "reader":"PaddleOCR-VL-1.6 (Colab T4)",
 "scope":"stratum",
 "parent_stratum":null
+},
+{
+"nes":92.61,
+"reader":"OvisOCR3 (Colab L4)",
+"scope":"stratum",
+"parent_stratum":null
 }
 ]
 },
 "parent_stratum":null,
-"cloud_local_gap":5.2,
-"verdict":"open_ready",
+"cloud_local_gap":5.12,
+"verdict":"local_ready",
 "note":"Forty pages of historical Tagalog prose on geography, voyages, and early encounters in the Philippines from Sofronio G. Calder\u00f3n\u2019s Pagkatuklas sa ating lupain, printed in Manila. Tier 2 reference (mixed 35 proofread level-3 and 5 validated level-4 Tagalog Wikisource revisions keeping historical spelling and diacritics).",
 "source_links":[
 {
@@ -89429,8 +89580,8 @@ true,
 "frozen_pages":895,
 "extension_pages":2890,
 "total_pages":3785,
-"local_ready":27,
-"open_ready":7,
+"local_ready":28,
+"open_ready":6,
 "cloud_leads":20,
 "both_struggle":26,
 "awaiting_local":18,
