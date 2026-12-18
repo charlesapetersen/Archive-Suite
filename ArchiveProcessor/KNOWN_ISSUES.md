@@ -7,8 +7,10 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 - Qwen3-VL 8B item-field requests peak at 7.4 GB for one page and 10.2–10.6 GB decimal (9.5–9.9 GiB) at the ten-page
   cap, about 0.35–0.4 GB a page, under `LocalModelSupervisor.memoryCeilingGB` (10.0 GiB) but with active swap on 18 GB
   and other apps to close on 16 GB. Per-image vision encoding, a smaller prefill step and mlx-vlm's 8-bit KV cache do
-  not lower it ([measurements](segbench-results/processor-interactive-memory.md)). Only a smaller request does, which
-  changes what the model reads. (queued: W52.proc-mac-item-fields-peak-tradeoff)
+  not lower it ([measurements](segbench-results/processor-interactive-memory.md)). Only a smaller request does. Measured
+  ([trade-off](segbench-results/item-fields-peak-tradeoff.md)): a 1024 px long edge peaks at 9.64 GB but loses publication
+  accuracy; a 6-page cap (first 4 + last 2) peaks at 9.37 GB with no field verdict changed on the 12 documents it
+  touches, but reads fewer pages, so the change is the owner's call. (asked: W52.proc-mac-item-fields-six-page-cap-owner-ok)
 
 ## OPEN (2026-12-17) — The box and folder router can miss a folder label photographed sideways or upside down
 

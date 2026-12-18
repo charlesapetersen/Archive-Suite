@@ -57,7 +57,20 @@ the value matches at ed2, or both the reading and the truth are empty.
 
 ## Memory and time
 
-PEAK_TABLE
+`worker_peak.py` (the app's own `LocalModelWorker.py`, mlx-vlm 0.7.4, model revision `defcdea7`) with one request of
+synthetic pages at the given long edge. The worker's `ri_lifetime_max_phys_footprint` in decimal MB, two fresh workers
+each. The weights alone load at 6,077 MB.
+`LocalModelSupervisor.memoryCeilingGB` is 10.0 GiB (10,737 MB).
+
+| Request | Peak MB, run 1 / run 2 (GiB) | Below shipped | Request s |
+|---|---:|---:|---:|
+| 10 pages, 1280 px (shipped cap) | 10,596 / 10,596 (9.87) | | 83.0 / 82.5 |
+| 10 pages, 1024 px | 9,651 / 9,637 (8.98) | 0.95 GB | 57.3 / 58.0 |
+| 6 pages, 1280 px | 9,363 / 9,371 (8.73) | 1.23 GB | 51.5 / 51.9 |
+
+The runs repeat within 15 MB. The shipped ten-page request is 141 MB under the worker's ceiling. Either smaller request
+leaves about 1.1–1.4 GB of room. The 6-page cap lowers the peak only for documents of seven pages or more. A document
+of six pages or fewer peaks where it does today, at most the 6-page row. The 1024 px edge lowers every document's peak.
 
 On the bench itself (MLX's own peak in-process, so lower than the worker's footprint): the largest request reached
 9.01 GiB shipped, 8.18 GiB at 1024 px and 8.13 GiB at 6 pages. Median prompt 3,244 tokens shipped against 2,499
@@ -66,7 +79,16 @@ Median request 15.5 s shipped against 12.8 s at 1024 px, and 62.3 s against 50.2
 
 ## What this means for the default
 
-TRADEOFF
+- **6 pages is the better lever.** It brings the worst case down by 1.23 GB, to 9.37 GB, and cuts the longest
+  requests from 83 s to 52 s. On the 12 documents it touches, it changed no field verdict. Its cost is reading only
+  the first 4 and last 2 pages of a long document, where the shipped request reads the first 8 and last 2. A
+  document's fields sit on its first pages in this set, but 12 documents cannot rule out a small loss on long reports
+  or bound volumes.
+- **1024 px costs accuracy on every document.** It lowers the peak by 0.95 GB, and every request is faster (median
+  12.8 s against 15.5 s). It gets the publication wrong on about 3 more documents in 100 (recall 0.87 to 0.79), and
+  that difference is outside chance on both truths. It is not recommended.
+- Neither is needed to stay under the ceiling today (the shipped peak is 141 MB under it). What a smaller request
+  buys is room: less swap on 18 GB, and no need to close other apps on 16 GB.
 
 The shipped default is unchanged. A cap that reads fewer pages of a document is the owner's call (owner rule
 2026-11-18), so the 6-page cap is asked in the Daemon Report with these figures (`W52.proc-mac-item-fields-peak-tradeoff`).
