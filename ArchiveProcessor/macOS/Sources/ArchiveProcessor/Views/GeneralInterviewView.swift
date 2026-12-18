@@ -380,11 +380,7 @@ struct SetupReader {
             d.set(false, forKey: DefaultsKeys.visionUseLLMJudgment)
             d.set(false, forKey: DefaultsKeys.ocrPostCorrection)
         case .subscription:
-            if (d.string(forKey: DefaultsKeys.localAgentTool) ?? LocalAgentTool.claude.rawValue) != tool.rawValue {
-                d.removeObject(forKey: DefaultsKeys.localAgentBinaryPath)
-                d.removeObject(forKey: DefaultsKeys.localAgentModel)
-            }
-            d.set(tool.rawValue, forKey: DefaultsKeys.localAgentTool)
+            LocalAgentConfig.selectTool(tool, in: d)
             if let suggestedModelID { d.set(suggestedModelID, forKey: DefaultsKeys.localAgentModel) }
             d.set(false, forKey: DefaultsKeys.batchMode)
             ReaderChoice.localAgent.apply(d)

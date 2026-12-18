@@ -3766,9 +3766,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/Settings/SettingsSubscriptionsTab.swift` (~L96–131); `Settings/SettingsSolver.swift` (~L317–340, L395–397); `Views/Settings/SettingsAdvisorSheet.swift` (~L103–105). From `d54613ac4`, `427fea9cc`.
 - **Would confirm it:** `SettingsSolverTestDriver` with `weeklyPlanLimit` set, no tier, no calibration; confirmed if the plan route carries that blocker while the wizard path yields an estimate.
 - **Would clear it:** both paths default the tier the same way, or Settings asks for the tier beside the budget.
-- **Status:** `open` · verification queued as `W49.proc-s316-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s316-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s316-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed on unpatched `1ced5f59b` (`SettingsSolverTestDriver` with `weeklyPlanLimit = 25`, `subscriptionTier = nil`, `claudeWeeklyPointsPerUSD = nil`, `pages = 100` FAILED: `blockers=["no weekly subscription estimate for this route"]`, `viaPlan=false`, `solverWeekly=nil`, while `SetupReader.suggestion` estimated `16.666666666666664%`). Fixed in `SettingsSolver.weeklyRate` by defaulting `answers.subscriptionTier ?? .low` for Claude as well as Codex/Gemini (matching `SetupReader.subscriptionSuggestion` and `SettingsAdvisorSheet`, while preserving calibrated Claude rates and returning `nil` for unknown/multi-plan routes). Verified passing in `scripts/test-settings-solver.sh`, `scripts/test-settings-sheet.sh`, and `ArchiveProcessorTests` (293/293).
 
 ### S-317 · An over-limit or missing reading plan is shown as the default and can be saved; unknown estimates print “$0 · 0% weekly”
 
@@ -3800,9 +3801,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `Views/Settings/SettingsSubscriptionsTab.swift` (~L35–66); `Views/GeneralInterviewView.swift` (~L325–327); `Models/LocalAgentConfig.swift` (~L73–77); `OCR/LocalAgentBinary.swift` (~L14–18). From `d54613ac4` beside `9f6118da8`.
 - **Would confirm it:** `SettingsTabsTestDriver` on a scratch suite: set a path override and model for Claude, switch the picker to Codex; confirmed if both keys survive.
 - **Would clear it:** the picker clears or re-validates the override and model when the tool changes, as the wizard does.
-- **Status:** `open` · covered by `W49.proc-s316-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s316-verify` (2026-12-17).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s316-verify (Gemini 4 Neon, independent of Claude Fable 5.1) — confirmed on unpatched `1ced5f59b` (`SettingsTabsTestDriver` check 10 on scratch `ThrowawayDefaults` FAILED: switching `claude` -> `codex` left `binaryPath=/opt/homebrew/bin/claude` and `model=sonnet` intact). Fixed by adding `LocalAgentConfig.selectTool(_:in:)` (clearing `localAgentBinaryPath` and `localAgentModel` when the tool changes, preserving them when re-selecting the same tool) and routing both `SettingsSubscriptionsTab`'s picker (`SettingsSubscriptionsTab.selectTool`) and `GeneralInterviewView` through it. Verified passing in `scripts/test-settings-tabs.sh`, `scripts/test-localagent.sh`, and `ArchiveProcessorTests` (293/293).
 
 ### S-320 · Individual Download buttons skip the free-space check, and a failed volume query passes it silently
 

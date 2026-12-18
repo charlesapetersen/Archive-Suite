@@ -67,6 +67,7 @@ enum SettingsTabsTestDriver {
         runConfigRoundTrip()
         datingPreferences()
         surfaceBudgetChecks()
+        subscriptionToolSwitchChecks()
     }
 
     // 1-3. Tabs in toolbar order and a single home for each setting.
@@ -563,6 +564,35 @@ enum SettingsTabsTestDriver {
             let actual = ReaderChoice.current(d)
             check("9 fresh install (\(label)) selects \(expected.tag)", actual == expected, actual.tag)
         }
+    }
+
+    // 10. S-319: switching the Subscriptions tool picker clears the previous tool's CLI path and model override.
+    private static func subscriptionToolSwitchChecks() {
+        let suite = ThrowawayDefaults.name("settings-s319-tool-switch")
+        guard let d = UserDefaults(suiteName: suite) else { return check("10 a scratch defaults domain", false) }
+        defer { ThrowawayDefaults.discard(suite) }
+        d.set(LocalAgentTool.claude.rawValue, forKey: DefaultsKeys.localAgentTool)
+        d.set("/opt/homebrew/bin/claude", forKey: DefaultsKeys.localAgentBinaryPath)
+        d.set("sonnet", forKey: DefaultsKeys.localAgentModel)
+        SettingsSubscriptionsTab.selectTool(.claude, in: d)
+        let same = LocalAgentConfig.configured(d)
+        check("10 S-319 re-selecting the same tool preserves CLI path and model override",
+              same.tool == .claude && same.binaryPath == "/opt/homebrew/bin/claude" && same.modelOverride == "sonnet",
+              "tool=\(same.tool.rawValue) path=\(same.binaryPath) model=\(same.modelOverride ?? "nil")")
+        SettingsSubscriptionsTab.selectTool(.codex, in: d)
+        let codex = LocalAgentConfig.configured(d)
+        check("10 S-319 switching Claude to Codex clears previous CLI path and model override",
+              codex.tool == .codex && codex.binaryPath.isEmpty && codex.modelOverride == nil
+              && d.object(forKey: DefaultsKeys.localAgentBinaryPath) == nil
+              && d.object(forKey: DefaultsKeys.localAgentModel) == nil,
+              "tool=\(codex.tool.rawValue) path=\(codex.binaryPath) model=\(codex.modelOverride ?? "nil")")
+        d.set("/opt/homebrew/bin/codex", forKey: DefaultsKeys.localAgentBinaryPath)
+        d.set("gpt-6.2-astra", forKey: DefaultsKeys.localAgentModel)
+        SettingsSubscriptionsTab.selectTool(.gemini, in: d)
+        let agy = LocalAgentConfig.configured(d)
+        check("10 S-319 switching Codex to Antigravity clears previous CLI path and model override",
+              agy.tool == .gemini && agy.binaryPath.isEmpty && agy.modelOverride == nil,
+              "tool=\(agy.tool.rawValue) path=\(agy.binaryPath) model=\(agy.modelOverride ?? "nil")")
     }
 
     private static func finish() {

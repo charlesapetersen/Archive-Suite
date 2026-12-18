@@ -33,9 +33,21 @@ struct SettingsSubscriptionsTab: View {
 
     // MARK: Subscriptions
 
+    private var toolSelection: Binding<LocalAgentTool> {
+        Binding(
+            get: { localAgentTool },
+            set: { Self.selectTool($0) }
+        )
+    }
+
+    /// Switch the selected CLI tool and clear any path/model override from the previous tool.
+    static func selectTool(_ tool: LocalAgentTool, in defaults: UserDefaults = .standard) {
+        LocalAgentConfig.selectTool(tool, in: defaults)
+    }
+
     @ViewBuilder private var subscriptionsSection: some View {
         Section("Subscriptions — no per-page fee") {
-            Picker(selection: $localAgentTool) {
+            Picker(selection: toolSelection) {
                 ForEach(LocalAgentTool.allCases, id: \.self) { Text($0.displayName).tag($0) }
             } label: {
                 HelpLabel("Command-line agent", help: "Which locally installed CLI reads pages when it is the Reader. Each uses its own sign-in. Claude Code bills its API key if it is signed in with one.")

@@ -77,4 +77,16 @@ struct LocalAgentConfig: Codable, Equatable, Sendable {
         return LocalAgentConfig(tool: tool, binaryPath: binaryPath,
                                 modelOverride: model.isEmpty ? nil : model)
     }
+
+    /// Select a subscription CLI tool in `defaults`, clearing any previous tool's CLI path and model
+    /// override when the tool changes so switching tools never launches the old binary or passes a
+    /// stale `--model` flag.
+    static func selectTool(_ tool: LocalAgentTool, in defaults: UserDefaults = .standard) {
+        let current = defaults.string(forKey: DefaultsKeys.localAgentTool) ?? LocalAgentTool.claude.rawValue
+        if current != tool.rawValue {
+            defaults.removeObject(forKey: DefaultsKeys.localAgentBinaryPath)
+            defaults.removeObject(forKey: DefaultsKeys.localAgentModel)
+        }
+        defaults.set(tool.rawValue, forKey: DefaultsKeys.localAgentTool)
+    }
 }

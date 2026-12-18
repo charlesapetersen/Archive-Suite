@@ -334,9 +334,8 @@ struct SettingsSolver {
     private func weeklyRate(_ r: SettingsRouteTable.Route) -> Double? {
         if let calibrated = calibratedWeeklyRate(r) { return calibrated }
         guard r.needs.plan.count == 1, let plan = r.needs.plan.first else { return nil }
-        // Preserve the unknown rate for an uncalibrated Claude account without a tier choice.
-        let tier = answers.subscriptionTier ?? (plan == "claude" ? nil : .low)
-        return tier?.capacity(for: plan).map { 100 / Double($0) }
+        let tier = answers.subscriptionTier ?? .low
+        return tier.capacity(for: plan).map { 100 / Double($0) }
     }
 
     func weeklyPercent(_ r: SettingsRouteTable.Route, units: Double) -> Double? {

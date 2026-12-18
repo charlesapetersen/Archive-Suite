@@ -727,8 +727,29 @@ enum SettingsSolverTestDriver {
            "flag: no reader")
         capped.weeklyPlanLimit = 25
         d5r.claudeWeeklyPointsPerUSD = nil
-        eq("A plan without an estimate is ineligible when a weekly budget is set",
-           pick(solve("D5-weekly-unknown", d5r, capped), "reading"), "flag: no reader")
+        eq("Uncalibrated 1,000 pages on the default low tier exceed a 25% weekly budget",
+           pick(solve("D5-weekly-default-over", d5r, capped), "reading"), "flag: no reader")
+        // S-316: weekly budget typed in Settings with no tier and no calibration must match the wizard's .low default.
+        var s316Answers = capped
+        s316Answers.pages = 100
+        s316Answers.weeklyPlanLimit = 25
+        s316Answers.subscriptionTier = nil
+        let s316Solver = SettingsSolver(table: table, pairs: pairs, resources: d5r, answers: s316Answers)
+        let s316Route = table.stage("reading")!.route("claude-sonnet5.5")!
+        let s316Blockers = s316Solver.blockers(s316Route, stage: "reading")
+        let s316SolverWeekly = s316Solver.weeklyPercent(s316Route, units: 100)
+        let s316WizardWeekly = SetupReader.suggestion(
+            table: table, resources: d5r, answers: s316Answers,
+            profile: CollectionInterviewAnswers().writingProfile, available: [], localOnly: false, mode: .subscription, tool: .claude
+        )?.weeklyPercent
+        check("S-316 Settings weekly budget without tier does not block uncalibrated Claude plan",
+              s316Blockers.isEmpty && s316Solver.access(s316Route).viaPlan
+              && pick(solve("S-316-weekly-default-tier", d5r, s316Answers), "reading") == "claude-sonnet5.5",
+              "blockers=\(s316Blockers) viaPlan=\(s316Solver.access(s316Route).viaPlan) solverWeekly=\(String(describing: s316SolverWeekly)) wizardWeekly=\(String(describing: s316WizardWeekly))")
+        check("S-316 solver weekly estimate matches wizard default tier for uncalibrated Claude",
+              s316SolverWeekly != nil && s316WizardWeekly != nil
+              && abs((s316SolverWeekly ?? -1) - (s316WizardWeekly ?? -2)) < 0.001,
+              "solver=\(String(describing: s316SolverWeekly)) wizard=\(String(describing: s316WizardWeekly))")
         let seg = table.stage("segmentation")!
         let g2 = seg.route("gemini3.8-flash")!, g1 = seg.route("claude-sonnet5.5")!   // the gateway row is bench-only now
         let text = seg.route("gemini3.8-flash-text")!, local = seg.route("seg-qwen3.5-2b-8bit")!
