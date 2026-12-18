@@ -1023,6 +1023,12 @@ def main() -> int:
                                   "--out", str(rdir)])
             if rc != 0:
                 raise RuntimeError(f"p2_surplus_2c1_remote.py failed with rc={rc}")
+        elif ptype == "whisper-audio":
+            # W49.colab-corpus-convert-full Stage 3: the pack carries its own Whisper runner (phase2_audio_colab.py)
+            rc = subprocess.call([sys.executable, "-u", str(pdir / "whisper_audio_remote.py"), "--pack", str(pdir),
+                                  "--out", str(rdir)])
+            if rc != 0:
+                raise RuntimeError(f"whisper_audio_remote.py failed with rc={rc}")
         elif ptype == "note-link-vlm-v2":
             run_note_link_vlm_v2_pack(pdir, rdir)
         elif ptype == "note-def-reader":
