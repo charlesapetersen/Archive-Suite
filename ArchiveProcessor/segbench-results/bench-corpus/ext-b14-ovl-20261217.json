@@ -1,0 +1,153 @@
+{
+  "report": "bench-corpus/ext-b14-ovl-20261217.md",
+  "pack_name": "b14-ovl-20261217",
+  "candidate": "ovisocr3",
+  "model": "ATH-MaaS/OvisOCR3",
+  "revision": "5b252386ba615bd464a5a26597560eaba87dae5c",
+  "versions": {
+    "torch": "2.13.0",
+    "transformers": "5.17.0",
+    "vllm": "0.31.0",
+    "docling-core": null
+  },
+  "runtime": "Google Colab L4, vLLM 0.31.0, torch 2.13.0, transformers 5.17.0",
+  "settings": {
+    "adapter": "vllm",
+    "greedy": true,
+    "max_new_tokens": 8192,
+    "max_model_len": 16384,
+    "reduce": "plain",
+    "prompt_sha256": "e037cf0013a757e19eae6d4d701f3b90848449fbebe44d1f8fa7d8ca4a5af9a7"
+  },
+  "input_manifest_sha256": "f7faa5a219609daad334092b1e804774e5963d3fa9eec2e436a2efe197138e15",
+  "timing": {
+    "pages": 160,
+    "load_seconds": 312.1,
+    "wall_seconds": 891.2,
+    "counts": {
+      "ok": 138,
+      "cap": 20,
+      "error": 2
+    }
+  },
+  "bootstrap": {
+    "unit": "page",
+    "iterations": 10000,
+    "seed": 52
+  },
+  "real_spend_usd": 0,
+  "rows": [
+    {
+      "stratum": "N10",
+      "reader": "OvisOCR3 (Colab L4)",
+      "setting": "Whole page, greedy (8,192 tok cap)",
+      "pages": 40,
+      "with_text": 38,
+      "nes": 0.20696308315106532,
+      "word_f1": 0.020539428617305407,
+      "chars_read": 98989,
+      "truth_chars": 51720,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.15314070617110692,
+        0.2616429037072816
+      ],
+      "word_f1_ci95": [
+        0.011439643647706433,
+        0.030927560242182284
+      ],
+      "median_nes": 0.1948542024013722,
+      "cap_pages": 19,
+      "error_pages": 2,
+      "non_cap_nes": 0.37416704879817475,
+      "non_cap_word_f1": 0.04032547871156258,
+      "wall_seconds": 665.19,
+      "report": "bench-corpus/ext-b14-ovl-20261217.md"
+    },
+    {
+      "stratum": "N12",
+      "reader": "OvisOCR3 (Colab L4)",
+      "setting": "Whole page, greedy (8,192 tok cap)",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.7826918570264347,
+      "word_f1": 0.8693937685881183,
+      "chars_read": 51836,
+      "truth_chars": 51042,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.7172997614373416,
+        0.846370823036299
+      ],
+      "word_f1_ci95": [
+        0.8447932184921833,
+        0.8868724173921583
+      ],
+      "median_nes": 0.9605530703538023,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.7826918570264347,
+      "non_cap_word_f1": 0.8693937685881183,
+      "wall_seconds": 109.97,
+      "report": "bench-corpus/ext-b14-ovl-20261217.md"
+    },
+    {
+      "stratum": "N37",
+      "reader": "OvisOCR3 (Colab L4)",
+      "setting": "Whole page, greedy (8,192 tok cap)",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.002303648411298459,
+      "word_f1": 0.0,
+      "chars_read": 9927,
+      "truth_chars": 35437,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.0021817416825606643,
+        0.0023751300735054743
+      ],
+      "word_f1_ci95": [
+        0.0,
+        0.0
+      ],
+      "median_nes": 0.002358490566037763,
+      "cap_pages": 1,
+      "error_pages": 0,
+      "non_cap_nes": 0.002359608692854459,
+      "non_cap_word_f1": 0.0,
+      "wall_seconds": 66.24,
+      "report": "bench-corpus/ext-b14-ovl-20261217.md"
+    },
+    {
+      "stratum": "N39",
+      "reader": "OvisOCR3 (Colab L4)",
+      "setting": "Whole page, greedy (8,192 tok cap)",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.9261006027505557,
+      "word_f1": 0.9079354838029579,
+      "chars_read": 47701,
+      "truth_chars": 43800,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.8653848619772869,
+        0.9732087210902307
+      ],
+      "word_f1_ci95": [
+        0.862848387823244,
+        0.9419691619205519
+      ],
+      "median_nes": 0.9816360601001669,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.9261006027505557,
+      "non_cap_word_f1": 0.9079354838029579,
+      "wall_seconds": 56.01,
+      "report": "bench-corpus/ext-b14-ovl-20261217.md"
+    }
+  ]
+}
