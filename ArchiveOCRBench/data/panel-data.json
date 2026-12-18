@@ -47226,6 +47226,41 @@
     "report": "bench-corpus/ext-n54-hydrogen-20261218.md"
    },
    {
+    "stratum": "N55",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 22,
+    "with_text": 21,
+    "nes": 0.41667017173025245,
+    "nes_answered": 0.4365116084793121,
+    "median_nes": 0.4817049281193401,
+    "word_f1": 0.29539587618067936,
+    "chrf": 0.32143750552924183,
+    "cer": 0.6134856008071031,
+    "nes_ci95": [
+     0.30178256989979835,
+     0.5271106706550261
+    ],
+    "word_f1_ci95": [
+     0.21055135528043245,
+     0.3784078937983639
+    ],
+    "chrf_ci95": [
+     0.22981615278088316,
+     0.4099082583267712
+    ],
+    "chars_read": 37348,
+    "truth_chars": 47458,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 21,
+    "status_counts": {
+     "ok": 21,
+     "empty": 1
+    },
+    "report": "bench-corpus/ext-n55-hydrogen-20261218.md"
+   },
+   {
     "stratum": "N7",
     "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
     "setting": "Printed Meiji vertical Japanese book prompt (ky\u016bjitai), low effort",
@@ -85550,7 +85585,7 @@
      "corpus": "extension",
      "gt_origin": "external-human-verified",
      "gt_tier": "Tier 1",
-     "status": "frozen_unscored",
+     "status": "scored",
      "region": "west_europe_americas",
      "region_label": "Western Europe & Americas",
      "era": "1500_1750",
@@ -85572,17 +85607,41 @@
      "lat": 50.11552,
      "x": 499.89,
      "y": 97.01,
-     "best_cloud": null,
+     "best_cloud": {
+      "nes": 43.65,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 41.67,
+      "answered_pages": 21,
+      "refused_pages": 0,
+      "pages_scored": 22,
+      "completion": 0.9545,
+      "metric": "answered"
+     },
      "best_local": null,
      "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [],
+      "cloud": [
+       {
+        "nes": 43.65,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 41.67,
+        "answered_pages": 21,
+        "refused_pages": 0,
+        "pages_scored": 22,
+        "completion": 0.9545,
+        "metric": "answered"
+       }
+      ],
       "local": []
      },
      "parent_stratum": null,
      "cloud_local_gap": null,
-     "verdict": "frozen_unscored",
+     "verdict": "both_struggle",
      "note": "Twenty-two full pages from the seventeenth-century Frankfurt am Main Jewish community minute book (pinkas) in Ashkenazi cursive Hebrew script (with early modern Western Yiddish legal/communal terms), from The Pinkas Dataset (Kurar Barakat, Rabaev & El-Sana, ICDAR 2019; Zenodo 3569694, CC BY 4.0). Track 2 depth stratum. CHURRO-DS draws on Pinkas, so CHURRO-trained and Pinkas-trained models are excluded here.",
      "source_links": [
       {
@@ -86328,7 +86387,7 @@
     "local_ready": 27,
     "open_ready": 7,
     "cloud_leads": 20,
-    "both_struggle": 23,
+    "both_struggle": 24,
     "awaiting_local": 15,
     "awaiting_cloud": 0
    }
