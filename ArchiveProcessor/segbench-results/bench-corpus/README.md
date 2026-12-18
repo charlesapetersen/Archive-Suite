@@ -1999,6 +1999,38 @@ The image-byte comparison was not run because the offline image inventory was un
 with no Burmese record in the release, a match would need a mislabelled record.
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261217-W52.bench-expand-strata-asia-mena-n24-burmese-freeze.md) · [CHURRO-DS audit](n24-nandisena-churro-audit.json).
 
+### N54 — Jawi Malay volume on the customs of the Malay kings (Singapore, 1837)
+
+Forty pages of a Jawi (Arabic-script Malay) volume titled *The customs of the Malay kings
+especially concerning child birth* in the Wikimedia Commons and Malay Wikisource records. Commons
+credits the text to Abdullah bin Abdul Kadir and dates the volume to 1837; the Malay Wikisource
+index files it among manuscripts copied in Singapore. It is a continuous court narrative in a
+careful calligraphic Jawi hand, with the page number written above the text block. Jawi is new to
+the benchmark. The World/Eras entry anchors Singapore; the scan shows no imprint.
+[Commons file](https://commons.wikimedia.org/wiki/File:The_customs_of_the_Malay_kings_especially_concerning_child_birth.pdf) ·
+[Malay Wikisource index](https://ms.wikisource.org/wiki/Indeks:The_customs_of_the_Malay_kings_especially_concerning_child_birth.pdf) ·
+[HathiTrust record](https://catalog.hathitrust.org/Record/002121448) ·
+[GeoNames](https://www.geonames.org/1880252/republic-of-singapore.html).
+
+Each reference is the pinned Malay Wikisource revision of its page, drawn only from pages at
+Validated status (level 4). The page histories show revisions by at least two contributors on every
+drawn page; the validators are Agus Damanik (18 pages), Hadithfajri (14), Hakimi97 (6) and Tofeiku (2).
+The builder removes the page header, and the transcribers keep each page as one run of text, so the
+reference has no line breaks. Pages with other markup, and the eleven pages that stop at Proofread
+(level 3), are excluded, never amended; the draw takes 40 of the 69 eligible pages spread evenly
+through the volume. The images are the Google scan rendered at 150 ppi from the PDF's
+JPEG 2000 streams (1151 × 1561 pixels); they carry the digitiser's banner at the foot, and images
+are not published. The text transcriptions are CC BY-SA 4.0; the 1837 scan is public domain.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n54_malay_customs_jawi.py fetch /tmp/n54-api.json
+python3 ArchiveProcessor/scripts/segbench/corpus/n54_malay_customs_jawi.py freeze \
+  /path/to/customs.pdf /tmp/n54-api.json /tmp/w52-n54-stage
+```
+
+Pinned CHURRO-DS (`cbeaba69`, 107 shards, 99,491 records, text and metadata columns): @@CHURRO@@
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-asia-mena-n54-jawi-freeze.md) · [CHURRO-DS audit](n54-malay-customs-churro-audit.json).
+
 ### N49 — Arabic linguistic lecture printed in Tunis (1931)
 
 Twenty-two body pages (printed pages 3–24, leaves 7–28) of *Ḥayāt al-lugha

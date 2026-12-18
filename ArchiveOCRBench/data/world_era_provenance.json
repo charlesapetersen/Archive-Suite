@@ -680,6 +680,13 @@
       "precision": "regional_anchor",
       "basis": "The draw spans five BULAC manuscripts from across the Maghreb (a Wazzan hagiography from Morocco, the Algerian autobiography of Abū Raʾs and a history of Ṣāliḥ Bey of Constantine, and two Tunisian and Libyan chronicles). Nine of the twenty pages come from the Tunisian chronicles, so GeoNames 2464470 (Tunis) anchors the region; the catalogue does not record where each copy was made."
     },
+    "N54": {
+      "lon": 103.85007,
+      "lat": 1.28967,
+      "place": "Singapore",
+      "precision": "regional_anchor",
+      "basis": "The Malay Wikisource index files the volume under manuscripts copied in Singapore and the Commons description dates it to 1837 and credits Abdullah bin Abdul Kadir, who worked in Singapore. The scan shows no imprint, so the pin anchors Singapore (GeoNames 1880252)."
+    },
     "L37": {
       "lon": 47.53613,
       "lat": -18.91368,

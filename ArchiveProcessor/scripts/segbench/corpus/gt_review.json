@@ -601,6 +601,15 @@
       "sha256": "253d7f74588fb22e3780a8960f4326470420433e3c4672b3539a1697849b8c13",
       "review_evidence": "Scholarly semi-diplomatic edition of 208 letters (IGHB archive, Salvador) published as a book by a university press, organised by Zenaide de Oliveira Novais Carneiro with named text editors (Mariana Fagundes de Oliveira, Klebson Oliveira, Adilson Silva de Jesus) and proof review. From PDF page 190 on each page holds one facsimile image beside the edition of exactly that page, so text and scan pair deterministically. The draw rule (pages with one image of at least 500 px; reference = body-size non-italic text, italic expansions, descriptions and folio labels dropped; drop pages with footnotes, editorial marks or under 150 characters; keep letters whose CE-DOHS catalogue place is Brazilian; one page per letter in SHA-256 order of 'Carta N', then second pages, to 40) was fixed from a font and image census before any reader ran. Two independent extractions gave identical image and reference hashes for all 40 pages. The publisher's server no longer answers, so the source PDF is the Internet Archive capture of 2021-08-12 (SHA-256 ba993f9e50f785875de074e54cbed98e027c82d73df90091cf2121cbb93f6151). All rights reserved; publish_image false; third South American European-language source allowed once by the owner on 2026-12-17.",
       "publisher_work": "http://www5.uefs.br/cedohs/xml/corpora.html"
+    },
+    "N54": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Malay Wikisource contributors",
+      "url_field": "reference_url",
+      "host": "ms.wikisource.org",
+      "sha256": "1b3f294c86d9995278dc8b2ab3636d9b4f5aec65f825edc102d40f2b81f9b61e",
+      "review_evidence": "40 pinned Validated (level 4) revisions of Malay Wikisource pages (2023-12 to 2026-02). The page histories show revisions by at least two contributors on every drawn page (validators: Agus Damanik 18, Hadithfajri 14, Hakimi97 6, Tofeiku 2). Rendered mechanically from the published text; pages with other markup, illegible-word placeholders, or only Proofread (level 3) status were excluded, not amended.",
+      "publisher_work": "https://ms.wikisource.org/wiki/Indeks:The_customs_of_the_Malay_kings_especially_concerning_child_birth.pdf"
     }
   },
   "readme_sha256": "86345bd60a43d2f1a7f009914b0108e4e5a868646d07ac6703d4deb3955c7757",
@@ -643,6 +652,7 @@
     "l19_livingstone_diary.py": "5bb9c17c976084e22b879889fbede47770134d636375e91d162b7d2f2ef7155f",
     "l20_baissac_mauritian_creole.py": "f4452b7a59e3706ff28489fda8ab4e5ea83ad24587f016325d5258552d844735",
     "l21_hassall_letterbook.py": "7d8ea82ed9d2f5ae5650f09b881a359f0d0e3c7549afaa82b6cfa92b905f745a",
+    "l23_cartas_brasileiras.py": "1254346ff35d8fb93ce9036126dfc4c5ef9743eeb2a5095000764b50e61b3007",
     "l24_parepou_atipa.py": "281f5dbec9057c82c08b27ef29728d7e51cd57136ed48a3ac3cc3afaaa872957",
     "l26_dakota_santee.py": "101a244252ee7e6bc99161c05925afb532636194f34c4b1606831a91c78fa8a6",
     "l27_nordiska_essayer.py": "5118e4bbc5799329e0664522d64b4b63a7ad262d9e288452efb7f4a14946d3f2",
@@ -692,6 +702,7 @@
     "n51_geniza_judaeo_arabic.py": "645af47af9738d2d449172c16a7cb8a9531586ea0db5070474e5dd48276628bd",
     "n52_swahili_jaafari.py": "b8c55d51c4988acfc95296d4976d298807013ec0ef797ab296f21c08569ee3a5",
     "n53_tarima_bulac.py": "3aab6648139b9307531444b5ba63a79f32d38d2012dd465abc555c29e0a25589",
+    "n54_malay_customs_jawi.py": "97c8b36de49ae3e2cca5e97e85f03052cb1635301f6395289b91ef8a114c1746",
     "n7_kokkaron.py": "1529ea50a96c83700927833c127f7c7082d041f4d203fcd7156bb41069524cc6",
     "n7_sol.py": "8daf3af9bc17c127d0ed4573b58908cec9b1a46cab4c09fa977fa8b203e7e34d",
     "open_sweep_collect.py": "b1a8084aa2744e8ee5e47d83a5f16cb3445b3256655d3d1ed737ff5aafa27ff0",
@@ -774,7 +785,6 @@
     "test_src_tapus.py": "6e89a875b7a1cb1301ee387f4663fd4a3e0ae37228e2ecc178ad5e27a9680243",
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
-    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
-    "l23_cartas_brasileiras.py": "1254346ff35d8fb93ce9036126dfc4c5ef9743eeb2a5095000764b50e61b3007"
+    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb"
   }
 }
