@@ -234,6 +234,12 @@ enum SearchablePDF {
         /// Where a page's ink is, for the MRC layering, where `lines` are not on it (a host's
         /// unplaced layer); same convention. Nil, or no entry for a page: its layer's lines.
         inkBoxes: [Int: [SearchableWriter.BoundingBox]]? = nil,
+        /// W52.proc-pdf-kit-surface (`CompressedDocument`). With `lines`, the host's own
+        /// handwritten pages whose reading goes on a page of its own after them, as
+        /// recognition's do (hw-qwen), headed with `textPageReader`. Ignored without `lines`:
+        /// recognition then decides its own text pages.
+        textPages hostTextPages: [SearchableWriter.TextPage] = [],
+        textPageReader: String = "",
         /// W42.stroke-weight-processor (`CompressedPage`). The image is a camera's photo though
         /// its file carries no camera tags (a host's own copy of it): it takes the camera route
         /// `cameraExposed` gives a tagged one. False: the tags decide.
@@ -274,6 +280,10 @@ enum SearchablePDF {
         /// R41 *would* apply. Found by the adversarial review of the adoption that
         /// pushed `591d3f3`.
         digitalTextPageNote: @escaping (String) -> Void = { _ in },
+        /// W52.proc-pdf-kit-surface. The passthrough's own sentence (the pages copied through,
+        /// C29's routing half) on a channel of its own, for a host that reports it apart from
+        /// the rasterised pages. Nil: it goes to `digitalTextPageNote`, as it always has.
+        passedThroughNote: ((String) -> Void)? = nil,
         /// Called at most once per document, when pages were published with lines
         /// the recogniser read only as a garbled box (C53). Logged, like the two above.
         unreadLineNote: @escaping (String) -> Void = { _ in },
@@ -693,8 +703,8 @@ enum SearchablePDF {
         }
         // hw-qwen. The handwritten pages whose reading goes on a page of its own, read now,
         // while the files `recognisePage(at:)` left beside the bitmaps are there.
-        // A host's own lines are its whole layer: it adds no text page.
-        let textPages = lines == nil ? Recogniser.textPages(of: bitmaps) : []
+        // A host's own lines are its whole layer: it adds only the text pages it hands in.
+        let textPages = lines == nil ? Recogniser.textPages(of: bitmaps) : hostTextPages
         // The bilevel bitmaps have been read and compressed; nothing wants them
         // again. Deliberately not the whole directory — the picture pages' JPEGs
         // sit beside them and are the streams the assembly is about to embed.
@@ -1473,7 +1483,8 @@ enum SearchablePDF {
                 // and each text page's letters read back.
                 if !textPages.isEmpty {
                     let withText = work.appendingPathComponent("with-text.pdf")
-                    let reader = settings.model(for: .handwriting).modelReader
+                    let reader = lines == nil ? settings.model(for: .handwriting).modelReader
+                                              : textPageReader
                     let added = try control.adopting { register in
                         try SearchableWriter.insertTextPages(
                             textPages, reader: Prefs.AccurateReader(rawValue: reader)?.name ?? reader,
@@ -1535,7 +1546,7 @@ enum SearchablePDF {
         // one place and the two lists are disjoint by construction: this one is what
         // was kept, the one above is what the passthrough could not reach.
         if !passedThroughPages.isEmpty {
-            digitalTextPageNote(Self.passedThroughPageSummary(passedThroughPages))
+            (passedThroughNote ?? digitalTextPageNote)(Self.passedThroughPageSummary(passedThroughPages))
         }
         // C53: lines Vision returned only as a garbled box are in the file as junk, so
         // they cannot be found or copied, and invariant 1 says to say so.

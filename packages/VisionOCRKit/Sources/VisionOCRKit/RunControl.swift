@@ -5,7 +5,7 @@ import Foundation
 /// `Process.terminate()` has to be callable straight from the click.
 ///
 /// Tracks every in-flight process, since several files run at once.
-final class RunControl: @unchecked Sendable {
+public final class RunControl: @unchecked Sendable {
     private let lock = NSLock()
     private var _cancelled = false
     private var _processes: [ObjectIdentifier: Process] = [:]
@@ -97,7 +97,7 @@ final class RunControl: @unchecked Sendable {
 
     let pdfChildBudget: PDFChildBudget?
 
-    init(pdfChildBudget: PDFChildBudget? = nil) {
+    public init(pdfChildBudget: PDFChildBudget? = nil) {
         self.pdfChildBudget = pdfChildBudget
         #if !SWIFT_PACKAGE
         Self.registryLock.lock()
@@ -106,7 +106,7 @@ final class RunControl: @unchecked Sendable {
         #endif
     }
 
-    var isCancelled: Bool {
+    public var isCancelled: Bool {
         if let pdfChildBudget, (try? pdfChildBudget.check()) == nil { return true }
         lock.lock(); defer { lock.unlock() }
         return _cancelled
@@ -165,7 +165,7 @@ final class RunControl: @unchecked Sendable {
         return _processes.count
     }
 
-    func cancel() {
+    public func cancel() {
         lock.lock()
         _cancelled = true
         let running = _processes.map { ($0.value, _groups[$0.key]) }

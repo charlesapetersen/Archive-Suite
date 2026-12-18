@@ -14,9 +14,9 @@ import PDFKit
 /// Measured on a 300 DPI mixed-raster book scan: OCR of the rebuilt pages
 /// differs from OCR of the untouched original by 0.13% of characters, so the
 /// rebuild costs essentially nothing in recognition quality.
-enum Flattener {
+public enum Flattener {
 
-    enum Mode: String, CaseIterable, Identifiable {
+    public enum Mode: String, CaseIterable, Identifiable, Sendable {
         /// Per page: 1-bit for text, grey for a halftone, colour for anything
         /// with real colour in it. The default, because a single global choice
         /// is wrong every way — forcing 1-bit destroys halftones, forcing grey
@@ -31,15 +31,15 @@ enum Flattener {
         /// a colour original rendered grey on purpose.
         case grayscale
 
-        var id: String { rawValue }
-        var label: String {
+        public var id: String { rawValue }
+        public var label: String {
             switch self {
             case .auto: return "Automatic"
             case .blackAndWhite: return "Black & white"
             case .grayscale: return "Grayscale"
             }
         }
-        var blurb: String {
+        public var blurb: String {
             switch self {
             case .auto: return "1-bit text pages, grey halftones, colour kept where it is."
             case .blackAndWhite: return "Smallest. Flattens photographs to blotches."

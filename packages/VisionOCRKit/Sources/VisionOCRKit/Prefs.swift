@@ -20,21 +20,21 @@ public enum Prefs {
     /// rather than the owner's real `com.cp1.VisionReaderGUI`.
     nonisolated(unsafe) static var previousDomain = "com.cp1.VisionReaderGUI"
 
-    enum Mode: String, CaseIterable, Identifiable {
+    public enum Mode: String, CaseIterable, Identifiable, Sendable {
         // Order is the segmented control's order, and searchable PDF is the
         // reason most people open this app — extracting plain text is the
         // specialist case, not the default one.
         case searchablePDF = "searchable-pdf"
         case text = "text"
 
-        var id: String { rawValue }
-        var label: String {
+        public var id: String { rawValue }
+        public var label: String {
             switch self {
             case .text: return "Extract text"
             case .searchablePDF: return "Searchable PDF"
             }
         }
-        var blurb: String {
+        public var blurb: String {
             switch self {
             case .text:
                 // Verified: mac-ocr's ocr subcommand always rasterises and runs
@@ -55,10 +55,10 @@ public enum Prefs {
     ///
     /// The numbers in `blurb` are measured, not estimated: a page carrying a
     /// photograph, and a 40-document sample for the aggregate. See FEATURES.md.
-    enum PhotoDetail: String, CaseIterable, Identifiable {
+    public enum PhotoDetail: String, CaseIterable, Identifiable, Sendable {
         case maximum, balanced, smallest
 
-        var id: String { rawValue }
+        public var id: String { rawValue }
 
         /// The factor the picture layer is shrunk by.
         var downsample: Int {
@@ -69,7 +69,7 @@ public enum Prefs {
             }
         }
 
-        var label: String {
+        public var label: String {
             switch self {
             case .maximum: return "Maximum"
             case .balanced: return "Balanced"
@@ -77,7 +77,7 @@ public enum Prefs {
             }
         }
 
-        var blurb: String {
+        public var blurb: String {
             switch self {
             case .maximum:
                 return "Keeps all picture detail. Largest files."
@@ -116,19 +116,19 @@ public enum Prefs {
     /// measured 2026-10-14 in 2.5x PDFKit renders, the table's figures read but soften
     /// ("CSs" toward "C5s") and the pencil sheet is all but gone, which is what the
     /// `.sixth` blurb says. The run report names every page stored this way.
-    enum ImageDetail: Int, CaseIterable, Identifiable {
+    public enum ImageDetail: Int, CaseIterable, Identifiable, Sendable {
         case half = 2, third = 3, quarter = 4, sixth = 6, eighth = 8
 
-        var id: Int { rawValue }
+        public var id: Int { rawValue }
 
         /// "1/6": the paper's resolution against the photo's, as the slider shows it.
-        var label: String { "1/\(rawValue)" }
+        public var label: String { "1/\(rawValue)" }
 
         var backgroundDownsample: Int { rawValue }
         var foregroundDownsample: Int { rawValue * 2 }
 
         /// "the rest of the page was stored at …", in the run report.
-        var fraction: String {
+        public var fraction: String {
             switch self {
             case .half: return "a half"
             case .third: return "a third"
@@ -151,7 +151,7 @@ public enum Prefs {
             }
         }
 
-        var blurb: String {
+        public var blurb: String {
             switch self {
             case .half, .third:
                 return "Paper, signatures and pencil keep their texture. Files are larger."
@@ -165,7 +165,7 @@ public enum Prefs {
             }
         }
 
-        static let initial = ImageDetail.sixth
+        public static let initial = ImageDetail.sixth
     }
 
     /// A named bundle of the settings that depend on what the material *is*.
@@ -183,12 +183,12 @@ public enum Prefs {
     /// is deliberately no "currently using preset X" state to get out of sync
     /// with the settings it wrote — `ocrAllPages` is what a setting that only
     /// looks live turns into.
-    enum Preset: String, CaseIterable, Identifiable {
+    public enum Preset: String, CaseIterable, Identifiable, Sendable {
         case newspaper, typescript, photographs, bookScan
 
-        var id: String { rawValue }
+        public var id: String { rawValue }
 
-        var label: String {
+        public var label: String {
             switch self {
             case .newspaper: return "Newspaper"
             case .typescript: return "Typescript"
@@ -209,7 +209,7 @@ public enum Prefs {
         /// what material those defaults suit. That is a reasonable thing for them
         /// to be; claiming a distinguishing behaviour they do not have is not, and
         /// the suite now requires any preset equal to the defaults to say so.
-        var blurb: String {
+        public var blurb: String {
             switch self {
             case .newspaper:
                 return "Dense columns on poor paper — the settings this app already "
@@ -267,7 +267,7 @@ public enum Prefs {
         }
 
         /// One line of feedback for the panel, in the user's terms.
-        func summary(afterChanging changed: [String]) -> String {
+        public func summary(afterChanging changed: [String]) -> String {
             guard !changed.isEmpty else {
                 return "\(label) applied — your settings already matched."
             }
@@ -289,56 +289,65 @@ public enum Prefs {
             Prefs.languageCorrection: "Use spelling and context to help",
         ]
 
-        private func write(to d: UserDefaults) {
+        /// What a preset sets, as values: for a host that keeps its own settings and must not
+        /// write this package's `UserDefaults` (W52.proc-pdf-kit-surface). `write(to:)` writes exactly
+        /// these, so the two cannot drift.
+        public struct Values: Sendable, Equatable {
+            public var rebuildImages: Bool
+            public var useJBIG2: Bool
+            public var joinHyphenated: Bool
+            public var fast: Bool
+            public var rebuildMode: Flattener.Mode
+            public var photoDetail: PhotoDetail
+            public var imageDetail: ImageDetail
+            public var confidence: Double
+            public var languageCorrection: Bool
+        }
+
+        public var values: Values {
             // Every preset wants the layered route and joined hyphens: both are
             // measured wins on every kind of material this app sees (BUGS.md
             // R33, and the hyphen work in FEATURES.md), so neither is a
             // material-dependent choice.
-            d.set(true, forKey: Prefs.rebuildImages)
-            d.set(true, forKey: Prefs.useJBIG2)
-            d.set(true, forKey: Prefs.joinHyphenated)
-            d.set(false, forKey: Prefs.fast)
-
+            //
+            // Automatic page appearance: newspaper pages mix dense text with halftone
+            // photographs, which is exactly the routing decision. Balanced photo detail,
+            // not Maximum: newsprint halftones are coarse to begin with, so half
+            // resolution is close to the original (FEATURES.md records 2x as visually
+            // near-identical on a printed halftone). Confidence 0, keep everything: the
+            // confidence slider's own doc comment makes the case — on a scan a rough
+            // guess at a smudged word is still something you can search for.
+            var v = Values(rebuildImages: true, useJBIG2: true, joinHyphenated: true, fast: false,
+                           rebuildMode: .auto, photoDetail: .balanced, imageDetail: .initial,
+                           confidence: 0.0, languageCorrection: true)
             switch self {
-            case .newspaper:
-                // Automatic: newspaper pages mix dense text with halftone
-                // photographs, which is exactly the routing decision.
-                d.set(Flattener.Mode.auto.rawValue, forKey: Prefs.rebuildMode)
-                // Balanced, not Maximum: newsprint halftones are coarse to begin
-                // with, so half resolution is close to the original (FEATURES.md
-                // records 2x as visually near-identical on a printed halftone).
-                d.set(PhotoDetail.balanced.rawValue, forKey: Prefs.photoDetail)
-                d.set(ImageDetail.initial.rawValue, forKey: Prefs.imageDetail)
-                // Keep everything. The confidence slider's own doc comment makes
-                // the case: on a scan a rough guess at a smudged word is still
-                // something you can search for.
-                d.set(0.0, forKey: Prefs.confidence)
-                d.set(true, forKey: Prefs.languageCorrection)
+            case .newspaper, .bookScan: break
             case .typescript:
-                d.set(Flattener.Mode.auto.rawValue, forKey: Prefs.rebuildMode)
-                d.set(PhotoDetail.balanced.rawValue, forKey: Prefs.photoDetail)
-                d.set(ImageDetail.initial.rawValue, forKey: Prefs.imageDetail)
-                d.set(0.0, forKey: Prefs.confidence)
                 // Off: correction is tuned for prose, and a typescript is full
                 // of names, abbreviations and struck-through text where it has
                 // less to work with. Not measured — stated as the reason so it
                 // can be argued with, and it is one switch to undo.
-                d.set(false, forKey: Prefs.languageCorrection)
+                v.languageCorrection = false
             case .photographs:
-                d.set(Flattener.Mode.auto.rawValue, forKey: Prefs.rebuildMode)
                 // The one preset that spends bytes on pictures.
-                d.set(PhotoDetail.maximum.rawValue, forKey: Prefs.photoDetail)
+                v.photoDetail = .maximum
                 // And a photographed page keeps half its paper, for the same reason.
-                d.set(ImageDetail.half.rawValue, forKey: Prefs.imageDetail)
-                d.set(0.0, forKey: Prefs.confidence)
-                d.set(true, forKey: Prefs.languageCorrection)
-            case .bookScan:
-                d.set(Flattener.Mode.auto.rawValue, forKey: Prefs.rebuildMode)
-                d.set(PhotoDetail.balanced.rawValue, forKey: Prefs.photoDetail)
-                d.set(ImageDetail.initial.rawValue, forKey: Prefs.imageDetail)
-                d.set(0.0, forKey: Prefs.confidence)
-                d.set(true, forKey: Prefs.languageCorrection)
+                v.imageDetail = .half
             }
+            return v
+        }
+
+        private func write(to d: UserDefaults) {
+            let v = values
+            d.set(v.rebuildImages, forKey: Prefs.rebuildImages)
+            d.set(v.useJBIG2, forKey: Prefs.useJBIG2)
+            d.set(v.joinHyphenated, forKey: Prefs.joinHyphenated)
+            d.set(v.fast, forKey: Prefs.fast)
+            d.set(v.rebuildMode.rawValue, forKey: Prefs.rebuildMode)
+            d.set(v.photoDetail.rawValue, forKey: Prefs.photoDetail)
+            d.set(v.imageDetail.rawValue, forKey: Prefs.imageDetail)
+            d.set(v.confidence, forKey: Prefs.confidence)
+            d.set(v.languageCorrection, forKey: Prefs.languageCorrection)
         }
 
         /// The keys any preset may write. Used to check a preset leaves the
@@ -350,11 +359,11 @@ public enum Prefs {
         ]
     }
 
-    enum TextFormat: String, CaseIterable, Identifiable {
+    public enum TextFormat: String, CaseIterable, Identifiable, Sendable {
         case text, json, jsonl
-        var id: String { rawValue }
+        public var id: String { rawValue }
         /// Extension used in the -o '[name].EXT' template.
-        var fileExtension: String { self == .text ? "txt" : rawValue }
+        public var fileExtension: String { self == .text ? "txt" : rawValue }
     }
 
     // Keys are namespaced so they can't collide with SwiftUI's own state.
@@ -768,13 +777,13 @@ public enum Prefs {
     /// concurrently is 3–3.6x faster than one at a time. Gains flatten at the
     /// performance-core count — the efficiency cores contribute almost nothing
     /// and only add contention — so that's the default.
-    static var defaultConcurrency: Int {
+    public static var defaultConcurrency: Int {
         let cores = sysctlInt("hw.perflevel0.logicalcpu")
             ?? max(ProcessInfo.processInfo.activeProcessorCount / 2, 1)
         return min(max(cores, 1), 8)
     }
 
-    static let maxConcurrency = 12
+    public static let maxConcurrency = 12
 
     private static func sysctlInt(_ name: String) -> Int? {
         var value: Int32 = 0
@@ -794,25 +803,25 @@ public enum Prefs {
     ///
     /// Snapshot it once, pass it down.
     public struct Snapshot: Sendable, Equatable {
-        var mode: Mode
-        var textFormat: TextFormat
+        public var mode: Mode
+        public var textFormat: TextFormat
         var besideOriginal: Bool
-        var useJBIG2: Bool
-        var photoDetail: PhotoDetail
-        var imageDetail: ImageDetail = .initial
-        var joinHyphenated: Bool
-        var preserveAnnotations: Bool
+        public var useJBIG2: Bool
+        public var photoDetail: PhotoDetail
+        public var imageDetail: ImageDetail = .initial
+        public var joinHyphenated: Bool
+        public var preserveAnnotations: Bool
 
-        var fast: Bool
-        var languages: String
-        var languageCorrection: Bool
-        var confidence: Double
-        var pdfDPIAuto: Bool
-        var pdfDPI: Int
+        public var fast: Bool
+        public var languages: String
+        public var languageCorrection: Bool
+        public var confidence: Double
+        public var pdfDPIAuto: Bool
+        public var pdfDPI: Int
         var password: String
-        var customWords: String
-        var minTextHeightOn: Bool
-        var minTextHeight: Double
+        public var customWords: String
+        public var minTextHeightOn: Bool
+        public var minTextHeight: Double
         var modelArrangement: ModelArrangement = .off
         var modelReader: String = ""
         /// Nil: newspaper pages are read as the rest (`Prefs.newspaperModelArrangement`).
@@ -829,11 +838,11 @@ public enum Prefs {
         /// Whether this page's model reading goes on a text page after it rather than into its
         /// layer: set by `model(for:)` on a handwritten page only, never by a caller.
         var textPage: Bool = false
-        var modelMemoryGB: Double = Prefs.defaultModelMemoryGB()
+        public var modelMemoryGB: Double = Prefs.defaultModelMemoryGB()
 
         /// The shipped settings without consulting or registering any preferences. Registration below
         /// takes its snapshot values from here too, so host-independent readers use the same defaults.
-        static let defaults = Snapshot(
+        public static let defaults = Snapshot(
             mode: .searchablePDF,
             textFormat: .text,
             besideOriginal: false,

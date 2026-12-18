@@ -286,7 +286,8 @@ public enum Recogniser {
     /// built on it and carries the same correction.
     static func extract(from file: URL, to target: URL,
                         settings: Prefs.Snapshot, password: String? = nil,
-                        isCancelled: () -> Bool = { false }) throws {
+                        isCancelled: () -> Bool = { false },
+                        onPage: (_ done: Int, _ total: Int) -> Void = { _, _ in }) throws {
         struct PageOut {
             let page: Int, width: Int, height: Int
             let observations: [SearchableWriter.Observation]
@@ -302,11 +303,13 @@ public enum Recogniser {
                 out.append(PageOut(page: index + 1, width: image.width, height: image.height,
                                    observations: withoutStrayScript(try recognise(image, settings: settings),
                                                                     languages: settings.languages)))
+                onPage(index + 1, doc.pageCount)
             }
         } else {
             // An image input, which the drop box accepts alongside PDFs. This
             // is the only path where EXIF orientation exists to be honoured —
             // the PDF pages above are rendered by us and have none.
+            if isCancelled() { throw Failure.cancelled }
             guard let source = CGImageSourceCreateWithURL(file as CFURL, nil),
                   let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
             else { throw SearchableWriter.Failure.unreadableSource }
@@ -321,6 +324,7 @@ public enum Recogniser {
                                observations: withoutStrayScript(
                                    try recognise(image, orientation: orientation, settings: settings),
                                    languages: settings.languages)))
+            onPage(1, 1)
         }
 
         func object(_ p: PageOut) -> [String: Any] {

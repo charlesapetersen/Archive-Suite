@@ -42,6 +42,17 @@ photo (the PNG it hands the engine has no tags), so it keeps the photo's stroke 
 Homebrew/MacPorts locations, then the login PATH. The caller supplies those tools and finishes PDF/A metadata;
 copy the resulting PDF streams when finishing or merging, since drawing through Quartz undoes compression.
 
+`CompressedDocument.write(file:output:rebuild:rebuildMode:password:options:control:useHelper:lines:inkBoxes:textPages:textPageReader:progress:)`
+is the whole-document route (W52.proc-pdf-kit-surface): one PDF or image in, one compressed searchable PDF out, by the
+engine's own pipeline — born-digital pages copied through (C29), a scan's own JBIG2 streams kept (C37), the outline,
+crop boxes, page labels and title carried; no PDF/A metadata. Settings are the caller's `Prefs.Snapshot` from
+`Prefs.Snapshot.defaults` (no saved preferences are read; `Prefs.Preset.values` gives a preset as values). With `lines`
+(normalised to `CompressedDocument.renderPage(_:rebuild:)`'s image) nothing is recognised, a page without lines gets an
+empty layer, and `textPages` add handwritten readings on pages of their own. It refuses to write over its input, replaces
+an existing `output` atomically, publishes nothing on failure or `RunControl.cancel()`, and returns the outcome, the
+engine's notes and the before/after bytes. `extractText(from:to:format:…)` writes Vision OCR's `.txt`/`.json`/`.jsonl`;
+`hasEmbeddedText(in:)`, `digitalPageRoutes(in:)` and `isHelperAvailable` answer the batch's questions before a run.
+
 The OCR layer uses an embedded fixed-pitch CID font. `SearchableWriter` fits horizontal runs with PDF `Tz`,
 keeps 0.40 horizontally scaled ems clear before a same-line neighbour, and maps each grapheme to its UTF-16
 sequence through `ToUnicode`. Quartz supplies the visible layer. The writer adds OCR streams to the fresh Quartz
