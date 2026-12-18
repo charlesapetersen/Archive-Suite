@@ -46098,6 +46098,40 @@
     "terms": 0
    },
    {
+    "stratum": "N31",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "N31 prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9773164203017073,
+    "nes_answered": 0.9773164203017073,
+    "median_nes": 0.980611518132708,
+    "word_f1": 0.8943453137278903,
+    "chrf": 0.973584495013595,
+    "cer": 0.022742904397576494,
+    "nes_ci95": [
+     0.9732501703044271,
+     0.9807058857905218
+    ],
+    "word_f1_ci95": [
+     0.8812464503937203,
+     0.9069636727950764
+    ],
+    "chrf_ci95": [
+     0.9679578172768075,
+     0.9783212323459467
+    ],
+    "chars_read": 48017,
+    "truth_chars": 47950,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    },
+    "report": "bench-corpus/ext-n31-hydrogen-20261217.md"
+   },
+   {
     "stratum": "N32",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Telugu body text and headings prompt, low effort",
@@ -46109,6 +46143,40 @@
     "truth_chars": 30359,
     "terms_found": 0,
     "terms": 0
+   },
+   {
+    "stratum": "N32",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "N32 prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.8637087610712555,
+    "nes_answered": 0.8637087610712555,
+    "median_nes": 0.8588804571020445,
+    "word_f1": 0.4357825028607906,
+    "chrf": 0.8767954756845203,
+    "cer": 0.13630948110206645,
+    "nes_ci95": [
+     0.8538556702005488,
+     0.8738907835746976
+    ],
+    "word_f1_ci95": [
+     0.40915077583368437,
+     0.46580508953997907
+    ],
+    "chrf_ci95": [
+     0.8646554116617411,
+     0.8886554977793095
+    ],
+    "chars_read": 30680,
+    "truth_chars": 30359,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    },
+    "report": "bench-corpus/ext-n32-hydrogen-20261217.md"
    },
    {
     "stratum": "N33",
@@ -46124,6 +46192,40 @@
     "terms": 0
    },
    {
+    "stratum": "N33",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "N33 prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9752484972360053,
+    "nes_answered": 0.9752484972360053,
+    "median_nes": 0.9764313813415952,
+    "word_f1": 0.9246374380856945,
+    "chrf": 0.9607134873319836,
+    "cer": 0.024791812812315673,
+    "nes_ci95": [
+     0.9705191717275109,
+     0.9793353202327085
+    ],
+    "word_f1_ci95": [
+     0.9093929181301196,
+     0.937521316985849
+    ],
+    "chrf_ci95": [
+     0.9548503867291596,
+     0.9665973908190584
+    ],
+    "chars_read": 30090,
+    "truth_chars": 29863,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    },
+    "report": "bench-corpus/ext-n33-hydrogen-20261217.md"
+   },
+   {
     "stratum": "N34",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Welsh body text and headings prompt, low effort",
@@ -46135,6 +46237,40 @@
     "truth_chars": 84551,
     "terms_found": 0,
     "terms": 0
+   },
+   {
+    "stratum": "N34",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "N34 prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9975810955116552,
+    "nes_answered": 0.9975810955116552,
+    "median_nes": 0.9979009103156958,
+    "word_f1": 0.9911597535796768,
+    "chrf": 0.9918231300207824,
+    "cer": 0.0024203921903739353,
+    "nes_ci95": [
+     0.997094239253431,
+     0.9980320963215829
+    ],
+    "word_f1_ci95": [
+     0.9893707823182376,
+     0.9928690156084594
+    ],
+    "chrf_ci95": [
+     0.9903230197646882,
+     0.9932598837018958
+    ],
+    "chars_read": 84556,
+    "truth_chars": 84551,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    },
+    "report": "bench-corpus/ext-n34-hydrogen-20261217.md"
    },
    {
     "stratum": "N35",
@@ -80705,8 +80841,8 @@
      "x": 673.88,
      "y": 201.21,
      "best_cloud": {
-      "nes": 96.89,
-      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "nes": 97.73,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -80718,6 +80854,12 @@
        {
         "nes": 96.89,
         "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 97.73,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
         "scope": "stratum",
         "parent_stratum": null
        }
@@ -80929,8 +81071,8 @@
      "x": 688.16,
      "y": 208.4,
      "best_cloud": {
-      "nes": 84.33,
-      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "nes": 86.37,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -80942,6 +81084,12 @@
        {
         "nes": 84.33,
         "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 86.37,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
         "scope": "stratum",
         "parent_stratum": null
        }
@@ -81168,6 +81316,12 @@
         "reader": "GPT-6.2 Sol (Codex subscription)",
         "scope": "stratum",
         "parent_stratum": null
+       },
+       {
+        "nes": 97.52,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
        }
       ],
       "local": []
@@ -81377,8 +81531,8 @@
      "x": 470.4,
      "y": 88.08,
      "best_cloud": {
-      "nes": 99.73,
-      "reader": "GPT-6.2 Sol (Codex subscription)",
+      "nes": 99.76,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
       "scope": "stratum",
       "parent_stratum": null
      },
@@ -81390,6 +81544,12 @@
        {
         "nes": 99.73,
         "reader": "GPT-6.2 Sol (Codex subscription)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 99.76,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
         "scope": "stratum",
         "parent_stratum": null
        }
