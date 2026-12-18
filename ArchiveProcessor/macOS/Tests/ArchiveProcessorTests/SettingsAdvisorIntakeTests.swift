@@ -27,22 +27,23 @@ final class SettingsAdvisorIntakeTests: XCTestCase {
         let local = caveats([.japanese: 100], staysOnMac: true)
         XCTAssertEqual(local.count, 1)
         XCTAssertTrue(local[0].contains("Qwen3-VL 8B"))
-        XCTAssertTrue(local[0].contains("70.57%"))
-        XCTAssertTrue(local[0].contains("N7"))
+        XCTAssertFalse(local[0].contains("%"), "the withdrawn N7 figures stay out (owner, 2026-12-16)")
+        XCTAssertFalse(local[0].contains("N7"))
         XCTAssertTrue(local[0].contains("Pilot older handwriting separately"))
         XCTAssertFalse(local[0].contains("Gemini"))
 
         let online = caveats([.japanese: 2], staysOnMac: false)
         XCTAssertEqual(online.count, 1)
         XCTAssertTrue(online[0].contains("Gemini 4 Hydrogen Low"))
-        XCTAssertTrue(online[0].contains("88.07%"))
+        XCTAssertFalse(online[0].contains("N7"))
+        XCTAssertFalse(online[0].contains("88.07%"))
         XCTAssertTrue(online[0].contains("53.06%"))
         XCTAssertTrue(online[0].contains("E13 earthquake chronicle"))
     }
 
     func testKoreanPilotChecksBothWritingSystemsAndColumnOrder() {
         let online = caveats([.korean: 33], staysOnMac: false).joined()
-        for words in ["five Korean pages", "Hangul and Hanja", "column order", "74.77%", "N9 historical print"] {
+        for words in ["five Korean pages", "Hangul and Hanja", "column order", "73.64%", "N9 historical print"] {
             XCTAssertTrue(online.contains(words), words)
         }
         let local = caveats([.korean: 33], staysOnMac: true).joined()
@@ -52,7 +53,7 @@ final class SettingsAdvisorIntakeTests: XCTestCase {
 
     func testPersianMeasurementIsLimitedToQajarMaterial() {
         let online = caveats([.persianOttomanUrdu: 8], staysOnMac: false).joined()
-        for words in ["five pages", "right-to-left", "Qajar Persian print", "92.10%", "39 printed pages"] {
+        for words in ["five pages", "right-to-left", "Qajar Persian print", "93.39%", "36 printed pages", "one handwritten decree"] {
             XCTAssertTrue(online.contains(words), words)
         }
         let local = caveats([.persianOttomanUrdu: 8], staysOnMac: true).joined()
@@ -92,7 +93,8 @@ final class SettingsAdvisorIntakeTests: XCTestCase {
         XCTAssertNil(blocker(true, "qwen3-vl-8b-mlx4", []))
         XCTAssertNil(blocker(true, "cascade", ["qwen3-vl-8b-mlx4"]))
         let vision = blocker(true, "apple-vision", [])
-        XCTAssertTrue(vision?.contains("0.29%") == true)
+        XCTAssertTrue(vision?.contains("does not read vertical columns") == true)
+        XCTAssertFalse(vision?.contains("%") == true, "the withdrawn N7 Vision figure stays out")
         XCTAssertEqual(blocker(true, "cascade", ["other", "apple-vision"]), vision)
 
         let notes = caveats(verticalText: true, runsAppleVision: true).joined()

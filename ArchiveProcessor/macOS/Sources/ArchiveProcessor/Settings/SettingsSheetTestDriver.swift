@@ -1077,7 +1077,7 @@ enum SettingsSheetTestDriver {
         }
         let visionBlockers = vertical.solution.blockers("reading", "apple-vision")
         check("9h vertical intake leaves Vision out of the preview and its fallbacks",
-              !includesVision && visionBlockers.contains { $0.contains("0.29%") })
+              !includesVision && visionBlockers.contains { $0.contains("does not read vertical columns") })
         let stored = SettingsAdvisor.save(intake, to: target, store: store, doc: doc(letters), choices: false)
         let reopened = SettingsAdvisor.draft(target, base: SettingsResolver(general: general,
                                              collection: doc(letters)?.collection), pages: 100)

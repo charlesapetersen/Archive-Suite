@@ -52,7 +52,10 @@ enum SettingsAdvisorIntake {
     static let guideTitle = "Historical OCR Guide"
     static let guideURL = URL(string: "https://github.com/charlesapetersen/Archive-Lab/blob/main/docs/HISTORICAL_OCR_GUIDE.md")!
 
-    private static let verticalVisionWarning = "Apple Vision scored 0.29% text similarity on 40 Meiji Japanese spreads (ArchiveOCRBench N7)."
+    // The app's vertical-text check called all 40 Meiji spreads it was tested on vertical and none of 1,335 horizontal,
+    // non-CJK or blank pages (`segbench-results/vertical-script-check.md`). The N7 reader scores this once quoted were
+    // withdrawn by the 2026-12-14 integrity audit (owner, 2026-12-16: drop them).
+    private static let verticalVisionWarning = "Apple Vision does not read vertical columns, so choose another reader for these pages."
     static let diplomaticCaveat = "Readers can silently modernize spelling. Ask for the original spelling where your reader accepts instructions, and check names, dates and spellings against the scans."
 
     static func verticalReadingBlocker(verticalText: Bool, routeID: String, stages: [String] = []) -> String? {
@@ -78,20 +81,21 @@ enum SettingsAdvisorIntake {
     }
 
     private static func pilot(for script: CollectionScript, staysOnMac: Bool) -> String? {
-        // N7: ext-n7-qwen3-vl-8b.md, ext-wave1-hydrogen-20261213.md.
-        // E13: ext-e13-gpt-6.2-sol.md. N9: ext-wave4-hydrogen-20261214.md.
-        // N8: ext-wave3-hydrogen-20261213.md. N25: ext-n25-gpt-6.2-sol.md.
+        // N7 carries no figure: its earlier draws were withdrawn (2026-12-14 audit) and the refrozen set has no Mac-local
+        // reading yet (owner, 2026-12-16). E13: ext-e13-gpt-6.2-sol.md. N9: ext-clean-print-b3.md (Sol, 40 pages).
+        // N8: ext-n8-hydrogen-20261217.md (Hydrogen with its own Qajar prompt, 37 pages; not a prompt-matched
+        // comparison with Sol). N25: ext-n25-gpt-6.2-sol.md.
         switch script {
         case .japanese:
             if staysOnMac {
-                return "For Meiji vertical print, try Qwen3-VL 8B on this Mac after downloading it. It scored 70.57% text similarity on ArchiveOCRBench N7. Test five pages and check column order. Pilot older handwriting separately."
+                return "For Meiji vertical print, try Qwen3-VL 8B on this Mac after downloading it. Test five pages and check column order. Pilot older handwriting separately."
             }
-            return "For Meiji vertical print, try Gemini 4 Hydrogen Low on five pages (88.07% text similarity, ArchiveOCRBench N7). For older handwritten kuzushiji, pilot separately. GPT-6.2 Sol Low reached only 53.06% on the E13 earthquake chronicle."
+            return "For Meiji vertical print, try Gemini 4 Hydrogen Low on five pages and check column order. For older handwritten kuzushiji, pilot separately. GPT-6.2 Sol Low reached only 53.06% on the E13 earthquake chronicle."
         case .korean:
-            let evidence = staysOnMac ? "" : " GPT-6.2 Sol Low scored 74.77% text similarity on ArchiveOCRBench N9 historical print."
+            let evidence = staysOnMac ? "" : " GPT-6.2 Sol Low scored 73.64% text similarity on ArchiveOCRBench N9 historical print."
             return "Pilot five Korean pages. Check that the reader keeps both Hangul and Hanja and follows the original column order." + evidence
         case .persianOttomanUrdu:
-            let evidence = staysOnMac ? "" : " For Qajar Persian print, try Gemini 4 Hydrogen Low (92.10% text similarity on ArchiveOCRBench N8, a set of 39 printed pages and one handwritten document)."
+            let evidence = staysOnMac ? "" : " For Qajar Persian print, try Gemini 4 Hydrogen Low (93.39% text similarity on ArchiveOCRBench N8, a set of 36 printed pages and one handwritten decree)."
             return "Pilot five pages of the particular script and hand you have. Check right-to-left order and letter forms." + evidence
         case .javanese:
             return "Pilot five representative pages before running the batch. Check that the output uses the original script and marks unreadable passages. On ArchiveOCRBench N25, the tested reader returned Javanese letters on just 7 of 40 pages."

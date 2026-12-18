@@ -4,8 +4,8 @@ import ImageIO
 import Vision
 
 /// W50.rc-proc-vertical-cjk-warning (owner, 2026-12-09: "Queue for 1.0. This is important.") — Apple Vision reads
-/// no vertical columns: on N7's 40 Meiji spreads it returned 61 of 15,347 characters
-/// (`segbench-results/bench-corpus/ext-n7-apple-vision.md`), and the page said only that no text came back. When
+/// no vertical columns (its N7 bench figure was withdrawn by the 2026-12-14 integrity audit and is no longer quoted),
+/// and the page said only that no text came back. When
 /// Vision reads almost nothing on a page, this asks Vision's text-region detector whether the page is set in
 /// columns: a page of vertical columns gives long text lines once it is turned a quarter, and few upright. A page
 /// stored sideways gives the same geometry, so the turned page is then also read: a sideways page of a script Vision
@@ -31,11 +31,10 @@ enum VerticalScript {
     /// carries the reason only; the readers and settings path, which change, are `advice`, shown in the app.
     static let message = "This page looks like vertical Japanese or Chinese, which Apple Vision cannot read."
 
-    /// The readers the bench measured on the 40 N7 spreads, as the app shows them: Claude Sonnet 5.5 82.48% NES,
-    /// Qwen3-VL 8B on this Mac 70.57% (`ext-n7-claude-sonnet.md`, `ext-n7-qwen3-vl-8b.md`). NES is a similarity
-    /// score, not a share of characters.
-    static let advice = "On vertical Meiji print, Claude Sonnet 5.5 scored 82% and Qwen3-VL 8B, which runs on this Mac, 71%. "
-        + "Choose a reader under Settings › Processing › Reader and process the page again."
+    /// Readers that read vertical columns, named without figures: the N7 scores once quoted here were withdrawn by the
+    /// 2026-12-14 integrity audit (owner, 2026-12-16: drop the N7 numbers until a rebuilt figure returns).
+    static let advice = "On vertical Meiji print, try a reader that reads columns, such as Claude Sonnet 5.5 or Qwen3-VL 8B, "
+        + "which runs on this Mac. Choose one under Settings › Processing › Reader and process the page again."
 
     /// A file's row when Vision kept a few characters of a vertical page.
     static let rowNote = "Looks like vertical Japanese or Chinese, which Apple Vision cannot read"
