@@ -85,6 +85,7 @@ struct ScannedPDFSetupWizard: View {
         }
         .padding(20)
         .frame(width: 520)
+        .accessibilityElement(children: .contain)   // so the id names the sheet without replacing its controls' own
         .accessibilityIdentifier("ap.scannedPDF.wizard")
         .onAppear { keyed = ScannedPDFReaderSection.keyedProviders() }
         .onReceive(NotificationCenter.default.publisher(for: .apiKeyChanged)) { _ in
@@ -276,7 +277,8 @@ struct ScannedPDFSetupWizard: View {
                     .accessibilityIdentifier("ap.scannedPDF.wizard.languageCorrection")
             }
             Section {
-                DisclosureGroup("More options", isExpanded: $showsMore) {
+                // The app's own disclosure (a chevron button), as in Settings: reachable by keyboard and by the UI suite.
+                FormDisclosure(title: "More options", identifier: "ap.scannedPDF.wizard.moreOptions", isExpanded: $showsMore) {
                     Toggle("Keep highlights and notes", isOn: $draft.preserveAnnotations)
                         .accessibilityIdentifier("ap.scannedPDF.wizard.preserveAnnotations")
                     Toggle("Link printed footnotes and endnotes", isOn: $draft.linkPrintedNotes)
@@ -292,7 +294,6 @@ struct ScannedPDFSetupWizard: View {
                         .accessibilityIdentifier("ap.scannedPDF.wizard.facingSpreadOrder")
                     }
                 }
-                .accessibilityIdentifier("ap.scannedPDF.wizard.moreOptions")
             }
         }
     }

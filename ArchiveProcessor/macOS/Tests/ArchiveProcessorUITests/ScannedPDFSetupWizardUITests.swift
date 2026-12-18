@@ -53,6 +53,16 @@ final class ScannedPDFSetupWizardUITests: XCTestCase {
         row.click()
     }
 
+    private func scrollToReveal(_ target: XCUIElement, in scroll: XCUIElement) {
+        guard scroll.exists else { return }
+        for _ in 0..<12 {
+            let viewport = scroll.frame
+            let frame = target.frame
+            if viewport.contains(frame) && target.isHittable { return }
+            scroll.scroll(byDeltaX: 0, deltaY: frame.maxY > viewport.maxY ? -160 : 160)
+        }
+    }
+
     private func result(_ app: XCUIApplication) -> String {
         let text = element(app, "ap.uitest.scannedPDFSetup")
         XCTAssertTrue(text.waitForExistence(timeout: 10), app.debugDescription)
@@ -83,10 +93,15 @@ final class ScannedPDFSetupWizardUITests: XCTestCase {
         let note = element(app, "ap.scannedPDF.wizard.presetNote")
         XCTAssertTrue(note.waitForExistence(timeout: 5))
         XCTAssertTrue(label(note).contains("Photos applied — changed Photo detail, Photographed pages."), label(note))
-        let triangle = app.disclosureTriangles.firstMatch
-        if triangle.exists { triangle.click() } else { app.staticTexts["More options"].firstMatch.click() }
+        let more = element(app, "ap.scannedPDF.wizard.moreOptions")
+        XCTAssertTrue(more.waitForExistence(timeout: 5), app.debugDescription)
+        let scroll = element(app, "ap.scannedPDF.wizard").scrollViews.firstMatch
+        scrollToReveal(more, in: scroll)
+        more.click()
         let notes = element(app, "ap.scannedPDF.wizard.linkPrintedNotes")
         XCTAssertTrue(notes.waitForExistence(timeout: 5), app.debugDescription)
+        scrollToReveal(notes, in: scroll)
+        XCTAssertTrue(notes.isHittable, app.debugDescription)
         notes.click()
         takeShot(app, name: "w52-scanned-pdf-wizard-3-size-extras")
         element(app, "ap.scannedPDF.wizard.done").click()

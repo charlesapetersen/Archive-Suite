@@ -6,7 +6,7 @@ closeout: W52.proc-pdf-closeout
 items:
   - 1: W52.proc-pdf-kit-surface (DONE)
   - 2: W52.proc-pdf-helper-bundle (DONE)
-  - 3: W52.proc-pdf-settings-wizard (OPEN)
+  - 3: W52.proc-pdf-settings-wizard (DONE)
   - 4: W52.proc-pdf-engine (OPEN)
   - 5: W52.proc-pdf-spreads-and-resume (OPEN)
   - 6: W52.proc-pdf-ui (OPEN)
@@ -105,6 +105,7 @@ W52.proc-pdf-helper-bundle ─────────────────�
 - Support applying the 4 `Prefs.Preset` bundles (Book scan, Newspaper, Typescript, Photos) by writing the visible fields and returning the human-readable list of changed settings.
 - Build a compact 3-step `ScannedPDFSetupWizard` (1: Reader choice, 2: Destination & format, 3: File size & extras) reusing Processor's existing measured-route display where applicable and plain historian language throughout.
 - **Done when:** Unit tests verify round-trip persistence, preset deltas, and zero mutation of Archival Photos settings; Tart VM render/XCUITest verifies the 3-step wizard completes and persists.
+- **Shipped (2026-12-18):** `ScannedPDFSettings` / `ScannedPDFSettingsStore` (`DefaultsKeys.scannedPDFSettings` JSON), `ScannedPDFSettings+Readers.swift` (`freshReaderTag`, `ScannedPDFReaderSection`), and 3-step `ScannedPDFSetupWizard` (`FormDisclosure` for "More options", edits a copy and saves on Done only). Verified by `ScannedPDFSettingsTests` (10/10) and Tart VM `ScannedPDFSetupWizardUITests` (2/2, screenshots inspected). Stage 4 & Stage 6 build on these types.
 
 ### Stage 4 — `W52.proc-pdf-engine`
 - Add `ScannedPDFProcessor` (`@MainActor ObservableObject`) and `ScannedPDFJob` in `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/` (or `ScannedPDFProcessor.swift` + `+Extract.swift`).
