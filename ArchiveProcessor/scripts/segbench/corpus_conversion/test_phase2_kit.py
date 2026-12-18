@@ -1,0 +1,73 @@
+"""Unit tests for the Phase 2 Sherlock kit builder."""
+
+import json
+from pathlib import Path
+import sqlite3
+import sys
+import tarfile
+import tempfile
+import unittest
+
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import phase2_kit as K
+import phase2_rotation as R
+
+
+class Phase2KitTest(unittest.TestCase):
+    def _fixture(self, tmp: Path):
+        backup = tmp / "backup"
+        (backup / "Archival Photos").mkdir(parents=True)
+        entries = []
+        for n, colour in enumerate(("white", "black", "red")):
+            path = backup / f"Archival Photos/{n}.png"
+            Image.new("RGB", (60, 30), colour).save(path)
+            entries.append({"action": "convert-image", "sourceTree": "Archival Photos",
+                            "manifestPath": f"Archival Photos/{n}.png", "sha256": f"s{n}",
+                            "bytes": path.stat().st_size, "pageCount": 1, "documentUUID": f"u{n}",
+                            "derivedRelativePath": f"{n}.pdf", "sourceGroup": "ap-loose-image", "itemType": "item"})
+        # A second entry reading the same source page shares its kit row.
+        entries.append({**entries[0], "documentUUID": "u0b", "derivedRelativePath": "0b.pdf"})
+        manifest = {"backupRoot": str(backup), "sourceRootByTree": {"Archival Photos": str(backup)},
+                    "entries": entries}
+        mfile = tmp / "m.json"
+        mfile.write_text(json.dumps(manifest))
+        state = tmp / "state"
+        state.mkdir(mode=0o700)
+        with sqlite3.connect(state / "rotation.sqlite") as db:
+            db.execute(R.SCHEMA)
+            db.executemany("INSERT INTO pages VALUES (?, ?, ?, ?, ?, 0)",
+                           [("s0", 0, 90, 90, None), ("s1", 0, None, 0, None), ("s2", 0, 0, 0, None)])
+        return mfile, state
+
+    def test_build_refuses_unresolved_then_packs_resumably(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            mfile, state = self._fixture(tmp)
+            kit = tmp / "kit"
+            with self.assertRaises(SystemExit):
+                K.build(mfile, state, kit, shard_bytes=1, workers=1, allow_unresolved=False)
+            with sqlite3.connect(state / "rotation.sqlite") as db:
+                db.execute(K.RESOLVED_SCHEMA)
+                db.execute("INSERT INTO resolved VALUES ('s1', 0, 180, 'llmSingle:test', 0)")
+            first = K.build(mfile, state, kit, shard_bytes=1, workers=1, allow_unresolved=False, limit=1)
+            self.assertEqual(first["pages"], 1)
+            result = K.build(mfile, state, kit, shard_bytes=1, workers=1, allow_unresolved=False)
+            self.assertEqual(result["pages"], 3)
+            self.assertEqual(len(result["shards"]), 3)
+            self.assertEqual(result["byRotationRoute"], {"vision+lcnet": 2, "llmSingle:test": 1})
+            self.assertEqual(result["turned"], 2)
+            self.assertTrue(K.verify(kit)["ok"])
+            rows = [json.loads(l) for p in sorted(kit.glob("pages-*.jsonl")) for l in p.read_text().splitlines()]
+            r0 = next(r for r in rows if r["sourceSHA256"] == "s0")
+            self.assertEqual(sorted(d["documentUUID"] for d in r0["documents"]), ["u0", "u0b"])
+            with tarfile.open(kit / r0["shard"]) as tar:
+                data = tar.extractfile(f"{r0['packedSHA256']}.jpg").read()
+            image = Image.open(__import__("io").BytesIO(data))
+            self.assertEqual(image.size, (30, 60))  # turned 90 degrees
+            self.assertEqual(list(kit.glob("*.partial")), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
