@@ -721,6 +721,13 @@
       "place": "Philadelphia (Fayum), Egypt",
       "precision": "provenance",
       "basis": "Twenty-one 3rd-century BCE Ptolemaic Greek documentary papyri (letters, accounts, and memoranda) from the Zenon archive excavated at ancient Philadelphia (Kom el-Kharaba el-Kebir) in the Fayum, Egypt, from the D-Scribes Ground-Truthed Data Set of Zenon Papyri (Marthot-Santaniello & Hodel, Universities of Basel and Bern; Zenodo 6565706, CC BY 4.0). Coordinates follow Pleiades record 737011 for Philadelphia in the Arsinoite nome."
+    },
+    "L38": {
+      "lon": 14.42076,
+      "lat": 50.08804,
+      "place": "Prague, Czech Republic",
+      "precision": "provenance",
+      "basis": "Forty full single-page Czech archival typescripts (1938–1946: 17 March 1938 BeGrenzte Flucht police/border reports and 23 1945–1946 Early Holocaust Testimony protocols) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0). The pin uses Prague coordinates (GeoNames 3067696), where the Jewish Museum in Prague and National Archives Prague hold the majority of the drawn documents (alongside the Moravian State Archives)."
     }
   }
 }

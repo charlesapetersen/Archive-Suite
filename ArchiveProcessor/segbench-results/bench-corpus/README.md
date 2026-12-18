@@ -2511,3 +2511,45 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n57_zenon_papyri.py \
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-africa-north-sahel-n57-zenon-freeze.md).
+
+## L38 — Czech WWII & postwar archival typescripts (EHRI Multilingual Dataset, 1938–1946)
+
+Forty full single-page Czech archival typescripts (17 pages from March 1938
+*BeGrenzte Flucht* Czechoslovak police and border telex reports on the Austrian
+refugee crisis, and 23 pages from 1945–1946 *Early Holocaust Testimony*
+protocols from the Documentation Action at the Jewish Museum in Prague) drawn
+from the `data/czech` sub-corpus of the EHRI Multilingual Dataset
+(European Holocaust Research Infrastructure; Floriane Chiffoleau, Michal
+Frankl, Magdalena Sedlická, Daniela Bartáková et al.; CC BY 4.0). Of the 46
+Czech pages in the repository, 45 meet a fixed completeness rule (`>=12` lines,
+`>=500` chars, `<=140` chars/line, zero empty lines; excluding only the 8-line
+trailing page `EHRI-ET-JMP001_03.xml`), and the builder deterministically picks
+40 evenly spaced ranks sorted by filename. This is the benchmark's first Czech
+stratum, tagged `"track": "depth"` (`W52.bench-expand-depth`).
+[GitHub repository](https://github.com/FloChiff/ehri-dataset) ·
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The reference text is Tier 1 (`external-human-verified`): edited human
+transcriptions from EHRI Online Editions with 19 named institutional scholars
+and archivists in `htr-united.yml`, published as ALTO v4 XML. The builder
+reads `TextLine`s top to bottom (tie-breaking left to right) and NFC-normalizes
+the joined lines without altering any text (91,064 characters across 1,506
+lines on 40 pages). Original Czech diacritics, punctuation, and literal
+typewriter `xxxx` overstrikes are preserved as typed; marginal handwritten
+additions and crossed-out line ends are excluded per EHRI guidelines. Images
+are the original repository JPEGs, dimensions matched to each ALTO XML.
+
+Not a CHURRO-DS upstream corpus: the pinned CHURRO-DS `cbeaba69` audit (all 107
+shards, 99,491 rows) confirmed 0 passage hits (3,584 48-char anchors), 0 image
+SHA-256 hits, 0 intra-draw perceptual matches (780 pairs), 0 manifest
+duplicates, and 0 heldout dev/test perceptual matches (93,600 pairs). Exclude
+the EHRI Kraken models trained on this repository (`czech_nfd_9668.mlmodel`,
+`ehri_nfd_9720.mlmodel`) and any other EHRI-dataset-trained model from scoring
+on `L38`.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/l38_ehri_czech_typescripts.py \
+  /path/to/ehri-czech-xml /tmp/w52-l38-stage
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-l38-ehri-czech-freeze.md).
