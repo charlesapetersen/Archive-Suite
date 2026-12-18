@@ -1,0 +1,97 @@
+{
+  "report": "bench-corpus/ext-b12-lo-20261217.md",
+  "pack_name": "b12-lo-20261217",
+  "candidate": "lightonocr3-4b",
+  "model": "lightonai/LightOnOCR-3-4B",
+  "revision": "b71010f095dc3735de7ee6b9969bff8f8f50b39a",
+  "versions": {
+    "torch": "2.13.0",
+    "transformers": "5.17.0",
+    "vllm": "0.31.0",
+    "docling-core": null
+  },
+  "runtime": "Google Colab L4, vLLM 0.31.0, torch 2.13.0, transformers 5.17.0",
+  "settings": {
+    "adapter": "vllm",
+    "greedy": true,
+    "max_new_tokens": 8192,
+    "max_model_len": 16384,
+    "reduce": "plain",
+    "prompt_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "input_manifest_sha256": "434c4cfc2e9746e01d97739b7730370c28129093c5abb6f9dfdaeb930da03794",
+  "timing": {
+    "pages": 46,
+    "load_seconds": 334.0,
+    "wall_seconds": 831.3,
+    "counts": {
+      "ok": 42,
+      "cap": 4,
+      "error": 0
+    }
+  },
+  "bootstrap": {
+    "unit": "page",
+    "iterations": 10000,
+    "seed": 52
+  },
+  "real_spend_usd": 0,
+  "rows": [
+    {
+      "stratum": "N27",
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "setting": "Whole page, no prompt, greedy (8,192 tok cap)",
+      "pages": 23,
+      "with_text": 23,
+      "nes": 0.7030875544549814,
+      "word_f1": 0.33273773673538143,
+      "chars_read": 20001,
+      "truth_chars": 20708,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.6513255151939658,
+        0.7495382867970426
+      ],
+      "word_f1_ci95": [
+        0.27728966378912906,
+        0.3915189549677558
+      ],
+      "median_nes": 0.7436131386861313,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.7030875544549814,
+      "non_cap_word_f1": 0.33273773673538143,
+      "wall_seconds": 332.45,
+      "report": "bench-corpus/ext-b12-lo-20261217.md"
+    },
+    {
+      "stratum": "N50",
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "setting": "Whole page, no prompt, greedy (8,192 tok cap)",
+      "pages": 23,
+      "with_text": 17,
+      "nes": 0.03472144908957302,
+      "word_f1": 0.0,
+      "chars_read": 48329,
+      "truth_chars": 17141,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.022104498140771582,
+        0.047064593578255785
+      ],
+      "word_f1_ci95": [
+        0.0,
+        0.0
+      ],
+      "median_nes": 0.044654939106901215,
+      "cap_pages": 4,
+      "error_pages": 0,
+      "non_cap_nes": 0.041412481661635296,
+      "non_cap_word_f1": 0.0,
+      "wall_seconds": 525.8,
+      "report": "bench-corpus/ext-b12-lo-20261217.md"
+    }
+  ]
+}
