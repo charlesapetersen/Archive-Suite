@@ -94,7 +94,7 @@ extension ItemFieldExtractor {
 
     private static func readImageFields(_ input: Input) async -> ImageFields? {
         guard !input.pages.isEmpty else { return nil }
-        let pages = capped(Array(input.pages.enumerated()))
+        let pages = capped(Array(input.pages.enumerated()), head: macHeadPages)
         var textPages: [(Int, String)] = []
         var images: [Data] = []
         for (index, page) in pages {

@@ -102,7 +102,8 @@ enum LocalModelsTestDriver {
             let selectedModel = ManagedOCRModel.allCases.first { $0.rawValue == rawModel || $0.shortID == rawModel } ?? .qwen3VL8B
             for (name, ok, detail) in await ManagedLocalOCRContract.realInstallAndRead(
                 scratch: URL(fileURLWithPath: path, isDirectory: true), store: store, model: selectedModel,
-                matchedPages: matchedPages) {
+                matchedPages: matchedPages,
+                itemDocument: ProcessInfo.processInfo.environment["LOCALMODELS_SCRATCH_ITEM_DOC"].map { URL(fileURLWithPath: $0) }) {
                 if name.hasPrefix("NOTE") { lines.append(name) } else { check(name, ok, detail) }
             }
         }

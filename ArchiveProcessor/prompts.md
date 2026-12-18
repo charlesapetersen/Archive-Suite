@@ -381,7 +381,8 @@ page images; the Mac's two local calls below are unchanged (a Local Agent or loc
 tagging and dating calls, on every document with text (never a box or folder label, nor a
 Mac-tagged or human-tagged segment), only on a remote gateway (the measured route: Gemini 3.7 Flash, temperature 0, low
 reasoning, 8,192 tokens) and only with sidecars on. It sends every page's image (the first 8 and the last 2 of a longer
-document, upright, 1,600 px on the long side) and the pages' text, each under `[page i of n]`, cut at 16,000
+document, upright, 1,600 px on the long side; on this Mac, the first 4 and the last 2 at 1,280 px, with the prompt's
+opening naming 4 and 2 — `W52.proc-mac-item-fields-six-page-cap`) and the pages' text, each under `[page i of n]`, cut at 16,000
 characters, in `{text}`. The label definitions are applied to the reply (a letter, memo or telegram has no byline,
 publication or publication date; a letter or telegram no title), then `ItemFieldPolicy` fills only what the bench
 measured clearing the fill rule (`segbench-results/item-fields-score.md`): kind, title and publication on every kind,

@@ -11,10 +11,16 @@ import CoreFoundation
 /// the two): Gemini 3.7 Flash on the gateway, every page's image (the first 8 and the last 2 of a longer document, at
 /// 1,600 px on the long side) and the pages' text with page marks, temperature 0, low reasoning. Scored with the
 /// owner's four sheets folded in (`segbench-results/item-fields-score.md`, "The verdict"). No other route is measured
-/// for it, so no other backend makes the call.
+/// for it, so no other backend makes the call. The on-Mac call reads the first `macHeadPages` instead
+/// (W52.proc-mac-item-fields-six-page-cap).
 public enum ItemFieldExtractor {
     public static let headPages = 8
     public static let tailPages = 2
+    /// W52.proc-mac-item-fields-six-page-cap (owner, 2026-12-18): the on-Mac call sends the first 4 and the last 2 of a
+    /// longer document, the gateway keeps 8 + 2. The worker's worst-case peak falls from 10,596 to 9,371 MB and the
+    /// longest request from 83 s to 52 s, with no field verdict changed on the 12 documents over six pages
+    /// (`segbench-results/item-fields-peak-tradeoff.md`, arm `pages6`).
+    public static let macHeadPages = 4
     public static let imageLongSide = 1600
     /// The characters of the marked text the call sends.
     public static let textCap = 16000
@@ -29,11 +35,11 @@ public enum ItemFieldExtractor {
         "newspaper article", "magazine article", "journal article", "newsletter", "clipping", "report",
     ]
 
-    /// The pages the call sends, in order: all of them, or the first `headPages` and the last `tailPages`
-    /// (`item_fields_retruth.capped`).
-    public static func capped<T>(_ pages: [T]) -> [T] {
-        guard pages.count > headPages + tailPages else { return pages }
-        return Array(pages.prefix(headPages)) + Array(pages.suffix(tailPages))
+    /// The pages the call sends, in order: all of them, or the first `head` and the last `tailPages`
+    /// (`item_fields_retruth.capped`; `item_fields_peak.capped` with `macHeadPages`).
+    public static func capped<T>(_ pages: [T], head: Int = headPages) -> [T] {
+        guard pages.count > head + tailPages else { return pages }
+        return Array(pages.prefix(head)) + Array(pages.suffix(tailPages))
     }
 
     /// The sent pages' text, each under its page mark, as `item_fields_retruth.doc_text` writes it, cut at `textCap`
@@ -60,9 +66,14 @@ public enum ItemFieldExtractor {
         + "or for a long document the first 8 and the last 2), with page marks (it may be noisy). "
         + "No images are given: read the text."
 
+    /// The Mac's prompt: the gateway's, with the text-only opening for the text half, and either opening naming the
+    /// Mac's page cap (`item_fields_peak.prompt_of`, arm `pages6`).
     public static func macPrompt(marked: String, images: Bool) -> String {
-        let tpl = images ? template : template.replacingOccurrences(of: imageOpening, with: textOpening)
-        return tpl.replacingOccurrences(of: "{text}", with: marked)
+        let cap = "the first \(headPages) and the last \(tailPages)"
+        let macCap = "the first \(macHeadPages) and the last \(tailPages)"
+        let opening = (images ? imageOpening : textOpening).replacingOccurrences(of: cap, with: macCap)
+        return template.replacingOccurrences(of: imageOpening, with: opening)
+            .replacingOccurrences(of: "{text}", with: marked)
     }
 
     /// `item_fields_retruth.PROMPT`, byte for byte; `{text}` is the marked text.

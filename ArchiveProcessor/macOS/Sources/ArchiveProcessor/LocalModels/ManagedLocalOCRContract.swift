@@ -247,6 +247,17 @@ enum ManagedLocalOCRContract {
                 && fieldCalls.first?["enable_thinking"] as? Bool == false, "\(Array(fieldCalls))")
         check("6 and its Qwen3.5 4B text half still goes to the server", serverHits.models == [ItemFieldExtractor.macTextModel],
               "\(serverHits.models)")
+        // W52.proc-mac-item-fields-six-page-cap: an eleven-page document sends the first 4 and the last 2 images (the stub
+        // answers the image count as the title); the gateway keeps 8 + 2.
+        let beforeLong = requests().count
+        let long = await ItemFieldExtractor.extract(
+            ItemFieldExtractor.Input(texts: Array(repeating: "Dear Sir", count: 11),
+                                     pages: Array(repeating: (url: page, rotation: 0), count: 11)), via: .mac)
+        var longTitle: String?
+        if case let .mac(image?, _) = long?.outcome { longTitle = image.title }
+        check("6 a long document's item-field image half sends the first 4 and the last 2 pages",
+              requests().dropFirst(beforeLong).first?["images"] as? Int == 6 && longTitle == "6",
+              "\(Array(requests().dropFirst(beforeLong))) \(String(describing: longTitle))")
         // W49.proc-managed-item-fields-text: once Qwen3.5 4B is installed, both halves run through the supervisor (one
         // model loaded at a time) with zero hits to port 8080; removing it returns the text half to port 8080.
         try? await s.install(LocalModelSupervisor.qwen35_4b) { _ in }
@@ -518,7 +529,7 @@ enum ManagedLocalOCRContract {
     /// rendered scratch page read through the app's client. Each line of the page must come back. Never the corpus.
     static func realInstallAndRead(scratch: URL, store: URL?,
                                    model m: ManagedOCRModel = .qwen3VL8B,
-                                   matchedPages: URL? = nil) async -> [(String, Bool, String)] {
+                                   matchedPages: URL? = nil, itemDocument: URL? = nil) async -> [(String, Bool, String)] {
         var out: [(String, Bool, String)] = []
         func check(_ name: String, _ ok: Bool, _ detail: String = "") { out.append(("W49 " + name, ok, detail)) }
         let root = scratch.resolvingSymlinksInPath()
@@ -624,6 +635,43 @@ enum ManagedLocalOCRContract {
         }
         check("managed OCR proof: the worker peaks under the 10 GB ceiling", s.lastPeakBytes > 0
               && gb < LocalModelSupervisor.memoryCeilingGB, String(format: "%.2f GB", gb))
+        if let itemDocument {
+            out += await realItemFieldImagePeak(itemDocument, supervisor: s)
+        }
+        return out
+    }
+
+    /// W52.proc-mac-item-fields-six-page-cap: one real document's item-field image half through the app's own call, in a
+    /// fresh worker, and that worker's lifetime peak. The folder holds the pages as `NN.jpg`, each with its Vision text
+    /// as `NN.txt`, and is only read.
+    private static func realItemFieldImagePeak(_ directory: URL, supervisor s: LocalModelSupervisor) async -> [(String, Bool, String)] {
+        var out: [(String, Bool, String)] = []
+        func check(_ name: String, _ ok: Bool, _ detail: String = "") { out.append(("W52 " + name, ok, detail)) }
+        let root = directory.resolvingSymlinksInPath()
+        let jpegs = ((try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.pathExtension == "jpg" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        guard ["/tmp", "/private/tmp"].contains(root.deletingLastPathComponent().path),
+              root.lastPathComponent.hasPrefix("w52-item-doc."), jpegs.count > ItemFieldExtractor.macHeadPages + ItemFieldExtractor.tailPages else {
+            check("item-field peak proof: a document of more than six pages under /tmp", false, "\(root.path), \(jpegs.count) pages")
+            return out
+        }
+        let texts = jpegs.map { (try? String(contentsOf: $0.deletingPathExtension().appendingPathExtension("txt"), encoding: .utf8)) ?? "" }
+        s.stopAll()
+        let started = ContinuousClock.now
+        let result = await ItemFieldExtractor.extract(
+            ItemFieldExtractor.Input(texts: texts, pages: jpegs.map { (url: $0, rotation: 0) }), via: .mac)
+        let seconds = (ContinuousClock.now - started).components.seconds
+        var image: ItemFieldExtractor.Reading?
+        if case let .mac(read, _) = result?.outcome { image = read }
+        s.stopAll()
+        try? await Task.sleep(for: .seconds(4))
+        let peak = s.lastPeakBytes
+        out.append((String(format: "NOTE item-field image half, %d-page document (first %d + last %d sent): %d s (model load included), worker peak %.0f MB (%.2f GiB)",
+                           jpegs.count, ItemFieldExtractor.macHeadPages, ItemFieldExtractor.tailPages, Int(seconds),
+                           Double(peak) / 1_000_000, Double(peak) / 1_073_741_824), true, ""))
+        check("item-field peak proof: the image half answers", image != nil, "\(String(describing: result?.outcome))")
+        check("item-field peak proof: the worker peaks under the 10 GB ceiling",
+              peak > 0 && Double(peak) / 1_073_741_824 < LocalModelSupervisor.memoryCeilingGB, "\(peak) bytes")
         return out
     }
 

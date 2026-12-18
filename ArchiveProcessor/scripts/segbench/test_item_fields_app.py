@@ -73,6 +73,15 @@ class Prompt(unittest.TestCase):
         self.assertIn(f"static let macImageLongSide = {M.IMAGE_SIDE}", src)
         self.assertIn(f"static let macMaxTokens = {M.MAX_TOKENS}", src)
 
+    def test_mac_page_cap_is_the_measured_pages6_arm(self):
+        # W52.proc-mac-item-fields-six-page-cap: the Mac reads the arm's first 4 + last 2, images and text alike.
+        import item_fields_peak as P
+        side, head, tail = P.ARMS["pages6"]
+        self.assertIn(f"static let macHeadPages = {head}", swift_source())
+        self.assertEqual(tail, R.TAIL_PAGES)
+        self.assertEqual(side, M.IMAGE_SIDE)
+        self.assertIn("capped(Array(input.pages.enumerated()), head: macHeadPages)", swift_source(APP_REQUEST))
+
     def test_kinds_and_scopes_match(self):
         self.assertEqual(swift_set("kinds"), set(IF.KINDS))
         self.assertEqual(swift_set("correspondence"), IF.CORRESP)

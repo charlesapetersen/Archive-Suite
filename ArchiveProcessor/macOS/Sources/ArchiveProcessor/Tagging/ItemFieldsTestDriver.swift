@@ -665,9 +665,10 @@ enum ItemFieldsTestDriver {
         check("4 Mac route: a model on this Mac keeps the separate calls, no one metadata call",
               macUnified.isEmpty, "\(macUnified)")
         check("4 the local tagger and item-field models share one server slot", mlxPeak == 1, "\(mlxPeak)")
-        check("4 Mac route: two exact loopback requests per document, Vision text only on 4B",
-              macRequests.map(\.model) == Array(repeating: [ItemFieldExtractor.macImageModel,
-                                                            ItemFieldExtractor.macTextModel], count: 2).flatMap { $0 }
+        // W50.beta2-proc-r6-tagging-model-by-model: every document's image half, then every document's text half.
+        check("4 Mac route: two exact loopback requests per document, model by model, Vision text only on 4B",
+              macRequests.map(\.model) == [ItemFieldExtractor.macImageModel, ItemFieldExtractor.macImageModel,
+                                           ItemFieldExtractor.macTextModel, ItemFieldExtractor.macTextModel]
               && macRequests.map(\.images).sorted() == [0, 0, 1, 2] && macRequests.allSatisfy(\.ok),
               "\(macRequests)")
         let local = fields(mac, macSources["A"])
