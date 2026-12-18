@@ -456,7 +456,10 @@ def processor_priority(text):
 def edit(plan, action, values):
     plan = plan.resolve()
     with plan.with_name(plan.name + ".lock").open("a+") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        # A parent that already holds this lock (compact-plan.sh upkeep) sets PLAN_LOCK_HELD=1;
+        # taking it again from a new descriptor would block forever.
+        if os.environ.get("PLAN_LOCK_HELD") != "1":
+            fcntl.flock(lock, fcntl.LOCK_EX)
         original = text = plan.read_text()
         if action in ("prioritize-processor", "check-processor-priority"):
             if values:

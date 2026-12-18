@@ -35,7 +35,20 @@ if [ -f "$COORDINATOR" ] && [ "${AUTONOMOUS_COORDINATED_UPKEEP:-}" != 1 ]; then
   python3 "$COORDINATOR" --state "${AUTONOMOUS_STATE:-$HOME/.local/state/archive-autonomous}" \
     --repo "$REPO" --plan "$PLAN" idle -- bash "$0" "$@"
   coord_rc=$?
-  [ "$coord_rc" = 4 ] && { echo "compact-plan: worker in flight — deferred"; exit 0; }
+  if [ "$coord_rc" = 4 ]; then
+    # 2026-12-17 (W52.ops-doc-bloat-trim-and-guard): "idle" needs zero claims, but with several
+    # engine slots the pool is never idle, so this compactor never ran and the plan grew to 227 KB.
+    # Every session writes the plan through plan-edit.sh under this same flock, so holding only the
+    # plan lock is enough to keep a compaction from overlapping a tick/report edit.
+    [ "${COMPACT_REQUIRE_IDLE:-0}" = 1 ] && { echo "compact-plan: worker in flight — deferred"; exit 0; }
+    PLAN_LOCK_HELD=1 AUTONOMOUS_COORDINATED_UPKEEP=1 python3 - "$PLAN.lock" bash "$0" "$@" <<'PYEOF'
+import fcntl, subprocess, sys
+with open(sys.argv[1], "a+") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    sys.exit(subprocess.run(sys.argv[2:], pass_fds=(lock.fileno(),)).returncode)
+PYEOF
+    exit $?
+  fi
   exit "$coord_rc"
 fi
 ARCHIVE="${AUTONOMOUS_SESSION_ARCHIVE:-$REPO/.maintenance/AUTONOMOUS_SESSION_LOG_ARCHIVE.md}"
@@ -645,7 +658,7 @@ PLAN_EDIT="$REPO/ops/autonomous/plan-edit.py"
 [ -f "$PLAN_EDIT" ] || PLAN_EDIT="$(cd "$(dirname "$0")" && pwd)/plan-edit.py"
 if [ -f "$PLAN_EDIT" ] && [ -f "$PLAN" ] && grep -q '^## HOLD QUEUE' "$PLAN"; then
   P4_BEFORE=$(wc -c < "$PLAN")
-  if python3 "$PLAN_EDIT" "$PLAN" archive-answered; then
+  if PLAN_LOCK_HELD="${AUTONOMOUS_COORDINATED_UPKEEP:+1}" python3 "$PLAN_EDIT" "$PLAN" archive-answered; then
     P4_AFTER=$(wc -c < "$PLAN")
     [ "$P4_AFTER" -lt "$P4_BEFORE" ] && echo "compact-plan: archived answered HOLD gates; plan $((P4_BEFORE)) -> $((P4_AFTER)) B"
   else

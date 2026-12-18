@@ -357,3 +357,306 @@ The bug-verification and benchmark trade-off bullets before the same fix, verbat
 
 - **Lean 2-step bug verification & streamlined cross-family reviews (owner, 2026-12-02; updated 2026-12-05):** For suspects, one independent session writes a failing test on unpatched code and fixes the bug in the same session (skip redundant 3rd `-check` sessions once a test proves the defect). On **routine 12-commit cadence passes** (`W49.proc-arch-review`), **alternate** model families (Claude one pass, Codex the next) and rely on failing-test-first as the mechanical refute check — no cross-family ping-pong on routine passes. Keep full **two-family pairing** (cross-family refute-check + independent second-eyes hunt) at **major milestones / pre-RC gates** (`1.0 RC`, `1.1 RC`, `W50.rc-reverify`) and for `W46.measure-review` refute-checks. **No unqueued candidates in `old/`:** write every pending bug candidate directly into `verification/SUSPECTS.md` (tracked by Agent Manager) or queue a concrete refute item in `SUITE_TODO.md` + `.maintenance/AUTONOMOUS_PLAN.md` in the same commit (`check-tracker-sync.sh` enforces this).
 - **Benchmark trade-off & synthesis rule (owner, 2026-12-05):** Whenever a losing benchmark/experiment arm beats the winner by a material margin on a secondary metric (e.g., ≥2 points on Find recall, accuracy, speed, or failure rate), do **not** simply close with "keep A". Diagnose why B won on that metric and check whether an obvious, cheap hybrid captures both. Automatically queue small (`S`, `$0` or `≤$7`), single-item hybrids or obvious improvements in `SUITE_TODO.md` + `.maintenance/AUTONOMOUS_PLAN.md` in the same commit (1.1/`W52`, or `W46` if 1.0-blocking); ask in the Daemon Report only when it is larger, over `$7`, or a genuine product trade-off.
+
+## Rules compacted from CLAUDE.md (W52.ops-doc-bloat-trim-and-guard, 2026-12-17)
+
+Verbatim text moved out of the umbrella `CLAUDE.md` to keep it under budget; the short forms there carry the rule.
+
+```text
+- ⛔ **Withholding a feature for a quality floor is the owner's call (owner, 2026-11-18).** When a measured result falls
+  short of a fill rule, threshold or baseline and the work would withhold, hide, drop or leave unoffered a feature, field or
+  route for that reason, the session records the result and asks in the Daemon Report (needs you) with the figures and
+  what the user would lose; it does not finalize the withholding. Until the owner answers, the feature stays as it was
+  before the item. This covers a feature already shipped that a new figure would take away. Withholdings decided before
+  this rule are listed for his review by `W47.withheld-review`. Record: `13-stage-rules/14-owner-calls.md` call 13.
+```
+
+```text
+- **Lean 2-step bug verification & streamlined cross-family reviews (owner, 2026-12-02; updated 2026-12-05):** one
+  independent session writes a failing test on unpatched code and fixes the suspect in the same session (no 3rd `-check`
+  session once a test proves the defect). Routine 12-commit passes (`W49.proc-arch-review`) **alternate** families (Claude
+  one pass, Codex the next), failing-test-first as the refute check, no cross-family ping-pong. Full **two-family
+  pairing** (cross-family refute-check + independent second-eyes hunt) stays for pre-RC gates (`1.0 RC`, `1.1 RC`,
+  `W50.rc-reverify`) and `W46.measure-review` refute-checks. Pre-commit Tier-2 adversarial reviews also prefer a different open family via `Agent Manager/bin/review-diff`, falling back to same-family on exit 75 (owner, 2026-12-16; Tier-1 stays self-review). **No unqueued candidates in `old/`:** each goes straight into
+  `verification/SUSPECTS.md` (tracked by Agent Manager) or a concrete refute item in `SUITE_TODO.md` +
+  `.maintenance/AUTONOMOUS_PLAN.md`, in the same commit (`check-tracker-sync.sh` enforces it).
+```
+
+```text
+- **Benchmark trade-off & synthesis rule (owner, 2026-12-05):** when a losing benchmark/experiment arm beats the winner
+  by a material margin on a secondary metric (e.g. ≥2 points on Find recall, accuracy, speed or failure rate), do **not**
+  just close with "keep A": diagnose why B won there and check whether an obvious, cheap hybrid captures both. Queue
+  small (`S`, `$0` or `≤$7`) single-item hybrids or obvious improvements automatically in `SUITE_TODO.md` + the plan in
+  the same commit (1.1/`W52`, or `W46` if 1.0-blocking); ask in the Daemon Report only when larger, over `$7`, or a
+  genuine product trade-off.
+```
+
+```text
+**The bench cache** (`~/Library/Caches/ArchiveSuiteRehearsal`; owner, 2026-10-29, after it reached 92 GB and parked
+the engine). An item that completes deletes its own rebuildable scratch there (rendered pages, written PDFs, extracted
+archives, stage copies, a private venv) and records in its DONE entry what it kept and why. It never deletes another
+item's inputs, a retired worktree or an owner session folder. **A training or evaluation pack is not scratch (owner,
+2026-12-16):** the exact pack, split manifest, `freeze.json` and labels behind a kept model or a published figure move
+beside the model in `~/Models/<project>/<model>/pack/` with a verified copy on Archive Test, in the same step that
+archives the model. Before deleting any folder here, search for anything that names its path (a model's conversion
+summary, a results report, an open item); a named folder is kept, not deleted. The `w52-v2-train-full` pack in
+`W52.proc-note-link-vlm-localize/colab-io/` was deleted as stage copies between 8 and 10 Dec 2026 although the model's
+`merge_convert_summary.json` named it, and its 177 validation crops could not be recovered. A bench item that needs PyTorch uses the shared
+environment, `ArchiveProcessor/scripts/segbench/torch-env.sh`, not a venv of its own. The upkeep hook reports the size
+against a budget. Sessions cannot read the owner's OneDrive backup: an item that needs a folder moved there (its
+`MOVED.md`) asks the owner to copy it back, rather than failing or downloading it again. Budgets, the shared
+environment and what may move to the backup:
+[`ops/autonomous/README.md`](ops/autonomous/README.md) §"The bench cache".
+```
+
+```text
+**Owner check sheets point at the text (owner, 2026-10-21).** A sheet that asks the owner to judge text against a
+page image (OCR truth checks, blind re-adjudications, transcription disputes) draws a rough box on the image around
+each place, from the word or line coordinates of whichever route has them. A place with no coordinates gets a
+fallback that still narrows the search (the line, or how far through the page it falls), and the sheet says so.
+A box never reveals which reading is the current truth. The pattern is W46's blind sheet
+(`ArchiveProcessor/scripts/segbench/ocr_truth_bias.py`, commit 938bdccf).
+```
+
+```text
+**Every owner sheet has notes, unasked fields and upright pages** (owner, 2026-11-05), built in before it is
+offered: optional notes per item (`_notes` or `_notes/<id>`; typing never fires answer keys; folded onto the truth row
+and read first by the scoring session, since a note can correct an unasked field or drop an item); every unasked
+truth field listed with its incoming value, related truths included (a letter's sender, recipient and date), the
+header saying they go in as listed; pages and photos upright, not merely PDF-aligned (`segbench/ocr_orient.swift`,
+clear wins turned, close calls by eye, a turn button that turns boxes too, turned pages named).
+Patterns and the incidents behind these rules: [`REFERENCE.md`](REFERENCE.md) §"Owner sheet record".
+```
+
+```text
+- end every `KNOWN_ISSUES.md` bullet you add or reword with its disposition (owner, 2026-11-19): `(queued: TAG)`
+  naming the open item that fixes it, filed in the same commit if none exists; `(accepted: …)` only for fixed history, a measured
+  cost, a provider or platform fact that leaves no choice, or the owner's call (cite it); or `(asked: GATE)` with the owner gate and a Daemon Report entry that asks it. A limit that is
+  only written down is how the Luna label cost went unqueued. `W49.ki-lint` enforces it; `W49.ki-audit-*` cover the
+  older bullets. **A limit the suite could lift at some cost is a choice, not a fact (owner, 2026-11-19):** a
+  "by design", "safe side", "not possible" or "no money for this item" reason with no owner call is `(asked: GATE)`, not
+  accepted. The 2026-11-19 audits accepted 35 such bullets; `17-accepted-review.json` puts them to him;
+```
+
+```text
+- **A fix to something the user sees or to how fast it runs is ticked only once it has been tried in the app
+  (owner, 2026-12-15; mechanically enforced 2026-12-16).** That means a Tart VM run (XCUITest or a sighted pass) for UI, or a measured real batch for
+  speed. `ops/autonomous/plan-edit.sh ... complete` refuses `(uses: vm|machine)` and dogfood items without `--verified "<proof>"` (rejecting unit-tests/code-read-only dodges) or `--partial "<what was not checked>" --followup <OPEN_TAG>` (requiring the follow-up item to exist open in both trackers), requires `--reconciled "<sub-part accounting>"` on multi-part items, and refuses any `*-dogfood-build-*` while a combined in-app check is open.
+  The Round 6 audit found Round 5 fixes ticked on unit tests alone, and the owner kept re-reporting them
+  (`execution-plans/items/W50.beta2-proc-r6-findings.md`).
+```
+
+```text
+- ✅ **Compute & model routing hierarchy (owner, 2026-12-05):** not the gateway by default; prefer, in order, whenever a
+  route serves the task cleanly: (1) **subscriptions** (`$0`: `claude -p`, Codex CLI, Gemini CLI) for benchmarks,
+  experiments, non-benchmark label drafting and model sweeps, within limits and resets, raw replies and pages kept local, bulk
+  page reading on CLI/batch runners rather than subagents; (2) **the owner's Google Colab** (`(cluster: colab)`,
+  `colab_cli_run.py`) for open-weight and GPU work, Sherlock `PREP_ONLY` (`no-sherlock.sh`), every cluster job after a
+  size-and-necessity review in `execution-plans/items/<TAG>.md` and a `$0` dry-run; (3) **the Stanford gateway**
+  (existing relay models only, `$50/mo` PTA, no AI Studio Gemini key); (4) **OpenRouter**, behind a full price estimate,
+  deferred paid runs filed directly as gated queue items in `SUITE_TODO.md` (the legacy [`execution-plans/paid-runs-deferred.md`](execution-plans/paid-runs-deferred.md) ledger was retired 2026-12-17). The `$7/item` ceiling binds (3) and (4). Supersedes the 2026-10-21 "Plan routes wait for the gateway"
+  rule. Full wording: [`REFERENCE.md`](REFERENCE.md) §"Rules compacted from CLAUDE.md (W40.token-fix, 2026-12-10)";
+  cluster rules: its 2026-12-03 section.
+```
+
+```text
+1. Start from the Agent Manager's walkthrough: run
+   `/usr/bin/python3 "/Users/cp1/Claude/Agent Manager/manager.py" walkthrough`. It lists every project's open
+   questions and the work since the last walkthrough; this project's unwalked Daemon Report entries arrive in it
+   through the holds hook. For the detail of each entry, read `## Daemon Report` in
+   `.maintenance/AUTONOMOUS_PLAN.md` (newest-first). It is the **input** to the walkthrough, never the output. Stop
+   at the newest `### ✅ … walkthrough` heading — everything below it is already settled. The full cross-project
+   procedure (a full account of the work first, read from the commit bodies, usage as a share of the weekly window, recording the calls and
+   `walkthrough --mark` without asking, owner 2026-12-02) is in `~/Claude/CLAUDE.md`, section "The walkthrough".
+```
+
+```text
+6. **Then record the outcomes in the plan without asking** (owner, 2026-12-02: "I don't need to be asked"),
+   unless the owner said not to in this walkthrough, and say in one line what was recorded. An answered owner gate is recorded in the plan with
+   `ops/autonomous/plan-edit.sh .maintenance/AUTONOMOUS_PLAN.md approve <GATE> '<the answer>'`; ticking the gate
+   is what unblocks the work. Editing only `SUITE_TODO.md` leaves the gate open and the item waiting, and the
+   holds hook then marks the gate `HALF-RECORDED` (W41.seg-cheap-more, 2026-10-13). Close the walked entries with
+   a `### ✅ <date> — walkthrough done (owner): …` heading above them (`plan-edit.sh PLAN report '<heading>'`).
+   A gate that can only be answered on a set day carries `(not-before: YYYY-MM-DD)` on its HOLD QUEUE line, and
+   the holds hook keeps it out of the menu bar and the walkthrough until then (owner, 2026-11-25; `ops/agent/hooks.py`).
+```
+
+```text
+**Naming:** the section was `## Morning Review` until 2026-08-05, renamed because it happens at any hour.
+Scripts still match both spellings; new writing says **Daemon Report**.
+```
+
+```text
+**Owner directive, 2026-08-01.** No app in this suite has produced data he intends to keep, and **the entire corpus
+predates these apps**. So stop designing for continuity: **no migration paths** (change a schema, don't version it),
+**no backward‑compatible parsing** (a link/tag/PDF format may change shape outright), **no inert‑legacy
+carve‑outs** (rules that exist to avoid disturbing already‑written app output are moot); settings and structure are free to change. Prefer
+the right end state to the compatible one, and say in the commit that no migration was written *because there is
+nothing to migrate*.
+```
+
+```text
+All 1,017 earlier commits were rewritten with `git-filter-repo` (`W29.pub1`–`pub3`). **A commit hash cited in an
+older doc will not resolve**: it is historically accurate and deliberately left alone, so don't "fix" it and don't
+treat a failed `git show <old-sha>` as corruption; find the commit by its message or `git log -S`. One identity in
+`git log` is a merged author spelling, not a squash. Any old clone or worktree is on an unrelated history: re‑clone.
+
+The pre‑rewrite history is a local bundle **outside the repo**:
+`~/Claude/Long term storage/Preserved Bundles/archive-suite-full-backup-2026-08-11.bundle` (**quote the path**).
+**⛔ Never push it, commit it, or merge from it**: it is the un‑scrubbed history and is treated as
+credential‑bearing (it held an OAuth client secret, since deactivated). It is a read‑only archive, not a remote.
+Its older path, the `.gitignore` guard, what changed and how to read it: [`REFERENCE.md`](REFERENCE.md) §"The history
+rewrite — the full record".
+```
+
+```text
+**ZERO-TOLERANCE — public OCR benchmark expansion ground truth ONLY (owner, 2026-12-14; scope clarified 2026-12-16; Tier 2 obscure-source fallback added 2026-12-17).**
+This rule applies **only** to [`W52.bench-lang-script-expand.md`](execution-plans/items/W52.bench-lang-script-expand.md#pre-freeze-memorization--hygiene-gate)
+and its split public OCR language/script/period benchmark expansion strata — **do NOT apply it to other projects
+or to internal model-training/evaluation shelves** (such as footnote/endnote or segmenter models).
+Within `W52.bench-lang-script-expand`: NEVER use an agent or LLM to author, transcribe, check or correct benchmark
+ground truth; pin the external edition and extract it deterministically; no local reference folders, scan-based
+amendments or model-generated substitutes; require at least 20 distinct pages per extension stratum (40 standard).
+Prefer independently published, human-verified ground truth (`external-human-verified`, Tier 1): a peer-reviewed
+dataset paper, an edition with a named scholarly editor, or Wikisource **Validated (level 4, two-contributor)**
+pages (owner, 2026-12-17 Hybrid rule). Wikisource single-proofreader **Proofread (level 3)** pages and mixed
+proofread/validated strata are **Tier 2** (`external-human-unreviewed`). For very obscure
+or under-resourced languages/scripts where no reviewed edition exists, an independently published, human-edited
+source lacking documented review (`external-human-unreviewed`, Tier 2 — never raw machine OCR or LLM output) may
+be admitted if it is page-aligned, original-script, non-scripture, and ≥20 pages, and its Tier 2 status is
+disclosed in `gt_review.json`, the measurement card, and `ArchiveOCRBench` methods. If neither tier exists, DO NOT
+freeze the source. **Copyrighted / non-reproducible sources, sealed extension holdout & public archival transcriptions (owner, 2026-12-17):**
+`ArchiveOCRBench` never publicly displays, redistributes, or transmits scans or reference text (`publish_image: false`),
+and we do not train models on these pages. Under **Option A (Public Core + Sealed Extension Holdout, owner 2026-12-17)**,
+the frozen 895-page baseline remains transparent with source links, while all extension strata are kept as a **sealed holdout**
+on the public `ArchiveOCRBench` site (withholding source titles, shelfmarks, archive URLs, and licence/attribution strings to
+prevent benchmaxing, while surfacing minimal stratum metadata and all measured model scores in the map detail expand).
+Copyrighted or reproduction-restricted material is permitted for this scholarly university-library benchmark (keep scans
+and reference text strictly out of public Git repos and websites, and record the actual rights status internally in `licence`).
+Do not exclude publicly hosted archival transcriptions (such as the Yale Kilpatrick Cherokee manuscripts on
+`Transcribe@Yale`) on cultural-sensitivity grounds.
+```
+
+```text
+If a session is interrupted, the engine preserves its inactive
+checkout intact in `~/.local/state/archive-autonomous/retired-worktrees/`, including ignored results, Git
+administration and staged changes, and removes its worktree registration. A retry receives pointers for
+its own item. Codex and Claude retries (Claude since 2026-12-08) start inside the previous checkout or a restored copy, including uncommitted and
+staged changes (`AGENT_RESUME_WORKTREE`); continue there and reconcile newer main changes before shipping.
+Failed restoration stops the launch instead of silently starting over. These recovery copies are ordinary
+directories and must not be edited or deleted by a session; only the walkthrough moves them to the Trash, once their item is finished (owner, 2026-10-31; `ops/autonomous/README.md` §"The bench cache"). Active or claimed worktrees are left alone.
+```
+
+## AGENTS.md text compacted (W52.ops-doc-bloat-trim-and-guard, 2026-12-17)
+
+```text
+**Reader passes over rendered screens stop early (owner, 2026-11-12).** A wording or layout item that has fresh
+readers judge its offscreen renders (a non-technical reader's pass, a plain-words pass) runs at most three passes,
+and stops after the first pass that finds nothing serious. A fourth needs a reason in the item's notes. List the
+minor findings of the last pass in the DONE entry instead of running another pass for them. W46.settings-sheet ran
+nine passes in 3.6 hours, and by the eighth the serious findings were down to one.
+```
+
+```text
+**Unattended sessions: the host screen is off-limits, mechanically.** Whenever `ARCHIVE_UNATTENDED=1` (the
+daemon always sets it), `.claude/hooks/no-host-gui.sh` hard-DENIES host UITest runs, `launch.sh`/`gui-drive*`/
+`capture-window.sh`/`cliclick`/`osascript`, a windowed Android emulator (use `-no-window`), and the iOS
+Simulator — always naming the VM route to take instead. Don't engineer around a denial: take the VM lane, or
+leave the item for the owner. Interactive sessions are unaffected. **A hook only sees the command string, so
+a wrapper script slips past it** — that is how `./ArchiveNotes/test-smoke.sh` put ArchiveNotesUITests on the
+owner's screen on 2026-07-30. Two more layers close it: smoke scripts select the unit bundle when unattended
+(and Notes now does so on every invocation), and **`ops/autonomous/bin/` holds a PATH shim per screen-reaching binary** —
+`xcodebuild`, `open`, `osascript`, `cliclick`, `emulator` — which the daemon prepends, so the exec is caught
+at any nesting depth. Each refuses only the argv forms that draw (a whole-scheme `xcodebuild test`,
+`open -a`/`open *.app`, an AppleScript that drives an app, any `cliclick`, a windowed `emulator`) and passes
+everything else straight through. The **health gate** sets `ARCHIVE_UNATTENDED=1` itself, because it runs in
+the daemon loop where no PreToolUse hook applies. Related: the unit suites are app-hosted
+(they launch the real `.app`) but draw nothing since 2026-07-30 — each app's local `ArchiveTestHost`.
+```
+
+```text
+3. **An item in `SUITE_TODO.md` is invisible to the daemon until it is mirrored into the plan's queue**, as a
+   one-liner with the tag byte-identical. On 2026-08-13, 27 open items had no plan line, and attribution put
+   every one in a commit in this project's own convention, not an external agent's. The omission happens at
+   filing time, so **whenever you FILE an item, mirror it in the same commit**, whoever you are, and give both
+   lines the same `(lane: …)` (lanes: `ops/autonomous/README.md` §W35.claims; untagged means `suite`, which
+   blocks every other worker, so give `suite` only to an item that edits shared build or test files: trial C).
+```
+
+```text
+6. **Checkpoint-commit at every green point, and remove your worktree.** Uncommitted work is the one thing
+   actually lost here: a worktree removed on 2026-07-29 held ~2,900 uncommitted lines, and on 2026-08-13
+   `W19.q2` sat as 107 passing, uncommitted lines that collided with the daemon. (That 2026-07-29 work is kept
+   on branch `wt/codex-processor-bugfixes-20260712` and in `old/codex-processor-fixes-20260717/`; its live
+   piece shipped as `W23.h5`. Do not merge it.)
+```
+
+```text
+2. **Tick the daemon's plan, not just `SUITE_TODO.md`.** `.maintenance/` is gitignored, and
+   `next-queue-item.sh` walks the plan's `## WORK QUEUE` with "a `[ ]` anywhere wins". Unticked, the daemon
+   redoes finished work (`W15.tu1`, `W15.tu4`, `W16.lan2`) and every dependent reads as blocked.
+```
+
+```text
+- **Worktree-first — mandatory, not optional.** Before *any* edit/build/commit, be in your own git
+  worktree; never work in the primary checkout, even if you think you're the only instance running. Run the
+  idempotent first-step check in [`CLAUDE.md`](CLAUDE.md) → **"Worktree-first"** (it creates
+  `/Users/cp1/Claude/.worktrees/archive-suite/suite-wt-<stamp>` only if you're not already isolated, so it's safe to run every session). Per‑worktree
+  DerivedData (`-derivedDataPath ./build/DD`, already the default in each `launch.sh`) keeps parallel builds
+  from colliding. **Remove your worktree once your work is pushed** so they don't pile up for the owner.
+  **Only ever touch worktrees you created** — another agent's uncommitted WIP is not yours to clean up.
+  If you find a stray worktree carrying uncommitted work, **preserve it before removing anything**, and
+  **never `--force` past a git refusal**.
+```
+
+```text
+- **The Closed Beta app-source freeze is lifted (owner, 2026-12-16 decisions pass; set 2026-12-09).** Any item may
+  change app and package source under the normal review rules (tests, the tried-in-app rule, Tier-2 where there is
+  no undo). No fold-in approval is needed. [`ops/autonomous/beta-freeze.sh`](ops/autonomous/beta-freeze.sh) stays
+  installed but inactive (`ACTIVE=0`); turning it back on is an owner call.
+```
+
+```text
+- **Done = code + docs in the *same commit*.** Ship a `SUITE_TODO.md` item → flip its checkbox (cite the
+  commit); fix/find a bug → update `KNOWN_ISSUES.md`; ship an `execution-plans/` plan → delete it.
+  A UI or speed fix is ticked only once tried in the app: a VM run or a measured real batch (owner, 2026-12-15).
+  `SUITE_TODO.md` is the tracker of record — an unattended run reconciles it *before ending*, never leaning
+  on a private plan file. The owner shouldn't have to catch a stale tracker. (Full rule:
+  [`CLAUDE.md`](CLAUDE.md) → "Docs & backlog convention.")
+```
+
+```text
+**A POLICY change is itself Tier-2, and its blast radius is PROSE.** On 2026-08-13 the change was made in four
+files and the old rule was restated in **ten more** — including the plan's general decision rule,
+`ops/autonomous/README.md`'s reference definition of WS10, and an item spec that still instructed the opposite
+of what the owner had just decided. All ten passed every existing check, because those read checkbox and byte
+state and **none reads prose**. So after changing policy, sweep for RESTATEMENTS, not just the defining file —
+especially `.maintenance/AUTONOMOUS_PLAN.md` and `ops/autonomous/resume-prompt.txt`, which no commit hook can
+see — then run **`ops/autonomous/check-policy-coherence.sh`** and add a rule for what you changed.
+The coherence checker also asserts this heading exists, since a byte-budget trim can delete a policy while every
+phrase check still passes. When you trim a doc, diff what left — a byte count falling is not evidence of compression.
+```
+
+```text
+**NO LONGER a gate — do NOT re-impose it from an older doc:** `Capture/`·`Net/`, finalize/manifest,
+file-writing tag/output, **money**, and `SPEC/tag-format.md`. The per-item rule was written 2026-07-07 on the
+premise that these paths write irreplaceable data; the 2026-08-01 STANDING PREMISE voided it (no app here has
+produced data the owner keeps, and the corpus these paths do not write is the only irreplaceable thing), and
+the signature bought nothing Tier-2 did not — which is why five items sat parked for weeks. His words: on
+money, *"the daemon only spends tiny amounts and the keys are capped"*; on the SPEC, *"nothing real has been
+created by these apps yet."* **Cost discipline is NOT lifted:** cheapest capable model, smallest input set,
+state the cost of a big run. No permission, no blank cheque. **One limit does need permission (owner,
+2026-10-11, raised from $3 on 2026-10-28):** never spend more than $7 of real money on one piece of work (an item across all its sessions)
+without asking him first; over $7, ask in the Daemon Report and move on. Subscription usage is not money.
+```
+
+```text
+⚠️ **Quote every path expansion in a gate script — a worktree hides the bug the gate will hit.** A worktree
+is `…/suite-wt-<stamp>` (no space); the primary checkout is `…/Archive Suite` (**a space**), and
+`health-gate.sh` derives its `ROOT` from its own location, so **the gate only ever runs at the spaced path**.
+An unquoted `$(find …)` or `$VAR` therefore passes every worktree it was developed in and fails *100% of the
+time* in the gate. Collect file lists into arrays (`find -print0` + `while read -r -d ''`), quote everything
+else. This is not hypothetical: it is exactly how the `tag-vocabulary` step parked the run on 2026-08-08
+having never once passed — `W26.gatepath` in `SUITE_TODO_DONE.md`. To verify a gate script the way the gate
+will run it, make your worktree path contain a space.
+```

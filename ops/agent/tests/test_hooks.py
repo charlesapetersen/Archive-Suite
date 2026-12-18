@@ -870,6 +870,15 @@ class Pregate(Fixture):
     def test_no_budget_script_fails_open(self):
         self.assertEqual(self.hook("pregate").returncode, 0)
 
+    def test_one_item_plan_over_twice_its_budget_dispatches_even_with_total_ok(self):
+        self.fake_budget(["context-budget: TOTAL OK 400000 500000"])
+        self.write("execution-plans/items/W1.big.md", "x" * 260000)
+        r = self.hook("pregate", PLAN_BUDGET="125000")
+        self.assertEqual(r.returncode, 10, r.stdout)
+        self.assertIn("execution-plans/items/W1.big.md", r.stdout)
+        self.write("execution-plans/items/W1.big.md", "x" * 200000)
+        self.assertEqual(self.hook("pregate", PLAN_BUDGET="125000").returncode, 0)
+
 
 class Precheck(Fixture):
     def setUp(self):

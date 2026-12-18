@@ -16,32 +16,14 @@ and the GUI verification rules below. Hooks and launch methods vary by agent. Th
 
 ## Ground rules
 
-- **Worktree-first — mandatory, not optional.** Before *any* edit/build/commit, be in your own git
-  worktree; never work in the primary checkout, even if you think you're the only instance running. Run the
-  idempotent first-step check in [`CLAUDE.md`](CLAUDE.md) → **"Worktree-first"** (it creates
-  `/Users/cp1/Claude/.worktrees/archive-suite/suite-wt-<stamp>` only if you're not already isolated, so it's safe to run every session). Per‑worktree
-  DerivedData (`-derivedDataPath ./build/DD`, already the default in each `launch.sh`) keeps parallel builds
-  from colliding. **Remove your worktree once your work is pushed** so they don't pile up for the owner.
-  **Only ever touch worktrees you created** — another agent's uncommitted WIP is not yours to clean up.
-  If you find a stray worktree carrying uncommitted work, **preserve it before removing anything**, and
-  **never `--force` past a git refusal**.
+- **Worktree-first — mandatory, not optional.** Before *any* edit/build/commit, be in your own git worktree, never the primary. Run the idempotent first-step check in [`CLAUDE.md`](CLAUDE.md) → **"Worktree-first"**. Per‑worktree DerivedData (`-derivedDataPath ./build/DD`) keeps parallel builds from colliding. **Remove your worktree once pushed.** **Only ever touch worktrees you created**; if you find a stray one carrying uncommitted work, **preserve it before removing anything**, and **never `--force` past a git refusal**.
 - **After any pull/switch, `xcodegen generate`** (or the app's `bootstrap.sh`) — the `.xcodeproj` is gitignored.
-- **Stay in your lane.** A change scoped to one app touches only that subdir. Loading the *other* app is
-  almost always unnecessary (see the token‑efficiency directive in [`CLAUDE.md`](CLAUDE.md)).
+- **Stay in your lane.** A change scoped to one app touches only that subdir. Loading the *other* app is almost always unnecessary.
 - **Never** write to a real corpus during dev/test (copy to scratchpad); **never** add a tag‑write call
-  outside `ArchiveCore.CoordinatedTagWriter` (Reader's `TagWriter` routes to it). Keep archival source bytes
-  and locations intact. The Reader Core Directive and [catalogue spec](SPEC/catalogue.md#guarded-local-saves-and-recovery)
+  outside `ArchiveCore.CoordinatedTagWriter` (Reader's `TagWriter` routes to it). Keep archival source bytes and locations intact. The Reader Core Directive and [catalogue spec](SPEC/catalogue.md#guarded-local-saves-and-recovery)
   name the audited JSON write boundaries.
-- **The Closed Beta app-source freeze is lifted (owner, 2026-12-16 decisions pass; set 2026-12-09).** Any item may
-  change app and package source under the normal review rules (tests, the tried-in-app rule, Tier-2 where there is
-  no undo). No fold-in approval is needed. [`ops/autonomous/beta-freeze.sh`](ops/autonomous/beta-freeze.sh) stays
-  installed but inactive (`ACTIVE=0`); turning it back on is an owner call.
-- **Done = code + docs in the *same commit*.** Ship a `SUITE_TODO.md` item → flip its checkbox (cite the
-  commit); fix/find a bug → update `KNOWN_ISSUES.md`; ship an `execution-plans/` plan → delete it.
-  A UI or speed fix is ticked only once tried in the app: a VM run or a measured real batch (owner, 2026-12-15).
-  `SUITE_TODO.md` is the tracker of record — an unattended run reconciles it *before ending*, never leaning
-  on a private plan file. The owner shouldn't have to catch a stale tracker. (Full rule:
-  [`CLAUDE.md`](CLAUDE.md) → "Docs & backlog convention.")
+- **The Closed Beta app-source freeze is lifted (owner, 2026-12-16).** Any item may change app and package source under the normal review rules (tests, tried-in-app rule, Tier-2 where there is no undo); no fold-in approval is needed. [`ops/autonomous/beta-freeze.sh`](ops/autonomous/beta-freeze.sh) stays installed but inactive (`ACTIVE=0`); reactivating it is an owner call.
+- **Done = code + docs in the *same commit*.** Ship a `SUITE_TODO.md` item → flip its checkbox (cite the commit); fix/find a bug → update `KNOWN_ISSUES.md`; ship an `execution-plans/` plan → delete it. A UI or speed fix is ticked only once tried in the app: a VM run or measured real batch (owner, 2026-12-15). `SUITE_TODO.md` is the tracker of record; an unattended run reconciles it *before ending*, never leaning on a private plan file. (Full rule: [`CLAUDE.md`](CLAUDE.md) → "Docs & backlog convention.")
 
 ## Independent verification
 
@@ -76,25 +58,14 @@ touch, so these rules are not optional. Each one repairs something that actually
    origin/main`, with `primary="$(dirname "$(git rev-parse --git-common-dir)")"`; never a bare `cd "$REPO"`,
    which is a silent no-op when the variable is unset). The daemon reads the plan from the primary checkout and
    `daemon.sh` installs its scripts from that working tree, so a lagging primary re-installs stale scripts.
-2. **Tick the daemon's plan, not just `SUITE_TODO.md`.** `.maintenance/` is gitignored, and
-   `next-queue-item.sh` walks the plan's `## WORK QUEUE` with "a `[ ]` anywhere wins". Unticked, the daemon
-   redoes finished work (`W15.tu1`, `W15.tu4`, `W16.lan2`) and every dependent reads as blocked.
-3. **An item in `SUITE_TODO.md` is invisible to the daemon until it is mirrored into the plan's queue**, as a
-   one-liner with the tag byte-identical. On 2026-08-13, 27 open items had no plan line, and attribution put
-   every one in a commit in this project's own convention, not an external agent's. The omission happens at
-   filing time, so **whenever you FILE an item, mirror it in the same commit**, whoever you are, and give both
-   lines the same `(lane: …)` (lanes: `ops/autonomous/README.md` §W35.claims; untagged means `suite`, which
-   blocks every other worker, so give `suite` only to an item that edits shared build or test files: trial C).
+2. **Tick the daemon's plan, not just `SUITE_TODO.md`.** `.maintenance/` is gitignored and `next-queue-item.sh` walks the plan's `## WORK QUEUE` (a `[ ]` anywhere wins); unticked, the daemon redoes finished work and every dependent reads as blocked.
+3. **An item in `SUITE_TODO.md` is invisible to the daemon until it is mirrored into the plan's queue**, as a one-liner with the tag byte-identical (on 2026-08-13, 27 open items had no plan line). So **whenever you FILE an item, mirror it in the same commit**, whoever you are, with the same `(lane: …)` on both lines (lanes: `ops/autonomous/README.md` §W35.claims; untagged means `suite`, which blocks every other worker, so use it only for items that edit shared build or test files).
 4. **Irreversible-path findings are gated by TIER-2, not by an owner signature** (lifted 2026-08-13; see
    §*Gating baseline*). Do not re-impose the old per-item rule. Existing grants in
    [`OWNER_AUTHORIZATIONS.md`](OWNER_AUTHORIZATIONS.md) stay a record and their ⛔ constraints still bind.
 5. **A review is queued, not just reported.** Each confirmed finding becomes a `[ ]` item (rule 3 applies);
    cite the baseline sha and the function/symbol, since line numbers go stale; archive the report under `old/`.
-6. **Checkpoint-commit at every green point, and remove your worktree.** Uncommitted work is the one thing
-   actually lost here: a worktree removed on 2026-07-29 held ~2,900 uncommitted lines, and on 2026-08-13
-   `W19.q2` sat as 107 passing, uncommitted lines that collided with the daemon. (That 2026-07-29 work is kept
-   on branch `wt/codex-processor-bugfixes-20260712` and in `old/codex-processor-fixes-20260717/`; its live
-   piece shipped as `W23.h5`. Do not merge it.)
+6. **Checkpoint-commit at every green point, and remove your worktree.** Uncommitted work is the one thing actually lost here (a worktree removed on 2026-07-29 held ~2,900 uncommitted lines; it is kept on branch `wt/codex-processor-bugfixes-20260712` and in `old/codex-processor-fixes-20260717/`. Do not merge it).
 7. **`ops/autonomous/check-handoff.sh` is the definition of "handed off".** It checks rules 1–3 and 6 and
    prints what the daemon would take next; it is also wired into `health-gate.sh` (`W31.handoff-gate`).
 
@@ -116,26 +87,9 @@ irreversible-code categories, not Tier-2 *plus* a named entry in `OWNER_AUTHORIZ
    on this Mac; the session deletes it when the test is done. Publishing, tagging, notarizing and Developer ID signing stay
    the owner's, and the bare `hdiutil` and `gh release` stay blocked.
 
-**NO LONGER a gate — do NOT re-impose it from an older doc:** `Capture/`·`Net/`, finalize/manifest,
-file-writing tag/output, **money**, and `SPEC/tag-format.md`. The per-item rule was written 2026-07-07 on the
-premise that these paths write irreplaceable data; the 2026-08-01 STANDING PREMISE voided it (no app here has
-produced data the owner keeps, and the corpus these paths do not write is the only irreplaceable thing), and
-the signature bought nothing Tier-2 did not — which is why five items sat parked for weeks. His words: on
-money, *"the daemon only spends tiny amounts and the keys are capped"*; on the SPEC, *"nothing real has been
-created by these apps yet."* **Cost discipline is NOT lifted:** cheapest capable model, smallest input set,
-state the cost of a big run. No permission, no blank cheque. **One limit does need permission (owner,
-2026-10-11, raised from $3 on 2026-10-28):** never spend more than $7 of real money on one piece of work (an item across all its sessions)
-without asking him first; over $7, ask in the Daemon Report and move on. Subscription usage is not money.
+**NO LONGER a gate — do NOT re-impose it from an older doc:** `Capture/`·`Net/`, finalize/manifest, file-writing tag/output, **money**, and `SPEC/tag-format.md`. The per-item rule (2026-07-07) assumed these paths write irreplaceable data; the 2026-08-01 STANDING PREMISE voided it, and the signature bought nothing Tier-2 did not (five items sat parked for weeks). His words: on money, *"the daemon only spends tiny amounts and the keys are capped"*; on the SPEC, *"nothing real has been created by these apps yet."* **Cost discipline is NOT lifted:** cheapest capable model, smallest input set, state the cost of a big run. **One limit does need permission (owner, 2026-10-11, raised from $3 on 2026-10-28):** never spend more than $7 of real money on one piece of work (an item across all its sessions) without asking him first; over $7, ask in the Daemon Report and move on. Subscription usage is not money.
 
-**A POLICY change is itself Tier-2, and its blast radius is PROSE.** On 2026-08-13 the change was made in four
-files and the old rule was restated in **ten more** — including the plan's general decision rule,
-`ops/autonomous/README.md`'s reference definition of WS10, and an item spec that still instructed the opposite
-of what the owner had just decided. All ten passed every existing check, because those read checkbox and byte
-state and **none reads prose**. So after changing policy, sweep for RESTATEMENTS, not just the defining file —
-especially `.maintenance/AUTONOMOUS_PLAN.md` and `ops/autonomous/resume-prompt.txt`, which no commit hook can
-see — then run **`ops/autonomous/check-policy-coherence.sh`** and add a rule for what you changed.
-The coherence checker also asserts this heading exists, since a byte-budget trim can delete a policy while every
-phrase check still passes. When you trim a doc, diff what left — a byte count falling is not evidence of compression.
+**A POLICY change is itself Tier-2, and its blast radius is PROSE.** On 2026-08-13 the change was made in four files and the old rule was restated in **ten more** (the plan's decision rule, `ops/autonomous/README.md`'s WS10 definition, an item spec instructing the opposite); all passed every check, because checks read checkbox and byte state, **none reads prose**. After changing policy, sweep for RESTATEMENTS, especially `.maintenance/AUTONOMOUS_PLAN.md` and `ops/autonomous/resume-prompt.txt` (no commit hook sees them), then run **`ops/autonomous/check-policy-coherence.sh`** and add a rule for what you changed. The checker also asserts this heading exists, since a byte-budget trim can delete a policy while every phrase check passes. When you trim a doc, diff what left — a falling byte count is not evidence of compression.
 
 **A genuine behaviour question is still a question.** Where an item says "decide X versus Y" and there is no
 correct answer, bring it to the owner as a *question* at Daemon Report — file it and move on; do not park the
@@ -168,9 +122,7 @@ plan's `## WORK QUEUE` (`ops/autonomous/next-queue-item.sh` walks only that).
 
 ## UI conventions (all three apps)
 
-- **No indeterminate progress bars (owner, 2026-12-15, Round 6).** Never a bar that sweeps back and forth. Show a real
-  bar with actual progress, or a spinner where no count is possible. A progress bar never goes backwards.
-  (queued: `W50.beta2-proc-r6-determinate-bars` replaces the existing ones.)
+- **No indeterminate progress bars (owner, 2026-12-15, Round 6).** Never a bar that sweeps back and forth. Show a real bar or, with no count, a spinner. A progress bar never goes backwards. (queued: `W50.beta2-proc-r6-determinate-bars`.)
 - **No Set, Clear or Add button beside a field (owner, 2026-11-05, notes-1 row 25).** A field applies on Return
   or on leaving it, and an emptied field clears its value; a tag field adds on Return. A field left untouched
   writes nothing, so tabbing past a group's mixed value never overwrites it, and an invalid entry stays in the
@@ -192,14 +144,7 @@ it for **any** ArchiveCore change, not just a Reader one. Run it *yourself* rath
 `health-gate.sh` runs it (`W26.lint-fu`), but that is a backstop every
 `AUTONOMOUS_GATE_EVERY` commits, not a per-change check.
 
-⚠️ **Quote every path expansion in a gate script — a worktree hides the bug the gate will hit.** A worktree
-is `…/suite-wt-<stamp>` (no space); the primary checkout is `…/Archive Suite` (**a space**), and
-`health-gate.sh` derives its `ROOT` from its own location, so **the gate only ever runs at the spaced path**.
-An unquoted `$(find …)` or `$VAR` therefore passes every worktree it was developed in and fails *100% of the
-time* in the gate. Collect file lists into arrays (`find -print0` + `while read -r -d ''`), quote everything
-else. This is not hypothetical: it is exactly how the `tag-vocabulary` step parked the run on 2026-08-08
-having never once passed — `W26.gatepath` in `SUITE_TODO_DONE.md`. To verify a gate script the way the gate
-will run it, make your worktree path contain a space.
+⚠️ **Quote every path expansion in a gate script — a worktree hides the bug the gate will hit.** A worktree path has no space; the primary checkout is `…/Archive Suite` (**a space**), and `health-gate.sh` derives its `ROOT` from its own location, so **the gate only ever runs at the spaced path**. An unquoted `$(find …)` or `$VAR` passes every worktree and fails *100% of the time* in the gate (how `tag-vocabulary` parked the run on 2026-08-08: `W26.gatepath`). Collect file lists into arrays (`find -print0` + `while read -r -d ''`), quote everything else, and give your worktree path a space to verify a gate script.
 
 ### GUI verification — you can drive it yourself; don't punt it to the owner
 
@@ -219,8 +164,7 @@ asking the owner for anything:
 | It **renders / behaves** (layout, interaction, a bug repro) | **Off-screen in the Tart VM** (macOS 27.2 with Xcode 27.2, matching the host) — `ops/gui/vm-gui-runner.sh reader\|notes\|processor xcuitest\|sighted\|both` (XCUITest + a VNC pixel grab; artifacts in `~/.tart-mirror/vm-artifacts/<app>/` → **read the shot**). See `ops/gui/README.md` §3. The host loop (`./launch.sh` + `cliclick` + `ops/gui/capture-window.sh`) does the same job but **takes over the physical screen** — interactive sessions only, with the owner's agreement. |
 | **Subjective taste** (does this look right?), an **API key**, or an **account/device** action | Genuinely owner-only — ask. |
 
-**Focused VM tests are sufficient for small fixes (owner, 2026-11-21).** Run the regression and any focused
-tests needed to cover the affected behavior. Use
+**Focused VM tests are sufficient for small fixes (owner, 2026-11-21).** Run the regression and focused tests covering the behavior. Use
 `VM_KEEP=1 ONLY_TESTING=<App>UITests/<Class>[/<test>] ops/gui/vm-gui-runner.sh <app> xcuitest`
 to keep the guest booted between calls (see [VM runner guide](ops/gui/README.md)). Once those tests pass,
 the VM verification for a small fix is complete. The health gate supplies broader coverage by rotating
@@ -230,26 +174,9 @@ Run a full app suite for an individual fix only when there is a specific reason,
 GUI behavior that focused tests cannot cover or a failure that appears only across test classes. Record the
 reason in the item's notes, then run the suite with `VM_SPLIT=4` so each chunk gets a fresh guest.
 
-**Reader passes over rendered screens stop early (owner, 2026-11-12).** A wording or layout item that has fresh
-readers judge its offscreen renders (a non-technical reader's pass, a plain-words pass) runs at most three passes,
-and stops after the first pass that finds nothing serious. A fourth needs a reason in the item's notes. List the
-minor findings of the last pass in the DONE entry instead of running another pass for them. W46.settings-sheet ran
-nine passes in 3.6 hours, and by the eighth the serious findings were down to one.
+**Reader passes over rendered screens stop early (owner, 2026-11-12).** A wording/layout item judged by fresh readers on offscreen renders runs at most three passes and stops after the first that finds nothing serious; a fourth needs a reason in the item's notes. List the last pass's minor findings in the DONE entry (W46.settings-sheet ran nine passes in 3.6 hours).
 
-**Unattended sessions: the host screen is off-limits, mechanically.** Whenever `ARCHIVE_UNATTENDED=1` (the
-daemon always sets it), `.claude/hooks/no-host-gui.sh` hard-DENIES host UITest runs, `launch.sh`/`gui-drive*`/
-`capture-window.sh`/`cliclick`/`osascript`, a windowed Android emulator (use `-no-window`), and the iOS
-Simulator — always naming the VM route to take instead. Don't engineer around a denial: take the VM lane, or
-leave the item for the owner. Interactive sessions are unaffected. **A hook only sees the command string, so
-a wrapper script slips past it** — that is how `./ArchiveNotes/test-smoke.sh` put ArchiveNotesUITests on the
-owner's screen on 2026-07-30. Two more layers close it: smoke scripts select the unit bundle when unattended
-(and Notes now does so on every invocation), and **`ops/autonomous/bin/` holds a PATH shim per screen-reaching binary** —
-`xcodebuild`, `open`, `osascript`, `cliclick`, `emulator` — which the daemon prepends, so the exec is caught
-at any nesting depth. Each refuses only the argv forms that draw (a whole-scheme `xcodebuild test`,
-`open -a`/`open *.app`, an AppleScript that drives an app, any `cliclick`, a windowed `emulator`) and passes
-everything else straight through. The **health gate** sets `ARCHIVE_UNATTENDED=1` itself, because it runs in
-the daemon loop where no PreToolUse hook applies. Related: the unit suites are app-hosted
-(they launch the real `.app`) but draw nothing since 2026-07-30 — each app's local `ArchiveTestHost`.
+**Unattended sessions: the host screen is off-limits, mechanically.** Whenever `ARCHIVE_UNATTENDED=1` (the daemon and the health gate set it), `.claude/hooks/no-host-gui.sh` hard-DENIES host UITest runs, `launch.sh`/`gui-drive*`/`capture-window.sh`/`cliclick`/`osascript`, a windowed Android emulator (use `-no-window`) and the iOS Simulator, naming the VM route instead. Don't engineer around a denial: take the VM lane or leave the item for the owner. Interactive sessions are exempt. A hook sees only the command string, so a wrapper script slips past it (`./ArchiveNotes/test-smoke.sh` put UITests on the owner's screen, 2026-07-30); two more layers close that: smoke scripts select the unit bundle when unattended, and `ops/autonomous/bin/` PATH shims for `xcodebuild`, `open`, `osascript`, `cliclick` and `emulator` refuse the argv forms that draw (whole-scheme `xcodebuild test`, `open -a`/`open *.app`, app-driving AppleScript, any `cliclick`, a windowed `emulator`). Unit suites are app-hosted but draw nothing (each app's `ArchiveTestHost`).
 
 Rules while driving: point the app at a **scratch copy, never the real corpus** (choosing a folder clobbers the
 owner's root bookmark — see the Reader Core Directive), and quit the app when done

@@ -254,15 +254,13 @@ STEP 5 — RECORD + CLEAN UP. ⚠️ **Do the plan tick IMMEDIATELY after STEP 4
   Append to the Session Log either way, and append anything owner-needed to
   Daemon Report. Remove your worktree only if clean and not `$AGENT_SLOT_WORKTREE` (`git worktree remove "<path>"`); if git
   refuses, leave it and log to Daemon Report.
-  LEFTOVER WORKTREES are yours to settle, not the owner's (owner, 2026-10-06: "The daemon should just make
-  decisions like this itself. I wouldn't know how to evaluate."). When the handoff audit flags ANOTHER session's
-  `suite-wt-*` worktree (under the worktree root) that no process is using (`lsof +D <dir>` empty) and that has not changed in 6 hours:
+  LEFTOVER WORKTREES are yours to settle, not the owner's (owner, 2026-10-06). When the handoff audit flags ANOTHER
+  session's `suite-wt-*` worktree that no process is using (`lsof +D <dir>` empty) and that has not changed in 6 hours:
   commit anything uncommitted ON ITS OWN BRANCH (`git -C <dir> add -A && git -C <dir> commit -m "wip: … saved by
-  worktree cleanup"`), then `git worktree remove <dir>` (it is clean now, so no force), and KEEP the branch — nothing
-  is lost. If the work belongs to an OPEN item, add the branch name to `execution-plans/items/<TAG>.md` so the session
-  that takes the item can start from it (`git worktree add <worktree root>/suite-wt-… <branch>`, then judge it like any draft).
-  Log one line in the Session Log; do not raise it in the Daemon Report. (`plan-edit.sh … complete` sets the plan's "RUN STATUS:"
-  line itself when the queue is empty.)
+  worktree cleanup"`), then `git worktree remove <dir>` (no force) and KEEP the branch. If the work belongs to an OPEN
+  item, add the branch name to `execution-plans/items/<TAG>.md` for the next session to judge like any draft. Log one
+  line in the Session Log; do not raise it in the Daemon Report. (`plan-edit.sh … complete` sets "RUN STATUS:" itself
+  when the queue is empty.)
 
 STEP 6 — STOP — after COMPLETING the item (or if genuinely interrupted/blocked). Never stop voluntarily
   mid-item, and never pick up a second item. ESCALATE: if you judge that the item needs a stronger model or
@@ -286,10 +284,8 @@ SUBAGENTS (owner, 2026-09-28, as in vision-ocr: use more of them). Beyond the Ti
     reasoned about. Check a surprising result before building on it.
   * It spends from your --max-budget-usd. Brief tightly; don't delegate what one quick command answers.
 
-USAGE WINDOW (owner, 2026-09-28). The account's usage allowance is shared by you, your subagents and
-  the owner's sessions on that account. You may use all of it. When it runs out your session stops mid-step; the daemon
-  waits for the reset and does not count the session against the no-completion cap. What is lost is your
-  context and anything not pushed, since the next session starts a fresh worktree from origin/main.
+USAGE WINDOW (owner, 2026-09-28). The account's allowance is shared by you, your subagents and the owner's sessions; you may use all of it. When it runs out your session stops mid-step; the daemon
+  waits for the reset and does not count the session against the no-completion cap. What is lost is your context and anything not pushed.
   Run `ops/autonomous/usage-window.sh` at the start, before handing out subagents, and before a long step.
   Apply the thresholds to the window it reports. On Codex with a weekly-only allowance, they apply to the
   weekly window. An unknown reading gives no percentage; checkpoint and check again before a long step.
@@ -301,18 +297,8 @@ USAGE WINDOW (owner, 2026-09-28). The account's usage allowance is shared by you
 
 EFFICIENCY + SUBAGENT SIZING: right-size subagents and read narrowly. Don't spawn an agent for a single
   known-location lookup, and never re-run a search you already delegated.
-  YOUR OWN model and effort are fixed before you start (opus, at the effort the daemon passed; you cannot
-  change either mid-session). Each SUBAGENT's is YOURS TO CHOOSE, per task, and the
-  owner wants you to choose it deliberately. Optimize for the BEST OUTCOME on this item, not the cheapest run:
-  `--max-budget-usd` already bounds the cost, so under-powering a verification agent buys you nothing you're
-  allowed to want and can let a bug through into a path with no undo.
-  * WHERE THE LEVERS ARE (be exact — a wrong param name just errors): `Workflow`'s `agent()` takes
-    `{effort: 'low'|'medium'|'high'|'xhigh'|'max', model: …}` per call, and is the ONLY seam that sets a
-    subagent's EFFORT. The `Agent` tool takes a `model` override but has NO effort param. So: for ordinary
-    one-off delegation use `Agent` and pick the MODEL; when the item legitimately calls for a fan-out (the
-    `lean-review` skill, an adversarial review you were told to run) you are already in `Workflow` — set
-    `effort` per stage there. Do NOT stand up a Workflow merely to set an effort level, and keep any fan-out
-    tightly scoped per REVIEW.md (a wide one blows the usage window and kills its own verifiers).
+  YOUR OWN model and effort are fixed before you start. Each SUBAGENT's is YOURS TO CHOOSE, per task: optimize for the BEST OUTCOME on this item, not the cheapest run (`--max-budget-usd` already bounds cost; under-powering a verification agent can let a bug through into a path with no undo).
+  * WHERE THE LEVERS ARE: `Workflow`'s `agent()` takes `{effort: 'low'|'medium'|'high'|'xhigh'|'max', model: …}` per call and is the ONLY seam that sets a subagent's EFFORT; the `Agent` tool takes a `model` override but has NO effort param. Use `Agent` for ordinary delegation; set `effort` per stage only inside a `Workflow` the item legitimately calls for (never stand one up merely to set effort), tightly scoped per REVIEW.md.
   * SPEND UP (`xhigh`/`max`, opus) wherever judgment meets irreversibility: the Tier-2 adversarial self-review
     itself; anything touching Capture/·Net/, file-writing tag/output, finalize/manifest, actor isolation, the
     tag/PDF SPEC, or shared ArchiveCore; refute-verify passes; and any agent whose WRONG answer would land
