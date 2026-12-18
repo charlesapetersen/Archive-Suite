@@ -41282,6 +41282,34 @@
     "report": "bench-corpus/ext-b16-paddle-n52-20261217.md"
    },
    {
+    "stratum": "N41",
+    "reader": "LightOnOCR-3-4B (Colab L4)",
+    "setting": "Whole page, no prompt, greedy (8,192 tok cap)",
+    "pages": 40,
+    "with_text": 36,
+    "nes": 0.07470766180459722,
+    "word_f1": 0.0008917450322159156,
+    "chars_read": 77956,
+    "truth_chars": 7278,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.05139652304611951,
+     0.09832710751830057
+    ],
+    "word_f1_ci95": [
+     0.0,
+     0.0025389953146313982
+    ],
+    "median_nes": 0.014953987730061402,
+    "cap_pages": 18,
+    "error_pages": 0,
+    "non_cap_nes": 0.12638479560526628,
+    "non_cap_word_f1": 0.0013986013986013986,
+    "wall_seconds": 1361.56,
+    "report": "bench-corpus/ext-b17-lo-n41-20261217.md"
+   },
+   {
     "stratum": "N24",
     "reader": "OvisOCR3 (Colab T4)",
     "setting": "vLLM greedy, 8192 tok, float16",
@@ -83812,8 +83840,18 @@
       "scope": "stratum",
       "parent_stratum": null
      },
-     "best_local": null,
-     "best_app_local": null,
+     "best_local": {
+      "nes": 7.47,
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 7.47,
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -83824,10 +83862,17 @@
         "parent_stratum": null
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 7.47,
+        "reader": "LightOnOCR-3-4B (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
+     "cloud_local_gap": 62.29,
      "verdict": "both_struggle",
      "note": "Forty folio sides of BnF \u00c9thiopien 616 (Griaule 308), a single-column parchment Amharic chronicle copied in Gondar in 1932. References follow the Beta ma\u1e63\u0101\u1e25\u01ddft scholarly TEI edition.",
      "source_links": [
