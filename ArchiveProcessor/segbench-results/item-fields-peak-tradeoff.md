@@ -90,8 +90,16 @@ Median request 15.5 s shipped against 12.8 s at 1024 px, and 62.3 s against 50.2
 - Neither is needed to stay under the ceiling today (the shipped peak is 141 MB under it). What a smaller request
   buys is room: less swap on 18 GB, and no need to close other apps on 16 GB.
 
-The shipped default is unchanged. A cap that reads fewer pages of a document is the owner's call (owner rule
-2026-11-18), so the 6-page cap is asked in the Daemon Report with these figures (`W52.proc-mac-item-fields-peak-tradeoff`).
+A cap that reads fewer pages of a document is the owner's call (owner rule 2026-11-18), so the 6-page cap was asked
+in the Daemon Report with these figures (`W52.proc-mac-item-fields-peak-tradeoff`). **The owner adopted it on
+2026-12-18 (Option 1), for the on-Mac call only** (`W52.proc-mac-item-fields-six-page-cap`): `ItemFieldExtractor.macHeadPages`
+is 4, and the gateway call and the Cost Estimate keep 8 + 2.
+
+**In the app (18 December 2026):** the app's own `ItemFieldExtractor.extract(via: .mac)`, in a fresh worker from a
+fresh managed install (`test-local-models.sh` with `LOCALMODELS_SCRATCH_ITEM_DOC`), on a real ten-page document
+(`09cc41a1a21865a7`: its upright pages at 1,600 px and their Vision text, remade read-only from the corpus), sent the
+first 4 and last 2 pages. The worker peaked at 9,366 MB (8.72 GiB), within 5 MB of the synthetic 6-page row above.
+The call took 63 s, including the model load, and the reply was answered. One run.
 
 ## How to repeat
 
