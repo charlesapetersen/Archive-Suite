@@ -1647,3 +1647,7 @@ with boxes on the image and an estimate of his minutes. An unattended session bu
 (root `CLAUDE.md`, owner review sessions), blocks the scoring item on a HOLD gate that names the sheet, its size, its
 minutes and what it decides (`block`, then `depend` the gate on the item that builds the sheet), and adds a Daemon
 Report line (no decision); the gate reaches him at the next walkthrough.
+
+## Item-note compaction — `compact-item-notes.py` (W52.ops-item-notes-compaction-and-guard, 2026-12-18)
+
+`execution-plans/items/<TAG>.md` is read whole by every session that continues the item. `python3 ops/autonomous/compact-item-notes.py --check` lists notes over 30 KB (`context-budget.sh` prints the same, advisory); `--apply` moves the older DATED `## ` checkpoint sections (keeping the newest 3, fewer if still over 20 KB) verbatim into `execution-plans/items-archive/<TAG>.md`, which sessions do not read and the budget guard skips. Undated sections (spec, standing rules, data tables) are never moved. A claimant whose note passes 30 KB runs `--apply` before its next checkpoint commit.

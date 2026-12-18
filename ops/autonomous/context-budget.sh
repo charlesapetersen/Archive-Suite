@@ -174,7 +174,13 @@ done <<< "$BUDGETS"
 while IFS= read -r f; do
   [ -n "$f" ] || continue
   check "$f" "$PLAN_BUDGET"
-done < <(find execution-plans -name '*.md' -type f 2>/dev/null | sort)
+done < <(find execution-plans -name '*.md' -type f -not -path 'execution-plans/items-archive/*' 2>/dev/null | sort)
+
+# Item notes (execution-plans/items/<TAG>.md) are read whole by every session continuing the item
+# (owner, 2026-12-18; W52.ops-item-notes-compaction-and-guard). ADVISORY: names the compactor, never fails.
+ITEM_NOTE_LIMIT="${ITEM_NOTE_LIMIT:-30000}"
+inotes="$(python3 ops/autonomous/compact-item-notes.py --check --limit "$ITEM_NOTE_LIMIT" 2>/dev/null)" || \
+  printf '⚠ context-budget: item notes over %s bytes (advisory):\n%s\n' "$ITEM_NOTE_LIMIT" "$inotes"
 
 # --- rule 1: the number that actually governs — what ONE session pays to orient -------------------------
 size_of() { printf '%s' "$SIZES" | awk -F'\t' -v k="$1" '$1==k{print $2; exit}'; }
