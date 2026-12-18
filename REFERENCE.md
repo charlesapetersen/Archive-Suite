@@ -339,7 +339,12 @@ bench has measured. A change that commits a measured OCR or segmentation result 
 That covers a new or rerun panel, a new route or model, a measured price, speed or memory figure, a segmentation
 approach scored on the locked boxes, and results such as the Mac-local and FarmShare runs. Point `build.py` at the
 result file, or put hand-entered figures in `ArchiveOCRBench/data/` with their source, extending `build.py` and the
-page where a new kind of result needs it; then run `python3 ArchiveOCRBench/build.py` and commit the built files.
+page where a new kind of result needs it; then run `python3 ArchiveOCRBench/build.py` and its tests. Since
+2026-12-17 (`W52.bench-ocrbench-decouple-generated-html`) the built files are committed apart from their sources:
+`python3 ArchiveOCRBench/rebuild_generated.py --discard` before staging, commit and publish the sources, then
+`python3 ArchiveOCRBench/rebuild_generated.py` regenerates in a throwaway worktree of origin/main and publishes a
+generated-only commit.
+A pre-commit guard refuses a commit that mixes the two, so concurrent bench workers never conflict on the outputs.
 An estimate goes in only labelled as one, as Sonnet's API price is. Figures from the Vision OCR lab, a separate
 repository, go in by hand with its file and commit when an item or the owner points at them
 (`data/vision-ocr-handwriting.json` is the pattern). The published copy of the page is republished only by an

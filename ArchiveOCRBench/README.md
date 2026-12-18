@@ -382,6 +382,7 @@ records the six-page smoke, a 30-page comparison across six strata, and the Dece
 | Path | What it is |
 |---|---|
 | `build.py` | Builds both pages, panel data, and the difficulty report from committed results. `--check` verifies all four outputs. |
+| `rebuild_generated.py` | Commits the generated outputs on their own, rebuilt from origin/main, and installs the pre-commit guard against mixing them with sources (see Rebuilding). `test_rebuild_generated.py` covers it. |
 | `data/inputs.json` | The figures the panel reports do not hold, each with its source: route display names, the API price for Claude Sonnet 5.5 (input tokens counted, output from the subscription run), which routes have a batch price, and the names and machines of the routes on our own hardware (`own_hardware`). |
 | `data/vision-ocr-handwriting.json` | The Vision OCR lab's handwriting figures, entered by hand from its repository with the file and commit they came from. |
 | `difficulty.py` | Part 5's analysis, called by `build.py`: rankings, difficulty, cascades, flags. Standard library only; `test_difficulty.py` checks its statistics. |
@@ -547,8 +548,31 @@ The scripts that produced them are in `ArchiveProcessor/scripts/segbench/` (`ocr
 python3 ArchiveOCRBench/build.py
 ```
 
-Run it after any result it reads changes. Release changes include the refreshed outputs. The build and its
-`--check` mode need only the Python standard library.
+Run it after any result it reads changes. The build and its `--check` mode need only the Python standard library.
+
+**Generated outputs are committed on their own (owner, 2026-12-17; `W52.bench-ocrbench-decouple-generated-html`).**
+`data/panel-data.json`, `site/index.html`, `difficulty.md`, `public/{index,global,collections,appendix}.html` and
+`public/samples/` (about 9 MB) are built, not written by hand. When every bench slice committed them beside its
+results, workers finishing together collided on them at each rebase. So a change commits only its sources (result
+files and measurement cards, manifests, `data/world_era_provenance.json`, `build.py`, the templates), and the outputs
+follow in a separate commit:
+
+```bash
+python3 ArchiveOCRBench/build.py                       # build locally and run the tests against it
+python3 ArchiveOCRBench/rebuild_generated.py --discard # put the generated files back before staging
+git commit … && publish                                # sources only
+python3 ArchiveOCRBench/rebuild_generated.py           # rebuild from origin/main, publish a generated-only commit
+```
+
+`rebuild_generated.py` takes a lock so one rebuilder runs at a time, builds in a throwaway detached worktree of
+origin/main (so nothing uncommitted in the caller's worktree reaches the site, and that worktree is left alone), and
+publishes through `agent-workflow publish-main`. If main moves first, it drops its own commit and builds again from
+the new main, so it never merges a generated file; any other refusal stops it. It does nothing when the outputs
+already match, `--dry-run` lists what would change, and it refuses to run without the public-sample cache in
+`~/Library/Caches/ArchiveSuiteRehearsal/bench-corpus/routes/`, since the build would otherwise drop the samples. A
+pre-commit guard (`rebuild_generated.py --install`, also installed by every rebuild) refuses any commit that mixes
+generated outputs with other files, an amend included; finishing a merge, cherry-pick, revert or rebase is exempt. Between a source commit and its rebuild, `build.py --check` reports the outputs
+stale; that window is normally a minute, and the next rebuild by anyone closes it.
 
 Open [the public preview](public/index.html) directly in a browser to review it offline. It embeds its
 aggregate data, Chart.js 4.4.1, and Latin font subsets of Bitter, Source Sans 3, and JetBrains Mono.

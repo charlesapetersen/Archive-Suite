@@ -399,7 +399,8 @@ Patterns and the incidents behind these rules: [`REFERENCE.md`](REFERENCE.md) §
 **ArchiveOCRBench stays current (owner, 2026-10-15).** A change that commits a measured OCR or segmentation result
 (a panel, route or model, a price, speed or memory figure, a segmentation scored on the locked boxes, a Mac-local or
 FarmShare/cluster run) updates `ArchiveOCRBench/` in the same commit: point `build.py` at the result file or hand-enter figures
-in `ArchiveOCRBench/data/` with their source (extending `build.py` and the page for a new kind of result), run `python3 ArchiveOCRBench/build.py`, commit the built files. An
+in `ArchiveOCRBench/data/` with their source (extending `build.py` and the page for a new kind of result), run `python3 ArchiveOCRBench/build.py` and its tests,
+commit only the sources, then `ArchiveOCRBench/rebuild_generated.py` publishes the built files alone (guarded; owner, 2026-12-17). An
 estimate goes in labelled as one; Vision OCR lab figures go in by hand, with file and commit, when pointed at. Only an
 interactive session republishes; an unattended one says in its commit body that the published copy is behind. Every
 measured route goes on every chart its data supports (owner, 2026-10-21), kept light. How to rebuild and read it:

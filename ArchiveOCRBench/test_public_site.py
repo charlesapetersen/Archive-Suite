@@ -75,7 +75,9 @@ class PublicPageTests(unittest.TestCase):
             [sys.executable, str(HERE / "build.py"), "--check"],
             cwd=HERE.parent, text=True, capture_output=True, timeout=180,
         )
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        # Generated outputs are committed apart from their sources; stale here means the rebuild has not run yet.
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr
+                         + " (python3 ArchiveOCRBench/rebuild_generated.py publishes the rebuilt outputs)")
 
     def test_payload_matches_live_projection(self):
         self.assertTrue(REQUIRED_KEYS <= self.public.keys())
