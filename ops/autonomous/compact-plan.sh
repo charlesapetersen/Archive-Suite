@@ -41,11 +41,16 @@ if [ -f "$COORDINATOR" ] && [ "${AUTONOMOUS_COORDINATED_UPKEEP:-}" != 1 ]; then
     # Every session writes the plan through plan-edit.sh under this same flock, so holding only the
     # plan lock is enough to keep a compaction from overlapping a tick/report edit.
     [ "${COMPACT_REQUIRE_IDLE:-0}" = 1 ] && { echo "compact-plan: worker in flight — deferred"; exit 0; }
-    PLAN_LOCK_HELD=1 AUTONOMOUS_COORDINATED_UPKEEP=1 python3 - "$PLAN.lock" bash "$0" "$@" <<'PYEOF'
-import fcntl, subprocess, sys
-with open(sys.argv[1], "a+") as lock:
+    AUTONOMOUS_COORDINATED_UPKEEP=1 python3 - "$PLAN" bash "$0" "$@" <<'PYEOF'
+import fcntl, os, subprocess, sys
+from pathlib import Path
+plan = Path(sys.argv[1]).resolve()
+lock_path = plan.with_name(plan.name + ".lock")
+lock_path.parent.mkdir(parents=True, exist_ok=True)
+with lock_path.open("a+") as lock:
     fcntl.flock(lock, fcntl.LOCK_EX)
-    sys.exit(subprocess.run(sys.argv[2:], pass_fds=(lock.fileno(),)).returncode)
+    env = dict(os.environ, AUTONOMOUS_PLAN_LOCK_FD=str(lock.fileno()))
+    sys.exit(subprocess.run(sys.argv[2:], env=env, pass_fds=(lock.fileno(),)).returncode)
 PYEOF
     exit $?
   fi
@@ -656,9 +661,11 @@ echo "compact-plan: archived $QD WORK QUEUE line(s) of completed items; plan $QO
 # The same helper drops a stub once neither the plan nor SUITE_TODO.md names its gate (the answer stays archived).
 PLAN_EDIT="$REPO/ops/autonomous/plan-edit.py"
 [ -f "$PLAN_EDIT" ] || PLAN_EDIT="$(cd "$(dirname "$0")" && pwd)/plan-edit.py"
-if [ -f "$PLAN_EDIT" ] && [ -f "$PLAN" ] && grep -q '^## HOLD QUEUE' "$PLAN"; then
+if [ "${AUTONOMOUS_COORDINATED_UPKEEP:-}" = 1 ] && [ -z "${AUTONOMOUS_PLAN_LOCK_FD:-}" ]; then
+  echo "compact-plan: coordinated upkeep active without AUTONOMOUS_PLAN_LOCK_FD (coordinator version skew) — skipping Pass 4 to avoid deadlock"
+elif [ -f "$PLAN_EDIT" ] && [ -f "$PLAN" ] && grep -q '^## HOLD QUEUE' "$PLAN"; then
   P4_BEFORE=$(wc -c < "$PLAN")
-  if PLAN_LOCK_HELD="${AUTONOMOUS_COORDINATED_UPKEEP:+1}" python3 "$PLAN_EDIT" "$PLAN" archive-answered; then
+  if python3 "$PLAN_EDIT" "$PLAN" archive-answered; then
     P4_AFTER=$(wc -c < "$PLAN")
     [ "$P4_AFTER" -lt "$P4_BEFORE" ] && echo "compact-plan: archived answered HOLD gates; plan $((P4_BEFORE)) -> $((P4_AFTER)) B"
   else
@@ -679,8 +686,13 @@ E2E_ARCHIVE="${AUTONOMOUS_E2E_ARCHIVE:-$(dirname "$PLAN")/AUTONOMOUS_E2E_ARCHIVE
 E2E_KEEP="${E2E_KEEP:-2}"
 (
   [ -f "$PLAN" ] || exit 0
+  if [ "${AUTONOMOUS_COORDINATED_UPKEEP:-}" = 1 ] && [ -z "${AUTONOMOUS_PLAN_LOCK_FD:-}" ]; then
+    echo "compact-plan: coordinated upkeep active without AUTONOMOUS_PLAN_LOCK_FD (coordinator version skew) — skipping Pass 5 to avoid deadlock"
+    exit 0
+  fi
   grep -qE '^## E2E findings' "$PLAN" || { echo "compact-plan: no '## E2E findings' header — skip E2E"; exit 0; }
   python3 - "$PLAN" "$E2E_ARCHIVE" "$E2E_KEEP" "$REPO" "$SEC_HEADER_RE" "$DR_HEADER_RE" <<'PY'
+import contextlib
 import datetime
 import fcntl
 import os
@@ -892,8 +904,37 @@ def classify_entry(entry_lines, known_tags):
     return "unknown", [], False
 
 
-with plan.with_name(plan.name + ".lock").open("a+") as lock:
-    fcntl.flock(lock, fcntl.LOCK_EX)
+@contextlib.contextmanager
+def plan_lock_context(lock_path):
+    """Acquire an exclusive flock on lock_path, or reuse an inherited held fd for the same inode.
+
+    Children of an upkeep run must not parallelise plan edits (they share one open file description).
+    """
+    reuse_fd = None
+    inherited = os.environ.get("AUTONOMOUS_PLAN_LOCK_FD", "").strip()
+    if inherited:
+        try:
+            fd = int(inherited)
+        except ValueError:
+            fd = -1
+        if fd >= 3:
+            try:
+                st_fd = os.fstat(fd)
+                st_path = os.stat(lock_path)
+                if (st_fd.st_dev, st_fd.st_ino) == (st_path.st_dev, st_path.st_ino):
+                    reuse_fd = fd
+            except OSError:
+                pass
+    if reuse_fd is not None:
+        fcntl.flock(reuse_fd, fcntl.LOCK_EX)
+        yield
+        return
+    with lock_path.open("a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
+with plan_lock_context(plan.with_name(plan.name + ".lock")):
     raw = plan.read_text(encoding="utf-8", errors="surrogateescape")
     lines = raw.splitlines(keepends=True)
 

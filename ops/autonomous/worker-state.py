@@ -533,6 +533,9 @@ def main():
             env["AUTONOMOUS_IGNORE_CLAIMS"] = "1"
             # Same lock as plan-edit: compaction and tick/report edits cannot overlap.
             with locked(plan.with_name(plan.name + ".lock")) as plan_lock:
+                # Export the held fd so nested plan lockers (plan-edit.py, compact-plan.sh Pass 5)
+                # reuse it after checking fstat matches the lock file's inode instead of deadlocking.
+                env["AUTONOMOUS_PLAN_LOCK_FD"] = str(plan_lock.fileno())
                 # Keep both flocks in the mutating child if its coordinator dies.
                 return subprocess.run(command, env=env, check=False,
                                       pass_fds=(coordination.fileno(), plan_lock.fileno())).returncode

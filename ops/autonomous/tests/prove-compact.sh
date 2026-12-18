@@ -640,6 +640,171 @@ chk "Q5 shipped FAIL with trailing period archived"    "grep -q 'W49.fail-traili
 chk "Q5 older PASS with failure tag archived"          "grep -q '2026-11-23 · W49.proc-request-failure-codes' '$qarch5' && ! grep -q '2026-11-23 · W49.proc-request-failure-codes' '$qplan5'"
 chk "Q5 unlisted non-blank ## section survived inline" "grep -q '^## UNLISTED CUSTOM SECTION' '$qplan5' && grep -q 'custom line must never be archived' '$qplan5' && ! grep -q 'UNLISTED CUSTOM SECTION' '$qarch5'"
 
+# ---------- Case R: W52.ops-compact-plan-lock-deadlock — no self-deadlock under worker-state.py idle ----------
+# Previously every case above passed $SANDBOX (which has no worker-state.py), so compact-plan.sh never
+# entered worker-state.py idle or its busy-slot flock fallback, masking self-deadlocks in Pass 4 & Pass 5.
+RDIR="$SANDBOX/r lock dir"
+mkdir -p "$RDIR"
+r_py_rc=0
+python3 - "$HERE/.." "$RDIR" >"$RDIR/outR.txt" 2>&1 <<'PY'
+import fcntl, os, signal, subprocess, sys, time
+from pathlib import Path
+
+ops_dir = Path(sys.argv[1]).resolve()
+rdir = Path(sys.argv[2]).resolve()
+compact = ops_dir / "compact-plan.sh"
+worker_state = ops_dir / "worker-state.py"
+plan_edit = ops_dir / "plan-edit.py"
+
+def make_plan_text():
+    return (
+        "# P\n\nRUN STATUS: IN_PROGRESS\n\n"
+        "## PRIME DIRECTIVES\n- x\n\n"
+        "## RESUME PROTOCOL\n1. y\n\n"
+        "## WORK QUEUE\n- [ ] **W1.open** — open (blocked-on: W1.ok)\n\n"
+        "## HOLD QUEUE\n"
+        "- [x] **W1.ok — OWNER GATE: q?** — OWNER ANSWERED: " + ("yes detail " * 20) + "\n\n"
+        "## E2E findings\n"
+        "### 2026-12-17 · W1.p1\n[e2e] RESULT: PASS\n\n"
+        "### 2026-12-16 · W1.p2\n[e2e] RESULT: PASS\n\n"
+        "### 2026-12-15 · W1.p3\n[e2e] RESULT: PASS\n\n"
+        "## Session Log\n- SLOG 1\n\n"
+        "## Daemon Report\n\n(preamble)\n"
+    )
+
+def run_bounded(cmd, env, timeout=15):
+    p = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        out, err = p.communicate(timeout=timeout)
+        return p.returncode, out, err
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid, signal.SIGKILL)
+        out, err = p.communicate()
+        raise AssertionError(f"DEADLOCKED (timed out after {timeout}s): {cmd}\nstdout={out}\nstderr={err}")
+
+def base_env(plan, state, todo):
+    e = dict(os.environ,
+             AUTONOMOUS_PLAN=str(plan),
+             AUTONOMOUS_STATE=str(state),
+             AUTONOMOUS_CLAIMS_CMD=str(worker_state),
+             AUTONOMOUS_SESSION_ARCHIVE=str(plan.parent / "slog.md"),
+             AUTONOMOUS_DR_ARCHIVE=str(plan.parent / "dr.md"),
+             AUTONOMOUS_QUEUE_ARCHIVE=str(plan.parent / "wq.md"),
+             AUTONOMOUS_E2E_ARCHIVE=str(plan.parent / "e2e.md"),
+             AUTONOMOUS_SUITE_TODO=str(todo))
+    for k in ("AUTONOMOUS_COORDINATED_UPKEEP", "AUTONOMOUS_PLAN_LOCK_FD", "PLAN_LOCK_HELD", "COMPACT_REQUIRE_IDLE"):
+        e.pop(k, None)
+    return e
+
+# R1: compact-plan.sh under worker-state.py idle (no claims) with answered HOLD gate (Pass 4) + E2E findings (Pass 5)
+d1 = rdir / "r1"
+d1.mkdir()
+p1 = d1 / "AUTONOMOUS_PLAN.md"
+s1 = d1 / "state"; s1.mkdir()
+t1 = d1 / "SUITE_TODO.md"; t1.write_text("- [ ] **W1.open** (blocked-on: W1.ok)\n")
+p1.write_text(make_plan_text())
+rc, out, err = run_bounded(["bash", str(compact), str(d1)], base_env(p1, s1, t1))
+assert rc == 0, f"R1 rc={rc}\nout={out}\nerr={err}"
+assert "ANSWER ARCHIVED:" in p1.read_text(), "R1 Pass 4 did not archive answered HOLD gate"
+assert "W1.p3" in (d1 / "e2e.md").read_text() and "W1.p3" not in p1.read_text(), "R1 Pass 5 did not archive old E2E PASS"
+# Lock must be released after compact-plan exits.
+with p1.with_name(p1.name + ".lock").open("a+") as lk:
+    fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    fcntl.flock(lk, fcntl.LOCK_UN)
+print("R1_OK")
+
+# R2: compact-plan.sh busy-slot fallback (active claim -> coord_rc=4 -> inline plan.lock) runs Pass 4 + Pass 5 without deadlock
+d2 = rdir / "r2"
+d2.mkdir()
+p2 = d2 / "AUTONOMOUS_PLAN.md"
+s2 = d2 / "state"; (s2 / "claims" / "W9.busy").mkdir(parents=True)
+(s2 / "engine.lock").write_text("busy\n")
+t2 = d2 / "SUITE_TODO.md"; t2.write_text("- [ ] **W1.open** (blocked-on: W1.ok)\n")
+p2.write_text(make_plan_text())
+rc, out, err = run_bounded(["bash", str(compact), str(d2)], base_env(p2, s2, t2))
+assert rc == 0, f"R2 rc={rc}\nout={out}\nerr={err}"
+assert "ANSWER ARCHIVED:" in p2.read_text(), "R2 Pass 4 did not archive answered HOLD gate"
+assert "W1.p3" in (d2 / "e2e.md").read_text() and "W1.p3" not in p2.read_text(), "R2 Pass 5 did not archive old E2E PASS"
+print("R2_OK")
+
+# R3: arbitrary worker-state.py idle upkeep child calling plan-edit.py directly must not deadlock
+# and must preserve the parent's held plan lock across the nested call.
+d3 = rdir / "r3"
+d3.mkdir()
+p3 = d3 / "AUTONOMOUS_PLAN.md"
+s3 = d3 / "state"; s3.mkdir()
+t3 = d3 / "SUITE_TODO.md"; t3.write_text("")
+p3.write_text(make_plan_text())
+probe_sh = (
+    'python3 "$1" "$2" log "idle-nested-edit" && '
+    'python3 -c \'import fcntl, sys; f = open(sys.argv[1], "a+"); '
+    'exec("try:\\n fcntl.flock(f, fcntl.LOCK_EX|fcntl.LOCK_NB)\\n raise SystemExit(9)\\nexcept BlockingIOError:\\n pass")\' "$2.lock"'
+)
+rc, out, err = run_bounded(
+    ["python3", str(worker_state), "--state", str(s3), "--repo", str(d3), "--plan", str(p3),
+     "idle", "--", "bash", "-c", probe_sh, "_", str(plan_edit), str(p3)],
+    base_env(p3, s3, t3),
+)
+assert rc == 0, f"R3 rc={rc}\nout={out}\nerr={err}"
+assert "idle-nested-edit" in p3.read_text(), "R3 nested plan-edit did not persist log line"
+print("R3_OK")
+
+# R4: inode check — AUTONOMOUS_PLAN_LOCK_FD for plan A must NOT bypass locking on a different plan B
+d4 = rdir / "r4"
+d4.mkdir()
+pa = d4 / "planA.md"; pa.write_text(make_plan_text())
+pb = d4 / "planB.md"; pb.write_text(make_plan_text())
+s4 = d4 / "state"; s4.mkdir()
+t4 = d4 / "SUITE_TODO.md"; t4.write_text("")
+reached = d4 / "reached"
+with pb.with_name(pb.name + ".lock").open("a+") as lock_b:
+    fcntl.flock(lock_b, fcntl.LOCK_EX)
+    p = subprocess.Popen(
+        ["python3", str(worker_state), "--state", str(s4), "--repo", str(d4), "--plan", str(pa),
+         "idle", "--", "bash", "-c", 'touch "$1"; exec python3 "$2" "$3" log "plan-b-locked"',
+         "_", str(reached), str(plan_edit), str(pb)],
+        env=base_env(pa, s4, t4), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+    )
+    try:
+        deadline = time.monotonic() + 5.0
+        while not reached.exists() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert reached.exists(), "R4 child never reached plan-edit invocation"
+        try:
+            p.communicate(timeout=0.5)
+            raise AssertionError("R4 plan-edit on plan B bypassed plan B's lock using plan A's fd!")
+        except subprocess.TimeoutExpired:
+            assert "plan-b-locked" not in pb.read_text(), "R4 plan B was modified while lock_b was held!"
+    finally:
+        fcntl.flock(lock_b, fcntl.LOCK_UN)
+    out, err = p.communicate(timeout=10)
+    assert p.returncode == 0, f"R4 rc={p.returncode}\nout={out}\nerr={err}"
+assert "plan-b-locked" in pb.read_text(), "R4 plan B edit did not finish after unlock"
+print("R4_OK")
+
+# R5: OSError inside the locked body under an inherited lock must propagate immediately (never deadlock)
+d5 = rdir / "r5"
+d5.mkdir()
+p5 = d5 / "AUTONOMOUS_PLAN.md"  # intentionally absent so plan.read_text() raises FileNotFoundError
+s5 = d5 / "state"; s5.mkdir()
+t5 = d5 / "SUITE_TODO.md"; t5.write_text("")
+rc, out, err = run_bounded(
+    ["python3", str(worker_state), "--state", str(s5), "--repo", str(d5), "--plan", str(p5),
+     "idle", "--", "python3", str(plan_edit), str(p5), "log", "should-fail"],
+    base_env(p5, s5, t5),
+    timeout=10,
+)
+assert rc == 2, f"R5 expected rc=2 on missing plan, got rc={rc}\nout={out}\nerr={err}"
+print("R5_OK")
+PY
+r_py_rc=$?
+chk "R1 compact-plan under worker-state.py idle (Pass 4 + Pass 5, no deadlock)" "[ '$r_py_rc' = 0 ] && grep -q '^R1_OK$' '$RDIR/outR.txt'"
+chk "R2 compact-plan busy-slot fallback (Pass 4 + Pass 5, no deadlock)"         "[ '$r_py_rc' = 0 ] && grep -q '^R2_OK$' '$RDIR/outR.txt'"
+chk "R3 arbitrary idle upkeep child calling plan-edit.py preserves held lock"   "[ '$r_py_rc' = 0 ] && grep -q '^R3_OK$' '$RDIR/outR.txt'"
+chk "R4 AUTONOMOUS_PLAN_LOCK_FD for plan A never bypasses lock on plan B"       "[ '$r_py_rc' = 0 ] && grep -q '^R4_OK$' '$RDIR/outR.txt'"
+chk "R5 OSError inside inherited-lock body propagates cleanly without deadlock" "[ '$r_py_rc' = 0 ] && grep -q '^R5_OK$' '$RDIR/outR.txt'"
+[ "$r_py_rc" = 0 ] || cat "$RDIR/outR.txt"
+
 echo ""
 echo "=================== $PASS passed, $FAIL failed ==================="
 [ "$FAIL" = 0 ]

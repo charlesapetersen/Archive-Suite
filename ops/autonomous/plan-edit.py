@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Atomic region-bounded plan edits under the lock also held by idle compaction."""
+import contextlib
 import fcntl
 import os
 from pathlib import Path
@@ -453,13 +454,39 @@ def processor_priority(text):
     return text[:start] + queue + text[end:]
 
 
+@contextlib.contextmanager
+def plan_lock_context(lock_path):
+    """Acquire an exclusive flock on lock_path, or reuse an inherited held fd for the same inode.
+
+    Children of an upkeep run must not parallelise plan edits (they share one open file description).
+    """
+    reuse_fd = None
+    inherited = os.environ.get("AUTONOMOUS_PLAN_LOCK_FD", "").strip()
+    if inherited:
+        try:
+            fd = int(inherited)
+        except ValueError:
+            fd = -1
+        if fd >= 3:
+            try:
+                st_fd = os.fstat(fd)
+                st_path = os.stat(lock_path)
+                if (st_fd.st_dev, st_fd.st_ino) == (st_path.st_dev, st_path.st_ino):
+                    reuse_fd = fd
+            except OSError:
+                pass
+    if reuse_fd is not None:
+        fcntl.flock(reuse_fd, fcntl.LOCK_EX)
+        yield
+        return
+    with lock_path.open("a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+
+
 def edit(plan, action, values):
     plan = plan.resolve()
-    with plan.with_name(plan.name + ".lock").open("a+") as lock:
-        # A parent that already holds this lock (compact-plan.sh upkeep) sets PLAN_LOCK_HELD=1;
-        # taking it again from a new descriptor would block forever.
-        if os.environ.get("PLAN_LOCK_HELD") != "1":
-            fcntl.flock(lock, fcntl.LOCK_EX)
+    with plan_lock_context(plan.with_name(plan.name + ".lock")):
         original = text = plan.read_text()
         if action in ("prioritize-processor", "check-processor-priority"):
             if values:
