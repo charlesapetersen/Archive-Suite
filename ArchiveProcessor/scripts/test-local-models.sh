@@ -39,10 +39,12 @@ CFFIXED_USER_HOME="$work/home" ARCHIVEPROC_HEADLESS=1 ARCHIVEPROC_TEST_BACKUP_RO
 # opts into a fresh managed segmenter install, synthetic window and removal.
 # The physical-Mac proofs (LOCALMODELS_SCRATCH_GEMMA_ROOT, LOCALMODELS_SCRATCH_OCR_ROOT, under the heavy lock) install and
 # load real models: the OCR proof's fresh install fetches the runtime from the network.
-limit=120
+# Stock headless contract (~380 checks, supervisor subprocesses + Vision) runs ~2.5-3 min under load.
+limit=360
 [ -n "${LOCALMODELS_SCRATCH_OCR_ROOT:-}${LOCALMODELS_SCRATCH_ITEM_TEXT_ROOT:-}${LOCALMODELS_SCRATCH_SEG_ROOT:-}" ] && limit=2400
 for _ in $(seq 1 "$limit"); do
     [ -f "$report" ] && break
+    [ "$(processor_test_child_state "$pid" 2>/dev/null || true)" = exited ] && break
     sleep 1
 done
 

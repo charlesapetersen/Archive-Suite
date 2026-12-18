@@ -482,7 +482,7 @@ enum LocalModelsTestDriver {
         await labelCostChecks(wire: wire, image: image, remote: remote, answer: answer)
         await liveBatchedLabelChecks(wire: wire, image: image, local: onMac, remote: remote, answer: answer)
         await containerLabelFailureChecks(wire: wire, image: image, local: onMac, answer: answer)
-        await liveCaptureLocalFallbackChecks(wire: wire, image: image)
+        await liveCaptureLocalFallbackChecks(wire: wire)
         await labelRotationChecks(in: image.deletingLastPathComponent())
         await liveMarkerNumberChecks(wire: wire, remote: remote, in: image.deletingLastPathComponent(), reply: reply)
     }
@@ -1278,7 +1278,7 @@ enum LocalModelsTestDriver {
             "choices": [["finish_reason": "stop", "message": ["content": answer]]]
         ])
         let gemmaOKString = String(data: gemmaOK, encoding: .utf8)!
-        wire.reset([ContainerLabelGemma.ids[.mlxVLM]!: gemmaOKString])
+        wire.reset(["127.0.0.1": gemmaOKString])
 
         let session = CaptureSession()
         session._recoveryTestBeginLive(config: makeCfg(provider: .gemini, gateway: local), stagingDir: staging)
@@ -1306,7 +1306,7 @@ enum LocalModelsTestDriver {
         f1Before[.folder] = ContainerValue("Folder 4", source: .label, reader: ContainerLabelReader.visionReader)
         session.setContainerRead(groupId: "F1", read: f1Before, fallback: nil)
 
-        wire.reset([ContainerLabelGemma.ids[.mlxVLM]!: gemmaOKString],
+        wire.reset(["127.0.0.1": gemmaOKString],
                    queued: [gemmaOKString, "STATUS 500 {\"error\": \"down\"}"])
         await session.liveProcessor.runDeferredGemmaLabelBatch()
 
@@ -1359,6 +1359,14 @@ enum LocalModelsTestDriver {
 
         let processor = OCRProcessor()
         processor.jobs = [OCRJob(sourceURL: image)]
+        processor.activePendingRun = OCRProcessor.PendingRun(
+            provider: .gemini, model: LLMProvider.gemini.models[0], thinkingLevel: .low,
+            fileURLs: [image], outputDirectory: tmp, enableTagging: false,
+            enableCollectionSegmentation: true, confirmCollectionIDs: false,
+            reviewDocumentSegmentation: false, preOCRedInput: false, previousTextCharCount: 0,
+            sendPreviousImage: false, customPrompt: nil, startedAt: Date(), gatewayConfig: local,
+            completedResults: [:], runFingerprint: nil)
+        processor.pendingRunSaveOverride = { _ in }
         let metrics = StageMetrics(inputs: 1)
         metrics.transition(to: "detectingLabels")
         await StageMetrics.$current.withValue(metrics) {
@@ -1384,7 +1392,7 @@ enum LocalModelsTestDriver {
         let gemmaOKString = String(data: gemmaOK, encoding: .utf8)!
         ContainerLabelGemma.listModels = { _ in [ContainerLabelGemma.ids[.mlxVLM]!] }
         await ContainerLabelGemma.forget()
-        wire.reset([ContainerLabelGemma.ids[.mlxVLM]!: gemmaOKString])
+        wire.reset(["127.0.0.1": gemmaOKString])
         await processor.prepareLocalContainerLabels(files: [image], runConfig: cfg,
                                                     enableCollectionSegmentation: true)
         let resumed = processor.savedPostOCRProgress.detectedContainerLabels
@@ -1395,7 +1403,37 @@ enum LocalModelsTestDriver {
 
     /// 14. W49.proc-s304-verify (S-304): Live Capture on a managed local reader falls back to the other installed
     /// local readers (Apple Vision last) when the primary local reader misses a page, without leaving this Mac.
-    private static func liveCaptureLocalFallbackChecks(wire: Wire, image: URL) async {
+    private static func liveCaptureLocalFallbackChecks(wire: Wire) async {
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("s304-test-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmp) }
+
+        let savedSupervisor = LocalModelSupervisor.testOverride
+        LocalModelSupervisor.testOverride = LocalModelSupervisor.forTest(root: tmp.appendingPathComponent("empty-models"))
+        defer { LocalModelSupervisor.testOverride = savedSupervisor }
+
+        // Render a text-bearing scratch page so Apple Vision actually reads text when fallback runs (the shared
+        // `image` from `makeImage()` is a blank 64×64 PNG, which Apple Vision rejects with `vision_no_text`).
+        let pageURL = tmp.appendingPathComponent("fallback-page.jpg")
+        guard let ctx = CGContext(data: nil, width: 900, height: 300, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
+            check("14 create scratch page for Live Capture local fallback", false)
+            return
+        }
+        ctx.setFillColor(gray: 1, alpha: 1)
+        ctx.fill(CGRect(x: 0, y: 0, width: 900, height: 300))
+        let line = NSAttributedString(string: "Archival page text for fallback", attributes: [
+            NSAttributedString.Key(kCTFontAttributeName as String): CTFontCreateWithName("Helvetica" as CFString, 48, nil),
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0, alpha: 1),
+        ])
+        ctx.textPosition = CGPoint(x: 40, y: 120)
+        CTLineDraw(CTLineCreateWithAttributedString(line), ctx)
+        guard let cg = ctx.makeImage(), (try? ReOCRImageInputTestDriver.writeJPEG(cg, to: pageURL)) != nil else {
+            check("14 write scratch page for Live Capture local fallback", false)
+            return
+        }
+
         let managed = GatewayConfig(baseURL: ManagedOCRModel.baseURL, modelID: ManagedOCRModel.qwen3VL8B.rawValue,
                                     displayName: "Qwen3-VL 8B", localModel: true,
                                     managedModel: ManagedOCRModel.qwen3VL8B.rawValue)
@@ -1403,11 +1441,12 @@ enum LocalModelsTestDriver {
         let visionFallback = OCRRetryBackend(id: visionModel.id, name: "Apple Vision", group: .local,
                                              provider: .appleVision, model: visionModel)
 
-        let paid = PaidRequests(runID: UUID(), outputDirectory: image.deletingLastPathComponent())
-        // Primary managed local reader fails (500); Apple Vision fallback runs and succeeds (non-nil text).
-        wire.reset([ManagedOCRModel.qwen3VL8B.rawValue: "STATUS 500 {\"error\": \"down\"}"])
+        let paid = PaidRequests(runID: UUID(), outputDirectory: tmp)
+        // Primary managed local reader fails (503, not installed in empty test supervisor); Apple Vision fallback runs
+        // on this Mac and reads the scratch page without making any network request.
+        wire.reset([:])
         let recovered = await LiveCaptureProcessor.ocrTask(
-            imageURL: image, provider: .anthropic, model: managed.asLLMModel(), thinkingLevel: .low,
+            imageURL: pageURL, provider: .anthropic, model: managed.asLLMModel(), thinkingLevel: .low,
             apiKey: "", customPrompt: nil, imageScale: 1.0, gateway: managed, localAgent: nil,
             rotationMode: .off, standardImageMB: 2.0, visionSettings: .default, cascade: .off,
             refusalRoutes: nil, visionTextLLM: nil, scanDetector: .ppDocLayoutV3,
@@ -1415,15 +1454,15 @@ enum LocalModelsTestDriver {
             localFallbacks: [visionFallback]
         ).value
         check("14 Live Capture managed local failure falls back to Apple Vision on this Mac",
-              recovered.text != nil && recovered.errorMessage == nil,
-              "text=\(String(describing: recovered.text)) err=\(String(describing: recovered.errorMessage))")
+              recovered.text?.contains("Archival page text") == true && recovered.errorMessage == nil && wire.requests.isEmpty,
+              "text=\(String(describing: recovered.text)) err=\(String(describing: recovered.errorMessage)) requests=\(wire.requests.count)")
 
-        // Non-managed remote gateway must NOT trigger the managed local fallback list.
+        // Non-managed remote gateway must NOT trigger the managed local fallback list, even on a readable page.
         let remote = GatewayConfig(baseURL: "https://remote-gateway.invalid/v1", modelID: "gw", displayName: "GW",
                                    inputCostPer1M: 1, outputCostPer1M: 1)
         wire.reset(["remote-gateway": "STATUS 500 {\"error\": \"down\"}"])
         let remoteFailed = await LiveCaptureProcessor.ocrTask(
-            imageURL: image, provider: .anthropic, model: remote.asLLMModel(), thinkingLevel: .low,
+            imageURL: pageURL, provider: .anthropic, model: remote.asLLMModel(), thinkingLevel: .low,
             apiKey: "", customPrompt: nil, imageScale: 1.0, gateway: remote, localAgent: nil,
             rotationMode: .off, standardImageMB: 2.0, visionSettings: .default, cascade: .off,
             refusalRoutes: nil, visionTextLLM: nil, scanDetector: .ppDocLayoutV3,
