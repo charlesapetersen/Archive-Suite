@@ -258,6 +258,7 @@ def default_search_dirs(stratum: str) -> list[Path]:
     if kept.is_dir():
         dirs.append(kept)
     for pattern in (
+        "W52.bench-expand-depth*",
         "W52.bench-expand-strata-*",
         "W52.bench-lang-script-expand-*",
         "W52.bench-source-memorization-audit-*",

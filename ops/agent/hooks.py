@@ -33,6 +33,9 @@ OVERFLOW_2_0 = re.compile(r"\(overflow:\s*2\.0-spare\)", re.I)   # 2.0 autonomou
 FINAL_DAY_GATE = re.compile(r"\(gate:\s*final-day\)", re.I)      # final 24h subscription spend-down gate (owner, 2026-12-16)
 ROTATE_GROUP = re.compile(r"\(rotate:\s*([A-Za-z0-9._-]+)\)", re.I)  # least-recently-run rotation within a group (owner, 2026-12-17)
 ROTATE_LOG_LIMIT = 500
+# (primary_group, secondary_group, ratio): place primary ahead until it has >= ratio runs strictly newer than
+# secondary's latest run, then place secondary ahead for 1 run (owner, 2026-12-17: 2:1 depth vs breadth).
+ROTATE_INTERLEAVE = (("bench-depth", "bench-strata", 2),)
 USAGE_CACHE = os.environ.get("ARCHIVE_USAGE_CACHE") or os.path.expanduser(
     "~/.local/state/agent-manager/usage-cache.json"
 )
@@ -185,18 +188,20 @@ def final_day_agents(cache_path=None, now=None):
     return [agent for _, agent in hits]
 
 
-def last_run_timestamps(tags):
-    """Best-effort last-run unix timestamp per tag from git commits and $STATE/item-progress/<tag> mtime.
-    Returns {tag: float} with 0.0 for tags never seen. Runs at most one git log call."""
+def recent_run_timestamps(tags, limits=None):
+    """Best-effort recent unix timestamps per tag (newest-first, up to limits[tag] entries, default 1) from git
+    commits and $STATE/item-progress/<tag> mtime. Returns {tag: [float, ...]}. Runs at most one git log call."""
     wanted = list(dict.fromkeys(tags))
-    seen = {t: 0.0 for t in wanted}
     if not wanted:
-        return seen
+        return {}
+    cap = {t: max(1, int((limits or {}).get(t, 1))) for t in wanted}
+    progress = {}
     for t in wanted:
         try:
-            seen[t] = max(seen[t], os.path.getmtime(os.path.join(STATE, "item-progress", t)))
+            progress[t] = os.path.getmtime(os.path.join(STATE, "item-progress", t))
         except OSError:
             pass
+    commits = {t: [] for t in wanted}
     patterns = {t: re.compile(r"(?<![A-Za-z0-9._-])" + re.escape(t) + r"(?![A-Za-z0-9._-])") for t in wanted}
     remaining = set(wanted)
     rc, out = git("log", "-n", str(ROTATE_LOG_LIMIT), "--format=%ct\x1f%s\x1f%b\x1e")
@@ -209,32 +214,76 @@ def last_run_timestamps(tags):
                 continue
             ts = float(parts[0].strip())
             msg = parts[1] + "\n" + (parts[2] if len(parts) > 2 else "")
-            matched = [t for t in remaining if patterns[t].search(msg)]
-            for t in matched:
-                seen[t] = max(seen[t], ts)
-                remaining.remove(t)
+            for t in list(remaining):
+                if patterns[t].search(msg):
+                    commits[t].append(ts)
+                    if len(commits[t]) >= cap[t]:
+                        remaining.remove(t)
+    seen = {}
+    for t in wanted:
+        vals = list(commits[t])
+        pm = progress.get(t)
+        if pm is not None and (not vals or pm > vals[0]):
+            vals.insert(0, pm)
+        seen[t] = sorted(vals, reverse=True)[:cap[t]]
     return seen
 
 
 def rotate_runnable_groups(items, group_by_tag):
     """Rotate runnable (status == 'ok') items sharing a (rotate: <group>) marker in least-recently-run order,
-    preserving each group's exact slot positions in `items` and original order on ties."""
+    then apply ROTATE_INTERLEAVE weighted alternation across paired groups, preserving exact slot positions
+    and original order on ties."""
     groups = {}
+    all_tags_by_group = {}
     for idx, d in enumerate(items):
         grp = group_by_tag.get(d["tag"])
-        if grp and d.get("status") == "ok":
-            groups.setdefault(grp, []).append(idx)
-    active_tags = [items[i]["tag"] for idxs in groups.values() if len(idxs) >= 2 for i in idxs]
-    if not active_tags:
+        if grp:
+            all_tags_by_group.setdefault(grp, []).append(d["tag"])
+            if d.get("status") == "ok":
+                groups.setdefault(grp, []).append(idx)
+    limits = {}
+    for grp, idxs in groups.items():
+        if len(idxs) >= 2:
+            for i in idxs:
+                limits[items[i]["tag"]] = max(limits.get(items[i]["tag"], 1), 1)
+    active_pairs = []
+    for primary, secondary, ratio in ROTATE_INTERLEAVE:
+        if groups.get(primary) and groups.get(secondary):
+            active_pairs.append((primary, secondary, ratio))
+            for t in all_tags_by_group.get(primary, ()):
+                limits[t] = max(limits.get(t, 1), ratio)
+            for t in all_tags_by_group.get(secondary, ()):
+                limits[t] = max(limits.get(t, 1), 1)
+    if not limits:
         return items
-    ts_by_tag = last_run_timestamps(active_tags)
+    ts_by_tag = recent_run_timestamps(limits.keys(), limits)
     out = list(items)
     for idxs in groups.values():
         if len(idxs) < 2:
             continue
-        ordered = sorted(idxs, key=lambda i: (ts_by_tag.get(items[i]["tag"], 0.0), i))
+        ordered = sorted(idxs, key=lambda i: (ts_by_tag[items[i]["tag"]][0] if ts_by_tag.get(items[i]["tag"]) else 0.0, i))
         for dst, src in zip(idxs, ordered):
             out[dst] = items[src]
+    for primary, secondary, ratio in active_pairs:
+        p_idxs, s_idxs = groups[primary], groups[secondary]
+        combined = sorted(p_idxs + s_idxs)
+        p_items = [out[i] for i in p_idxs]
+        s_items = [out[i] for i in s_idxs]
+        s_latest = max((ts_by_tag[t][0] for t in all_tags_by_group.get(secondary, ()) if ts_by_tag.get(t)), default=0.0)
+        p_recent = sorted(
+            (ts for t in all_tags_by_group.get(primary, ()) for ts in ts_by_tag.get(t, ())),
+            reverse=True,
+        )[:ratio]
+        streak = sum(1 for ts in p_recent if ts > s_latest)
+        merged = (p_items + s_items) if streak < ratio else (s_items + p_items)
+        for dst, item in zip(combined, merged):
+            out[dst] = item
+        if streak < ratio:
+            groups[primary] = combined[:len(p_items)]
+            groups[secondary] = combined[len(p_items):]
+        else:
+            groups[secondary] = combined[:len(s_items)]
+            groups[primary] = combined[len(s_items):]
     return out
 
 

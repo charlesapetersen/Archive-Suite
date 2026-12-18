@@ -90,6 +90,7 @@ def slug(row: dict) -> str:
 def default_search() -> list[Path]:
     dirs = [CACHE / 'bench-corpus/extension-v1/kept']
     dirs += sorted(p for p in CACHE.glob('W52.bench-lang-script-expand-*') if p.is_dir())
+    dirs += sorted(p for p in CACHE.glob('W52.bench-expand-depth*') if p.is_dir())
     dirs += sorted(p for p in CACHE.glob('W52.bench-expand-strata-*') if p.is_dir())
     return dirs
 

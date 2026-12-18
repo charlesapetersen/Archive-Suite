@@ -1128,6 +1128,45 @@ class RotateGroupTests(Fixture):
         tags = [d["tag"] for d in self.jsonl(self.hook("queue").stdout)]
         self.assertEqual(tags, ["A.first", "S.europe", "S.asia", "S.africa", "S.blocked", "S.africa-north", "Z.last"])
 
+    def test_interleaves_depth_and_strata_two_to_one(self):
+        plan = (
+            "## WORK QUEUE\n"
+            "- [ ] **A.first — ahead** (lane: processor) (uses: light)\n"
+            "- [ ] **D.depth — depth track [S · standing]** (lane: bench) (uses: light) (rotate: bench-depth)\n"
+            "- [ ] **B.one — breadth 1 [S · standing]** (lane: bench) (uses: light) (rotate: bench-strata)\n"
+            "- [ ] **B.two — breadth 2 [S · standing]** (lane: bench) (uses: light) (rotate: bench-strata)\n"
+            "- [ ] **Z.last — after** (lane: bench) (uses: light)\n"
+            "## HOLD QUEUE\n"
+            "## Session Log\n"
+            "## Daemon Report\n"
+        )
+        self.write(".maintenance/AUTONOMOUS_PLAN.md", plan)
+        self.write("SUITE_TODO.md", plan)
+        git_base = ["git", "-C", self.repo, "-c", "user.email=t@example.invalid",
+                    "-c", "user.name=t", "-c", "commit.gpgsign=false"]
+        def commit_at(tag, ts):
+            subprocess.run(git_base + ["commit", "-q", "--allow-empty", "-m", f"docs: {tag} slice"],
+                           env=dict(self.env, GIT_COMMITTER_DATE=f"@{ts} +0000", GIT_AUTHOR_DATE=f"@{ts} +0000"),
+                           check=True, capture_output=True)
+        def order():
+            return [d["tag"] for d in self.jsonl(self.hook("queue").stdout)]
+
+        # 0 runs: depth first (streak 0 < 2).
+        self.assertEqual(order(), ["A.first", "D.depth", "B.one", "B.two", "Z.last"])
+        # 1 depth run: depth still first (streak 1 < 2).
+        commit_at("D.depth", 1000)
+        self.assertEqual(order(), ["A.first", "D.depth", "B.one", "B.two", "Z.last"])
+        # 2 depth runs: breadth moves ahead (streak 2 >= 2), picking LRU B.one.
+        commit_at("D.depth", 2000)
+        self.assertEqual(order(), ["A.first", "B.one", "B.two", "D.depth", "Z.last"])
+        # 1 breadth run (B.one): resets streak to 0 -> depth first again; B.two is now LRU ahead of B.one.
+        commit_at("B.one", 3000)
+        self.assertEqual(order(), ["A.first", "D.depth", "B.two", "B.one", "Z.last"])
+        # 2 more depth runs: breadth moves ahead again, picking B.two!
+        commit_at("D.depth", 4000)
+        commit_at("D.depth", 5000)
+        self.assertEqual(order(), ["A.first", "B.two", "B.one", "D.depth", "Z.last"])
+
 
 class ReportEntriesTests(unittest.TestCase):
     def test_plain_tag_paragraph_under_heading_is_separate_entry(self):
