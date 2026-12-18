@@ -1081,6 +1081,54 @@ class FinalDayGateTests(Fixture):
         self.assertEqual(rows[0]["agents"], ["claude"])
 
 
+class RotateGroupTests(Fixture):
+    def _plan(self):
+        return (
+            "## WORK QUEUE\n"
+            "- [ ] **A.first — ahead of group** (lane: processor) (uses: light)\n"
+            "- [ ] **S.africa — sub-saharan [S · standing]** (lane: bench) (uses: light) (rotate: bench-strata)\n"
+            "- [ ] **S.africa-north — north africa [S · standing]** (lane: bench) (uses: light) (rotate: bench-strata)\n"
+            "- [ ] **S.asia — asia [S · standing]** (lane: bench) (uses: light) (rotate: bench-strata)\n"
+            "- [ ] **S.blocked — blocked [S · standing]** (lane: bench) (uses: light) (rotate: bench-strata) (blocked-on: X.nope)\n"
+            "- [ ] **S.europe — europe [S · standing]** (lane: bench) (uses: light) (rotate: bench-strata)\n"
+            "- [ ] **Z.last — after group** (lane: bench) (uses: light)\n"
+            "## HOLD QUEUE\n"
+            "## Session Log\n"
+            "## Daemon Report\n"
+        )
+
+    def test_rotates_runnable_group_least_recently_run_in_place(self):
+        plan = self._plan()
+        self.write(".maintenance/AUTONOMOUS_PLAN.md", plan)
+        self.write("SUITE_TODO.md", plan)
+
+        # 1. Never-run items preserve original order; non-group and blocked items stay anchored.
+        tags = [d["tag"] for d in self.jsonl(self.hook("queue").stdout)]
+        self.assertEqual(tags, ["A.first", "S.africa", "S.africa-north", "S.asia", "S.blocked", "S.europe", "Z.last"])
+
+        # 2. Recording item-progress mtime moves S.africa behind never-run items, without matching S.africa-north.
+        ip = os.path.join(self.state, "item-progress")
+        os.makedirs(ip, exist_ok=True)
+        p_africa = os.path.join(ip, "S.africa")
+        with open(p_africa, "w") as f:
+            f.write("1\n")
+        os.utime(p_africa, (2000, 2000))
+        tags = [d["tag"] for d in self.jsonl(self.hook("queue").stdout)]
+        self.assertEqual(tags, ["A.first", "S.africa-north", "S.asia", "S.europe", "S.blocked", "S.africa", "Z.last"])
+
+        # 3. Git commits also drive rotation; newer commit on S.africa-north puts it last, never matching S.africa.
+        git_base = ["git", "-C", self.repo, "-c", "user.email=t@example.invalid",
+                    "-c", "user.name=t", "-c", "commit.gpgsign=false"]
+        subprocess.run(git_base + ["commit", "-q", "--allow-empty", "-m", "docs: S.asia slice"],
+                       env=dict(self.env, GIT_COMMITTER_DATE="@1500 +0000", GIT_AUTHOR_DATE="@1500 +0000"),
+                       check=True, capture_output=True)
+        subprocess.run(git_base + ["commit", "-q", "--allow-empty", "-m", "docs: S.africa-north slice"],
+                       env=dict(self.env, GIT_COMMITTER_DATE="@3000 +0000", GIT_AUTHOR_DATE="@3000 +0000"),
+                       check=True, capture_output=True)
+        tags = [d["tag"] for d in self.jsonl(self.hook("queue").stdout)]
+        self.assertEqual(tags, ["A.first", "S.europe", "S.asia", "S.africa", "S.blocked", "S.africa-north", "Z.last"])
+
+
 class ReportEntriesTests(unittest.TestCase):
     def test_plain_tag_paragraph_under_heading_is_separate_entry(self):
         import importlib.util

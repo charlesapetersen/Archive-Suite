@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 
 # hooks.py's HOLD_MARK, and the markers a note must not smuggle into a queue line.
 HOLD = re.compile(r"\[hold\]|needs:\s*owner", re.I)
-MARKERS = re.compile(r"\((?:blocked-on|uses|cluster|lane|needs|effort|agents?|overflow)\s*:", re.I)
+MARKERS = re.compile(r"\((?:blocked-on|uses|cluster|lane|needs|effort|agents?|overflow|rotate)\s*:", re.I)
 PROCESSOR_PACK = "W40.g3"
 REGULAR_QUEUE = "### Regular queue — other work\n"
 OPEN_CHECKBOX = re.compile(r"\s*[-*]\s+\[ \]")

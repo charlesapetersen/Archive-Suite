@@ -31,6 +31,8 @@ PATH = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 HOLD_MARK = re.compile(r"\[hold\]|needs:\s*owner", re.I)     # worker-state.py's hold test
 OVERFLOW_2_0 = re.compile(r"\(overflow:\s*2\.0-spare\)", re.I)   # 2.0 autonomous overflow gate (owner, 2026-12-16)
 FINAL_DAY_GATE = re.compile(r"\(gate:\s*final-day\)", re.I)      # final 24h subscription spend-down gate (owner, 2026-12-16)
+ROTATE_GROUP = re.compile(r"\(rotate:\s*([A-Za-z0-9._-]+)\)", re.I)  # least-recently-run rotation within a group (owner, 2026-12-17)
+ROTATE_LOG_LIMIT = 500
 USAGE_CACHE = os.environ.get("ARCHIVE_USAGE_CACHE") or os.path.expanduser(
     "~/.local/state/agent-manager/usage-cache.json"
 )
@@ -183,6 +185,59 @@ def final_day_agents(cache_path=None, now=None):
     return [agent for _, agent in hits]
 
 
+def last_run_timestamps(tags):
+    """Best-effort last-run unix timestamp per tag from git commits and $STATE/item-progress/<tag> mtime.
+    Returns {tag: float} with 0.0 for tags never seen. Runs at most one git log call."""
+    wanted = list(dict.fromkeys(tags))
+    seen = {t: 0.0 for t in wanted}
+    if not wanted:
+        return seen
+    for t in wanted:
+        try:
+            seen[t] = max(seen[t], os.path.getmtime(os.path.join(STATE, "item-progress", t)))
+        except OSError:
+            pass
+    patterns = {t: re.compile(r"(?<![A-Za-z0-9._-])" + re.escape(t) + r"(?![A-Za-z0-9._-])") for t in wanted}
+    remaining = set(wanted)
+    rc, out = git("log", "-n", str(ROTATE_LOG_LIMIT), "--format=%ct\x1f%s\x1f%b\x1e")
+    if rc == 0 and out:
+        for rec in out.split("\x1e"):
+            if not rec.strip() or not remaining:
+                continue
+            parts = rec.lstrip("\n").split("\x1f", 2)
+            if len(parts) < 2 or not parts[0].strip().isdigit():
+                continue
+            ts = float(parts[0].strip())
+            msg = parts[1] + "\n" + (parts[2] if len(parts) > 2 else "")
+            matched = [t for t in remaining if patterns[t].search(msg)]
+            for t in matched:
+                seen[t] = max(seen[t], ts)
+                remaining.remove(t)
+    return seen
+
+
+def rotate_runnable_groups(items, group_by_tag):
+    """Rotate runnable (status == 'ok') items sharing a (rotate: <group>) marker in least-recently-run order,
+    preserving each group's exact slot positions in `items` and original order on ties."""
+    groups = {}
+    for idx, d in enumerate(items):
+        grp = group_by_tag.get(d["tag"])
+        if grp and d.get("status") == "ok":
+            groups.setdefault(grp, []).append(idx)
+    active_tags = [items[i]["tag"] for idxs in groups.values() if len(idxs) >= 2 for i in idxs]
+    if not active_tags:
+        return items
+    ts_by_tag = last_run_timestamps(active_tags)
+    out = list(items)
+    for idxs in groups.values():
+        if len(idxs) < 2:
+            continue
+        ordered = sorted(idxs, key=lambda i: (ts_by_tag.get(items[i]["tag"], 0.0), i))
+        for dst, src in zip(idxs, ordered):
+            out[dst] = items[src]
+    return out
+
+
 def queue():
     rc, rows, msg = resolver_rows()
     if rc == 3:
@@ -192,6 +247,7 @@ def queue():
         return 1
     ws = worker_state()
     enriched, runnable = [], 0
+    rotate_groups = {}
     expiring_cache = None
     for status, tag, text in rows:
         d = {"tag": tag, "text": clean(text, 300), "lanes": sorted(ws.lanes(text))}
@@ -263,6 +319,9 @@ def queue():
         n = (read(os.path.join(STATE, "item-progress", tag)) or "").strip()
         if n.isdigit():
             d["sessions_since_progress"] = int(n)
+        rm = ROTATE_GROUP.search(text)
+        if rm:
+            rotate_groups[tag] = rm.group(1).lower()
         enriched.append((d, bool(OVERFLOW_2_0.search(text)), bool(STANDING_ITEM.search(text)),
                          bool(COLAB_HINT.search(text))))
     # Owner, 2026-12-16: 2.0 spare-overflow items run only when nothing else is runnable other than
@@ -283,6 +342,8 @@ def queue():
         other_ov = [d for d, ov, _, col in enriched if ov and not col and d["status"] == "ok"]
         rest = [d for d, ov, _, _ in enriched if not (ov and d["status"] == "ok")]
         items = colab_ov + other_ov + rest
+    if rotate_groups:
+        items = rotate_runnable_groups(items, rotate_groups)
     for d in items:
         print(json.dumps(d, ensure_ascii=False, sort_keys=True))
     return 0 if runnable else (3 if items else 2)
