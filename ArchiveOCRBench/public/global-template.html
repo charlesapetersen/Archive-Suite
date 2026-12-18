@@ -796,6 +796,8 @@ if (overlap.overlap_895 != null) {
 
 
 
+const weAnswered = d => d && d.metric === "answered"
+  ? ` answered accuracy (${d.refused_pages}/${d.pages_scored} copyright-refused; strict ${d.nes_strict.toFixed(1)}%)` : "";
 
 const worldEra = corpus.world_era;
 const corpusCounts = worldEra?.summary;
@@ -1599,8 +1601,8 @@ function renderWorldMap() {
       tip.append(node("div", `${item.medium_label} · ${item.period_detail} · ${number(item.pages)} pages`, "we-tip-meta"));
       tip.append(node("div", item.place, "we-tip-meta"));
       if (marker.clusterSize > 1) tip.append(node("div", `· 1 of ${marker.clusterSize} collections here`, "we-tip-meta"));
-      if (item.best_cloud) tip.append(node("div", `Cloud: ${item.best_cloud.nes.toFixed(1)}% (${item.best_cloud.reader})`));
-      if (item.best_local) tip.append(node("div", `Local/open: ${item.best_local.nes.toFixed(1)}% (${item.best_local.reader})`));
+      if (item.best_cloud) tip.append(node("div", `Cloud: ${item.best_cloud.nes.toFixed(1)}% (${item.best_cloud.reader})${weAnswered(item.best_cloud)}`));
+      if (item.best_local) tip.append(node("div", `Local/open: ${item.best_local.nes.toFixed(1)}% (${item.best_local.reader})${weAnswered(item.best_local)}`));
       if (!item.best_cloud && !item.best_local) tip.append(node("div", "Awaiting OCR scores"));
       tip.hidden = false;
       const x = weClamp(ev.clientX - rect.left + 14, 8, Math.max(8, rect.width - 295));
@@ -1836,7 +1838,7 @@ function renderWorldEra() {
     for (const [label, scores] of [["Cloud / frontier readers", row.score_details?.cloud], ["Local / open readers", row.score_details?.local]]) {
       const p = node("p");
       p.append(node("strong", label + ": "));
-      p.append(document.createTextNode(scores?.length ? scores.map(score => `${score.reader} ${score.nes.toFixed(1)}%${score.scope === "parent_stratum" ? " (parent aggregate)" : ""}`).join(" · ") : "No scored reader"));
+      p.append(document.createTextNode(scores?.length ? scores.map(score => `${score.reader} ${score.nes.toFixed(1)}%${weAnswered(score)}${score.scope === "parent_stratum" ? " (parent aggregate)" : ""}`).join(" · ") : "No scored reader"));
       body.append(p);
     }
     if (row.source_sealed) {

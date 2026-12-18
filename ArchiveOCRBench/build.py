@@ -937,6 +937,7 @@ def public_segmentation():
 # The headline ranking of the 96 (W46.ocr-rescore-offline; the measurement audit's OCR-2, OCR-4 and OCR-9).
 UNCORRECTABLE = "p081"  # the owner cannot correct its truth (ocr-truth-bias.md), so it is reported apart
 BASELINE = "qwen3.6-27b"  # the paired intervals are against Qwen3.6 27B, the local panel's hosted reading
+MIN_COMPLETION = 0.90  # W52.bench-refusal-answered-scoring: page completion needed to be a stratum's best reader
 MODEL_FAILURES = ("cap", "refusal", "empty")
 # A chart route's own reading of the 895 public pages, as ocr-scorers-pages.csv names it (route, family). A route not
 # here has read only the 96; the same model run elsewhere (a hosted route's FarmShare twin) does not count.
@@ -2638,12 +2639,27 @@ def build_world_era(built: dict) -> dict:
         sid = row.get("stratum")
         if not sid or row.get("nes") is None:
             continue
-        score = round(100 * row["nes"], 2)
         reader = row.get("reader") or ""
-        if any(tok in reader.lower() for tok in local_tokens):
-            local_by_stratum.setdefault(sid, []).append((score, reader))
+        meta = None
+        if row.get("nes_answered") is not None:
+            # Option A (owner, 2026-12-17): a copyright refusal is not a 0% read. Headline = Answered Accuracy,
+            # paired with the refusal/completion counts; blended strict NES stays as secondary detail.
+            counts = row.get("status_counts") or {}
+            pages_n = int(row.get("pages") or 0)
+            answered = int(counts.get("ok", row.get("with_text") or 0))
+            refused = int(counts.get("copyright_refusal", 0))
+            score = round(100 * row["nes_answered"], 2)
+            meta = {"nes_strict": round(100 * row["nes"], 2), "answered_pages": answered,
+                    "refused_pages": refused, "pages_scored": pages_n,
+                    "completion": round(answered / pages_n, 4) if pages_n else None,
+                    "metric": "answered"}
         else:
-            cloud_by_stratum.setdefault(sid, []).append((score, reader))
+            score = round(100 * row["nes"], 2)
+        entry = (score, reader, meta) if meta else (score, reader)
+        if any(tok in reader.lower() for tok in local_tokens):
+            local_by_stratum.setdefault(sid, []).append(entry)
+        else:
+            cloud_by_stratum.setdefault(sid, []).append(entry)
 
     # Some committed page-level CSVs contain all pages for a split parent. Use an
     # exact mean for a sub-locus only when every page in that locus is present;
@@ -2884,18 +2900,23 @@ def build_world_era(built: dict) -> dict:
         parent = WORLD_ERA_SPLIT_PARENTS.get(sid)
         inherited_scope = "parent_stratum" if parent else "stratum"
         cloud_details = [
-            {"nes": score, "reader": reader, "scope": inherited_scope, "parent_stratum": parent}
-            for score, reader in cloud_by_stratum.get(parent or sid, [])
+            {"nes": e[0], "reader": e[1], "scope": inherited_scope, "parent_stratum": parent,
+              **(e[2] if len(e) > 2 else {})}
+            for e in cloud_by_stratum.get(parent or sid, [])
         ]
         local_details = [
-            {"nes": score, "reader": reader, "scope": inherited_scope, "parent_stratum": parent}
-            for score, reader in local_by_stratum.get(parent or sid, [])
+            {"nes": e[0], "reader": e[1], "scope": inherited_scope, "parent_stratum": parent,
+              **(e[2] if len(e) > 2 else {})}
+            for e in local_by_stratum.get(parent or sid, [])
         ]
         if sid in exact_scores:
             cloud_details.extend(exact_scores[sid]["cloud"])
             local_details.extend(exact_scores[sid]["local"])
-        best_cloud = max(cloud_details, key=lambda x: x["nes"], default=None)
-        best_local = max(local_details, key=lambda x: x["nes"], default=None)
+        # A pick must have completed >= 90% of its pages (an answered-only score hides a model that refused most
+        # of the stratum); readers below that stay listed in score_details but cannot be the stratum's best.
+        eligible = lambda x: (x.get("completion") is None or x["completion"] >= MIN_COMPLETION)
+        best_cloud = max((x for x in cloud_details if eligible(x)), key=lambda x: x["nes"], default=None)
+        best_local = max((x for x in local_details if eligible(x)), key=lambda x: x["nes"], default=None)
         # Archive Processor offers built-in Apple Vision plus its managed local OCR picks
         # (Qwen3.5 9B, Qwen3-VL 8B, LightOnOCR-3 4B, OvisOCR3). Other open-weight readers
         # (e.g. PaddleOCR-VL 1.6, CHURRO-3B, Xiaomi-OCR-0, Indic-OCR-0.9B, MinerU2.5-Pro,

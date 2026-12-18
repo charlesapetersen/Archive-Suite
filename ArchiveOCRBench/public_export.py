@@ -415,7 +415,7 @@ def public_corpus(public, scorers, vision, names, *, sol_run=None, luna_run=None
         ],
         "extension_scores": [
             {"stratum": row["stratum"], "reader": sanitize_text(row["reader"]), "setting": sanitize_text(row["setting"]),
-             **select(row, "pages", "with_text", "nes", "chars_read", "truth_chars", "terms_found", "terms")}
+             **select(row, "pages", "with_text", "nes", "nes_answered", "status_counts", "chars_read", "truth_chars", "terms_found", "terms")}
             for row in public.get("extension_scores", [])
         ],
         "open_sweep": sorted(models, key=lambda row: -row["nes"]),
@@ -436,10 +436,12 @@ def export_world_era(world_era):
         if not pick:
             return None
         return {"nes": pick["nes"], "reader": sanitize_route_name(sanitize_text(pick["reader"])),
-                **select(pick, "scope", "parent_stratum")}
+                **select(pick, "scope", "parent_stratum", "metric", "nes_strict", "answered_pages", "refused_pages",
+                         "pages_scored", "completion")}
     def clean_detail(detail):
         return {"nes": detail["nes"], "reader": sanitize_route_name(sanitize_text(detail["reader"])),
-                **select(detail, "scope", "parent_stratum")}
+                **select(detail, "scope", "parent_stratum", "metric", "nes_strict", "answered_pages", "refused_pages",
+                           "pages_scored", "completion")}
     def seal_extension_place(place):
         replacements = (
             (r"\s*\(Library of Congress[^)]*\)", ""),

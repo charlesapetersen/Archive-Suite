@@ -109,6 +109,15 @@ class PublicPageTests(unittest.TestCase):
         ])
         self.assertNotIn("extension-coverage", self.collections_html)
 
+    def test_refusals_report_answered_accuracy_with_completion_gate(self):
+        items = {i["id"]: i for i in self.global_public["public_corpus"]["world_era"]["items"]}
+        l20 = items["L20"]["best_cloud"]
+        self.assertEqual((l20["nes"], l20["nes_strict"], l20["refused_pages"], l20["pages_scored"]), (99.77, 89.79, 2, 20))
+        l21 = next(d for d in items["L21"]["score_details"]["cloud"] if d.get("metric") == "answered")
+        self.assertEqual((l21["nes"], l21["refused_pages"], l21["pages_scored"]), (91.77, 19, 40))
+        self.assertLess(l21["completion"], 0.9)
+        self.assertNotEqual(items["L21"]["best_cloud"]["reader"], l21["reader"])  # <90% completion: not eligible
+
     def test_extension_scores_export_only_summary_figures(self):
         public = {"strata": {}, "extension_scores": [
             {"stratum": "E13", "reader": "Apple Vision", "setting": "Japanese named", "pages": 40, "with_text": 23,
@@ -498,7 +507,8 @@ class PublicPageTests(unittest.TestCase):
                     self.assertEqual((sol["setting"], hydrogen["setting"]), (setting, setting))
                 cloud_scores = item["score_details"]["cloud"]
                 for hosted in (sol, hydrogen):
-                    self.assertIn((hosted["reader"], round(100 * hosted["nes"], 2)),
+                    headline = hosted["nes_answered"] if "nes_answered" in hosted else hosted["nes"]
+                    self.assertIn((hosted["reader"], round(100 * headline, 2)),
                                   [(row["reader"], row["nes"]) for row in cloud_scores])
                 self.assertEqual(item["best_cloud"]["nes"], max(row["nes"] for row in cloud_scores))
         vision = next(row for row in extension_scores
