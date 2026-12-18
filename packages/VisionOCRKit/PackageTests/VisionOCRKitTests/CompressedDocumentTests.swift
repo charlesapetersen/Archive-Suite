@@ -313,6 +313,23 @@ final class CompressedDocumentTests: XCTestCase {
                                          .init(page: 1, text: "first")])
         XCTAssertEqual(result.outcome, .succeeded, result.message)
         XCTAssertEqual(PDFDocument(url: output)?.pageCount, 4)
+
+        // A file it cannot open has no page count: a later page is not "out of range", the engine says why it failed.
+        let locked = scratch.appendingPathComponent("locked.pdf")
+        let lockedOut = scratch.appendingPathComponent("locked-out.pdf")
+        let secret = [kCGPDFContextUserPassword: "pw", kCGPDFContextOwnerPassword: "pw"] as CFDictionary
+        let lockedCtx = try XCTUnwrap(CGContext(locked as CFURL, mediaBox: &box, secret))
+        lockedCtx.beginPDFPage(nil)
+        lockedCtx.draw(try scanImage(), in: box)
+        lockedCtx.endPDFPage()
+        lockedCtx.closePDF()
+        XCTAssertEqual(PDFDocument(url: locked)?.isLocked, true, "fixture: a locked PDF")
+        for file in [locked, scratch.appendingPathComponent("missing.pdf")] {
+            let failed = try run(file, to: lockedOut, lines: [3: line], textPages: [.init(page: 3, text: "a")])
+            XCTAssertEqual(failed.outcome, .failed, file.lastPathComponent)
+            XCTAssertFalse(failed.message.isEmpty)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: lockedOut.path))
     }
 
     func testExtractTextAndRefusals() throws {
@@ -339,6 +356,18 @@ final class CompressedDocumentTests: XCTestCase {
         try FileManager.default.linkItem(at: input, to: link)
         XCTAssertThrowsError(try offMain { try CompressedDocument.write(file: input, output: link, control: control) },
                              "…nor over another name for it")
+        // `deep/..` is `sub`, where the link points, not lexically the scratch folder: a different file.
+        let sub = scratch.appendingPathComponent("sub/deep", isDirectory: true)
+        try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
+        let pointer = scratch.appendingPathComponent("pointer")
+        try FileManager.default.createSymbolicLink(at: pointer, withDestinationURL: sub)
+        let dotted = URL(fileURLWithPath: pointer.path + "/../doc.pdf")
+        let lexical = scratch.appendingPathComponent("doc.pdf"), real = scratch.appendingPathComponent("sub/doc.pdf")
+        let elsewhere = try offMain { try CompressedDocument.write(file: dotted, output: lexical, control: control) }
+        XCTAssertEqual(elsewhere.outcome, .failed, "not refused as its own output: sub/doc.pdf is simply missing")
+        try FileManager.default.copyItem(at: input, to: real)
+        XCTAssertThrowsError(try offMain { try CompressedDocument.write(file: dotted, output: real, control: control) },
+                             "the same file reached through the link")
 
         let cancelled = RunControl()
         cancelled.cancel()

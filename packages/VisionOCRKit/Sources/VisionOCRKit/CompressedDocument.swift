@@ -168,14 +168,17 @@ public enum CompressedDocument {
         var hostLines = lines?.mapValues(\.observations)
         var hostTextPages: [SearchableWriter.TextPage] = []
         if hostLines != nil {
-            let pageCount = max(self.pageCount(of: file, password: password), 1)
-            let outside = (hostLines ?? [:]).keys.filter { !(1...pageCount).contains($0) }.sorted()
+            // An unopenable file (locked without its password, damaged, missing) has no page count to check against:
+            // only the plainly wrong keys throw, and the engine then reports the real reason it cannot read the file.
+            let pageCount = self.pageCount(of: file, password: password)
+            let inDocument = { (page: Int) in page >= 1 && pageCount.map { page <= $0 } ?? true }
+            let outside = (hostLines ?? [:]).keys.filter { !inDocument($0) }.sorted()
             guard outside.isEmpty else { throw Failure.linesOutOfRange(outside) }
-            for page in 1...pageCount where hostLines?[page] == nil { hostLines?[page] = [] }
+            if let pageCount { for page in 1...pageCount where hostLines?[page] == nil { hostLines?[page] = [] } }
             // `insertTextPages` wants them ascending, once each, in range; an empty reading would draw no page.
             let kept = textPages.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
                 .sorted { $0.page < $1.page }
-            if let bad = kept.first(where: { !(1...pageCount).contains($0.page) }) {
+            if let bad = kept.first(where: { !inDocument($0.page) }) {
                 throw Failure.textPagesInvalid("page \(bad.page) is not in the document")
             }
             if let twice = zip(kept, kept.dropFirst()).first(where: { $0.page == $1.page }) {
@@ -228,21 +231,33 @@ public enum CompressedDocument {
                                isCancelled: { control.isCancelled }, onPage: progress)
     }
 
-    /// The same path once symlinks are resolved, or — when both exist — the same file by device and inode, which also
-    /// catches a case-insensitive volume's `A.pdf` against `a.pdf` and a hard link. `stat(2)`, never a cached resource value.
+    /// When both exist, the same file by device and inode, which also catches a case-insensitive volume's `A.pdf`
+    /// against `a.pdf` and a hard link (`stat(2)`, never a cached resource value). Otherwise the same path, its folder
+    /// resolved by `realpath(3)`: Foundation's `standardizedFileURL` and `resolvingSymlinksInPath` both collapse `..`
+    /// lexically, which takes `link/..` to the link's own folder rather than where the link points.
     static func sameFile(_ a: URL, _ b: URL) -> Bool {
-        if a.standardizedFileURL.resolvingSymlinksInPath().path == b.standardizedFileURL.resolvingSymlinksInPath().path {
-            return true
-        }
         var sa = stat(), sb = stat()
-        guard stat(a.path, &sa) == 0, stat(b.path, &sb) == 0 else { return false }
-        return sa.st_dev == sb.st_dev && sa.st_ino == sb.st_ino
+        if stat(a.path, &sa) == 0, stat(b.path, &sb) == 0 {
+            return sa.st_dev == sb.st_dev && sa.st_ino == sb.st_ino
+        }
+        func real(_ url: URL) -> String {
+            let folder = url.deletingLastPathComponent().path
+            guard let resolved = realpath(folder, nil) else { return url.standardizedFileURL.path }
+            defer { free(resolved) }
+            return URL(fileURLWithPath: String(cString: resolved)).appendingPathComponent(url.lastPathComponent).path
+        }
+        return real(a) == real(b)
     }
 
-    /// The pages the engine will see: a PDF's, or an image's frames (`Flattener.wrapImage` makes one page of each).
-    private static func pageCount(of file: URL, password: String?) -> Int {
-        if let doc = Flattener.open(file, password: password) { return doc.pageCount }
-        return CGImageSourceCreateWithURL(file as CFURL, nil).map(CGImageSourceGetCount) ?? 1
+    /// The pages the engine will see: a PDF's, or an image's frames (`Flattener.wrapImage` makes one page of each);
+    /// nil when it cannot open the file — a PDF locked without its password (never read as an image: the engine does
+    /// not), or neither a readable PDF nor an image.
+    private static func pageCount(of file: URL, password: String?) -> Int? {
+        if let doc = Flattener.open(file, password: password) { return doc.pageCount > 0 ? doc.pageCount : nil }
+        guard PDFDocument(url: file) == nil,
+              let count = CGImageSourceCreateWithURL(file as CFURL, nil).map(CGImageSourceGetCount), count > 0
+        else { return nil }
+        return count
     }
 
     private static func byteCount(_ url: URL) -> Int64? {

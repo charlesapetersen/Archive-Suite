@@ -4,8 +4,8 @@
 plan: execution-plans/scanned-pdf-mode.md
 closeout: W52.proc-pdf-closeout
 items:
-  - 1: W52.proc-pdf-kit-surface (OPEN)
-  - 2: W52.proc-pdf-helper-bundle (OPEN)
+  - 1: W52.proc-pdf-kit-surface (DONE)
+  - 2: W52.proc-pdf-helper-bundle (DONE)
   - 3: W52.proc-pdf-settings-wizard (OPEN)
   - 4: W52.proc-pdf-engine (OPEN)
   - 5: W52.proc-pdf-spreads-and-resume (OPEN)
@@ -89,6 +89,7 @@ W52.proc-pdf-helper-bundle ─────────────────�
 - Extend `SearchablePDF.makeSearchablePDF` to accept optional caller-supplied `textPages` when `lines != nil`, reusing `SearchableWriter.insertTextPages`.
 - Expose the flattener's target render helper for a single page so Stage 4 renders pages at the rebuild's own DPI instead of 2× JPEG.
 - **Done when:** `swift build -c release --package-path packages/VisionOCRKit`, `./test-smoke.sh visionocrkit`, and new `VisionOCRKitTests` checks pass (covering C29 passthrough, outline/crop-box preservation, C37 stream reuse, and absence of `pdfaid` XMP); Tier-2 diff review clean.
+- **Shipped (2026-12-18):** `CompressedDocument` (`write`, `extractText`, `hasEmbeddedText`, `digitalPageRoutes`, `willRebuild`, `rebuildDPI`, `renderPage`, `isHelperAvailable`; `Result`, `TextPage`, `Failure`). The target-DPI render is `renderPage` (media box when the rebuild runs, crop box when pages are kept) with `rebuildDPI`. Host `lines` with no entry for a page are handed in as read and empty; `write` throws on out-of-range or duplicate host keys before anything runs, except for a file it cannot open (locked, damaged, missing), where only non-positive keys throw and the engine reports the failure. `write`/`extractText` refuse an output that is their input (same device and inode, or same real path). `textPageReader` heads the handwritten pages; `passedThroughNote` is its own channel. Stage 4 builds on these names.
 
 ### Stage 2 — `W52.proc-pdf-helper-bundle`
 - Build `packages/VisionOCRKit`'s `visionocr-recognise` executable product and install it at `ArchiveProcessor.app/Contents/Resources/visionocr-recognise` (where `Recogniser.swift:5038` calls `Runner.bundledTool("visionocr-recognise")`).
