@@ -1516,14 +1516,15 @@ final class ProcessorUITests: XCTestCase {
         let subscription = element("ap.quickStart.choice.subscription")
         revealWizardControl(subscription, in: scroll)
         subscription.click()
-        XCTAssertTrue(waitUntil { summary().contains("AI subscription (rough estimate)") && summary().contains("% weekly") },
-                      summary())
+        XCTAssertTrue(waitUntil { summary().contains("AI subscription (rough estimate)") && summary().contains("% weekly")
+            && summary().contains("(assumed allowance)") }, summary())
         next.click()
         element("ap.quickStart.subscription").click()
         app.menuItems["Antigravity CLI"].click()
-        // agy names its own models, so its weekly figure may be unmeasured; either form names the share.
+        // The agy estimate comes from the measured app-request row (W46.p24-wizard-estimate-receipts); its weekly
+        // share rests on the assumed plan allowance, which the figure says.
         XCTAssertTrue(waitUntil { summary().contains("Antigravity CLI")
-            && (summary().contains("% weekly") || summary().contains("Weekly use unknown")) }, summary())
+            && summary().contains("% weekly (assumed allowance)") }, summary())
         back.click()
         let higherAccuracy = element("ap.quickStart.choice.higherAccuracyMac")
         revealWizardControl(higherAccuracy, in: scroll)

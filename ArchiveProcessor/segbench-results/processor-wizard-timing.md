@@ -16,8 +16,41 @@ The wizard transfers the ratio of app reading time to standalone reading time fr
 
 Subscription and API times combine the measured local PDF output time with route-table reading, grouping and metadata estimates. The subscription estimate uses the app's two-request CLI limit. Metadata uses the measured gateway dating pace as a proxy, and some grouping estimates have weaker evidence. The remote figures are planning estimates assembled from components, with no full-batch calibration for those services.
 
+The Antigravity CLI (`agy`) estimate reads the `gemini4-hydrogen-app` row: the app's own OCR request, upload size and parser sent through `agy` to Gemini 4 Hydrogen (Low) on the owner's 96, 96.26 NES on 96 of 96 pages and a median of 11.47 s a page with the CLI's preamble included ([hydrogen-app-request-96.md](hydrogen-app-request-96.md)). It covers the 96 only, and the 96's truth was drafted by Gemini 3.8 Flash, a relative of the scored model. The wizard saves `gemini-4-hydrogen-low` as the CLI model so the reader matches that measurement; until 17 December 2026 it borrowed the Gemini 3.5 Flash API row (2.95 s a call) and saved `gemini-3.5-flash`, a name `agy` refuses. Gemini adds no grouping time, because the app's Gemini grouping voter needs an API key; with only `agy`, grouping falls back to manual or to local weights already installed.
+
+Weekly use: the low-tier allowances (600 pages a week for Claude, 500 for ChatGPT, 700 for Gemini, five and ten times those for the middle and high tiers) are assumptions with no provider source and no measured owner week. Every share they drive is shown as "roughly … (assumed allowance)". Only a Claude plan replaces them with a rate calibrated on the account's own usage.
+
+## Predicted against the Round 6 batch
+
+The combined Round 6 check (W50.beta2-proc-r6-combined-app-check, main `989eb57c3`) ran a real 50-scan Process Files batch with local models: LightOnOCR-3 reading, the Qwen3.5 2B segmenter, local tagging and dating, and Gemma label reading. It ran cold and then identically again. The shipped constants predict **3,245.49 s** for 50 pages with LightOnOCR at the default 17 documents. The table compares each component with the stage timings of both runs, taken from the driver's stage table in the check's private artifacts. The reading figure includes 8 Qwen3-VL handwriting reads and 19 (cold) or 28 (rerun) system OCR calls, which the LightOnOCR-only prediction does not model.
+
+| component | shipped constant | predicted s | cold s | rerun s | cold − predicted |
+|---|---|---:|---:|---:|---:|
+| page reading | 23.5 s × 50 × the app/standalone ratio 1.238 | 1,454.95 | 1,337.83 | 1,361.60 | −117.12 |
+| orientation, label detection, PDF output | 3.50 s × 50 | 175.07 | 206.39 (7.29 + 2.84 + 196.26) | 198.88 (7.10 + 1.87 + 189.91) | +31.32 |
+| grouping | 17 windows × 16.00 s | 272.02 | 298.19 (18 calls) | 295.80 (18 calls) | +26.17 |
+| tags, dates and fields | 17 documents × 41.73 s | 709.33 | 714.67 (32 segments × 22.33 s) | 752.25 (32 × 23.51 s) | +5.34 |
+| Gemma label reading | 623.61 s allowance | 623.61 | 268.49 (16 reads) | 0.06 (all 16 reused) | −355.12 |
+| collection naming | 10.51 s | 10.51 | 11.63 | 10.95 | +1.12 |
+| outside the stage table | — | — | 1.84 | 1.84 | +1.84 |
+| **total** | | **3,245.49** | **2,839.04** | **2,621.38** | **−406.45** |
+| total without Gemma label reading | | 2,621.88 | 2,570.55 | 2,621.32 | −51.33 |
+
+- The Gemma allowance is a deliberate buffer (`SetupProcessEstimate.swift`): it is Round 5's 45-call label pass, and the fast detector now reads each label once (268.49 s cold). It accounts for 355 of the 406 s by which the cold run came in under. The rerun reused every cached Gemma read, so its total is not a fair test of that line.
+- **Two errors cancel in tagging.** The constant assumes a document every three pages at 41.7 s each; this batch had 32 segments, not 17, at 22.3 s each. Its 714.67 s lands within 5.34 s of the 709.33 s prediction only because the two errors offset each other. A batch with Round 5's document density but this batch's per-segment speed would come in near 380 s, and one with this density at Round 5's speed near 1,335 s.
+- Without the Gemma line the prediction is 2% high on the cold run and within a second of the rerun. Reading came in 8% under; grouping, PDF output and tagging came in slightly over.
+- One batch on one Mac. The scans differ from Round 5's, so the component gaps are context rather than calibration, and no constant changes on this evidence.
+
 ## Extrapolating to another Mac
 
 Only the parallel Apple Vision reading component uses a hardware adjustment. Process Files sets its Vision worker count from the Mac's performance cores, so the wizard uses the ratio to the six workers in the reference, bounded to 0.5–2×. It labels that component extrapolated when the worker count differs on Apple silicon. The adjustment approximates changes in parallel capacity. It cannot measure per-core speed, Neural Engine contention or how the OS schedules a particular image.
 
 PDF assembly also runs image and text-layer work and writes files serially, so a CPU multicore score would confound CPU, recognition and storage throughput. MLX alternates image processing and generation, and may page on a memory-constrained Mac. GPU compute scores and memory bandwidth describe different parts of that work. One reference Mac provides no calibration for transferring those scores into useful seconds. Those components retain the measured reference pace. Network time has no Mac speed multiplier. Effects of PDF settings, scan size, document counts, system load and network speed remain uncertain.
+
+## Measurement card
+
+- **Truth.** Wall time from the app's own stage table: the Process Files driver's `StageMetrics` for each run, not a model reading, so no drafter is involved.
+- **Selection.** The Round 6 batch is 50 distinct scans (36 digest-matched Round 6 inputs, 14 rehearsal photos), chosen for the in-app check before this comparison; no scan was chosen by a predicted or measured time.
+- **Comparison.** The prediction applies the constants shipped in `SetupProcessEstimate.swift` to 50 pages and the default 17 documents with LightOnOCR-3 as the reader; the runs used the same Mac (M3 Pro, 18 GB) and models as the constants' Round 5 source, but different scans and a page-kind plan that sent 8 handwritten pages to Qwen3-VL.
+- **Noise.** One cold run and one rerun. Their non-cached stages differ by 1–5% (reading 1.8%, tagging 5.3%), so a component gap under about 5% is within run-to-run variation.
+- **Scope.** One batch on one Mac. It checks the components against a real batch; it does not recalibrate any constant, and it does not test the subscription or API estimates, which have no full-batch measurement.

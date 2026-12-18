@@ -97,6 +97,7 @@ R6S = "ArchiveProcessor/segbench-results/r6-spot.md"   # W47.wh-readers-lost-ven
 PAIRS = "ArchiveProcessor/segbench-results/ocr-pair-matrix.json"
 GPT_IMAGE_SWEEP = "ArchiveProcessor/segbench-results/model-sweep-owner-chatgpt.json"
 GPT_OCR_COMPARE = "ArchiveProcessor/segbench-results/gpt-ocr-astra-terra.json"
+HAR = "ArchiveProcessor/segbench-results/hydrogen-app-request-96.json"   # W46.p22-hydrogen-shipped-routes
 
 
 def src(f, route, attr, val):
@@ -354,9 +355,6 @@ def reading_rows():
         ("mistral-ocr-4-1", "Mistral OCR 4.1 (vendor service)", ["mistral"], ["text only, no kind label; the app's 2,048 px encoding and no prompt (ocr-panel-cloud.md)", "96 only"]),
     ]:
         access = {"key": keys}
-        if rid == "gemini3.5-flash":
-            access["plan"] = ["gemini-cli"]
-            cav = cav + ["Wizard Gemini CLI estimates reuse this API benchmark's accuracy and pace."]
         add(rid, nm, "cloud", None, "measured", access, figs(rid, rid, "mistral-ocr" if rid == "mistral-ocr-4-1" else rid), cost(rid),
             cloud_time(rid, {"per_unit_s": None, "measured": False, "measured_on": "no time in its call log (ocr-time-like-for-like.md)", "source": None}), {"peak_gb": 0, "source": None}, cav)
 
@@ -451,6 +449,34 @@ def reading_rows():
                  "Processor integration and API-key accuracy have not been verified.",
                  "The public sample covers 150 of the 895 pages."],
                 conditions=("setup preview only",) if model == "gpt-6.2-astra" else ())
+    # W46.p24-wizard-estimate-receipts (measurement review pass 24, finding 5): the Setup Wizard's Gemini subscription
+    # estimate reads the app's own OCR request through `agy` (Gemini 4 Hydrogen, Low), measured on the owner's 96 by
+    # W46.p22-hydrogen-shipped-routes, instead of borrowing the Gemini 3.5 Flash API row's accuracy and pace.
+    if resolve(HAR):
+        har = load(HAR)
+        truth = "owner-96 (drafted by Gemini 3.8 Flash, a relative of the scored model)"
+
+        def har_figure(row, attribute):
+            value = r2(row["app"]["nes_answered"] * 100)
+            return {"value": value, "n": row["app"]["pages"], "answered": row["app"]["answered"],
+                    "strict": r2(row["app"]["nes_all"] * 100), "truth": truth,
+                    "source": src(HAR, "gemini4-hydrogen-app", attribute, value)}
+
+        F = {"overall": har_figure(har["all96"], "all96.app.nes_answered"),
+             "hands16": har_figure(har["hands16"], "hands16.app.nes_answered")}
+        for kind, row in har["by_kind"].items():
+            F[kind] = har_figure(row, f"by_kind.{kind}.app.nes_answered")
+        seconds = r2(har["median_seconds"]["app"])
+        add("gemini4-hydrogen-app", "Gemini 4 Hydrogen, Low (Antigravity CLI on your Google plan)", "plan", None, "measured",
+            {"plan": ["gemini-cli"]}, F, None,
+            {"per_unit_s": seconds, "measured": True,
+             "measured_on": "agy, median wall a page over the owner's 96, the CLI's own preamble included",
+             "source": src(HAR, "gemini4-hydrogen-app", "median_seconds.app", seconds)}, None,
+            ["Read through agy on the Google subscription with the app's OCR request, upload size and parser (hydrogen-app-request-96.md).",
+             "96 only: no public reading with the app's request.",
+             "The 96's truth was drafted by Gemini 3.8 Flash, a relative of the scored model (OCR-1; the report's measurement card).",
+             "The Setup Wizard pins `--model gemini-4-hydrogen-low` so the reader matches this measurement."],
+            conditions=("setup preview only",))
 
     # ---- cluster (R7)
     for rid, nm, hk, pk, lk, label, cav in [
@@ -1024,7 +1050,7 @@ APP_ALLOW = {
     ("reading", "qwen3.5-9b-mlx4"), ("reading", "qwen3-vl-8b-mlx4"),                       # LocalModelRoute picks
     ("reading", "lightonocr-3-4b-mlx8"),                 # a model on this Mac behind the gateway field; ReadQualityDisagreement
     ("reading", "gemini3.7-flash-gw"),                                                     # the remote gateway
-    ("reading", "gpt-6.2-astra-chatgpt"),                                                   # SetupReader subscription estimates
+    ("reading", "gpt-6.2-astra-chatgpt"), ("reading", "gemini4-hydrogen-app"),              # SetupReader subscription estimates
     ("reading", "casc-1-fail"), ("reading", "casc-2-fail"), ("reading", "casc-5-fail"),    # OCRCascade, failure trigger
     ("dating", "gemini3.7-flash-oneshot-vision"), ("dating", "gemini3.7-flash-trace-neigh"),
     ("dating", "gemini3.7-flash-image"), ("dating", "gemini3.7-flash-route"),              # DateRoute's measured route

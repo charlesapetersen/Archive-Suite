@@ -308,8 +308,19 @@ enum SettingsSheetTestDriver {
               estimates.count == 3 && abs((generic?.candidate.value ?? 0) - meanScore) < 0.001)
         check("Codex and Gemini remain feasible with a 50% limit and supply distinct model estimates",
               estimates.allSatisfy { $0.withinLimits && $0.roughWeeklyUse }
-                && Set(estimates.compactMap(\.modelID)) == ["claude-sonnet-5-5", "gpt-6.2-astra", "gemini-3.5-flash"]
+                && Set(estimates.compactMap(\.modelID)) == ["claude-sonnet-5-5", "gpt-6.2-astra", "gemini-4-hydrogen-low"]
                 && plan(.subscription, tool: .codex)?.weeklyPercent != plan(.subscription, tool: .gemini)?.weeklyPercent)
+        // W46.p24-wizard-estimate-receipts: the Gemini estimate is the app's request measured through agy, its model an
+        // `agy models` id, and every uncalibrated weekly share says its allowance is assumed.
+        let gemini = plan(.subscription, tool: .gemini)
+        check("The Antigravity estimate reads the measured agy app-request row",
+              gemini?.candidate.route.id == "gemini4-hydrogen-app"
+                && table.stage("reading")?.route("gemini4-hydrogen-app")?.needs.plan == ["gemini-cli"]
+                && table.stage("reading")?.route("gemini3.5-flash")?.needs.plan.isEmpty == true)
+        check("Uncalibrated weekly shares are labelled as resting on an assumed allowance",
+              estimates.allSatisfy { $0.figures.contains("% weekly (assumed allowance)") && $0.figures.contains("roughly ") }
+                && generic?.figures.contains("(assumed allowance)") == true
+                && planEstimate?.figures.contains("assumed") == false)
         var chatGPT = noAccounts
         chatGPT.plans.insert("chatgpt")
         let advanced = SettingsSolver(table: table, pairs: nil, resources: chatGPT, answers: subscriptionBatch)

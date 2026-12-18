@@ -59,6 +59,9 @@ enum FineTuningAnswer: String, CaseIterable, Sendable {
 
 /// Planning assumptions in pages per week for entry, middle and high usage plans.
 /// Providers meter usage differently; these are rounded estimates, not account quota readings.
+/// The low-tier figures are ASSUMED: no provider publishes a page allowance and no owner week was measured
+/// (measurement review pass 24, finding 6), so the wizard shows every share they drive as "roughly … (assumed
+/// allowance)". Only a Claude plan replaces them, with `calibratedWeeklyRate` from the account's own usage.
 enum SubscriptionTier: String, CaseIterable, Sendable {
     case low, medium, high
 

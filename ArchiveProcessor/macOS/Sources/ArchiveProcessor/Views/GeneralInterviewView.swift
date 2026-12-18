@@ -120,8 +120,11 @@ struct SetupReader {
             let seconds = pace.formatted(.number.precision(.fractionLength(pace < 10 ? 1 : 0)))
             let duration = SettingsSheetWords.hours(candidate.hours)
             let time = candidate.hours < 1.0 / 60 ? "Under a minute" : "About " + duration
+            // An uncalibrated weekly share rests on SubscriptionTier's assumed page allowances, which have no provider source.
             return "\(time) (\(seconds) s/page) · \(SettingsSolver.money(candidate.usd)) · "
-                + (roughWeeklyUse ? "roughly " : "") + SettingsSheetWords.weeklyFigure(weeklyPercent)
+                + (roughWeeklyUse && weeklyPercent != nil
+                    ? "roughly " + SettingsSheetWords.weeklyFigure(weeklyPercent) + " (assumed allowance)"
+                    : SettingsSheetWords.weeklyFigure(weeklyPercent))
         }
     }
 
@@ -129,7 +132,9 @@ struct SetupReader {
         switch tool {
         case .claude: ("claude-sonnet5.5", "claude-sonnet-5-5")
         case .codex: ("gpt-6.2-astra-chatgpt", "gpt-6.2-astra")
-        case .gemini: ("gemini3.5-flash", "gemini-3.5-flash")
+        // The route measured through `agy` with the app's request (hydrogen-app-request-96.md). Its model is saved as the
+        // CLI's `--model`, so it must be an `agy models` id: `agy` refuses an API id such as gemini-3.5-flash.
+        case .gemini: ("gemini4-hydrogen-app", "gemini-4-hydrogen-low")
         }
     }
 

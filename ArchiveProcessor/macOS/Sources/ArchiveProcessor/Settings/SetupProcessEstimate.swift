@@ -83,6 +83,10 @@ struct SetupProcessEstimate {
                 let metadataSeconds = table.stage("dating")?.route("gemini3.7-flash-route")?.secondsPerUnit ?? 5.64
                 seconds += documents * metadataSeconds / (mode == .subscription ? 2 : 3)
                 if mode == .subscription, let tool, pages > 1 {
+                    // Gemini adds no grouping time: the app's Gemini grouping voter needs an API key
+                    // (`RunSegmentation` route(for: .gemini)), so a plan reached only through `agy` proposes no groups
+                    // remotely; `SegmentationApproach.preselect` falls back to manual, or to the local segmenter only
+                    // when its weights are already installed (this subscription plan downloads none).
                     let segmenter: String? = switch tool {
                     case .claude: "claude-sonnet5.5"
                     case .codex: "chatgpt-gpt6.2-sol"

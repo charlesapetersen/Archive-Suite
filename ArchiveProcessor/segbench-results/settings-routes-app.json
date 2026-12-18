@@ -1,6 +1,6 @@
 {
  "version": 1,
- "built": "2026-12-16",
+ "built": "2026-12-17",
  "item": "W46.settings-routes-table",
  "method": "ArchiveProcessor/scripts/segbench/settings_routes.py",
  "schema": "execution-plans/processing-review/13-stage-rules/00-index.md §The table schema",
@@ -3254,9 +3254,7 @@
        "gemini",
        "openrouter"
       ],
-      "plan": [
-       "gemini-cli"
-      ],
+      "plan": [],
       "cluster": false,
       "gpus": null,
       "mac": false,
@@ -3375,8 +3373,7 @@
       "source": null
      },
      "caveats": [
-      "2 of 95 refused; 96 only",
-      "Wizard Gemini CLI estimates reuse this API benchmark's accuracy and pace."
+      "2 of 95 refused; 96 only"
      ],
      "kind_rules": [],
      "fallback": null,
@@ -4373,6 +4370,128 @@
       "The Codex benchmark used included subscription usage.",
       "Processor integration and API-key accuracy have not been verified.",
       "The public sample covers 150 of the 895 pages."
+     ],
+     "kind_rules": [],
+     "fallback": null,
+     "conditions": [
+      "setup preview only"
+     ]
+    },
+    {
+     "id": "gemini4-hydrogen-app",
+     "name": "Gemini 4 Hydrogen, Low (Antigravity CLI on your Google plan)",
+     "family": "plan",
+     "app_route": null,
+     "status": "measured",
+     "needs": {
+      "key": [],
+      "plan": [
+       "gemini-cli"
+      ],
+      "cluster": false,
+      "gpus": null,
+      "mac": false,
+      "mac_gb": null,
+      "built_in": false
+     },
+     "figures": {
+      "overall": {
+       "value": 96.26,
+       "n": 96,
+       "answered": 96,
+       "strict": 96.26,
+       "truth": "owner-96 (drafted by Gemini 3.8 Flash, a relative of the scored model)",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/hydrogen-app-request-96.json",
+        "route": "gemini4-hydrogen-app",
+        "attribute": "all96.app.nes_answered",
+        "value": "96.26"
+       }
+      },
+      "hands16": {
+       "value": 95.42,
+       "n": 16,
+       "answered": 16,
+       "strict": 95.42,
+       "truth": "owner-96 (drafted by Gemini 3.8 Flash, a relative of the scored model)",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/hydrogen-app-request-96.json",
+        "route": "gemini4-hydrogen-app",
+        "attribute": "hands16.app.nes_answered",
+        "value": "95.42"
+       }
+      },
+      "handwritten": {
+       "value": 95.42,
+       "n": 16,
+       "answered": 16,
+       "strict": 95.42,
+       "truth": "owner-96 (drafted by Gemini 3.8 Flash, a relative of the scored model)",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/hydrogen-app-request-96.json",
+        "route": "gemini4-hydrogen-app",
+        "attribute": "by_kind.handwritten.app.nes_answered",
+        "value": "95.42"
+       }
+      },
+      "mixed": {
+       "value": 73.43,
+       "n": 2,
+       "answered": 2,
+       "strict": 73.43,
+       "truth": "owner-96 (drafted by Gemini 3.8 Flash, a relative of the scored model)",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/hydrogen-app-request-96.json",
+        "route": "gemini4-hydrogen-app",
+        "attribute": "by_kind.mixed.app.nes_answered",
+        "value": "73.43"
+       }
+      },
+      "printed": {
+       "value": 96.26,
+       "n": 28,
+       "answered": 28,
+       "strict": 96.26,
+       "truth": "owner-96 (drafted by Gemini 3.8 Flash, a relative of the scored model)",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/hydrogen-app-request-96.json",
+        "route": "gemini4-hydrogen-app",
+        "attribute": "by_kind.printed.app.nes_answered",
+        "value": "96.26"
+       }
+      },
+      "typewritten": {
+       "value": 97.45,
+       "n": 50,
+       "answered": 50,
+       "strict": 97.45,
+       "truth": "owner-96 (drafted by Gemini 3.8 Flash, a relative of the scored model)",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/hydrogen-app-request-96.json",
+        "route": "gemini4-hydrogen-app",
+        "attribute": "by_kind.typewritten.app.nes_answered",
+        "value": "97.45"
+       }
+      }
+     },
+     "cost": null,
+     "time": {
+      "per_unit_s": 11.47,
+      "measured": true,
+      "measured_on": "agy, median wall a page over the owner's 96, the CLI's own preamble included",
+      "source": {
+       "file": "ArchiveProcessor/segbench-results/hydrogen-app-request-96.json",
+       "route": "gemini4-hydrogen-app",
+       "attribute": "median_seconds.app",
+       "value": "11.47"
+      }
+     },
+     "memory": null,
+     "caveats": [
+      "Read through agy on the Google subscription with the app's OCR request, upload size and parser (hydrogen-app-request-96.md).",
+      "96 only: no public reading with the app's request.",
+      "The 96's truth was drafted by Gemini 3.8 Flash, a relative of the scored model (OCR-1; the report's measurement card).",
+      "The Setup Wizard pins `--model gemini-4-hydrogen-low` so the reader matches this measurement."
      ],
      "kind_rules": [],
      "fallback": null,
