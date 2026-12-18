@@ -204,6 +204,45 @@ def summarize(manifest_file: Path, kit: Path) -> dict:
     return result
 
 
+SEGBENCH = Path(__file__).resolve().parent.parent
+PACK_CODE = {  # what cluster_ocr.py bulk imports, at the paths it expects (it puts its parent folder on sys.path)
+    "institutional-compute/cluster_ocr.py": "institutional-compute/cluster_ocr.py",
+    "institutional-compute/models.sh": "institutional-compute/models.sh",
+    "ocr_panel.py": "ocr_panel.py",
+    "ocr_truth.py": "ocr_truth.py",
+    "corpus_survey.py": "corpus_survey.py",
+}
+
+
+def assemble_pack(kit: Path, pack: Path) -> dict:
+    """The small Sherlock pack folder: support scripts, the reader code, kit.json and the page rows (no images;
+    the owner uploads the tar shards through the DTN)."""
+    import shutil
+
+    summary = json.loads((kit / "kit.json").read_text(encoding="utf-8"))
+    if not summary["shards"] or any(not s.get("sha256") for s in summary["shards"]):
+        raise SystemExit("every finished shard needs its SHA-256 (rebuild with this version)")
+    missing = [s["tar"] for s in summary["shards"]
+               if not (kit / s["tar"]).is_file() or not (kit / f"{s['tar']}.sha256").is_file()]
+    if missing:
+        raise SystemExit(f"kit.json lists shards that are not in the kit: {missing[:3]}")
+    if pack.exists():
+        raise SystemExit(f"{pack} exists: a pack is frozen once made")
+    (pack / "support").mkdir(parents=True)
+    shutil.copytree(SEGBENCH / "sherlock" / "corpus-phase2", pack / "support" / "corpus-phase2")
+    (pack / "support" / "sherlock").mkdir()
+    shutil.copy2(SEGBENCH / "sherlock" / "sh.env", pack / "support" / "sherlock" / "sh.env")
+    shutil.copytree(SEGBENCH / "sherlock" / "bin", pack / "support" / "sherlock" / "bin")
+    for source, target in PACK_CODE.items():
+        (pack / "code" / target).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(SEGBENCH / source, pack / "code" / target)
+    shutil.copy2(kit / "kit.json", pack / "kit.json")
+    for rows in sorted(kit.glob("pages-*.jsonl")):
+        shutil.copy2(rows, pack / rows.name)
+    return {"pack": str(pack), "shards": len(summary["shards"]), "pages": summary["pages"],
+            "members": summary["members"], "upload": [s["tar"] for s in summary["shards"]]}
+
+
 def verify(kit: Path) -> dict:
     """Re-hash every tar member against its page rows; every row with a packed SHA must be stored somewhere."""
     stored: dict[str, str] = {}
@@ -228,7 +267,8 @@ def verify(kit: Path) -> dict:
 
 def main() -> None:
     cli = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    cli.add_argument("command", choices=("build", "verify"))
+    cli.add_argument("command", choices=("build", "verify", "pack"))
+    cli.add_argument("--pack", type=Path, help="pack: the folder to create")
     cli.add_argument("--state", type=Path, default=DEFAULT_STATE)
     cli.add_argument("--manifest", type=Path, default=None, help="default: STATE/phase2-manifest.json")
     cli.add_argument("--out", type=Path, default=DEFAULT_KIT)
@@ -244,6 +284,10 @@ def main() -> None:
     if args.command == "build":
         print(json.dumps(build(manifest, args.state, kit, shard_bytes=args.shard_bytes, workers=args.workers,
                                allow_unresolved=args.allow_unresolved, limit=args.limit), indent=2))
+    elif args.command == "pack":
+        if args.pack is None:
+            raise SystemExit("pack needs --pack DIR")
+        print(json.dumps(assemble_pack(kit, args.pack), indent=2))
     else:
         print(json.dumps(verify(kit), indent=2))
 

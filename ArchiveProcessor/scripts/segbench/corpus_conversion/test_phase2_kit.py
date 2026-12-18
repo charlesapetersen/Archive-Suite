@@ -71,6 +71,26 @@ class Phase2KitTest(unittest.TestCase):
             self.assertEqual(image.size, (30, 60))  # turned 90 degrees
             self.assertEqual(list(kit.glob("*.partial")), [])
 
+            # The small Sherlock pack, and its submit script's dry run (the engine's only mode).
+            import os, subprocess
+            pack = tmp / "w49-pack"
+            made = K.assemble_pack(kit, pack)
+            self.assertEqual(made["pages"], 3)
+            self.assertTrue((pack / "code/institutional-compute/cluster_ocr.py").is_file())
+            env = {**os.environ, "ARCHIVE_UNATTENDED": "1", "W49_SHARDS": "4"}
+            refused = subprocess.run(["bash", pack / "support/corpus-phase2/submit.sh", pack], env=env,
+                                     capture_output=True, text=True)
+            self.assertNotEqual(refused.returncode, 0)
+            dry = subprocess.run(["bash", pack / "support/corpus-phase2/submit.sh", pack, "--dry-run"], env=env,
+                                 capture_output=True, text=True)
+            self.assertEqual(dry.returncode, 0, dry.stderr)
+            self.assertIn("pack ok: 3 shards", dry.stdout)
+            self.assertIn("--array=0-3", dry.stderr)
+            self.assertIn("qwen3.5-9b", dry.stderr)
+            self.assertIn("afterany", dry.stderr)
+            with self.assertRaises(SystemExit):
+                K.assemble_pack(kit, pack)
+
 
 if __name__ == "__main__":
     unittest.main()
