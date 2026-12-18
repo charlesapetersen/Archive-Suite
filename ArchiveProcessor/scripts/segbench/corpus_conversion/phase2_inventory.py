@@ -35,6 +35,11 @@ DEFAULT_BACKUP_ROOT = Path("/Volumes/Archive Test/CP /Corpus backup Dec 16")
 DEFAULT_MANIFEST_TSV = DEFAULT_BACKUP_ROOT / "corpus-manifest-2026-12-16.tsv"
 DEFAULT_PHASE1_BASELINE = Path("/Volumes/Archive Test/W49.colab-corpus-convert/stage1/test-corpus-baseline.json")
 DEFAULT_STATE = Path("/Volumes/Archive Test/W49.colab-corpus-convert-full/stage1")
+DEFAULT_COLD_ROOT = Path("/Volumes/Archive Test/CP /To Process : Cold Storage Backup")
+DEFAULT_LONG_RUNS = Path("/Volumes/Archive Test/W49.colab-corpus-convert-full/w49-long-runs-runs-2026-12-16.json")
+DEFAULT_LONG_RUNS_DECISIONS = Path(
+    "/Volumes/Archive Test/W49.colab-corpus-convert-full/w49-long-runs-review-FINAL-2026-12-16.json"
+)
 
 PHASE2_NAMESPACE = uuid.UUID("a4b3c2d1-e5f6-4a7b-8c9d-0e1f2a3b4c5d")
 NEW_CONVERSIONS_DIR = "New Conversions To Review"
@@ -46,6 +51,31 @@ IMAGE_EXTS = {".jpg", ".jpeg", ".jp2", ".png", ".heic", ".tif", ".tiff"}
 AUDIO_EXTS = {".mp3", ".m4a", ".wav", ".aac", ".flac", ".ogg"}
 PDF_EXT = ".pdf"
 ALIAS_SUFFIX = " alias"
+
+# §9.15: `0 — This material, Re-OCRed/` PDFs that share their original JPEG with a canonical PDF are dropped.
+REOCRED_MARK = "This material, Re-OCRed"
+
+# §9.13: local Cold Storage copy. Manifest paths are relative to the Cold Storage root's parent, so they start
+# with this folder name, the same way corpus manifest paths start with their tree name.
+COLD_TREE = "To Process : Cold Storage Backup"
+COLD_TARGET_DIR = "Cold Storage"
+COLD_SCOPE = {
+    "0 Jerry Brown Recordings WAV": "jerry-brown-wav",
+    "01 Unprocessed (rename)": "01-unprocessed",
+    "03 Unconverted (ocr, save jpgs to backup drive)": "03-unconverted",
+    "03.5 JPEGs To backup to external drive": "03.5-rg165",
+    "05 Final Tagging": "05-final-tagging",
+}
+COLD_IMAGE_EXTS = IMAGE_EXTS | {".bmp", ".cr2"}
+VIDEO_EXTS = {".mp4", ".mov", ".m4v", ".avi"}
+# §9.13: RG 165 JPEGs pair with the corpus PDFs of the same name; only unmatched ones convert.
+COLD_PAIRED_FOLDERS = {
+    "03.5 JPEGs To backup to external drive/RG 165 — War Department": "NARA/RG 165 — War Department",
+}
+JERRY_BROWN_WAV_DIR = "0 Jerry Brown Recordings WAV"
+JERRY_BROWN_MP3_DIR = "USC/0 Jerry Brown recordings MP3s"
+WHISPER_ROUTE = "whisper-large-v3"
+GEMINI_AUDIO_ROUTE = "gemini-audio"
 
 WORKING_NOTE_RE = re.compile(
     r"(fucked|rearrang|needs? to be|wrong|mess|fix|check|bad|corrupt|broken|duplicate|upside|order)",
@@ -249,14 +279,29 @@ def merge_tags(primary_tags: list[str], primary_colour: str | None, extra_tags: 
     return merged_tags, merged_colour, added
 
 
-def count_pdf_pages_map(backup_root: Path, manifest_paths: list[str], *, workers: int = 8) -> dict[str, int]:
-    """Read PyMuPDF page counts for a list of manifest-relative PDF paths."""
+def count_pdf_pages_map(
+    backup_root: Path, manifest_paths: list[str], *, workers: int = 8, tolerant: bool = False
+) -> dict[str, int]:
+    """Read PyMuPDF page counts for a list of manifest-relative PDF paths.
+
+    With tolerant=True an unreadable, locked or empty PDF maps to 0 instead of stopping the run (Cold Storage
+    has no prior verification); the caller records it.
+    """
     def one(mpath: str) -> tuple[str, int]:
         full = backup_root / mpath
-        with pymupdf.open(full) as doc:
-            if doc.needs_pass or not doc.page_count:
-                raise ValueError(f"locked or empty PDF: {mpath}")
-            return mpath, doc.page_count
+        if tolerant:
+            full.lstat()  # a missing or unreadable file stops the run; only a bad PDF maps to 0
+        try:
+            with pymupdf.open(full) as doc:
+                if doc.needs_pass or not doc.page_count:
+                    raise ValueError(f"locked or empty PDF: {mpath}")
+                return mpath, doc.page_count
+        except (OSError, MemoryError):
+            raise
+        except Exception:
+            if tolerant:
+                return mpath, 0
+            raise
 
     out: dict[str, int] = {}
     with ThreadPoolExecutor(max_workers=workers) as ex:
@@ -269,6 +314,222 @@ def deterministic_doc_uuid(source_tree: str, rel_posix: str) -> str:
     return str(uuid.uuid5(PHASE2_NAMESPACE, f"document:{source_tree}/{rel_posix}"))
 
 
+def add_cold_storage(
+    cold_root: Path,
+    cold_tsv: Path,
+    *,
+    entries: list[dict],
+    skipped_duplicates: list[dict],
+    excluded: list[dict],
+    finder_aliases: list[dict],
+    ap_rel_to_idx: dict[str, int],
+    register_entry,
+    record_duplicate,
+    jpegs_sort_key,
+    count_pages: bool,
+    workers: int,
+) -> dict:
+    """Add the §9.13 Cold Storage groups to the manifest (in place) and return their summary.
+
+    Order of tests for each file: hidden or system -> ignored; video -> deferred (Phase 3); outside the five
+    scoped folders -> excluded and listed; Finder alias -> listed; a Jerry Brown WAV master -> transcription
+    source for its main-corpus MP3; exact SHA-256 copy of a corpus or earlier Cold Storage file -> skipped (tags
+    merged as for §9.8); an RG 165 JPEG named like a corpus PDF -> paired, skipped; everything else converts or
+    is copied under New Conversions To Review/Cold Storage/.
+    """
+    cold_root = Path(cold_root)
+    if not cold_root.is_dir():
+        raise ValueError(f"Cold Storage root is not a directory: {cold_root}")
+    if cold_root.name != COLD_TREE:
+        raise ValueError(f"Cold Storage root must be named {COLD_TREE!r}")
+    rows = parse_manifest_tsv(cold_tsv)
+    for row in rows:
+        row["relativePath"] = row["manifestPath"]
+        row["manifestPath"] = f"{COLD_TREE}/{row['relativePath']}"
+
+    sha_to_idx: dict[str, int] = {}
+    for i, e in enumerate(entries):
+        sha_to_idx.setdefault(e["sha256"], i)
+        if "jpeg" in e:
+            sha_to_idx.setdefault(e["jpeg"]["sha256"], i)
+    mpath_to_idx = {e["manifestPath"]: i for i, e in enumerate(entries)}
+    # A copy of a dropped Re-OCRed PDF is skipped without merging its tags (§9.15), like the PDF itself.
+    reocred_sha_to_idx: dict[str, int] = {}
+    for d in skipped_duplicates:
+        if d["primaryManifestPath"] in mpath_to_idx:
+            target = reocred_sha_to_idx if d["reason"] == "reocred-duplicate-of-canonical-pdf" else sha_to_idx
+            target.setdefault(d["sha256"], mpath_to_idx[d["primaryManifestPath"]])
+
+    hidden = 0
+    first_cold_idx = len(entries)
+    pdf_rels = [r["relativePath"] for r in rows
+                if not is_hidden_or_system(r["relativePath"]) and Path(r["relativePath"]).suffix.lower() == PDF_EXT
+                and len(Path(r["relativePath"]).parts) > 1 and Path(r["relativePath"]).parts[0] in COLD_SCOPE]
+    page_counts = count_pdf_pages_map(cold_root, pdf_rels, workers=workers, tolerant=True) if count_pages else {}
+    unreadable_pdfs: list[str] = []
+    cold_kept_sha: dict[str, int] = {}
+    reason_counts: Counter[str] = Counter()
+
+    # The curated folders win as dedup primary over the unprocessed ones.
+    priority = {top: i for i, top in enumerate((
+        "05 Final Tagging", "03.5 JPEGs To backup to external drive",
+        "03 Unconverted (ocr, save jpgs to backup drive)", JERRY_BROWN_WAV_DIR, "01 Unprocessed (rename)",
+    ))}
+
+    def cold_sort_key(row: dict) -> tuple:
+        return (priority.get(Path(row["relativePath"]).parts[0], len(priority)), *jpegs_sort_key(row))
+
+    for row in sorted(rows, key=cold_sort_key):
+        rel = row["relativePath"]
+        if is_hidden_or_system(rel):
+            hidden += 1
+            continue
+        parts = Path(rel).parts
+        top = parts[0] if len(parts) > 1 else ""
+        ext = Path(rel).suffix.lower()
+        base = {"manifestPath": row["manifestPath"], "bytes": row["bytes"], "sha256": row["sha256"]}
+        if ext in VIDEO_EXTS or "Apple Videos" in parts[:-1]:
+            excluded.append({**base, "reason": "cold-deferred-video-phase3"})
+            reason_counts["cold-deferred-video-phase3"] += 1
+            continue
+        if top not in COLD_SCOPE:
+            excluded.append({**base, "reason": "cold-outside-scoped-folders"})
+            reason_counts["cold-outside-scoped-folders"] += 1
+            continue
+        if rel.lower().endswith(ALIAS_SUFFIX):
+            finder_aliases.append({**base, "relativePath": rel, "tags": row["tags"], "colour": row["colour"]})
+            continue
+        inner = "/".join(parts[1:])
+
+        if top == JERRY_BROWN_WAV_DIR and ext == ".wav":
+            mp3_rel = f"{JERRY_BROWN_MP3_DIR}/{Path(inner).with_suffix('.mp3').as_posix()}"
+            mp3_idx = ap_rel_to_idx.get(mp3_rel)
+            if mp3_idx is not None:
+                mp3 = entries[mp3_idx]
+                mp3["transcription"] = {
+                    "routes": [WHISPER_ROUTE, GEMINI_AUDIO_ROUTE],
+                    "source": "wav-master",
+                    "masterManifestPath": row["manifestPath"],
+                    "masterSHA256": row["sha256"],
+                }
+                entries.append({
+                    "sourceTree": COLD_TREE,
+                    "sourceGroup": "cold-jerry-brown-wav-master",
+                    "action": "transcribe-audio-master",
+                    "relativePath": rel,
+                    "manifestPath": row["manifestPath"],
+                    "bytes": row["bytes"],
+                    "sha256": row["sha256"],
+                    "tags": list(row["tags"]),
+                    "colour": row["colour"],
+                    "itemType": "audio",
+                    "pageCount": 0,
+                    "documentUUID": deterministic_doc_uuid(COLD_TREE, rel),
+                    "derivedRelativePath": None,
+                    "transcriptTarget": {
+                        "documentUUID": mp3["documentUUID"],
+                        "manifestPath": mp3["manifestPath"],
+                        "derivedRelativePath": mp3["derivedRelativePath"],
+                    },
+                    "transcription": {"routes": [WHISPER_ROUTE, GEMINI_AUDIO_ROUTE], "source": "self"},
+                })
+                cold_kept_sha.setdefault(row["sha256"], len(entries) - 1)
+                reason_counts["cold-wav-master-linked"] += 1
+                continue
+
+        sha = row["sha256"]
+        if sha in reocred_sha_to_idx:
+            primary = entries[reocred_sha_to_idx[sha]]
+            skipped_duplicates.append({
+                "manifestPath": row["manifestPath"],
+                "relativePath": rel,
+                "sha256": sha,
+                "bytes": row["bytes"],
+                "reason": "cold-duplicate-of-dropped-reocred",
+                "primaryManifestPath": primary["manifestPath"],
+                "mergedTags": [],
+                "unmergedTags": [t for t in row["tags"] if t not in primary["tags"]],
+                "colour": row["colour"],
+            })
+            reason_counts["cold-duplicate-of-dropped-reocred"] += 1
+            continue
+        if sha in sha_to_idx:
+            record_duplicate(row, sha_to_idx[sha], "cold-duplicate-of-corpus")
+            reason_counts["cold-duplicate-of-corpus"] += 1
+            continue
+        if sha in cold_kept_sha:
+            record_duplicate(row, cold_kept_sha[sha], "cold-duplicate-of-cold")
+            reason_counts["cold-duplicate-of-cold"] += 1
+            continue
+
+        paired_dir = COLD_PAIRED_FOLDERS.get(str(Path(rel).parent))
+        if paired_dir is not None and ext in COLD_IMAGE_EXTS:
+            pdf_idx = ap_rel_to_idx.get(f"{paired_dir}/{Path(rel).stem}.pdf")
+            # Only a one-page PDF that already reads from its own JPEG original counts as paired; otherwise
+            # this image converts, so a better original is never discarded.
+            if pdf_idx is not None and entries[pdf_idx]["pageCount"] == 1 and "jpeg" in entries[pdf_idx]:
+                cold_kept_sha.setdefault(sha, pdf_idx)
+                record_duplicate(row, pdf_idx, "cold-paired-with-corpus-pdf")
+                reason_counts["cold-paired-with-corpus-pdf"] += 1
+                continue
+
+        slug = COLD_SCOPE[top]
+        if ext == PDF_EXT:
+            kind, action, item_type, pcount = "pdf", "convert-pdf", label_kind(set(row["tags"]), row["colour"]), 1
+            if count_pages:
+                pcount = page_counts[rel]
+                if pcount == 0:
+                    # Kept (nothing is left behind) but not converted: the owner sees it in the summary.
+                    unreadable_pdfs.append(row["manifestPath"])
+                    action = "review-unreadable-pdf"
+        elif ext in COLD_IMAGE_EXTS:
+            kind, action, item_type, pcount = "image", "convert-image", label_kind(set(row["tags"]), row["colour"]), 1
+        elif ext in AUDIO_EXTS:
+            kind, action, item_type, pcount = "audio", "copy-and-transcribe-audio", "audio", 0
+        else:
+            kind, action, item_type, pcount = "misc", "copy-misc", "misc", 0
+        derived, reasons = sanitize_relative_path(
+            f"{COLD_TARGET_DIR}/{rel}", force_pdf_ext=(kind == "image"), prefix_dir=NEW_CONVERSIONS_DIR
+        )
+        entry = {
+            "sourceTree": COLD_TREE,
+            "sourceGroup": f"cold-{slug}-{kind}",
+            "action": action,
+            "relativePath": rel,
+            "manifestPath": row["manifestPath"],
+            "bytes": row["bytes"],
+            "sha256": sha,
+            "tags": list(row["tags"]),
+            "colour": row["colour"],
+            "itemType": item_type,
+            "pageCount": pcount,
+            "documentUUID": deterministic_doc_uuid(COLD_TREE, rel),
+        }
+        if kind == "pdf":
+            entry["pairing"] = "multi-page-pdf" if pcount > 1 else "cold-pdf"
+        elif kind == "image":
+            entry["pairing"] = "cold-image"
+        elif kind == "audio":
+            entry["transcription"] = {"routes": [WHISPER_ROUTE], "source": "self"}
+        idx = register_entry(entry, rel, derived, reasons)
+        cold_kept_sha[sha] = idx
+
+    cold_entries = entries[first_cold_idx:]
+    cold_convert = [e for e in cold_entries if e["action"] in {"convert-pdf", "convert-image"}]
+    return {
+        "manifestRows": len(rows),
+        "hiddenIgnored": hidden,
+        "entries": len(cold_entries),
+        "convertItems": len(cold_convert),
+        "pages": sum(e["pageCount"] for e in cold_convert),
+        "byTopFolder": dict(Counter(Path(e["relativePath"]).parts[0] for e in cold_entries)),
+        "bySourceGroup": dict(Counter(e["sourceGroup"] for e in cold_entries)),
+        "skipsAndExclusions": dict(reason_counts),
+        "unreadablePDFs": len(unreadable_pdfs),
+        "unreadablePDFSamples": unreadable_pdfs[:20],
+    }
+
+
 def build_phase2_inventory(
     backup_root: Path,
     tsv_path: Path,
@@ -276,14 +537,24 @@ def build_phase2_inventory(
     phase1_baseline_path: Path | None = None,
     count_pages: bool = True,
     workers: int = 8,
+    cold_root: Path | None = None,
+    cold_tsv: Path | None = None,
+    long_runs_path: Path | None = None,
+    long_runs_decisions_path: Path | None = None,
 ) -> tuple[dict, dict, dict]:
     """Build the complete Phase 2 Stage 1 manifest, path-renames map, and .pdf-folder review list."""
     rows = parse_manifest_tsv(tsv_path)
+    if (cold_root is None) != (cold_tsv is None):
+        raise ValueError("cold_root and cold_tsv go together")
+    if (long_runs_path is None) != (long_runs_decisions_path is None):
+        raise ValueError("long_runs_path and long_runs_decisions_path go together")
 
     # Load Phase 1 baseline if provided
     phase1_root_guid: str | None = None
     phase1_by_rel: dict[str, dict] = {}
-    if phase1_baseline_path is not None and phase1_baseline_path.exists():
+    if phase1_baseline_path is not None:
+        if not Path(phase1_baseline_path).is_file():
+            raise ValueError(f"Phase 1 baseline not found: {phase1_baseline_path}")
         baseline = json.loads(phase1_baseline_path.read_text(encoding="utf-8"))
         phase1_root_guid = baseline.get("rootGUID")
         for item in baseline.get("items", []):
@@ -390,6 +661,34 @@ def build_phase2_inventory(
     phase1_matched = 0
     phase1_sha_mismatches = 0
 
+    # §9.15 pre-pass: a Re-OCRed one-page PDF whose original JPEG is also the original of a canonical
+    # (non-Re-OCRed) one-page PDF is dropped in favour of that richly tagged canonical copy. A Phase 1 item is
+    # never dropped, so its UUIDs and user edits carry forward.
+    ap_pairs = {row["relativePath"]: pair_index.pair(row["relativePath"]) for row in ap_pdfs}
+    ap_tags = {row["relativePath"]: row["tags"] for row in ap_pdfs}
+    jpeg_to_canonical: dict[str, list[str]] = defaultdict(list)
+    for row in ap_pdfs:
+        rel = row["relativePath"]
+        jrel = ap_pairs[rel][0]
+        if jrel and REOCRED_MARK not in rel and pdf_page_counts.get(row["manifestPath"], 1) == 1:
+            jpeg_to_canonical[jrel].append(rel)
+    reocred_drop: dict[str, str] = {}
+    reocred_phase1_kept: list[str] = []
+    for row in ap_pdfs:
+        rel = row["relativePath"]
+        jrel = ap_pairs[rel][0]
+        if (REOCRED_MARK in rel and jrel in jpeg_to_canonical
+                and pdf_page_counts.get(row["manifestPath"], 1) == 1):
+            if rel in phase1_by_rel:
+                reocred_phase1_kept.append(rel)
+            else:
+                reocred_drop[rel] = min(
+                    jpeg_to_canonical[jrel],
+                    key=lambda c: (c not in phase1_by_rel, -len(ap_tags[c]), c),
+                )
+    ap_rel_to_idx: dict[str, int] = {}
+    reocred_dropped_rows: list[dict] = []
+
     def register_entry(entry: dict, orig_rel: str, derived_rel: str, reasons: list[str]) -> int:
         final_derived, final_reasons = disambiguate_path(derived_rel, used_derived_keys, reasons)
         entry["derivedRelativePath"] = final_derived
@@ -408,8 +707,11 @@ def build_phase2_inventory(
     # 1. Group A: Archival Photos/ PDFs (inline)
     for row in ap_pdfs:
         rel = row["relativePath"]
+        if rel in reocred_drop:
+            reocred_dropped_rows.append(row)
+            continue
         pcount = pdf_page_counts.get(row["manifestPath"], 1)
-        jpeg_rel, method, _ = pair_index.pair(rel)
+        jpeg_rel, method, _ = ap_pairs[rel]
         p1 = phase1_by_rel.get(rel)
         p1_link = None
         if p1 is not None:
@@ -427,10 +729,13 @@ def build_phase2_inventory(
         else:
             doc_uuid = deterministic_doc_uuid(AP_TREE, rel)
 
-        derived, reasons = sanitize_relative_path(rel, force_pdf_ext=False)
+        reocred_unique = REOCRED_MARK in rel and p1_link is None
+        derived, reasons = sanitize_relative_path(
+            rel, force_pdf_ext=False, prefix_dir=NEW_CONVERSIONS_DIR if reocred_unique else None
+        )
         entry: dict = {
             "sourceTree": AP_TREE,
-            "sourceGroup": "ap-pdf",
+            "sourceGroup": "ap-reocred-unique" if reocred_unique else "ap-pdf",
             "action": "convert-pdf",
             "relativePath": rel,
             "manifestPath": row["manifestPath"],
@@ -444,6 +749,8 @@ def build_phase2_inventory(
         }
         if p1_link is not None:
             entry["phase1"] = p1_link
+        if rel in reocred_phase1_kept:
+            entry["reocredDuplicateKeptForPhase1"] = sorted(jpeg_to_canonical[jpeg_rel])
 
         if jpeg_rel and pcount == 1:
             jrow = jpegs_by_rel[jpeg_rel]
@@ -460,9 +767,85 @@ def build_phase2_inventory(
             entry["pairing"] = "multi-page-pdf" if pcount > 1 else method
 
         idx = register_entry(entry, rel, derived, reasons)
+        ap_rel_to_idx[rel] = idx
         ap_pdf_sha_to_entry_idx.setdefault(row["sha256"], idx)
         if "jpeg" in entry:
             matched_jpeg_sha_to_entry_idx.setdefault(entry["jpeg"]["sha256"], idx)
+
+    # §9.15: record each dropped Re-OCRed PDF and redirect its path to the canonical copy for DEVONthink.
+    # Its tags are kept in the record but not merged: the canonical copy is the richly tagged one, and the
+    # Re-OCRed batch carries mostly a blanket folder tag.
+    for row in reocred_dropped_rows:
+        rel = row["relativePath"]
+        primary = entries[ap_rel_to_idx[reocred_drop[rel]]]
+        skipped_duplicates.append({
+            "manifestPath": row["manifestPath"],
+            "relativePath": rel,
+            "sha256": row["sha256"],
+            "bytes": row["bytes"],
+            "reason": "reocred-duplicate-of-canonical-pdf",
+            "primaryManifestPath": primary["manifestPath"],
+            "mergedTags": [],
+            "unmergedTags": [t for t in row["tags"] if t not in primary["tags"]],
+            "colour": row["colour"],
+        })
+        renames.append({
+            "originalRelativePath": rel,
+            "derivedRelativePath": primary["derivedRelativePath"],
+            "sourceTree": AP_TREE,
+            "documentUUID": primary["documentUUID"],
+            "reasons": ["reocred-redirect-to-canonical"],
+        })
+
+    # §9.14: attach the owner's 734 long-run decisions (runs of more than 20 same-tag pages) to their pages.
+    long_runs_summary: dict | None = None
+    if long_runs_path is not None:
+        runs = json.loads(Path(long_runs_path).read_text(encoding="utf-8"))
+        decisions = json.loads(Path(long_runs_decisions_path).read_text(encoding="utf-8"))["decisions"]
+        run_ids = set()
+        missing_pages: list[str] = []
+        by_decision: Counter[str] = Counter()
+        pages_by_decision: Counter[str] = Counter()
+        for run in runs:
+            rid = run["id"]
+            if rid in run_ids:
+                raise ValueError(f"long run {rid} listed twice")
+            decision = decisions.get(rid)
+            if decision not in ("single", "split"):
+                raise ValueError(f"long run {rid} has no single/split decision")
+            pages = run["previewPages"]
+            if len(pages) != int(run["pageCount"]):
+                raise ValueError(f"long run {rid} lists {len(pages)} pages, expected {run['pageCount']}")
+            run_ids.add(rid)
+            by_decision[decision] += 1
+            pages_by_decision[decision] += len(pages)
+            for i, page in enumerate(pages):
+                tree, _, prel = page["rel"].partition("/")
+                idx = ap_rel_to_idx.get(prel) if tree == AP_TREE else None
+                if idx is None:
+                    missing_pages.append(page["rel"])
+                    continue
+                if "logicalRun" in entries[idx]:
+                    raise ValueError(f"page {page['rel']} is in two long runs")
+                entries[idx]["logicalRun"] = {
+                    "id": rid,
+                    "decision": decision,
+                    "segmentation": "single-document" if decision == "single" else "frontier-split",
+                    "index": i + 1,
+                    "pageCount": len(pages),
+                }
+        if missing_pages:
+            raise ValueError(f"{len(missing_pages)} long-run pages are not in the manifest, e.g. {missing_pages[:3]}")
+        orphans = sorted(set(decisions) - run_ids)
+        long_runs_summary = {
+            "runs": len(runs),
+            "byDecision": dict(by_decision),
+            "pagesByDecision": dict(pages_by_decision),
+            "pagesMissingFromManifest": len(missing_pages),
+            "pagesMissingSamples": missing_pages[:20],
+            "orphanDecisions": len(orphans),
+            "orphanDecisionsByValue": dict(Counter(decisions[o] for o in orphans)),
+        }
 
     # 2. Group B: Archival Photos/ Loose Images (inline -> 2-page PDF/A-2b)
     ap_image_sha_to_entry_idx: dict[str, int] = {}
@@ -506,8 +889,12 @@ def build_phase2_inventory(
             "itemType": "audio",
             "pageCount": 0,
             "documentUUID": doc_uuid,
+            "transcription": (
+                {"routes": [WHISPER_ROUTE, GEMINI_AUDIO_ROUTE], "source": "mp3"}
+                if rel.startswith(JERRY_BROWN_MP3_DIR + "/") else {"routes": [WHISPER_ROUTE], "source": "self"}
+            ),
         }
-        register_entry(entry, rel, derived, reasons)
+        ap_rel_to_idx[rel] = register_entry(entry, rel, derived, reasons)
 
     # 4. Group D: Archival Photos/ Misc Docs (inline copy + sidecar metadata)
     for row in ap_misc:
@@ -677,6 +1064,7 @@ def build_phase2_inventory(
             "itemType": "audio",
             "pageCount": 0,
             "documentUUID": doc_uuid,
+            "transcription": {"routes": [WHISPER_ROUTE], "source": "self"},
         }
         register_entry(entry, rel, derived, reasons)
 
@@ -700,6 +1088,24 @@ def build_phase2_inventory(
             "documentUUID": doc_uuid,
         }
         register_entry(entry, rel, derived, reasons)
+
+    # 8. §9.13 local Cold Storage, deduplicated by SHA-256 against everything above, into
+    # New Conversions To Review/Cold Storage/.
+    cold_summary: dict | None = None
+    if cold_root is not None:
+        cold_summary = add_cold_storage(
+            cold_root, cold_tsv, entries=entries, skipped_duplicates=skipped_duplicates,
+            excluded=excluded, finder_aliases=finder_aliases, ap_rel_to_idx=ap_rel_to_idx,
+            register_entry=register_entry, record_duplicate=record_duplicate,
+            jpegs_sort_key=jpegs_sort_key, count_pages=count_pages, workers=workers,
+        )
+
+    # §9.14: untagged new material gets frontier segmentation and unchecked model subject tags.
+    for e in entries:
+        if (e["action"].startswith("convert") and e.get("derivedRelativePath")
+                and e["derivedRelativePath"].startswith(NEW_CONVERSIONS_DIR + "/")):
+            # An owner long-run decision already segments the page.
+            e["newMaterial"] = {"frontierSegmentation": "logicalRun" not in e, "subjectTagging": "model-unchecked"}
 
     # Build .pdf-named folder review list (§9.12)
     pdf_folders_review = []
@@ -739,6 +1145,13 @@ def build_phase2_inventory(
         "phase1SHAMismatches": phase1_sha_mismatches,
         "sourceBytes": sum(e["bytes"] for e in entries),
         "matchedJPEGBytes": sum(e.get("jpeg", {}).get("bytes", 0) for e in entries),
+        "bySourceTree": dict(Counter(e["sourceTree"] for e in entries)),
+        "reocredDuplicatesDropped": len(reocred_dropped_rows),
+        "reocredUniqueToNewConversions": sum(1 for e in entries if e["sourceGroup"] == "ap-reocred-unique"),
+        "reocredDuplicatesKeptForPhase1": len(reocred_phase1_kept),
+        "newMaterialConvertItems": sum(1 for e in entries if "newMaterial" in e),
+        "longRuns": long_runs_summary,
+        "coldStorage": cold_summary,
     }
 
     manifest = {
@@ -746,6 +1159,15 @@ def build_phase2_inventory(
         "backupRoot": str(backup_root),
         "manifestTSV": str(tsv_path),
         "phase1RootGUID": phase1_root_guid,
+        "coldRoot": str(cold_root) if cold_root is not None else None,
+        "coldManifestTSV": str(cold_tsv) if cold_tsv is not None else None,
+        "sourceRootByTree": {
+            AP_TREE: str(backup_root),
+            JPEGS_TREE: str(backup_root),
+            **({COLD_TREE: str(Path(cold_root).parent)} if cold_root is not None else {}),
+        },
+        "longRunsFile": str(long_runs_path) if long_runs_path is not None else None,
+        "longRunsDecisionsFile": str(long_runs_decisions_path) if long_runs_decisions_path is not None else None,
         "summary": summary,
         "entries": entries,
         "skippedDuplicates": skipped_duplicates,
@@ -785,6 +1207,13 @@ def main() -> None:
     cli.add_argument("--verify", action="store_true", help="Verify all files on disk against manifest TSV first")
     cli.add_argument("--skip-page-counts", action="store_true", help="Skip PyMuPDF page counting (fast dry-run)")
     cli.add_argument("--workers", type=int, default=8)
+    cli.add_argument("--cold-root", type=Path, default=DEFAULT_COLD_ROOT)
+    cli.add_argument("--cold-tsv", type=Path, default=None,
+                     help="Cold Storage hash manifest (default: STATE/cold-storage-manifest.tsv from cold_storage_manifest.py)")
+    cli.add_argument("--skip-cold", action="store_true", help="Leave Cold Storage out (dry runs only)")
+    cli.add_argument("--long-runs", type=Path, default=DEFAULT_LONG_RUNS)
+    cli.add_argument("--long-runs-decisions", type=Path, default=DEFAULT_LONG_RUNS_DECISIONS)
+    cli.add_argument("--skip-long-runs", action="store_true", help="Leave the long-run decisions out (dry runs only)")
     args = cli.parse_args()
 
     os.umask(0o077)
@@ -792,6 +1221,7 @@ def main() -> None:
         args.state,
         args.backup_root / AP_TREE,
         args.backup_root / JPEGS_TREE,
+        *(() if args.skip_cold else (args.cold_root,)),
     )
     state.mkdir(mode=0o700, parents=True, exist_ok=True)
     if state.stat().st_uid != os.getuid() or state.stat().st_mode & 0o077:
@@ -810,6 +1240,10 @@ def main() -> None:
         phase1_baseline_path=args.phase1_baseline,
         count_pages=not args.skip_page_counts,
         workers=args.workers,
+        cold_root=None if args.skip_cold else args.cold_root,
+        cold_tsv=None if args.skip_cold else (args.cold_tsv or state / "cold-storage-manifest.tsv"),
+        long_runs_path=None if args.skip_long_runs else args.long_runs,
+        long_runs_decisions_path=None if args.skip_long_runs else args.long_runs_decisions,
     )
     atomic_json(state / "phase2-manifest.json", manifest)
     atomic_json(state / "path-renames.json", path_renames)

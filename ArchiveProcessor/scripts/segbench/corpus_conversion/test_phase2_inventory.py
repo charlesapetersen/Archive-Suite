@@ -184,6 +184,180 @@ class Phase2InventoryTest(unittest.TestCase):
                 "Stanford/UA, part 2 — fucked up/untitled-1.pdf",
             )
 
+    def test_reocred_dedup_long_runs_and_cold_storage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "backup"
+            root.mkdir()
+            cold_parent = Path(tmp) / "cp"
+            cold_root = cold_parent / P2.COLD_TREE
+            re_dir = "Stanford University Archives/0 — This material, Re-OCRed"
+            canon_pdf = b"%PDF canonical"
+            canon_jpg = b"\xff\xd8 canonical"
+            rg_pdf = b"%PDF rg165"
+            mp3 = b"ID3 jerry brown"
+            corpus_jpg_dup = b"\xff\xd8 corpus image"
+            rows = [
+                ("Archival Photos/Stanford University Archives/Col/00005 — Doc.pdf", canon_pdf, 0, ["1970", "Goldmine"]),
+                ("Archival Photos JPEGS/Stanford University Archives/Col/00005 — Doc.jpg", canon_jpg, 0, []),
+                # Re-OCRed copy of the same photo: dropped and redirected; its blanket tag is kept, not merged.
+                (f"Archival Photos/{re_dir}/UA part 1.pdf/00005 — Doc.pdf", b"%PDF reocred dup", 0, ["Admissions"]),
+                # Re-OCRed copy that is a Phase 1 item: kept where it is.
+                ("Archival Photos/Stanford University Archives/Col/00006 — Doc.pdf", b"%PDF canon6", 0, ["1971"]),
+                ("Archival Photos JPEGS/Stanford University Archives/Col/00006 — Doc.jpg", b"\xff\xd8 six", 0, []),
+                (f"Archival Photos/{re_dir}/UA part 1.pdf/00006 — Doc.pdf", b"%PDF reocred p1", 0, ["Unread", "P10"]),
+                # Re-OCRed page with no canonical sibling: converts under New Conversions To Review/.
+                (f"Archival Photos/{re_dir}/UA, part 6.pdf/IMG 02504.pdf", b"%PDF unique", 0, ["Admissions"]),
+                ("Archival Photos/NARA/RG 165 — War Department/00001 — RG 165.pdf", rg_pdf, 0, []),
+                ("Archival Photos JPEGS/NARA/RG 165 — War Department/00001 — RG 165.jpg", b"\xff\xd8 rg original", 0, []),
+                ("Archival Photos/USC/0 Jerry Brown recordings MP3s/0 Gone Through/656 Side 1.mp3", mp3, 0, []),
+                ("Archival Photos/USC/0 Jerry Brown recordings MP3s/M0827_12A.mp3", b"ID3 m0827", 0, []),
+                ("Archival Photos/Hoover/loose.jpg", corpus_jpg_dup, 0, ["Hoover"]),
+            ]
+            tsv = self._write_manifest(root, rows)
+            baseline_path = Path(tmp) / "baseline.json"
+            baseline_path.write_text(json.dumps({"rootGUID": "G", "items": [{
+                "relativePath": f"{re_dir}/UA part 1.pdf/00006 — Doc.pdf", "sourceSHA256": sha256_bytes(b"%PDF reocred p1"),
+                "documentID": "p1-doc", "fileID": "p1-file", "pdfSHA256": "x", "companionSHA256": "y",
+            }]}), encoding="utf-8")
+
+            runs_path = Path(tmp) / "runs.json"
+            runs_path.write_text(json.dumps([{
+                "id": "run1", "pageCount": "2",
+                "previewPages": [
+                    {"n": 1, "rel": "Archival Photos/Stanford University Archives/Col/00005 — Doc.pdf"},
+                    {"n": 2, "rel": "Archival Photos/Stanford University Archives/Col/00006 — Doc.pdf"},
+                ],
+            }]), encoding="utf-8")
+            decisions_path = Path(tmp) / "decisions.json"
+            decisions_path.write_text(json.dumps({"decisions": {"run1": "split", "orphan": "split"}}), encoding="utf-8")
+
+            cold_rows = [
+                ("05 Final Tagging/.DS_Store", b"ds", 0, []),
+                ("01 Unprocessed (rename)/Apple Videos/clip.mp4", b"video", 0, []),
+                ("02 Unrotated/stray.jpg", b"\xff\xd8 stray", 0, []),
+                ("0 Jerry Brown Recordings WAV/0 Gone Through/656 Side 1.wav", b"RIFF master", 0, []),
+                ("0 Jerry Brown Recordings WAV/0 Gone Through/Transcript 656a Side 1.docx", b"docx", 0, []),
+                ("05 Final Tagging/0 Priority 10/dup.jpg", corpus_jpg_dup, 0, ["ColdTag"]),
+                ("05 Final Tagging/0 Priority 10/new.pdf", b"%PDF cold new", 0, ["1980"]),
+                ("05 Final Tagging/0 Priority 10/zz copy.pdf", b"%PDF cold new", 0, []),
+                ("03.5 JPEGs To backup to external drive/RG 165 — War Department/00001 — RG 165.jpg", b"\xff\xd8 rg", 0, []),
+                ("03.5 JPEGs To backup to external drive/RG 165 — War Department/00200 — RG 165.jpg", b"\xff\xd8 rg2", 0, []),
+                ("01 Unprocessed (rename)/Stewart Brand recordings/tape 1.m4a", b"m4a", 0, []),
+                ("01 Unprocessed (rename)/Scans — Silicon Valley/scan.png", b"png", 0, []),
+            ]
+            cold_tsv = Path(tmp) / "cold.tsv"
+            with cold_tsv.open("w", encoding="utf-8", newline="") as fh:
+                w = csv.writer(fh, delimiter="\t")
+                w.writerow(["relativePath", "bytes", "sha256", "colourLabel", "finderTags"])
+                for rel, payload, colour, tags in cold_rows:
+                    dest = cold_root / rel
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_bytes(payload)
+                    w.writerow([rel, len(payload), sha256_bytes(payload), colour, json.dumps(tags)])
+
+            manifest, renames, _ = P2.build_phase2_inventory(
+                root, tsv, phase1_baseline_path=baseline_path, count_pages=False,
+                cold_root=cold_root, cold_tsv=cold_tsv,
+                long_runs_path=runs_path, long_runs_decisions_path=decisions_path,
+            )
+            s = manifest["summary"]
+            by = {(e["sourceTree"], e["relativePath"]): e for e in manifest["entries"]}
+            skips = {d["manifestPath"]: d for d in manifest["skippedDuplicates"]}
+
+            # Re-OCRed
+            self.assertEqual(s["reocredDuplicatesDropped"], 1)
+            self.assertEqual(s["reocredDuplicatesKeptForPhase1"], 1)
+            self.assertEqual(s["reocredUniqueToNewConversions"], 1)
+            dropped = f"Archival Photos/{re_dir}/UA part 1.pdf/00005 — Doc.pdf"
+            self.assertNotIn(("Archival Photos", dropped.split("/", 1)[1]), by)
+            self.assertEqual(skips[dropped]["reason"], "reocred-duplicate-of-canonical-pdf")
+            self.assertEqual(skips[dropped]["unmergedTags"], ["Admissions"])
+            canon = by[("Archival Photos", "Stanford University Archives/Col/00005 — Doc.pdf")]
+            self.assertNotIn("Admissions", canon["tags"])
+            redirect = renames["byOriginal"][dropped]
+            self.assertEqual(redirect["derivedRelativePath"], canon["derivedRelativePath"])
+            self.assertEqual(redirect["documentUUID"], canon["documentUUID"])
+            kept = by[("Archival Photos", f"{re_dir}/UA part 1.pdf/00006 — Doc.pdf")]
+            self.assertEqual(kept["documentUUID"], "p1-doc")
+            self.assertEqual(kept["derivedRelativePath"], f"{re_dir}/UA part 1/00006 — Doc.pdf")
+            unique = by[("Archival Photos", f"{re_dir}/UA, part 6.pdf/IMG 02504.pdf")]
+            self.assertEqual(unique["sourceGroup"], "ap-reocred-unique")
+            self.assertEqual(unique["derivedRelativePath"], f"New Conversions To Review/{re_dir}/UA, part 6/IMG 02504.pdf")
+            self.assertIn("newMaterial", unique)
+            self.assertNotIn("newMaterial", canon)
+
+            # Long runs
+            self.assertEqual(canon["logicalRun"]["decision"], "split")
+            self.assertEqual(canon["logicalRun"]["index"], 1)
+            self.assertEqual(s["longRuns"]["pagesMissingFromManifest"], 0)
+            self.assertEqual(s["longRuns"]["orphanDecisions"], 1)
+
+            # Cold Storage
+            cs = s["coldStorage"]
+            self.assertEqual(cs["hiddenIgnored"], 1)
+            self.assertEqual(cs["skipsAndExclusions"]["cold-deferred-video-phase3"], 1)
+            self.assertEqual(cs["skipsAndExclusions"]["cold-outside-scoped-folders"], 1)
+            mp3_e = by[("Archival Photos", "USC/0 Jerry Brown recordings MP3s/0 Gone Through/656 Side 1.mp3")]
+            self.assertEqual(mp3_e["transcription"]["source"], "wav-master")
+            self.assertEqual(mp3_e["transcription"]["routes"], [P2.WHISPER_ROUTE, P2.GEMINI_AUDIO_ROUTE])
+            m0827 = by[("Archival Photos", "USC/0 Jerry Brown recordings MP3s/M0827_12A.mp3")]
+            self.assertEqual(m0827["transcription"]["routes"], [P2.WHISPER_ROUTE, P2.GEMINI_AUDIO_ROUTE])
+            wav = by[(P2.COLD_TREE, "0 Jerry Brown Recordings WAV/0 Gone Through/656 Side 1.wav")]
+            self.assertEqual(wav["action"], "transcribe-audio-master")
+            self.assertIsNone(wav["derivedRelativePath"])
+            self.assertEqual(wav["transcriptTarget"]["documentUUID"], mp3_e["documentUUID"])
+            self.assertNotEqual(wav["documentUUID"], mp3_e["documentUUID"])
+            dup = skips[f"{P2.COLD_TREE}/05 Final Tagging/0 Priority 10/dup.jpg"]
+            self.assertEqual(dup["reason"], "cold-duplicate-of-corpus")
+            self.assertIn("ColdTag", by[("Archival Photos", "Hoover/loose.jpg")]["tags"])
+            self.assertEqual(skips[f"{P2.COLD_TREE}/05 Final Tagging/0 Priority 10/zz copy.pdf"]["reason"],
+                             "cold-duplicate-of-cold")
+            self.assertEqual(
+                skips[f"{P2.COLD_TREE}/03.5 JPEGs To backup to external drive/RG 165 — War Department/00001 — RG 165.jpg"]["reason"],
+                "cold-paired-with-corpus-pdf")
+            rg2 = by[(P2.COLD_TREE, "03.5 JPEGs To backup to external drive/RG 165 — War Department/00200 — RG 165.jpg")]
+            self.assertEqual(rg2["action"], "convert-image")
+            self.assertEqual(
+                rg2["derivedRelativePath"],
+                "New Conversions To Review/Cold Storage/03.5 JPEGs To backup to external drive/RG 165 — War Department/00200 — RG 165.pdf",
+            )
+            new_pdf = by[(P2.COLD_TREE, "05 Final Tagging/0 Priority 10/new.pdf")]
+            self.assertEqual(new_pdf["sourceGroup"], "cold-05-final-tagging-pdf")
+            self.assertEqual(new_pdf["newMaterial"]["subjectTagging"], "model-unchecked")
+            brand = by[(P2.COLD_TREE, "01 Unprocessed (rename)/Stewart Brand recordings/tape 1.m4a")]
+            self.assertEqual(brand["action"], "copy-and-transcribe-audio")
+            self.assertEqual(brand["transcription"]["routes"], [P2.WHISPER_ROUTE])
+            docx = by[(P2.COLD_TREE, "0 Jerry Brown Recordings WAV/0 Gone Through/Transcript 656a Side 1.docx")]
+            self.assertEqual(docx["action"], "copy-misc")
+            png = by[(P2.COLD_TREE, "01 Unprocessed (rename)/Scans — Silicon Valley/scan.png")]
+            self.assertEqual(png["sourceGroup"], "cold-01-unprocessed-image")
+            self.assertEqual(manifest["sourceRootByTree"][P2.COLD_TREE], str(cold_parent))
+            # Every Cold Storage row is accounted for exactly once.
+            accounted = (cs["hiddenIgnored"] + cs["entries"]
+                         + sum(1 for d in manifest["skippedDuplicates"] if d["manifestPath"].startswith(P2.COLD_TREE))
+                         + sum(1 for d in manifest["excluded"] if d["manifestPath"].startswith(P2.COLD_TREE)))
+            self.assertEqual(accounted, len(cold_rows))
+
+    def test_cold_storage_manifest_is_read_only_and_complete(self):
+        import cold_storage_manifest as CSM
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "src"
+            (src / "a").mkdir(parents=True)
+            (src / "a" / "x.jpg").write_bytes(b"x")
+            (src / "l.jpg").symlink_to(src / "a" / "x.jpg")
+            before = {p: p.lstat().st_mtime_ns for p in src.rglob("*")}
+            out = Path(tmp) / "state" / "m.tsv"
+            receipt = CSM.build_cold_manifest(src, out, workers=2)
+            self.assertEqual(receipt["files"], 1)
+            self.assertEqual(receipt["symlinksNotFollowed"], ["l.jpg"])
+            rows = P2.parse_manifest_tsv(out)
+            self.assertEqual([r["manifestPath"] for r in rows], ["a/x.jpg"])
+            self.assertEqual(rows[0]["sha256"], sha256_bytes(b"x"))
+            self.assertTrue(out.with_suffix(".receipt.json").is_file())
+            self.assertEqual(before, {p: p.lstat().st_mtime_ns for p in src.rglob("*")})
+            with self.assertRaises(FileNotFoundError):
+                CSM.build_cold_manifest(Path(tmp) / "missing", out)
+
     def test_verify_backup_against_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
