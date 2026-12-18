@@ -44,9 +44,15 @@ fi
 # share a live SourcePackages lock. Falls back seamlessly if unavailable or unwritable.
 SPM_CACHE="${ARCHIVE_SPM_CACHE:-$HOME/Library/Caches/ArchiveSuiteRehearsal/vendor/spm-reader}"
 SPM_LOCAL="$PROJ/build/DD/SourcePackages"
+# Copy to a staging name, then publish with rename(2): after a partial `cp -cR` the target exists, so a fallback
+# `cp -R` or an `mv` would nest the copy INSIDE it (W52.ops-cold-worktree-caches review).
+_spm_publish() { python3 -c 'import os, sys; os.rename(sys.argv[1], sys.argv[2])' "$1" "$2" 2>/dev/null; }
+_spm_copy() { cp -cR "$1" "$2" 2>/dev/null || { rm -rf "$2"; cp -R "$1" "$2" 2>/dev/null; }; }
 if [ ! -d "$SPM_LOCAL" ] && [ -d "$SPM_CACHE" ]; then
   mkdir -p "$(dirname "$SPM_LOCAL")"
-  cp -cR "$SPM_CACHE" "$SPM_LOCAL" 2>/dev/null || cp -R "$SPM_CACHE" "$SPM_LOCAL" 2>/dev/null || true
+  _spm_tmp="$SPM_LOCAL.tmp.$$"
+  _spm_copy "$SPM_CACHE" "$_spm_tmp" && _spm_publish "$_spm_tmp" "$SPM_LOCAL"
+  rm -rf "$_spm_tmp"
 fi
 
 echo "=== Archive Reader smoke test (build + unit tests) · $TS ==="
@@ -59,11 +65,8 @@ rc=$?
 if [ "$rc" -eq 0 ] && [ -d "$SPM_LOCAL" ] && [ ! -d "$SPM_CACHE" ]; then
   if mkdir -p "$(dirname "$SPM_CACHE")" 2>/dev/null; then
     _spm_tmp="$SPM_CACHE.tmp.$$"
-    if (cp -cR "$SPM_LOCAL" "$_spm_tmp" 2>/dev/null || cp -R "$SPM_LOCAL" "$_spm_tmp" 2>/dev/null); then
-      mv -n "$_spm_tmp" "$SPM_CACHE" 2>/dev/null || rm -rf "$_spm_tmp"
-    else
-      rm -rf "$_spm_tmp"
-    fi
+    _spm_copy "$SPM_LOCAL" "$_spm_tmp" && _spm_publish "$_spm_tmp" "$SPM_CACHE"
+    rm -rf "$_spm_tmp"
   fi
 fi
 

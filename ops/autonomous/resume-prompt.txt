@@ -147,7 +147,7 @@ STEP 3 — DO IT, honoring the PRIME DIRECTIVES verbatim. The non-negotiables (a
   * Work in your OWN git worktree, never the primary checkout: if `$AGENT_SLOT_WORKTREE` is set, stay there
     (warm `./build/DD` — do not remove it); else run CLAUDE.md §*Worktree-first* (under
     /Users/cp1/Claude/.worktrees/archive-suite, prefix `$AGENT_WORKTREE_PREFIX`) and write its path to
-    `$AGENT_WORKER_STATE/worktree`. Run `xcodegen generate` before building with `-derivedDataPath ./build/DD`.
+    `$AGENT_WORKER_STATE/worktree`. Run `xcodegen generate --use-cache` before building with `-derivedDataPath ./build/DD`.
   * NEVER --force past a git/tool refusal (worktree remove, reset --hard, clean, branch -D). A refusal =
     STOP + investigate + log to Daemon Report. Dirty files may be a parallel session's work — do not destroy.
   * Tier-2 (Capture/·Net/, file-writing tag/output, finalize/manifest, actor isolation, the tag/PDF SPEC):

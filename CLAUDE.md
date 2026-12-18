@@ -121,7 +121,7 @@ else
 fi
 ```
 Then do **all** edits, builds, and commits from that worktree (use its absolute paths for Read/Edit/Write),
-and run `xcodegen generate` there before building (the `.xcodeproj` is gitignored). Every worktree shares one
+and run `xcodegen generate --use-cache` there before building (the `.xcodeproj` is gitignored). Every worktree shares one
 `origin/main`. **Publish verified Archive Suite commits from the root of your clean linked worktree** by
 running `/Users/cp1/.local/libexec/agent-workflow publish-main` as a standalone command. The owner's standing
 approval covers this helper, which checks the repository and destination, scans the outgoing commits for
@@ -212,7 +212,7 @@ prerequisites (`W52.notes-multi-date`, `W52.notes-related-notes`, `W52.notes-chi
 ## Conventions
 
 - **Build:** XcodeGen. `project.yml` is authoritative; the `.xcodeproj` is generated and **gitignored**
-  — always `xcodegen generate` (or run the app's `bootstrap.sh`) after cloning/pulling. `brew install xcodegen`, Xcode 16, macOS 14+, Swift 6.
+  — always `xcodegen generate --use-cache` (or run the app's `bootstrap.sh`) after cloning/pulling. `brew install xcodegen`, Xcode 16, macOS 14+, Swift 6.
 - **Run:** `./launch.sh reader|processor|notes` from the root (build‑if‑stale, then launch), or `cd <app> && ./launch.sh`.
 - **Per‑worktree DerivedData** (`-derivedDataPath ./build/DD`) so concurrent agents/worktrees don't collide. `build/` is gitignored.
 - **Three apps, three bundle IDs** (`com.archivelabapp.processor`, `com.archivelabapp.reader`, `com.archivelabapp.notebook`) — never merged.
