@@ -4011,3 +4011,235 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **History:**
   - 2026-12-16 W50.beta2-proc-r6-reader-open-check — raised.
   - 2026-12-17 W50.beta2-reader-s336-verify — reproduced in VM (trace + failing `ContractJourneyUITests`), fixed in `ArchiveReaderCommands.swift` (`ColumnsMenu`), verified 48/48 in Tart VM; `batch2_NoBackup` input removed.
+
+
+### S-337 · `ScannedPDFView` `.sheet(item:onDismiss:)` race clobbers the next spread or digital-text continuation and hangs on cancel
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660` (routine delta pass; four read-only readers, every carried finding verified by the reviewer on the code at the cutoff).
+- **Suspected behaviour:** `resolveSpread` and `resolveDigitalText` set `spreadProposal = nil` / `digitalTextJob = nil` and resume continuation #1 immediately before AppKit finishes dismissing sheet #1. On a PDF with ≥2 facing spreads or a batch with ≥2 digital-text PDFs (when clicking Skip, or Process with built-in concurrency > 1), the loop immediately presents prompt #2 (`spreadContinuation = cont2; spreadProposal = proposal2`). When sheet #1's dismissal completes, SwiftUI invokes `onDismiss` → `resolveSpread(.keepWhole)` / `resolveDigitalText(.skip)` with no identity check (contrast `OCRView.swift:876`), consuming `cont2` and silently keeping spread #2 whole or skipping PDF #2 without showing its sheet. In addition, `wireCallbacks()` uses bare `withCheckedContinuation` with no `withTaskCancellationHandler` and no `.onDisappear` cleanup, so cancelling or closing the window while a sheet is awaiting hangs `runTask` with `isRunning == true`.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Views/ScannedPDF/ScannedPDFView.swift` `body` (~L125–136), `resolveDigitalText` (~L468–473), `resolveSpread` (~L475–480), `wireCallbacks` (~L484–518). Introduced by `f18e56d18` (`W52.proc-pdf-ui`).
+- **Would confirm it:** drive `ScannedPDFView` on a scratch 2-spread PDF (or two born-digital PDFs clicking Skip on #1) and verify whether prompt #2 is silently skipped without user interaction; also call `processor.cancel()` while a prompt is suspended and check whether `isRunning` clears.
+- **Would clear it:** continuation #1 resumes only after dismissal settles (or `onDismiss` checks item identity and serializes the next presentation), both continuations cancel cleanly via `withTaskCancellationHandler` and `.onDisappear`, and a test covers 2-spread and 2-digital-text sequences plus cancel.
+- **Status:** `open` · `W49.proc-s337-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-338 · Clicking “Resume unfinished…” in `ScannedPDFView` silently does nothing when the interrupted PDF is already in `processor.jobs`
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** After cancelling or failing a non-built-in Scanned PDFs run mid-book, `.onChange(of: processor.isRunning)` refreshes `unfinishedRuns` and displays `"Resume unfinished…"` while the interrupted PDF remains in `processor.jobs` as `.cancelled` or `.failed`. Clicking `"Resume unfinished…"` calls `processor.add(urls)` → `ScannedPDFIntake.collect(urls, existing: jobs.map(\.source))`, which deduplicates the already-present URL out without changing its status, sets `dismissedUnfinished = true` (hiding the banner), and checks `if canStart` — which is `false` because `hasQueuedJobs` is `false`. Nothing runs and no feedback appears.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Views/ScannedPDF/ScannedPDFView.swift` `unfinishedBanner` (~L235–260), `resumeUnfinishedRuns` (~L598–609), `hasQueuedJobs` / `canStart` (~L59–69); `OCR/ScannedPDF/ScannedPDFProcessor.swift` `add(_:)` (~L92–97). Introduced by `f18e56d18` (`W52.proc-pdf-ui`).
+- **Would confirm it:** start a non-built-in Scanned PDFs run on a scratch multi-page PDF, cancel after page 1 is checkpointed, then click `"Resume unfinished…"` — confirmed if the banner vanishes while the job stays `.cancelled` and `isRunning` stays `false`.
+- **Would clear it:** `resumeUnfinishedRuns()` re-queues matching non-running jobs in `processor.jobs` (resetting `.cancelled`/`.failed` → `.queued`) before starting, and only dismisses the banner when a run starts (or explains why it could not).
+- **Status:** `open` · `W49.proc-s337-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-339 · Locked-PDF password field drops uncommitted input on mouse-click `Start`/`Retry Failed` and wipes `.needsPassword` error on untouched blur; `Retry Failed` lacks destination/reader guard
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** (1) `ScannedPDFJobRow` buffers the password in `@State private var passwordText` and commits only on `.onSubmit` or `!passwordFocused`. On macOS, clicking an `NSButton` (`Start` or `Retry Failed`) does not resign first responder from `NSSecureTextField`, so typing a password and clicking `Start`/`Retry Failed` starts the run with `passwords[id] == nil` (or the previous wrong password). (2) After a `.needsPassword` failure, focusing and blurring the field without editing fires `onPasswordCommit(passwordText)` and `ScannedPDFProcessor.setPassword` unconditionally flips `.needsPassword` back to `.queued` and clears `message = ""`, violating `AGENTS.md` §"UI conventions" (*"A field left untouched writes nothing"*). (3) `Retry Failed` at `ScannedPDFView.swift:401–406` lacks `.disabled(!hasValidDestination || !readerOffered)`, so clicking it without a valid output folder or offered reader re-fails every job immediately.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Views/ScannedPDF/ScannedPDFJobRow.swift` `SecureField` (~L102–117); `Views/ScannedPDF/ScannedPDFView.swift` `bottomActionBar` (~L401–421); `OCR/ScannedPDF/ScannedPDFProcessor.swift` `setPassword(_:for:)` (~L113–119). Introduced by `d4969a9da` and `f18e56d18`.
+- **Would confirm it:** type a password into a locked row's `SecureField` and click `Start` without pressing Return (fails as locked); focus and blur an errored locked row without editing (clears `.needsPassword` and its error text); uncheck `Save beside each original` with no folder chosen and observe `Retry Failed` still enabled while `Start` is disabled.
+- **Would clear it:** uncommitted password edits reach `processor` before `Start`/`Retry Failed`, `setPassword` resets `.needsPassword` only when the password actually changes to a different non-empty value, and `Retry Failed` carries `.disabled(!hasValidDestination || !readerOffered)`.
+- **Status:** `open` · `W49.proc-s337-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-340 · Hidden `OCRView` and `ContentView` global menu/shortcut handlers leak Archival Photos chrome & settings mutations into Scanned PDFs mode, while Scanned PDFs ignores menu shortcuts including `⌘.`
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** Because `OCRView` remains mounted at `.opacity(0)` after switching to `Scanned PDFs` (`hasShownFiles == true`), its `.onReceive(.openAdvisorRequested)` and `.onReceive(.importInstitutionalComputeRequested)` handlers — which omit `isActive`, `!isInReviewMode`, and `!isReviewWindowOpen` — fire over Scanned PDFs: choosing `Processing ▸ Setup Wizard…` opens Archival Photos' `SettingsAdvisorSheet` instead of `ScannedPDFSetupWizard`, and `Import Institutional Compute Text…` opens an Archival Photos folder picker. `ContentView`'s `.onReceive(.cycleProviderRequested)` (`⌘⌥P`) likewise lacks `workspace == .archivalPhotos` and mutates Archival Photos' `selectedProvider` from Scanned PDFs mode. Meanwhile `ScannedPDFView` handles none of `.startProcessingRequested`, `.stopProcessingRequested`, `.addFilesRequested`, `.chooseOutputFolderRequested`, or `.openAdvisorRequested`, so `ProcessingCommands`'s menu-bar `⌘.` swallows `⌘.` before `ScannedPDFView`'s Cancel button `.keyboardShortcut(.cancelAction)` sees it.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/ContentView.swift` (~L300–305, L362–389); `Views/OCRView.swift` `controlPanel` (~L997–1004); `Views/ScannedPDF/ScannedPDFView.swift` `bottomActionBar` (~L409–413). Introduced by `f18e56d18` (with unguarded `OCRView` receivers from `f903bbdd1`).
+- **Would confirm it:** switch to `Scanned PDFs`, invoke `Processing ▸ Setup Wizard…` (opens `SettingsAdvisorSheet`), press `⌘⌥P` (changes `selectedProvider`), and start a Scanned PDFs run then press `⌘.` (does not cancel).
+- **Would clear it:** `OCRView` receivers check `isActive && !isInReviewMode && !isReviewWindowOpen`, `ContentView` guards `cycleProviderRequested` on `workspace == .archivalPhotos`, and `ScannedPDFView` handles the file/processing/setup menu notifications when `isActive`.
+- **Status:** `open` · `W49.proc-s340-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-341 · `ProcessorAppDelegate` ignores active `ScannedPDFProcessor` runs at quit, `ScannedPDFSpreads` does not adopt `qpdf` on `control`, and switching to Archival Photos mid-run fires sheets from a `.disabled(true)` hidden view
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** (1) `ProcessorAppDelegate.runsAllowQuit` checks only `OCRProcessor.processorsStillRunning` and `applicationWillTerminate` never cancels live `ScannedPDFProcessor` runs (`RunControl.cancelAll()` is compiled out under `#if !SWIFT_PACKAGE` in `VisionOCRKit`). Quitting mid-run returns `.terminateNow` with no alert, orphaning `visionocr-recognise`, `jbig2`, and `qpdf` child processes and leaving `.scannedpdf-*` staging folders and unencrypted `ScannedPDFSplit_NoBackup-*/split.pdf` copies behind. (2) `ScannedPDFSpreads.writeSplitCopy` runs `qpdf` via `budget.capture(process)` without adopting `process` on `control`, so synchronous termination at quit would not kill `qpdf` immediately. (3) Switching `Scanned PDFs → Archival Photos` while a run is active leaves `ScannedPDFView` mounted with `.disabled(true)`; when `digitalTextPrompt` or `spreadReview` fires, the modal sheet presents over Archival Photos from a disabled hidden view.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/ProcessorAppDelegate.swift` `applicationWillTerminate` / `runsAllowQuit` (~L56–126); `OCR/ScannedPDF/ScannedPDFProcessor.swift` `start` / `cancel` (~L126–141); `OCR/ScannedPDF/ScannedPDFSpreads.swift` `writeSplitCopy` (~L201–208); `ContentView.swift` (~L376–389). Introduced by `d4969a9da`, `0769df3eb`, `f18e56d18`.
+- **Would confirm it:** start a `ScannedPDFProcessor` run on a scratch PDF and test `applicationShouldTerminate` / `applicationWillTerminate` (returns `.terminateNow` with no prompt and leaves child processes/staging dirs), and switch workspace mid-run before a digital-text/spread prompt fires.
+- **Would clear it:** active `ScannedPDFProcessor` instances register for quit prompt + synchronous `cancel()` (including `qpdf` process-group termination in `ScannedPDFSpreads`), and interactive Scanned PDFs prompts switch workspace or present outside `.disabled(!pdfsActive)`.
+- **Status:** `open` · `W49.proc-s340-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-342 · Dead `Photographed pages` picker, Apple-Vision-only `languageCorrection` UI & checkpoint fingerprint, and 9 PDF-only controls shown in `Extract text` mode
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** Violates `CLAUDE.md` §"Progressive disclosure" rule 1 (zero chrome for unused features) and the 2026-12-14 Apple Vision directive (never foreground Apple Vision's limits/options in shared controls): (1) `"Photographed pages"` (`imageDetail`) is consulted in `SearchablePDF.swift:332,983` only when `fromImage == true` (`PDFDocument(url:) == nil`), which can never happen in Scanned PDFs mode (`ScannedPDFIntake.isPDF` rejects non-PDFs and `ScannedPDFEngine.open` throws on non-PDFs), yet both `ScannedPDFOptionsPopover` and `ScannedPDFSetupWizard` Step 3 prominently expose it. (2) `"Use spelling and context to help"` (`languageCorrection`) is used only by Apple Vision (`Recogniser.swift:486`), yet is shown unconditionally for every reader (and the `"Typescript"` preset changes only it) AND is hashed into `ScannedPDFCheckpointKey.fingerprint` (`ScannedPDFCheckpoint.swift:52,64`), so toggling this no-op deletes and invalidates an in-progress paid or managed local-model checkpoint. (3) When `outputMode == .extractText`, `ScannedPDFEngine.writeText` ignores `rebuildImages`, `useJBIG2`, `photoDetail`, `rebuildMode`, `imageDetail`, `joinHyphenated`, `preserveAnnotations`, `linkPrintedNotes`, and `linkPrintedNavigation`, yet both the Options popover and Setup Wizard Step 3 show all 9 controls and all 4 presets.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Views/ScannedPDF/ScannedPDFOptionsPopover.swift` (~L25–88); `Views/ScannedPDF/ScannedPDFSetupWizard.swift` `sizeStep` (~L232–299); `Settings/ScannedPDFSettings.swift` (~L41–42, L80); `OCR/ScannedPDF/ScannedPDFCheckpoint.swift` `fingerprint` (~L52, L64). Introduced by `fe655962b`, `0769df3eb`, `f18e56d18`.
+- **Would confirm it:** (a) journal pages 1–2 of a 4-page scratch PDF with a fake `PageReader`, flip `languageCorrection = false`, and observe `ScannedPDFCheckpointStore.open` discarding the journal and re-reading pages 1–2; (b) open Options or Setup Wizard Step 3 with `outputMode == .extractText` and a non-Vision reader and verify all 9 PDF-only controls, `imageDetail`, and `languageCorrection` are rendered.
+- **Would clear it:** remove `imageDetail` from Scanned PDFs UI, hide PDF-only controls/presets in `Extract text` mode, omit `languageCorrection` from non-Vision checkpoint fingerprints, and gate/omit Vision-only `languageCorrection` when a non-Vision reader is selected.
+- **Status:** `open` · `W49.proc-s342-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-343 · `ScannedPDFReaderSection.available` ignores `SettingsKey.staysOnMac` and disagrees with `ScannedPDFReaderRoute.resolve` on `.onDevice` and blank gateway URLs
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** (1) On a fresh install, Settings › General › `"Keep pages on this Mac"` (`SettingsKey.staysOnMac`) defaults to `true`, disabling off-Mac readers in `SettingsReaderPicker` and `SettingsAdvisorSheet`. `ScannedPDFReaderSection.available` never consults `staysOnMac`, offering Subscription, remote Gateway, and keyed Cloud API readers without disabling or warning; it also unconditionally shows the Subscription section even when no CLI is installed. (2) `ScannedPDFReaderSection.available` gates `.onDevice` on `DefaultsKeys.offerExperimentalRoutes` whereas `ScannedPDFReaderRoute.resolve` does not; and `available` checks `!gatewayURL.isEmpty` raw while `GatewayConfig.customFromDefaults` checks `!normalizedBaseURL(gatewayURL).isEmpty`, so a whitespace-only or path-only gateway URL appears offered in Setup and fails at run start.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Settings/ScannedPDFSettings+Readers.swift` `available` (~L46–86); `OCR/ScannedPDF/ScannedPDFReaderRoute.swift` `resolve` (~L72–91). Introduced by `fe655962b`, `d4969a9da`.
+- **Would confirm it:** call `ScannedPDFReaderSection.available` with `staysOnMac = true` (default) and a whitespace `gatewayBaseURL = "   "`, and call `ScannedPDFReaderRoute.resolve(ReaderChoice.onDevice.tag)` with `offerExperimentalRoutes = false`.
+- **Would clear it:** `available` and `resolve` share the same gateway/experimental/CLI availability checks and respect `SettingsKey.staysOnMac` (or document an explicit owner-approved exception).
+- **Status:** `open` · `W49.proc-s342-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-344 · Managed local MLX model stays resident (`withInstalledStage`) in Scanned PDFs while `NewspaperPageReader` spawns an uncoordinated PP-DocLayoutV3 MLX subprocess (>10 GiB ceiling)
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** When Scanned PDFs uses a managed local MLX reader (`Qwen3.5 9B` ~9.1 GiB, `Qwen3-VL 8B` ~8.4 GiB, or `LightOnOCR-3 4B` ~7.9 GiB), `ScannedPDFReaderRoute.asRunRoute()` wraps the whole batch in `LocalModelSupervisor.serving.withInstalledStage(model)`. `ScannedPDFReaderRoute.route(...)` constructs the reader via `PageReaders.reader(...)` with default `newspaperLayout: true`, wrapping it in `NewspaperPageReader`. When any subsequent page classifies as `.newspapers`, `NewspaperPageReader` invokes `NewspaperLayout.detect` (`packages/VisionOCRKit/Sources/VisionOCRKit/NewspaperLayout.swift:138–160`), which spawns a separate Python/MLX PP-DocLayoutV3 subprocess (1.52 GiB bench peak, 3 GiB cap) holding only VisionOCRKit's own slots and never coordinating with `LocalModelSupervisor` — running both MLX processes simultaneously above the 10 GiB ceiling. On the same call site, `ScannedPDFReaderRoute` also leaves `checksReading` enabled (running an extra Vision pass over every newspaper region whose `visionCheck` is discarded), never binds `NewspaperPageReader.scanDetector`, and re-runs `PageKindClassifier.handwritingForPlacement` after `NewspaperPageReader` already classified the page.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFReaderRoute.swift` `asRunRoute` (~L54–62), `route` (~L115–123), `read` (~L143–151); `OCR/PageReaders.swift` (~L20, L39–41); `OCR/NewspaperPageReader.swift` (~L85–91). Introduced by `d4969a9da` (`W52.proc-pdf-engine`).
+- **Would confirm it:** run `ScannedPDFProcessor` on a 2-page scratch PDF (page 1 book, page 2 newspaper) using a managed MLX model with PP-DocLayoutV3 installed and observe `LocalModelWorker.py` staying resident while `detect-newspaper.py` spawns alongside it; or unit-test that `NewspaperLayout.detect` enters without releasing `LocalModelSupervisor`'s resident stage.
+- **Would clear it:** `NewspaperLayout.detect` coordinates with `LocalModelSupervisor` (or `ScannedPDFReaderRoute` avoids concurrent MLX residency), disables unused `checksReading` in Scanned PDFs, and avoids duplicate page-kind classification.
+- **Status:** `open` · `W49.proc-s344-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-345 · Main-thread folder walk, quadratic `inspectLockedJobs()` PDF re-parsing, and retained `opened.pdf` across write/link in Scanned PDFs
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** (1) `ScannedPDFView` (`chooseFiles`, `handleDrop`, `resumeUnfinishedRuns`) calls `@MainActor processor.add(urls)` synchronously, running `ScannedPDFIntake.collect`'s recursive directory enumeration on the main thread (unlike `OCRView.answer`, which offloads `ProcessFilesTree.collect` to `Task.detached`). (2) `ScannedPDFView.inspectLockedJobs()` filters `toCheck = currentJobs.filter { !lockedJobIDs.contains($0.0) }` — checking only *locked* IDs, not *already-checked* IDs — so every add or single-row removal re-opens every unlocked PDF in the list via `PDFDocument(url:)` in overlapping background tasks. (3) In `ScannedPDFEngine.run`, lines 272–274 nil out `PDFDocument` for `reader == nil` *"so nothing stays resident across CompressedDocument.write / PDFNoteLinkWriter"*, but for `reader != nil` the local `opened.pdf` tuple holds PDFKit's `PDFDocument` and page caches resident across both `CompressedDocument.write` and `PDFNoteLinkWriter`.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Views/ScannedPDF/ScannedPDFView.swift` (~L536, L569, L604, L611–630); `OCR/ScannedPDF/ScannedPDFProcessor.swift` `add(_:)` (~L92–97); `OCR/ScannedPDF/ScannedPDFEngine.swift` `run` (~L269–365). Introduced by `d4969a9da` and `f18e56d18`.
+- **Would confirm it:** add 20 scratch unlocked PDFs and remove 5 rows one by one while counting `PDFDocument(url:)` calls in `inspectLockedJobs()` (re-parses every remaining unlocked PDF each time); inspect `opened.pdf` lifetime in `ScannedPDFEngine.run` across `writeSearchable` / `linker`.
+- **Would clear it:** `ScannedPDFIntake.collect` runs off `@MainActor`, `ScannedPDFView` tracks `checkedLockJobIDs` (pruned on remove/clear) so each job is inspected once, and `ScannedPDFEngine.run` releases `opened.pdf` as soon as `readPages` finishes.
+- **Status:** `open` · `W49.proc-s344-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-346 · `ScannedPDFSpreads.writeSplitCopy` uses exact float `==` on `mediaBox`/`cropBox` read-back and mangles `\n` in `qpdf` `@argfile`
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** (1) After `qpdf` splices unsplit pages alongside split halves, `writeSplitCopy` verifies each unsplit page with exact `CGRect` equality (`new.bounds(for: .mediaBox) == old.bounds(for: .mediaBox)` and `cropBox`). As established by `ReOCRPreservationCheck.sameRect` (`W49.storage-pilot`: 15 of 55 real archive PDFs), Quartz parses identical fractional PDF coordinates differently by ~1 ULP depending on array delimiter spacing (`636.05]` vs `636.05 ]`), which `qpdf` normalizes — causing valid real-world PDFs with fractional boxes to fail read-back with `"page N did not carry over as it was"` and abort. (2) Line 195 joins `@argfile` arguments with `.replacingOccurrences(of: "\n", with: " ")`, silently mangling any password or path containing a newline instead of using `--password-file=` (as `JBIG2.swift` does).
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFSpreads.swift` `writeSplitCopy` (~L194–196, L241–247). Introduced by `0769df3eb` (`W52.proc-pdf-spreads-and-resume`).
+- **Would confirm it:** unit test `ScannedPDFSpreads.writeSplitCopy` on a scratch 2-page PDF whose unsplit page 1 has `/MediaBox [0 0 636.05 792]` (matching the `W49.storage-pilot` fixture) and page 2 is a 2-up spread; confirmed if it throws `Failure.check("page 1 did not carry over as it was")`.
+- **Would clear it:** `writeSplitCopy` compares `mediaBox` and `cropBox` with `ReOCRPreservationCheck.sameRect` (or equivalent `1e-9` relative tolerance) and passes passwords via `--password-file=` without newline substitution.
+- **Status:** `open` · `W49.proc-s346-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-347 · `ScannedPDFProcessor.prepare` calls `CompressedDocument.hasEmbeddedText` instead of `Flattener.hasDigitalText`, prompting on every previously-OCR'd scan
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** `warnDigitalText` defaults to `true`. Standalone Vision OCR (`Model.swift:738`) calls `Flattener.hasDigitalText` (C17), which samples 4 pages and returns `true` only when a majority carry substantial text without a full-page scanned raster — deliberately ignoring previously-OCR'd scans (Internet Archive ABBYY books, Acrobat scans) and JSTOR scans with a single born-digital cover page. `ScannedPDFProcessor.prepare` instead calls `CompressedDocument.hasEmbeddedText` → `Flattener.hasEmbeddedText`, which returns `true` if *any* page has *any* non-whitespace text, triggering the modal `"This PDF already has selectable text"` prompt on every previously-OCR'd archive scan.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFProcessor.swift` `prepare` (~L259–283, L262); `packages/VisionOCRKit/Sources/VisionOCRKit/CompressedDocument.swift` `hasEmbeddedText` (~L82–84); compare `Flattener.swift` `hasDigitalText` (~L988–1017). Introduced by `d4969a9da` (`W52.proc-pdf-engine`).
+- **Would confirm it:** run `ScannedPDFProcessor` with `warnDigitalText = true` and a recording `digitalTextPrompt` on a scratch previously-OCR'd scanned PDF (or 4-page scan with 1 born-digital cover page); confirmed if `digitalTextPrompt` fires when `Flattener.hasDigitalText` is `false`.
+- **Would clear it:** `CompressedDocument` exposes `Flattener.hasDigitalText` and `ScannedPDFProcessor.prepare` calls it, prompting only on born-digital PDFs.
+- **Status:** `open` · `W49.proc-s346-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-348 · `ScannedPDFEngine.writeText` leaks temp `split.pdf` path and re-OCRs born-digital pages on built-in route; all-handwritten `PageReader` PDFs show false empty-document warning
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** (1) In `writeText`, when `outputMode == .extractText`, `splitFacingSpreads == true` (with approved splits), and `reader == nil` (built-in Vision), line 671 calls `CompressedDocument.extractText(from: input.url, ...)` where `input.url` is `.../ScannedPDFSplit_NoBackup-<UUID>/split.pdf`, leaking the ephemeral temp path into exported `.txt` page headers and `.json`/`.jsonl` `"source.path"` fields (whereas `reader != nil` at line 713 passes `request.source`). (2) On `reader == nil`, `Recogniser.extract` rasterizes and re-OCRs born-digital pages, whereas `reader != nil` exports their exact `PDFPage.string`; and on `reader != nil` lines 703–704 read unrotated `bounds(for: .cropBox)` instead of swapping width/height for 90°/270° rotated pages. (3) In `writeSearchable`, when every page read by a `PageReader` is handwritten or unplaceable, `placed` is empty and all text goes into `textPages`; `SearchablePDF.swift:800` inspects only `byPage` and fills `result.message` with `"no text was found on any of its N pages..."`, which line 557 surfaces verbatim as `outcome.message`.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFEngine.swift` `writeSearchable` (~L500–558) and `writeText` (~L666–717). Introduced by `d4969a9da` and `0769df3eb`.
+- **Would confirm it:** (a) run `ScannedPDFEngine.run` with `extractText` + `.json` + `splitFacingSpreads = true` + `reader = nil` on a scratch 2-up PDF and inspect `"source.path"` for `split.pdf`; (b) run `writeSearchable` with a fake `PageReader` returning `handwritten: true` on all pages and inspect `outcome.message`.
+- **Would clear it:** `writeText` reports `request.source` on both routes, handles born-digital pages and rotated crop boxes consistently, and `writeSearchable` suppresses `emptyDocumentNote` when `textPages` carries the readings.
+- **Status:** `open` · `W49.proc-s346-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-349 · Multi-page PDF “Keep Whole” spread decision is not persisted, causing re-prompts or silent page-result misalignment on resume
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** In `performMultiPagePDFReOCR`, when Split Facing Pages is enabled and the user chooses **Keep Whole** for every candidate spread, `PDFToImageConverter.renderAllPages` returns a `PDFSpreadSplitPlan` whose pages all have `facingPage == nil`, so `splitPlan.hasSplits == false`. Line 457 (`if let splitPlan = renderedPages.splitPlan, splitPlan.hasSplits`) therefore skips persisting `splitPlan` into `activePendingMixedPDF.pdfSpreadPlans[key]` and `catalogueRun.pdfSpreadPlans`. OCR then saves per-page results against the unsplit page indices. On resume, `savedPlan` is `nil`: interactive resume (`reviewSpread != nil`) re-asks every Keep Whole spread and (if Split is chosen on resume) misses line 459's mismatch guard and maps saved results onto the wrong half-pages; non-interactive resume (`reviewSpread == nil`) leaves `approvedSplitPages = nil`, telling `renderAllPages` (line 141) to auto-split every detected spread and silently misalign every saved page result.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/OCRProcessor+OCR.swift` `performMultiPagePDFReOCR` (~L388–423, L457–489); `ArchiveProcessor/ProcessorCore/Sources/ProcessorCore/FacingSpread+PDF.swift` `hasSplits` (~L159–161). Introduced by `768191651` (`W49.proc-s308-verify`).
+- **Would confirm it:** in `MultiPageReOCRTestDriver` or a unit test, start a 2-up PDF run with `facingSpreadOrder: .leftToRight`, return `.keepWhole` for every spread, interrupt after page 0 saves to `PendingMixedPDF.pageResults`, and resume with `reviewSpread: nil` (or returning `.split`) — confirmed if `reviewSpread` is re-invoked or `pageImages.count` expands and misaligns page 0's saved result.
+- **Would clear it:** an all-Keep-Whole `PDFSpreadSplitPlan` is persisted whenever `effectiveSpreadOrder != nil` and reloaded on resume without re-asking or auto-splitting.
+- **Status:** `open` · `W49.proc-s349-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-350 · `PDFToImageConverter.detectPDFSpreads` retains every spread's full-resolution `CGImage` in memory without per-page `autoreleasepool`
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** `detectPDFSpreads` renders every page of `pdfURL` at up to `ImageEncoding.maxOCRDimension` (2048 px; ~11–16 MB uncompressed RGBA per 2-up spread) with no per-page `autoreleasepool`, and appends every detected spread's full-resolution `CGImage` to the returned array. `performMultiPagePDFReOCR` retains the whole `candidates` array across the sequential interactive `reviewSpread` loop, then re-renders every page in `renderAllPages` (also without per-page `autoreleasepool`). On a 300-spread book PDF this retains ~3.5–4.8 GB of bitmaps simultaneously (and can exceed 10 GB on large scanned books or beside a local model), contrasting with `ScannedPDFSpreads.detect`, which retains only `(sourcePageIndex, crop)` and renders each preview lazily inside `autoreleasepool`.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/PDFToImageConverter.swift` `detectPDFSpreads` (~L73–92) and `renderAllPages` (~L132–175); `OCR/OCRProcessor+OCR.swift` `performMultiPagePDFReOCR` (~L395–416). Introduced by `768191651` (`W49.proc-s308-verify`).
+- **Would confirm it:** call `detectPDFSpreads` on a multi-page scratch 2-up PDF and observe every spread's full-resolution `CGImage` returned and held simultaneously across `reviewSpread` (and no `autoreleasepool` per page).
+- **Would clear it:** `detectPDFSpreads` returns lightweight `(sourcePageIndex, crop)` inside per-page `autoreleasepool` and renders each proposal's preview image one at a time on demand (and `renderAllPages` wraps each page iteration in `autoreleasepool`).
+- **Status:** `open` · `W49.proc-s349-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-351 · `ReaderLanguageSettings` drops the language prompt hint on Process Files retries, run records, Live Capture, and Scanned PDFs
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** (1) In `OCRProcessor.startProcessing`, `activeRunConfig = runConfig` (line 4039) and `frozen.run = recordedConfig.forRecord; activeResolvedSettings = frozen` (lines 4049–4053) are snapshotted *before* lines 4054–4061 inject `ReaderLanguageSettings.effectiveCustomPrompt` into `segmentationContext.customPrompt` and `runConfig.customOCRPrompt`. Because `SessionProcessingConfig` is a value struct, `activeRunConfig.customOCRPrompt` and `activeResolvedSettings?.run?.customOCRPrompt` never receive the language hint, so `retryOne` / `fallbackUnreadPagesOnThisMac` and the collection run record drop it. (2) Live Capture snapshots `ResolvedRunConfig.fromDefaults` (`ResolvedRunConfig.swift:162`), which reads only `DefaultsKeys.customOCRPrompt` and never calls `ReaderLanguageSettings.effectiveCustomPrompt` with `DefaultsKeys.readerLanguages`. (3) `ScannedPDFReaderRoute.read` (`ScannedPDFReaderRoute.swift:139`) passes `PageReaderInput(imageURL: url)` with `customPrompt: nil` and never consults `DefaultsKeys.readerLanguages`.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/OCRProcessor+Pipeline.swift` `startProcessing` (~L4039–4061); `Settings/ResolvedRunConfig.swift` `fromDefaults` (~L162); `Capture/LiveCaptureProcessor.swift` (~L1282); `OCR/ScannedPDF/ScannedPDFReaderRoute.swift` `read` (~L139). Introduced by `6b233fcaa` (`W49.proc-s313-verify`) and `d4969a9da` (`W52.proc-pdf-engine`).
+- **Would confirm it:** set `DefaultsKeys.readerLanguages = ["ja"]` with a prompt-based reader and inspect `activeRunConfig?.customOCRPrompt`, `activeResolvedSettings?.run?.customOCRPrompt`, `SessionProcessingConfig.fromDefaults().customOCRPrompt` (Live Capture), and `PageReaderInput.customPrompt` in `ScannedPDFReaderRoute.read`; confirmed if all are empty/`nil`.
+- **Would clear it:** `activeRunConfig` and `frozen.run` carry the language hint (while keeping `activePostCorrection` gated on the user's raw custom prompt), and Live Capture and `ScannedPDFReaderRoute` apply `ReaderLanguageSettings.effectiveCustomPrompt`.
+- **Status:** `open` · `W49.proc-s351-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-352 · `containerLabelStageWarning` is not reset in `clearOutputWarnings()`, leaking across runs after a cancellation
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** `containerLabelStageWarning` is cleared only inside `prepareLocalContainerLabels` (after the early `guard` on lines 13–22) and in `completeRun`'s `defer` (line 515), never in `clearOutputWarnings()` (unlike `facingSpreadSkipNotice`). If Run 1 (local model + collection segmentation) fails container-label pre-reading and is cancelled before `completeRun`, then Run 2 (on a cloud provider, batch mode, or with collection segmentation off) returns early at `prepareLocalContainerLabels` line 13 and `completeRun` appends Run 1's `⚠️` warning to Run 2's status message.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/OCRProcessor+Containers.swift` `prepareLocalContainerLabels` (~L13–25); `OCR/OCRProcessor+Tagging.swift` `clearOutputWarnings` (~L221–236); `OCR/OCRProcessor+PostOCRFinalizer.swift` `completeRun` (~L512–515, L556–557). Introduced by `8d81dcf5e` (`W49.proc-s302-verify`).
+- **Would confirm it:** set `containerLabelStageWarning`, cancel before `completeRun`, then run a clean non-collection or cloud run through `completeRun`; confirmed if the stale warning appears in Run 2's `statusMessage`.
+- **Would clear it:** `clearOutputWarnings()` resets `containerLabelStageWarning = nil` at the start of every run.
+- **Status:** `open` · `W49.proc-s351-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-353 · `DefaultsKeys.boxFolderAllTurns` in `SettingsProcessingTab` is missing from `SettingsTabOwnership.owners`, breaking `scripts/test-settings-tabs.sh`
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** Commit `49e359508` added `@AppStorage(DefaultsKeys.boxFolderAllTurns) private var boxFolderAllTurns = true` and `Toggle(isOn: $boxFolderAllTurns)` to `SettingsProcessingTab.swift` (lines 26, 201), but did not add `DefaultsKeys.boxFolderAllTurns` to `SettingsTabOwnership.owners` under `.processing` (`SettingsTabs.swift:51–59`). `ArchiveProcessor/scripts/test-settings-tabs.sh` (lines 78–90) checks every `@AppStorage` write in every Settings tab against `SettingsTabOwnership.owners` and fails with `Views/Settings/SettingsProcessingTab.swift: writes boxFolderAllTurns (owned by no tab)`.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Views/Settings/SettingsProcessingTab.swift` (~L26, L201); `Settings/SettingsTabs.swift` `SettingsTabOwnership.owners` (~L51–59); `ArchiveProcessor/scripts/test-settings-tabs.sh` (~L78–90). Introduced by `49e359508` (`W46.p23-box-folder-turned-photos`).
+- **Would confirm it:** run `ArchiveProcessor/scripts/test-settings-tabs.sh` on a Debug build of `4fe0a3660` and observe `FAIL source: a tab writes a setting it does not own` naming `boxFolderAllTurns`.
+- **Would clear it:** add `DefaultsKeys.boxFolderAllTurns` to `.processing` in `SettingsTabOwnership.owners` and verify `test-settings-tabs.sh` passes.
+- **Status:** `open` · `W49.proc-s353-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-354 · Subscription OCR time estimates and footer copy still assume 2 concurrent CLI calls after S-334 enforced `concurrencyCap = 1`
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** `SettingsSolver.hours` divides every `.net`/`.plan` route's `secondsPerUnit` by 3 (3 concurrent API requests), and `SetupProcessEstimate.hours` multiplies `readSeconds` by `1.5` for `.subscription` (yielding `per_unit_s * pages / 2`, assuming 2 concurrent CLI calls) and divides `metadataSeconds` by `2`. Before S-334 (`346eff0fb`), `LocalAgentClient` ran 2 concurrent CLI calls regardless of `concurrencyCap`; after S-334, `LocalAgentClient.invoke` and `OCRProcessor.schedulingWorkerCount` enforce `LocalAgentConfig.effectiveConcurrencyCap`, which defaults to `1` with no `DefaultsKeys` or UI control to set `2`. Subscription reading time in the Setup Wizard is therefore underestimated by 2× (letting over-budget plans pass the hours limit), and `SettingsEstimateFooter.swift:210` still prints `"at most two pages at a time"`.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Settings/SetupProcessEstimate.swift` `hours` (~L76–85); `Views/Settings/SettingsEstimateFooter.swift` `headline` (~L210); `Models/LocalAgentConfig.swift` (~L36, L73–79); `OCR/LocalAgentClient.swift` (~L236–239). Introduced by `346eff0fb` (`W49.proc-s321-verify`), compounded by `7db2a76f4` (`W46.p24-wizard-estimate-receipts`).
+- **Would confirm it:** compute `SetupProcessEstimate.hours` for a subscription route (e.g. `gemini4-hydrogen-app` at `11.47 s/page`) and compare against sequential `concurrencyCap = 1` reading time; also read `SettingsEstimateFooter.headline` for `useLocalAgent = true`.
+- **Would clear it:** `SetupProcessEstimate.hours` and `SettingsEstimateFooter` copy match the live `effectiveConcurrencyCap` (concurrency 1 unless/until an explicit setting enables 2).
+- **Status:** `open` · `W49.proc-s354-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-355 · `LocalAgentDiscovery.directoryCache` is non-observable on Finder launch, and `OCRRetrySheet` async scan overwrites an explicit “Original reader” pick
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** (1) `LocalAgentDiscovery.directoryCache` is a plain `NSLock` box with no `@Published` state or notification. On a Finder launch (minimal `PATH`), `ProcessorAppDelegate` kicks off `LocalAgentDiscovery.shared.scan()` asynchronously (up to 4 s login shell). If a CLI lives only on the user's login-shell `PATH`, views that mount before `scan()` completes (`ContentView`'s `.task(id: claudeBinary)`, `SettingsSubscriptionsTab`, `SettingsEstimateFooter`, `OCRView`) evaluate `resolveBinaryPath == nil` and never re-render when `scan()` finishes — leaving `ClaudeCLIUsage` `.unknown` and `SettingsSubscriptionsTab` stuck on `"not installed"` with `"Detect & Verify"` hidden. (2) In `OCRRetrySheet`, `"Original reader · ..."` uses `.tag(nil as String?)`. When `.task` calls `refreshBackends()` after `scan()` finishes, `if selectedID == nil` (`OCRView+OCRRetrySheet.swift:145`) cannot distinguish "uninitialized" from "user explicitly picked Original reader" and overwrites the user's choice with `OCRRetryBackend.defaultChoice`.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/LocalAgentDiscovery.swift` `DirectoryCache` / `scan` (~L12–48); `Views/Settings/SettingsSubscriptionsTab.swift` (~L16–18, L57–62); `Views/Settings/SettingsEstimateFooter.swift` (~L49–51, L208); `ContentView.swift` (~L44–47, L227–229); `Views/OCRView.swift` (~L151–153); `Views/OCRView+OCRRetrySheet.swift` `refreshBackends` (~L78–79, L132–150). Introduced by `1ced5f59b` and `fa4f3c077`.
+- **Would confirm it:** (a) test `SettingsSubscriptionsTab` / `ContentView` with a delayed login-shell `scan()` where the CLI sits only in the login-shell dir and observe stale `"not installed"` after `scan()` finishes; (b) select `"Original reader"` (`nil`) in `OCRRetrySheet` while `scan()` is in flight and observe `selectedID` overwritten when `refreshBackends()` runs.
+- **Would clear it:** `LocalAgentDiscovery` notifies SwiftUI consumers when `scan()` updates `directoryCache` (or views await `scan()`), and `OCRRetrySheet` tracks initial default selection separately from a `nil` user pick.
+- **Status:** `open` · `W49.proc-s355-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-356 · `LocalAgentWindowTransport.send` omitted `searchDirectories`, leaving Claude segmentation without login-shell `PATH` on Finder launch
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** Commit `fa4f3c077` (S-318) updated `CodexWindowTransport` and `ClaudeCLIUsage` to pass `scan.directories` into `LocalAgentClient.runAsync`, but missed `LocalAgentWindowTransport.send(_:)` (`WindowTransports.swift:277–279`) and left `runAsync`/`runProcess` defaulting `searchDirectories` to `[]` instead of `LocalAgentDiscovery.currentSearchDirectories()`. On a Finder launch where `claude` is a shim in `~/.local/bin` or `~/.npm-global/bin` invoking `#!/usr/bin/env node` with `node` installed under a login-shell version-manager directory (nvm/fnm/volta/mise), OCR, billing, and Codex segmentation all succeed while Claude document-break segmentation fails to find `node`.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Segmentation/WindowTransports.swift` `LocalAgentWindowTransport.send` (~L277–279); `OCR/LocalAgentClient.swift` `runAsync` / `runProcess` (~L780, L808). Introduced by `fa4f3c077` (`W49.proc-s318-verify`).
+- **Would confirm it:** run `LocalAgentWindowTransport.send` with Finder `PATH` and a fake `claude` shim whose `#!/usr/bin/env` runtime lives only in a login-shell directory populated by `LocalAgentDiscovery.shared.scan()`; confirmed if the shim fails with command not found.
+- **Would clear it:** `LocalAgentWindowTransport.send` passes `searchDirectories: await LocalAgentDiscovery.shared.scan().directories` (and `runAsync`/`runProcess` default to `LocalAgentDiscovery.currentSearchDirectories()` when `preserveEnvironment == false`).
+- **Status:** `open` · `W49.proc-s355-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.
+
+### S-357 · `LocalAgentClient.textCompletion` swallows `agy` scratch-directory creation failure (`try?`) and falls back to shared `temporaryDirectory`
+
+- **Raised:** 2026-12-18 · W49.proc-arch-review · Gemini Neon (High) at `4fe0a3660`.
+- **Suspected behaviour:** Unlike `LocalAgentClient.ocr()` (lines 84–91, throws) and `probe()` (lines 176–187, returns `.failed`), `textCompletion(prompt:maxTokens:)` wraps `FileManager.default.createDirectory(at: dir, ...)` in `if (try? ...) != nil` and falls back to `currentDirectory: isolatedScratch ?? Self.claudeWorkingDirectory` (`FileManager.default.temporaryDirectory`) when creating the isolated `agy` scratch directory fails — silently weakening S-335's cwd isolation instead of failing closed.
+- **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/LocalAgentClient.swift` `textCompletion` (~L141–156). Introduced by `fa4f3c077` (`W49.proc-s318-verify`).
+- **Would confirm it:** inspect lines 145–156 or fail directory creation for `config.tool == .gemini` and observe `agy` launched with `currentDirectory == FileManager.default.temporaryDirectory`.
+- **Would clear it:** `textCompletion` throws `OCRError.networkError(...)` when creating the isolated `agy` scratch directory fails, matching `ocr()` and `probe()`.
+- **Status:** `open` · `W49.proc-s355-verify`.
+- **History:**
+  - 2026-12-18 W49.proc-arch-review — raised.

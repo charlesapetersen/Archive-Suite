@@ -24321,3 +24321,7 @@ Claude Fable 5.1 reviewed the 65 Processor source commits after `7929f1177` (Clo
   - `ArchiveProcessor/scripts/test-local-models.sh`: raised stock wait from `limit=120` to `limit=360` (~380 checks take ~2.5–3 min under load) and break early if `processor_test_child_state` reports `exited`.
   **Verified:** clean Debug build (0 warnings in `LocalModelsTestDriver.swift`), `ArchiveProcessor/scripts/test-local-models.sh` (`ALL PASS`, `check-local-model-seam.sh` + `--self-test` green, `2m36s`). No bench cache files created. $0.
   <!-- /W52.proc-local-models-13-14-red -->
+
+### W49.proc-arch-review · 2026-12-18 · delta through `4fe0a3660`
+Gemini Neon (High) reviewed the 34 Processor source commits after `9c7df2ba3` (Scanned PDFs mode, S-298..S-335 fixes, 4-turn Box & Folder detector, 6-page Mac item-field cap, `agy` refusal fallback, wizard estimate receipts, and throwaway test-driver `UserDefaults`). S-337–S-357 record 21 code-verified suspects grouped into 10 verification items (`W49.proc-s337-verify` … `W49.proc-s355-verify`, routed with `(agent: !gemini)`). All five architecture/lint guards passed; no new inline `*TestDriver.swift` entered the app target; no app source changed; zero paid requests and no bench cache were used. [Review record](old/W49.proc-arch-review-20261218-4fe0a3660.md).
+<!-- /W49.proc-arch-review-20261218-4fe0a3660 -->
