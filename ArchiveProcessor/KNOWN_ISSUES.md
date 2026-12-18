@@ -2221,7 +2221,7 @@ clipping candidates in the bounded out-of-sample check; the remaining 7 were rej
 classifier. A fresh 20-page ordinary sample routed 1 page; its plan selected regions but recorded the expected geometry
 fallback, so no detector crop was trusted for that false positive. The fitted gate screen separately routed 4 of 30
 ordinary printed-page controls. Whole newspaper pages retain the prior route. The PDF header's `Kind:` keeps its four values: a newspaper or a clipping
-is written `printed`. The photographed axis is carried on each page's kind but nothing reads it yet. (accepted: W52.newspaper-clipping-column-gate; human re-fit remains queued: W46.newspaper-recheck-human)
+is written `printed`. The photographed axis is carried on each page's kind but nothing reads it yet. Through the app's own call the shape route now takes 17 of 104 ordinary pages, 5 of 11 clippings and 5 of 31 owner printed pages (`page-kinds.md`, a listed tolerance in its pin); read with Vision, 3 fall back whole and the 24 read in regions keep the same words (median word F1 between the reads 98.6) in column order where the whole read crosses columns, about 4 s a page slower, p072 1.5 points worse against truth and p084 level (`segbench-results/newspaper-shape-false-positives.md`, W46.p24-newspaper-shape-false-positives). (accepted: W52.newspaper-clipping-column-gate; human re-fit remains queued: W46.newspaper-recheck-human)
 
 ## ⚠️ LIMITATION (W41.app-institutional-compute, 2026-10-18): what the institutional computing import leaves open
 

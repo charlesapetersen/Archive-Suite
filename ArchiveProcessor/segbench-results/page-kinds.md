@@ -20,7 +20,7 @@ Of the seven pages tags previously sent to a different reader than their label, 
 
 ## Vision OCR's newspaper truth pages
 
-147 of the 152 pages of `PAGE-KIND-2026-10-12.tsv` found on this Mac (5 not found: s55, nb13, nb15, nb16, nb19). A whole newspaper page should be called a newspaper; a clipping (one article cut to a page) and every other page should not.
+147 of the 152 pages of `PAGE-KIND-2026-10-12.tsv` found on this Mac (5 not found: s55, nb13, nb15, nb16, nb19). A whole newspaper page should be called a newspaper; a clipping (one article cut to a page) and every other page should not. The rule (`Recogniser.pageKind`) calls a printed page a newspaper at 600 lines or more, at 200 or more whose widest lines reach under 0.2 of the page, and, since `W52.newspaper-clipping-column-gate` (cec7a723a), at 60 to 199 whose widest lines reach from 0.15 to under 0.31. That last edge also takes narrow-column magazine pages and clippings: the other and clipping pages it calls newspapers are a listed tolerance, measured in `newspaper-shape-false-positives.md` (read in regions with Vision they keep the same words in column order, about 4 s a page slower).
 
 | Truth | Pages | Right | Called |
 |---|---:|---:|---|
@@ -42,4 +42,4 @@ The engine's newspaper reading (banded Vision, split at the gutters) took a medi
 - **Noise.** Vision is deterministic on one Mac and OS; intervals are Wilson 95% on the page counts.
 - **Scope.** No clipping, register or mixed detector is measured (none exists; they are asked). The photographed axis is reported, not scored (no truth for it here). Tags were not checked against the hand labels beyond these pages.
 
-Pinned by `scripts/test-ocr-page-kind.sh` (when the caches are on the Mac): a fresh run may not get fewer pages right or routed to their label's reader per kind than this file's json; above-floor routing is pinned too.
+Pinned by `scripts/test-ocr-page-kind.sh` (when the caches are on the Mac): a fresh run may not get fewer pages right or routed to their label's reader per kind than this file's json; above-floor routing is pinned too. A page that is not a whole newspaper may be called one only if it is in `newspaper-shape-false-positives.json`'s tolerance lists (W46.p24-newspaper-shape-false-positives): a new one fails the pin even when the count holds.

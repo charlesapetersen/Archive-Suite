@@ -328,7 +328,13 @@ def cmd_report():
           '## Vision OCR\'s newspaper truth pages', '',
           f'{n["n"]} of the 152 pages of `PAGE-KIND-2026-10-12.tsv` found on this Mac'
           + (f' ({len(missing)} not found: {", ".join(missing)})' if missing else '') + '. A whole newspaper page should be '
-          'called a newspaper; a clipping (one article cut to a page) and every other page should not.', '',
+          'called a newspaper; a clipping (one article cut to a page) and every other page should not. The rule '
+          '(`Recogniser.pageKind`) calls a printed page a newspaper at 600 lines or more, at 200 or more whose widest lines '
+          'reach under 0.2 of the page, and, since `W52.newspaper-clipping-column-gate` (cec7a723a), at 60 to 199 whose '
+          'widest lines reach from 0.15 to under 0.31. That last edge also takes narrow-column magazine pages and '
+          'clippings: the other and clipping pages it calls newspapers are a listed tolerance, measured in '
+          '`newspaper-shape-false-positives.md` (read in regions with Vision they keep the same words in column order, '
+          'about 4 s a page slower).', '',
           '| Truth | Pages | Right | Called |', '|---|---:|---:|---|']
     for k, v in n['per_kind'].items():
         lo, hi = wilson(v['right'], v['n'])
@@ -360,7 +366,9 @@ def cmd_report():
           'photographed axis is reported, not scored (no truth for it here). Tags were not checked against the hand '
           'labels beyond these pages.', '',
           'Pinned by `scripts/test-ocr-page-kind.sh` (when the caches are on the Mac): a fresh run may not get fewer '
-          'pages right or routed to their label\'s reader per kind than this file\'s json; above-floor routing is pinned too.', '']
+          'pages right or routed to their label\'s reader per kind than this file\'s json; above-floor routing is pinned too. '
+          'A page that is not a whole newspaper may be called one only if it is in `newspaper-shape-false-positives.json`\'s '
+          'tolerance lists (W46.p24-newspaper-shape-false-positives): a new one fails the pin even when the count holds.', '']
     (RESULTS / 'page-kinds.md').write_text('\n'.join(L))
     print('\n'.join(L))
 
@@ -379,6 +387,18 @@ def cmd_pin(owner_calls, news_calls):
                     bad.append(f'{part} {k}: {got} {metric}, pinned {v[metric]} of {v["n"]}')
                 else:
                     print(f'PIN {part} {k}: {got} {metric} of {v["n"]} (pinned {v[metric]})')
+    # The pages wrongly called newspapers are a listed tolerance (W46.p24-newspaper-shape-false-positives), not a count
+    # inside the floor: one outside the lists fails even when the per-kind count still holds.
+    tolerance = json.loads((RESULTS / 'newspaper-shape-false-positives.json').read_text())['tolerance']
+    for part, path, kinds in (('newspaper', news_calls, ('other', 'clippings')), ('owner', owner_calls, ('printed',))):
+        allowed = {pid for k in kinds for pid in tolerance[k]}
+        got = calls(Path(path))
+        for r in truth_rows(CACHE / f'{part}.tsv'):
+            if r['truth'] != 'newspapers' and got.get(r['id'], {}).get('call') == 'newspapers':
+                if r['id'] in allowed:
+                    print(f'PIN {part} {r["id"]}: called a newspaper, listed tolerance')
+                else:
+                    bad.append(f'{part} {r["id"]} ({r["truth"]}): called a newspaper, not in the listed tolerance')
     for metric in ('corrected', 'above_floor'):
         for pid in pinned['owner']['tag_precedence'][metric]:
             if pid not in fresh['owner']['tag_precedence'][metric]:

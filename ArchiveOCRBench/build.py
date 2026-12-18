@@ -76,6 +76,7 @@ KIND_ATRIUM = RESULTS / "kind-atrium.json"  # W46.kind-mixed-support: covered es
 MIXED_SWITCH = RESULTS / "mixed-switch-score.json"
 KIND_FLOOR = RESULTS / "kind-floor.json"  # W47.wh-kinds-floor: the routing floor at each cut, with a prior (kind_floor.py)
 PAGE_KINDS = RESULTS / "page-kinds.json"  # W42.int-s3: the app's one list of kinds, per kind (page_kinds.py report)
+NEWSPAPER_SHAPE = RESULTS / "newspaper-shape-false-positives.json"  # W46.p24-newspaper-shape-false-positives
 DATING = RESULTS / "date-tagging.json"  # W41.date-tag-measure: date_tagging.py score
 DATING_PUBLIC = RESULTS / "date-tagging-public.json"
 DATING_TRACEABLE = RESULTS / "date-traceable.json"  # W46.date-traceable: date_traceable.py score
@@ -1689,6 +1690,21 @@ def layout_photo_news():
     return out
 
 
+def newspaper_shape():
+    """W46.p24-newspaper-shape-false-positives: the pages wrongly called newspapers, read whole and in regions with Vision."""
+    if not NEWSPAPER_SHAPE.exists():
+        return None
+    from statistics import median
+    rows = json.loads(NEWSPAPER_SHAPE.read_text())["pages"]
+    read = [r for r in rows if "similarity" in r]
+    return {"pages": len(rows), "regions": len(read), "whole": [r["id"] for r in rows if "similarity" not in r],
+            "similarity": median(r["similarity"] for r in read), "word_f1": median(r["word_f1_between"] for r in read),
+            "out_of_order": sum(r["lines_out_of_order"] for r in read), "matched": sum(r["lines_matched"] for r in read),
+            "truth": [[r["id"], r["cer_whole"], r["cer_regions"]] for r in read if "cer_whole" in r],
+            "seconds_whole": median(r["whole_seconds"] for r in read),
+            "seconds_regions": median(r["regions_seconds"] + r["prepare_seconds"] for r in read)}
+
+
 def layout_partition():
     """W46.layout-partition-score: the app's newspaper partition against whole page and raw regions on L9, one Mac reader."""
     if not LAYOUT_PARTITION.exists():
@@ -3162,6 +3178,7 @@ def main():
              "kind_atrium": json.loads(KIND_ATRIUM.read_text()) if KIND_ATRIUM.exists() else None,
              "mixed_switch": json.loads(MIXED_SWITCH.read_text()) if MIXED_SWITCH.exists() else None,
              "page_kinds": json.loads(PAGE_KINDS.read_text()) if PAGE_KINDS.exists() else None,
+             "newspaper_shape": newspaper_shape(),
              "kind_floor": json.loads(KIND_FLOOR.read_text()) if KIND_FLOOR.exists() else None,
              "dating": dating,
              "dating_public": json.loads(DATING_PUBLIC.read_text()) if DATING_PUBLIC.exists() else None,

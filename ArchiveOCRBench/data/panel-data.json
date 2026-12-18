@@ -25991,6 +25991,33 @@
    "unread": 0
   }
  },
+ "newspaper_shape": {
+  "pages": 27,
+  "regions": 24,
+  "whole": [
+   "p003",
+   "p083",
+   "f17"
+  ],
+  "similarity": 87.35,
+  "word_f1": 98.55000000000001,
+  "out_of_order": 261,
+  "matched": 2788,
+  "truth": [
+   [
+    "p072",
+    1.4,
+    2.9
+   ],
+   [
+    "p084",
+    0.8,
+    0.8
+   ]
+  ],
+  "seconds_whole": 0.295,
+  "seconds_regions": 3.825
+ },
  "kind_floor": {
   "floor": 0.8,
   "cuts": [
