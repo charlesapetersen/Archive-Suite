@@ -42026,6 +42026,118 @@
     "report": "bench-corpus/ext-b21-paddle-l31-20261217.md"
    },
    {
+    "stratum": "N41",
+    "reader": "PaddleOCR-VL 1.6 (Colab T4)",
+    "setting": "T4 Standard float16, vLLM whole page",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.015694396778343583,
+    "word_f1": 0.0,
+    "chars_read": 241664,
+    "truth_chars": 7278,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.0063703749010333875,
+     0.027914736534001137
+    ],
+    "word_f1_ci95": [
+     0.0,
+     0.0
+    ],
+    "median_nes": 0.004447351209941108,
+    "cap_pages": 31,
+    "error_pages": 0,
+    "non_cap_nes": 0.05930468959112326,
+    "non_cap_word_f1": 0.0,
+    "wall_seconds": 933.68,
+    "report": "bench-corpus/ext-b22-paddle-n41-20261217.md"
+   },
+   {
+    "stratum": "L12",
+    "reader": "OvisOCR3 (Colab T4)",
+    "setting": "T4 High-RAM float16, vLLM whole page",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.35895318424025585,
+    "word_f1": 0.2476508533556511,
+    "chars_read": 246610,
+    "truth_chars": 26949,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.2640660406689617,
+     0.4541802282627051
+    ],
+    "word_f1_ci95": [
+     0.1780934850082699,
+     0.3177774062328768
+    ],
+    "median_nes": 0.5056628914057295,
+    "cap_pages": 18,
+    "error_pages": 0,
+    "non_cap_nes": 0.6261384582896566,
+    "non_cap_word_f1": 0.4386868265157375,
+    "wall_seconds": 756.25,
+    "report": "bench-corpus/ext-b24-ov-l12-20261217.md"
+   },
+   {
+    "stratum": "L23",
+    "reader": "LightOnOCR-3-4B (Colab L4)",
+    "setting": "Whole page, no prompt, greedy (8,192 tok cap)",
+    "pages": 40,
+    "with_text": 38,
+    "nes": 0.3856421014857942,
+    "word_f1": 0.26145594679400946,
+    "chars_read": 106404,
+    "truth_chars": 20405,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.31863081993512177,
+     0.45149943966279527
+    ],
+    "word_f1_ci95": [
+     0.2025911644932313,
+     0.3222071350960721
+    ],
+    "median_nes": 0.3828264758497316,
+    "cap_pages": 4,
+    "error_pages": 0,
+    "non_cap_nes": 0.4258909833895204,
+    "non_cap_word_f1": 0.28936633890943975,
+    "wall_seconds": 367.75,
+    "report": "bench-corpus/ext-b27-lo-l23-20261217.md"
+   },
+   {
+    "stratum": "L23",
+    "reader": "PaddleOCR-VL 1.6 (Colab T4)",
+    "setting": "T4 Standard float16, vLLM whole page",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.2725290654493818,
+    "word_f1": 0.094306134023634,
+    "chars_read": 228634,
+    "truth_chars": 20405,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.2113385429412295,
+     0.33516328077413
+    ],
+    "word_f1_ci95": [
+     0.06417796228525044,
+     0.1267802395850242
+    ],
+    "median_nes": 0.32832080200501257,
+    "cap_pages": 14,
+    "error_pages": 0,
+    "non_cap_nes": 0.4077530309098305,
+    "non_cap_word_f1": 0.14436018665372113,
+    "wall_seconds": 429.86,
+    "report": "bench-corpus/ext-b27-paddle-l23-20261217.md"
+   },
+   {
     "stratum": "E3",
     "reader": "CHURRO-3B (Colab T4)",
     "setting": "Whole page, CHURRO prompt, greedy (8,192 tok cap)",
@@ -71857,8 +71969,18 @@
       "completion": 1.0,
       "metric": "answered"
      },
-     "best_local": null,
-     "best_app_local": null,
+     "best_local": {
+      "nes": 35.9,
+      "reader": "OvisOCR3 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 35.9,
+      "reader": "OvisOCR3 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -71875,11 +71997,18 @@
         "metric": "answered"
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 35.9,
+        "reader": "OvisOCR3 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "cloud_local_gap": 61.87,
+     "verdict": "cloud_leads",
      "note": "Forty handwritten pages from 36 private letters of the Ospina family, written in Bogot\u00e1, Medell\u00edn and other Colombian places, 1849\u20131879. The references are CorColombia\u2019s scholarly paleographic edition, rendered diplomatically with the editors\u2019 expansions omitted.",
      "source_links": [
       {
@@ -73956,8 +74085,18 @@
       "completion": 1.0,
       "metric": "answered"
      },
-     "best_local": null,
-     "best_app_local": null,
+     "best_local": {
+      "nes": 38.56,
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 38.56,
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -73974,11 +74113,24 @@
         "metric": "answered"
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 38.56,
+        "reader": "LightOnOCR-3-4B (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       },
+       {
+        "nes": 27.25,
+        "reader": "PaddleOCR-VL 1.6 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "cloud_local_gap": 41.88,
+     "verdict": "cloud_leads",
      "note": "Forty handwritten pages from 40 letters written in Rio de Janeiro, Bahia and other Brazilian places, 1809\u20131889, to Bahian statesmen and kin. The references are the semi-diplomatic edition of Cartas Brasileiras (UEFS Editora, 2011), with the editors\u2019 expansions of abbreviations omitted. The facsimiles are small (500\u2013650 px).",
      "source_links": [
       {
@@ -85486,6 +85638,12 @@
         "reader": "LightOnOCR-3-4B (Colab L4)",
         "scope": "stratum",
         "parent_stratum": null
+       },
+       {
+        "nes": 1.57,
+        "reader": "PaddleOCR-VL 1.6 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
        }
       ]
      },
@@ -85963,9 +86121,9 @@
     "total_pages": 3592,
     "local_ready": 27,
     "open_ready": 7,
-    "cloud_leads": 18,
+    "cloud_leads": 20,
     "both_struggle": 22,
-    "awaiting_local": 17,
+    "awaiting_local": 15,
     "awaiting_cloud": 0
    }
   }
