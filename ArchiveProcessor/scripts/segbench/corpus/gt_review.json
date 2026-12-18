@@ -620,9 +620,19 @@
       "sha256": "b62c3073ff0e3faa7883fdc17e6bd6a34fc931f5dbca22e4ec5bcc3482b053a3",
       "review_evidence": "22 full pages from the 17th-century Frankfurt am Main Jewish community minute book (pinkas, 1640–1675) in The Pinkas Dataset (Zenodo 3569694, DOI 10.1109/ICDAR.2019.00122_dataset, CC BY 4.0, pinkas_dataset.zip MD5 802f14fbdb400efab9cb0808c3620be8, SHA-256 40857c02c106dcd0e7d7467977c44373dad77a8b680557fbd6f3e560cc42ee6d): all 22 completely transcribed pages out of 30 in the peer-reviewed ICDAR 2019 dataset paper (excluding 4 empty/single-word pages, 1 page with a corrupted merged line, and 3 pages with untranscribed empty TextLines). Reference text is extracted deterministically from the published PAGE XML (regions ordered top to bottom by min Y, lines top to bottom by mean Y, NFC-normalized; zero text edits). Images are the original full-color JPEGs verified against PAGE XML dimensions. CHURRO-DS includes pinkas (26 rows), so CHURRO-3B and CHURRO-DS-trained or Pinkas-trained models are excluded from scoring on N55.",
       "publisher_work": "https://zenodo.org/records/3569694"
+    },
+    "N56": {
+      "gt_origin": "external-human-verified",
+      "track": "depth",
+      "publisher": "NorHand v3 (Y. Beyer & P. E. Solberg, National Library of Norway; curated by S. Tarride, Teklia)",
+      "url_field": "reference_url",
+      "host": "zenodo.org",
+      "sha256": "28c23f6db219c4aa5f447a34bc49cc822d9387e41bbace367318928257449abf",
+      "review_evidence": "40 full pages from the official NorHand v3 test split (Zenodo 10255840, DOI 10.5281/zenodo.10255840, CC BY 4.0; 81 pages, one per writer): manual transcriptions published as PAGE XML with Transkribus ground-truth status (80 GT, 1 FINAL), the NorHand dataset having a peer-reviewed paper (Maarand et al., DAS 2022). Draw: 52 of 81 pages meet a fixed completeness rule (no empty line, >=15 lines, >=400 chars, no line >200 chars, dated) after dropping 3 whose Digimanus id is also a CHURRO-DS train row (208401, 25418, 65922); the 40 are even ranks of the date-sorted list. Text extracted deterministically (regions top to bottom by min Y, lines by mean Y, NFC; zero text edits). Caveat: the v3 test pages are not individually documented as second-reader reviewed. CHURRO-DS includes norhand, so CHURRO-3B and CHURRO-DS-trained or NorHand-trained models are excluded.",
+      "publisher_work": "https://zenodo.org/records/10255840"
     }
   },
-  "readme_sha256": "cbb362e915a8028a5f14034e35d670fe173cf075aa671dcbcfba8bb580dbde06",
+  "readme_sha256": "e63cdea2d393f4857f1027e159e4f82787c381ae629e0b5b7efa04f4454fcf84",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -714,6 +724,7 @@
     "n53_tarima_bulac.py": "3aab6648139b9307531444b5ba63a79f32d38d2012dd465abc555c29e0a25589",
     "n54_malay_customs_jawi.py": "97c8b36de49ae3e2cca5e97e85f03052cb1635301f6395289b91ef8a114c1746",
     "n55_pinkas_hebrew.py": "1d248dfe1864be82b716416a0e131eff0ce863d8e7d1a216d72898d1505b77df",
+    "n56_norhand_norwegian.py": "65e08ab0b36a218c4a1b1193268e3f50ee51621486f1d0ff4980c58085da32f1",
     "n7_kokkaron.py": "1529ea50a96c83700927833c127f7c7082d041f4d203fcd7156bb41069524cc6",
     "n7_sol.py": "8daf3af9bc17c127d0ed4573b58908cec9b1a46cab4c09fa977fa8b203e7e34d",
     "open_sweep_collect.py": "b1a8084aa2744e8ee5e47d83a5f16cb3445b3256655d3d1ed737ff5aafa27ff0",

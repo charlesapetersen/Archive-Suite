@@ -2582,6 +2582,7 @@ def build_world_era(built: dict) -> dict:
         "N53": ("mena", "1750_1900", "1864–1890", "Arabic (Maghrebi hand)", "Arabic", "Handwritten historical manuscripts", "extension", "Twenty full pages from five nineteenth-century Maghrebi Arabic historical manuscripts at BULAC: a Wazzan hagiography, Tunisian and Libyan chronicles, a history of Ṣāliḥ Bey of Constantine and the autobiography of Abū Raʾs al-Nāṣirī. References are the TariMa project’s published PAGE XML (RASAM 2 guidelines). CHURRO-DS draws on TariMa, so CHURRO-trained models are excluded here."),
         "N54": ("se_asia_other", "1750_1900", "1837", "Arabic (Jawi)", "Malay (Jawi)", "Jawi book in a calligraphic hand", "extension", "Forty pages of a Jawi volume on the customs of the Malay kings, credited on Commons to Abdullah bin Abdul Kadir and dated 1837, from a Google/HathiTrust scan. The references are Validated Malay Wikisource pages. The map pin anchors Singapore."),
         "N55": ("west_europe_americas", "1500_1750", "1640–1675", "Hebrew (Ashkenazi cursive)", "Hebrew", "Handwritten communal minute book (pinkas)", "extension", "Twenty-two full pages from the seventeenth-century Frankfurt am Main Jewish community minute book (pinkas) in Ashkenazi cursive Hebrew script (with early modern Western Yiddish legal/communal terms), from The Pinkas Dataset (Kurar Barakat, Rabaev & El-Sana, ICDAR 2019; Zenodo 3569694, CC BY 4.0). Track 2 depth stratum. CHURRO-DS draws on Pinkas, so CHURRO-trained and Pinkas-trained models are excluded here."),
+        "N56": ("west_europe_americas", "1750_1900", "1830–1940", "Latin (Norwegian cursive)", "Norwegian", "Handwritten letters & diaries", "extension", "Forty full pages of handwritten Norwegian letters and diary entries (1830–1940, forty different writers) from the National Library of Norway’s Digimanus collection, in the official NorHand v3 test split (Beyer & Solberg, National Library of Norway; curated by Teklia; CC BY 4.0). Track 2 depth stratum. CHURRO-DS draws on NorHand, so CHURRO-trained and NorHand-trained models are excluded here."),
         "N40": ("mena", "1500_1750", "1734", "Arabic (Maghrebi hand)", "Arabic", "Handwritten treatise", "extension", "Forty folio sides from a commentary on al-Akhḍarī’s poem about arithmetic and inheritance. The reviewed references cover the main column. The Biskra pin anchors the author’s regional tradition."),
         "N41": ("east_africa", "1900_present", "1932", "Ethiopic", "Amharic", "The History of the Land of Gondar (handwritten)", "extension", "Forty folio sides of BnF Éthiopien 616 (Griaule 308), a single-column parchment Amharic chronicle copied in Gondar in 1932. References follow the Beta maṣāḥǝft scholarly TEI edition."),
         "N42": ("west_europe_americas", "1900_present", "1903–1964", "Cherokee syllabary", "Cherokee", "Handwritten letters, civic records & story notebooks", "extension", "Forty handwritten Cherokee syllabary manuscript pages from the Jack and Anna Kilpatrick Collection at Yale’s Beinecke Library (letters, Keetoowah Society and Cherokee Republican constitutional records, and Willie Jumper’s 1964 story notebooks), with scholarly transcriptions from DAILP’s Cherokees Writing the Keetoowah Way."),
@@ -2825,6 +2826,7 @@ def build_world_era(built: dict) -> dict:
         "N53": ["MA", "DZ", "TN", "LY"],
         "N54": ["SG"],
         "N55": ["DE"],
+        "N56": ["NO"],
     }
 
     def proj_ne(lon: float, lat: float) -> tuple[float, float]:
@@ -2879,7 +2881,7 @@ def build_world_era(built: dict) -> dict:
         "N16": "print", "N20": "print", "N21": "print", "N22": "print", "N23": "print", "N24": "print", "N25": "print", "N26": "print",
         "N27": "handwriting", "N28": "handwriting", "N29": "print", "N30": "print", "N31": "print", "N32": "print",
         "N33": "print", "N34": "print", "N35": "handwriting", "N36": "handwriting", "N37": "handwriting",
-        "N38": "print", "N39": "print", "N40": "handwriting", "N41": "handwriting", "N42": "handwriting", "N44": "print", "N45": "handwriting", "N48": "handwriting", "N49": "print", "N50": "handwriting", "N51": "handwriting", "N52": "handwriting", "N53": "handwriting", "N54": "handwriting", "N55": "handwriting",
+        "N38": "print", "N39": "print", "N40": "handwriting", "N41": "handwriting", "N42": "handwriting", "N44": "print", "N45": "handwriting", "N48": "handwriting", "N49": "print", "N50": "handwriting", "N51": "handwriting", "N52": "handwriting", "N53": "handwriting", "N54": "handwriting", "N55": "handwriting", "N56": "handwriting",
     }
 
     frozen_strata = pub.get("strata") or {}

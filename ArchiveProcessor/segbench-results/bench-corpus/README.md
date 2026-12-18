@@ -2388,3 +2388,45 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n55_pinkas_hebrew.py \
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-n55-pinkas-hebrew-freeze.md).
+
+## N56 — Norwegian handwritten letters and diaries (NorHand v3 test split, 1830–1940)
+
+Forty full pages of handwritten Norwegian letters and diary entries dated
+1830–1940 from the National Library of Norway's Digimanus collection, drawn
+from the official test split of *NorHand v3* (Y. Beyer and P. E. Solberg,
+National Library of Norway; curated by S. Tarride, Teklia; CC BY 4.0). Each
+test page is by a different writer, so the draw holds forty hands (Danish-Norwegian
+and Riksmål orthography, pencil and ink, mostly personal correspondence). The
+split holds 81 pages; 52 meet the fixed completeness rule (every line
+transcribed, at least 15 lines and 400 characters, no line over 200
+characters, dated), after setting aside three pages whose Digimanus identifier
+also appears as a CHURRO-DS training row. The forty pages are then taken at
+evenly spaced ranks of the date-sorted list (a deterministic draw with no
+text selection). Tagged `"track": "depth"` for Track 2
+(`W52.bench-expand-depth`).
+[Zenodo deposit (10255840)](https://zenodo.org/records/10255840) ·
+[DOI `10.5281/zenodo.10255840`](https://doi.org/10.5281/zenodo.10255840) ·
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The reference text is Tier 1 (`external-human-verified`): manual transcriptions
+published as PAGE XML with Transkribus ground-truth status (`GT`, one page
+`FINAL`) alongside the peer-reviewed NorHand dataset paper (M. Maarand et al.,
+*A Comprehensive Comparison of Open-Source Libraries for Handwritten Text
+Recognition in Norwegian*, DAS 2022). The builder orders `TextRegion`
+elements top to bottom by minimum Y and `TextLine` elements top to bottom by
+mean Y, then NFC-normalizes the joined lines without altering any text
+(31,792 characters across 40 pages). Pages are the original JPEGs, sizes
+matched to each PAGE XML.
+
+CHURRO-DS includes `norhand` as an upstream source, so `CHURRO-3B` and any
+CHURRO-DS-trained or NorHand-trained specialist models are excluded from
+scoring on `N56`. The pinned CHURRO-DS audit found no passage, image-byte or
+intra-draw match; its dev/test perceptual step could not run (the archive
+volume was offline), so the identifier check stands in for it.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n56_norhand_norwegian.py \
+  /path/to/norhand_v3/test /tmp/w52-n56-stage
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-n56-norhand-norwegian-freeze.md).

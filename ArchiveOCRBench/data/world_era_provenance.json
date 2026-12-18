@@ -700,6 +700,13 @@
       "place": "Frankfurt am Main, Germany",
       "precision": "provenance",
       "basis": "Twenty-two full pages from the seventeenth-century Frankfurt am Main Jewish community minute book (pinkas), dated 1640–1675 and naming 'q\"q Vrankburt' (the Holy Community of Frankfurt) directly in the communal enactments (Pages 105_2 and 121_1), from The Pinkas Dataset (Kurar Barakat, Rabaev & El-Sana, ICDAR 2019; Zenodo 3569694, CC BY 4.0). The pin uses Frankfurt am Main coordinates (GeoNames 2925533)."
+    },
+    "N56": {
+      "lon": 10.74609,
+      "lat": 59.91273,
+      "place": "Oslo, Norway",
+      "precision": "provenance",
+      "basis": "Forty full pages of handwritten Norwegian letters and diary entries dated 1830–1940 (forty different writers) from the National Library of Norway’s Digimanus manuscript collection, in the official NorHand v3 test split (Beyer & Solberg; Zenodo 10255840, CC BY 4.0). The pin uses Oslo coordinates (GeoNames 3143244), where the library holds the collection."
     }
   }
 }
