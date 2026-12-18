@@ -370,7 +370,7 @@ def log_hold(state, start, end, command):
         pass
 
 
-def start_load_sampler(pid, label, command):
+def start_load_sampler(pid, label, command, taker=None):
     """The Agent Manager's load sampler for this held job, when the manager is installed; else None.
 
     Archive Suite takes the Mac lock in this process (through heavy-lock's Taker, or the mkdir fallback), so
@@ -384,8 +384,19 @@ def start_load_sampler(pid, label, command):
     try:
         sampler = subprocess.Popen([helper, "_sample"], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                                    stderr=subprocess.DEVNULL, close_fds=True)
-        sampler.stdin.write((json.dumps({"pid": pid, "project": "archive-suite", "label": label,
-                                         "command": " ".join(command), "start": time.time()}) + "\n").encode())
+        payload = {"pid": pid, "project": "archive-suite", "label": label,
+                   "command": " ".join(command), "start": time.time(), "holder_pid": os.getpid()}
+        if taker is not None:
+            payload["holder_start"] = getattr(taker, "owner_start", None)
+            if hasattr(taker, "priority_info"):
+                try:
+                    payload["preemptible"] = bool(taker.priority_info()[1])
+                except Exception:
+                    pass
+            kind = getattr(taker, "kind", None)
+            if kind:
+                payload["kind"] = kind
+        sampler.stdin.write((json.dumps(payload) + "\n").encode())
         sampler.stdin.flush()
         return sampler
     except Exception:
@@ -438,18 +449,30 @@ def run(state, command, ready):
                 os.killpg(child.pid, signum)
             except ProcessLookupError:
                 pass
+            try:
+                os.killpg(child.pid, signal.SIGCONT)  # wake if paused by heavy-lock preemption
+            except (ProcessLookupError, PermissionError):
+                pass
 
     for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(sig, stop)
     waited_from = None
     machine = None
     session_done = False
-    label = " ".join(command)[:120]
+    full_command = " ".join(command)
+    label = full_command[:120]
     mac_logged = False
     held_from = None
     sampler = None
     manager = manager_lock()
-    taker = manager.Taker("archive-suite", label) if manager else None
+    taker = None
+    if manager:
+        try:
+            taker = manager.Taker("archive-suite", label, command=full_command)
+        except TypeError as exc:
+            if "unexpected keyword argument" not in str(exc):
+                raise
+            taker = manager.Taker("archive-suite", label)
     # Every slot is opened, so a session orphaned in slot 2 is seen even once sharing is off; only the first
     # slot_count are taken.
     slot_paths = [(state / lock_name, state / owner_name) for lock_name, owner_name in SLOTS]
@@ -572,10 +595,24 @@ def run(state, command, ready):
                     os.write(wr, b"1")
                     held_from = time.time()
                     guard_note(child.pid)   # clears a note left for an earlier job with this pid
-                    sampler = start_load_sampler(child.pid, label, command)
+                    sampler = start_load_sampler(child.pid, label, command, taker=taker)
             finally:
                 os.close(wr)
-            rc = child.wait()
+            if sampler is not None and manager is not None and hasattr(manager, "paused_record"):
+                while True:
+                    try:
+                        rc = child.wait(timeout=1.0)
+                        break
+                    except subprocess.TimeoutExpired:
+                        if sampler.poll() is not None and manager.paused_record(os.getpid()):
+                            try:
+                                os.killpg(child.pid, signal.SIGCONT)
+                            except (ProcessLookupError, PermissionError):
+                                pass
+                            manager.unlink(os.path.join(manager.paused_dir(), str(os.getpid())))
+                            manager.unlink(os.path.join(manager.preempt_dir(), str(os.getpid())))
+            else:
+                rc = child.wait()
             # A background tool can survive a successful shell. Retain both
             # metadata and kernel ownership until the whole child session ends, except for Xcode helpers: once
             # they are all that is left (no other survivor, no nested member), they are ended, not waited for.
