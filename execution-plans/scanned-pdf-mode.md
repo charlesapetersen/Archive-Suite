@@ -9,7 +9,7 @@ items:
   - 3: W52.proc-pdf-settings-wizard (DONE)
   - 4: W52.proc-pdf-engine (DONE)
   - 5: W52.proc-pdf-spreads-and-resume (DONE)
-  - 6: W52.proc-pdf-ui (OPEN)
+  - 6: W52.proc-pdf-ui (DONE)
   - 7: W52.proc-pdf-closeout (OPEN, closeout gate)
 -->
 
@@ -157,6 +157,7 @@ W52.proc-pdf-helper-bundle ─────────────────�
   - Reuse `FacingSpreadReviewView` sheet when candidate spreads are found and `splitFacingSpreads` is enabled.
   - **Zero archival-photo chrome** (no tagging, segmentation, box/folder labels, 1.5 MB image target, preservation copy, or archival review sheets).
 - **Done when:** Clean Debug build with no new warnings; Tart VM XCUITest / sighted pass verifies mode switching, zero archival-photo chrome in Scanned PDFs, wizard launch & completion, adding a PDF, and toggling options.
+- **Shipped (2026-12-18):** Top-level `Archival Photos | Scanned PDFs` segmented picker (`ap.workspace.picker`) in `ContentView.swift` keeping `Process Files | Live Capture` (`ap.mode.picker`) nested in Archival Photos, preserving Improve OCR handoff, shortcuts, and both modes' in-flight state, and presenting `ScannedPDFSetupWizard` on first switch to Scanned PDFs; calm `ScannedPDFView.swift`, `ScannedPDFOptionsPopover.swift`, and `ScannedPDFJobRow.swift` (progressive disclosure, drop zone + Choose Files/Add/Clear, destination bar, Searchable PDF/Extract text + format picker, Options popover with presets and `More options` disclosure, contextual password field on Return/focus loss, contextual `Resume unfinished…` banner, determinate progress, `before → after` sizes, expandable/copyable notes, `FacingSpreadReviewView` sheet wiring, zero archival-photo chrome). Verified by clean Debug build (0 warnings), `ScannedPDF*` unit tests (38/38), seam/lint checks, and Tart VM `ScannedPDFViewUITests` (1/1, 4 screenshots inspected) + `ScannedPDFSetupWizardUITests` (2/2).
 
 ### Stage 7 — `W52.proc-pdf-closeout`
 - End-to-end scratch verification in the built app (copies only, never touching the real corpus):

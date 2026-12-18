@@ -1,0 +1,142 @@
+#if DEBUG
+import XCTest
+
+/// W52.proc-pdf-ui: verifies the top-level Archival Photos | Scanned PDFs mode switch, first-use setup wizard launch,
+/// zero archival-photo chrome in Scanned PDFs, adding a PDF, toggling output/options controls, and keeping the file
+/// list alive when switching modes.
+@MainActor
+final class ScannedPDFViewUITests: XCTestCase {
+    private let root = FileManager.default.temporaryDirectory
+        .appendingPathComponent("w52-scanned-pdf-ui-\(UUID().uuidString)", isDirectory: true)
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: root)
+    }
+
+    private func launch(reset: Bool) -> XCUIApplication {
+        continueAfterFailure = false
+        try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let app = XCUIApplication.archiveProcessorUITestApp()
+        app.launchArguments = UITestLaunch.arguments(
+            ["-APUITestMode", "-APUITestScannedPDFSample"] + (reset ? [] : ["-APUITestKeepScannedPDF"]))
+        app.launchEnvironment = [
+            "ARCHIVEPROC_HEADLESS": "1",
+            "ARCHIVEPROC_TEST_STATE_ROOT": root.appendingPathComponent("state").path,
+        ]
+        app.launch()
+        app.activate()
+        return app
+    }
+
+    private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        app.descendants(matching: .any)[id].firstMatch
+    }
+
+    private func label(_ e: XCUIElement) -> String {
+        [e.label, e.value as? String ?? ""].joined(separator: " ")
+    }
+
+    private func takeShot(_ app: XCUIApplication, name: String) {
+        let screenshot = app.screenshot()
+        let attachment = XCTAttachment(screenshot: screenshot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let file = root.appendingPathComponent(name + ".png")
+        if (try? screenshot.pngRepresentation.write(to: file, options: .atomic)) != nil {
+            print("[shot] \(name): wrote \(file.path)")
+        }
+    }
+
+    private func scrollToReveal(_ target: XCUIElement, in scroll: XCUIElement) {
+        guard scroll.exists else { return }
+        for _ in 0..<12 {
+            let viewport = scroll.frame
+            let frame = target.frame
+            if viewport.contains(frame) && target.isHittable { return }
+            scroll.scroll(byDeltaX: 0, deltaY: frame.maxY > viewport.maxY ? -160 : 160)
+        }
+    }
+
+    func testModeSwitchWizardAddPDFAndOptions() throws {
+        let app = launch(reset: true)
+        defer { app.terminate() }
+
+        // 1. Default mode is Archival Photos with nested Process Files | Live Capture picker.
+        let workspacePicker = element(app, "ap.workspace.picker")
+        XCTAssertTrue(workspacePicker.waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(element(app, "ap.mode.picker").waitForExistence(timeout: 10),
+                      "Process Files | Live Capture stays visible in Archival Photos")
+        takeShot(app, name: "w52-ui-1-archival-photos")
+
+        // 2. Switch to Scanned PDFs: first use opens the 3-step setup wizard automatically.
+        workspacePicker.radioButtons["Scanned PDFs"].firstMatch.click()
+        let wizard = element(app, "ap.scannedPDF.wizard")
+        XCTAssertTrue(wizard.waitForExistence(timeout: 15), app.debugDescription)
+        element(app, "ap.scannedPDF.wizard.next").click()
+        element(app, "ap.scannedPDF.wizard.next").click()
+        element(app, "ap.scannedPDF.wizard.done").click()
+        XCTAssertTrue(wizard.waitForNonExistence(timeout: 10), "wizard closes on Done")
+
+        // 3. Zero archival-photo chrome in Scanned PDFs mode.
+        XCTAssertTrue(element(app, "ap.scannedPDF.view").waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(element(app, "ap.mode.picker").exists,
+                       "Process Files | Live Capture picker must not appear in Scanned PDFs mode")
+        XCTAssertTrue(element(app, "ap.scannedPDF.dropZone").exists, "calm drop zone shown when empty")
+        takeShot(app, name: "w52-ui-2-scanned-pdf-empty")
+
+        // 4. Add a PDF via Choose Files… (intercepted by -APUITestScannedPDFSample in DEBUG).
+        let chooseFiles = element(app, "ap.scannedPDF.chooseFiles")
+        XCTAssertTrue(chooseFiles.waitForExistence(timeout: 5), app.debugDescription)
+        chooseFiles.click()
+        let fileCount = element(app, "ap.scannedPDF.fileCount")
+        XCTAssertTrue(fileCount.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(label(fileCount).contains("1 PDF"), label(fileCount))
+        XCTAssertTrue(element(app, "ap.scannedPDF.row").exists)
+        XCTAssertTrue(element(app, "ap.scannedPDF.start").isEnabled)
+        takeShot(app, name: "w52-ui-3-scanned-pdf-queued")
+
+        // 5. Toggle output mode (Searchable PDF <-> Extract text) and Options popover.
+        XCTAssertFalse(element(app, "ap.scannedPDF.textFormat").exists,
+                       "text format picker stays hidden for Searchable PDF")
+        let outputPicker = element(app, "ap.scannedPDF.outputMode")
+        outputPicker.radioButtons["Extract text"].firstMatch.click()
+        XCTAssertTrue(element(app, "ap.scannedPDF.textFormat").waitForExistence(timeout: 5),
+                      "text format picker appears for Extract text")
+        outputPicker.radioButtons["Searchable PDF"].firstMatch.click()
+        XCTAssertTrue(element(app, "ap.scannedPDF.textFormat").waitForNonExistence(timeout: 5))
+
+        element(app, "ap.scannedPDF.optionsButton").click()
+        let popover = element(app, "ap.scannedPDF.optionsPopover")
+        XCTAssertTrue(popover.waitForExistence(timeout: 10), app.debugDescription)
+        element(app, "ap.scannedPDF.options.preset.photographs").click()
+        let presetNote = element(app, "ap.scannedPDF.options.presetNote")
+        XCTAssertTrue(presetNote.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(label(presetNote).contains("Photos applied"), label(presetNote))
+
+        let moreOptions = element(app, "ap.scannedPDF.options.moreOptions")
+        let scroll = popover.scrollViews.firstMatch
+        scrollToReveal(moreOptions, in: scroll)
+        moreOptions.click()
+        let splitToggle = element(app, "ap.scannedPDF.options.splitFacingSpreads")
+        XCTAssertTrue(splitToggle.waitForExistence(timeout: 5), app.debugDescription)
+        scrollToReveal(splitToggle, in: scroll)
+        splitToggle.click()
+        let spreadOrder = element(app, "ap.scannedPDF.options.facingSpreadOrder")
+        XCTAssertTrue(spreadOrder.waitForExistence(timeout: 5),
+                      "page order picker appears when Split facing-page spreads is enabled")
+        takeShot(app, name: "w52-ui-4-scanned-pdf-options")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(popover.waitForNonExistence(timeout: 5))
+
+        // 6. Switch back to Archival Photos and return to Scanned PDFs: list stays alive and wizard does not reopen.
+        workspacePicker.radioButtons["Archival Photos"].firstMatch.click()
+        XCTAssertTrue(element(app, "ap.mode.picker").waitForExistence(timeout: 10))
+        workspacePicker.radioButtons["Scanned PDFs"].firstMatch.click()
+        XCTAssertFalse(element(app, "ap.scannedPDF.wizard").exists,
+                       "setup wizard must not reopen once completed")
+        XCTAssertTrue(element(app, "ap.scannedPDF.fileCount").waitForExistence(timeout: 10))
+        XCTAssertTrue(label(element(app, "ap.scannedPDF.fileCount")).contains("1 PDF"))
+    }
+}
+#endif
