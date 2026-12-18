@@ -630,6 +630,16 @@
       "sha256": "28c23f6db219c4aa5f447a34bc49cc822d9387e41bbace367318928257449abf",
       "review_evidence": "40 full pages from the official NorHand v3 test split (Zenodo 10255840, DOI 10.5281/zenodo.10255840, CC BY 4.0; 81 pages, one per writer): manual transcriptions published as PAGE XML with Transkribus ground-truth status (80 GT, 1 FINAL), the NorHand dataset having a peer-reviewed paper (Maarand et al., DAS 2022). Draw: 52 of 81 pages meet a fixed completeness rule (no empty line, >=15 lines, >=400 chars, no line >200 chars, dated) after dropping 3 whose Digimanus id is also a CHURRO-DS train row (208401, 25418, 65922); the 40 are even ranks of the date-sorted list. Text extracted deterministically (regions top to bottom by min Y, lines by mean Y, NFC; zero text edits). Caveat: the v3 test pages are not individually documented as second-reader reviewed. CHURRO-DS includes norhand, so CHURRO-3B and CHURRO-DS-trained or NorHand-trained models are excluded.",
       "publisher_work": "https://zenodo.org/records/10255840"
+    },
+    "E19": {
+      "gt_origin": "external-human-verified",
+      "track": "depth",
+      "publisher": "CREMMA-AN-TestamentDePoilus (Archives nationales / ALMAnaCH Inria Paris / Centre Jean Mabillon; Chagué, Clérice, Mazoue & Van Kote)",
+      "url_field": "reference_url",
+      "host": "raw.githubusercontent.com",
+      "sha256": "16140ef956b5c0b985c67e5299d91680de85e5badd2699ced16c67b2b0c8883e",
+      "review_evidence": "40 full pages (one page per distinct soldier's will, 40 unique writers) from batch-2 of CREMMA-AN-TestamentsDePoilus (Zenodo DOI 10.5281/zenodo.10177106, CC BY 4.0): edited human transcriptions from the Archives nationales Testaments de Poilus project with named quality-control editors in htr-united.yml (E. de Champs, F. Clavaud, P. Charbonnier, C. Nougaret, A. Chagué, T. Clérice, S. Dechavanne). Draw: 43 of 62 unique batch-2 wills meet a fixed completeness rule (>=12 lines, >=300 chars, <=200 chars/line, no empty lines); the 40 are evenly spaced ranks sorted by will ID. Text extracted deterministically from ALTO v4 XML (TextBlocks ordered top-to-bottom, tie-breaking left-to-right; TextLines top-to-bottom; NFC; zero text edits). CHURRO-DS includes cremma-testament (187 train rows), so CHURRO-3B and CHURRO-DS-trained or CREMMA-Testaments-trained models are excluded from scoring on E19.",
+      "publisher_work": "https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus"
     }
   },
   "readme_sha256": "e63cdea2d393f4857f1027e159e4f82787c381ae629e0b5b7efa04f4454fcf84",

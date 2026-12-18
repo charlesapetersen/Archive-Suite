@@ -646,7 +646,7 @@
       "basis": "The Republican People’s Party issued the yearbook for the Republic’s fifteenth anniversary on 29 October 1938; the Commons scan names no printer or place, so the pin anchors the party’s seat in the capital. GeoNames 323786 supplies the city coordinates."
     },
     "N42": {
-      "lon": -94.9700,
+      "lon": -94.97,
       "lat": 35.9154,
       "place": "Tahlequah, Oklahoma, United States",
       "precision": "regional_anchor",
@@ -707,6 +707,13 @@
       "place": "Oslo, Norway",
       "precision": "provenance",
       "basis": "Forty full pages of handwritten Norwegian letters and diary entries dated 1830–1940 (forty different writers) from the National Library of Norway’s Digimanus manuscript collection, in the official NorHand v3 test split (Beyer & Solberg; Zenodo 10255840, CC BY 4.0). The pin uses Oslo coordinates (GeoNames 3143244), where the library holds the collection."
+    },
+    "E19": {
+      "lon": 2.3488,
+      "lat": 48.85341,
+      "place": "Paris, France",
+      "precision": "provenance",
+      "basis": "Forty full single-page handwritten French WWI soldiers' wills (1898–1918, forty distinct writers) from batch-2 of CREMMA-AN-TestamentDePoilus (Archives nationales / ALMAnaCH Inria Paris / Centre Jean Mabillon; Zenodo DOI 10.5281/zenodo.10177106, CC BY 4.0). The pin uses Paris coordinates (GeoNames 2988507), where the Archives nationales hold and curate the corpus."
     }
   }
 }

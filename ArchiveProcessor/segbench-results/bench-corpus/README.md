@@ -2430,3 +2430,39 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n56_norhand_norwegian.py \
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-n56-norhand-norwegian-freeze.md).
+
+## E19 — French handwritten WWI soldiers' wills (`CREMMA-AN-TestamentDePoilus` batch-2, 1898–1918)
+
+Forty full pages (one clean page per distinct soldier's will, 40 unique
+writers; 23,840 characters) from batch-2 of
+[`HTR-United/CREMMA-AN-TestamentsDePoilus`](https://github.com/HTR-United/CREMMA-AN-TestamentsDePoilus)
+(Archives nationales / ALMAnaCH Inria Paris / Centre Jean Mabillon;
+Chagué, Clérice, Mazoue & Van Kote;
+[DOI `10.5281/zenodo.10177106`](https://doi.org/10.5281/zenodo.10177106) ·
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+Draw: 43 of 62 unique wills in `batch-2` meet a fixed completeness rule
+(>=12 lines, >=300 chars, <=200 chars/line, no empty lines); the 40 are
+evenly spaced ranks sorted by will ID. Tagged `"track": "depth"` for Track 2
+(`W52.bench-expand-depth`).
+
+The reference text is Tier 1 (`external-human-verified`): edited human
+transcriptions from the Archives nationales *Testaments de Poilus* project
+with named quality-control editors in `htr-united.yml`. The builder orders
+`TextBlock` elements top to bottom (tie-breaking left to right) and `TextLine`
+elements top to bottom by `VPOS`, then NFC-normalizes the joined lines
+without altering any text. Pages are the original JPEGs, sizes matched to
+each ALTO v4 XML.
+
+CHURRO-DS includes `cremma-testament` (187 `train` rows, 0 `dev`/`test`),
+so `CHURRO-3B` and any CHURRO-DS-trained or CREMMA-Testaments-trained
+specialist models are excluded from scoring on `E19`. The pinned CHURRO-DS
+audit (`e19-cremma-testaments-churro-audit.json`) found 40 `image_sha256`
+train matches (from the upstream inclusion) and 0 intra-draw or manifest
+duplicates.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/e19_cremma_testaments.py \
+  /path/to/batch-2-xmls ~/Library/Caches/ArchiveSuiteRehearsal/W52.bench-expand-depth-e19-cremma-testaments
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-e19-cremma-testaments-freeze.md).
