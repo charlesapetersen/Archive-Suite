@@ -65,8 +65,9 @@ final class LocalModelSupervisor: ObservableObject {
     static let memoryCeilingGB = 10.0
     static let keepAliveLiveCapture: Duration = .seconds(300)
     static let keepAliveIdle: Duration = .seconds(30)
-    /// A first read also loads the model (about 8 GB from disk).
+    /// A first read also loads the model (about 8 GB from disk). External or network volumes read slower (S-331).
     static let loadTimeout: Duration = .seconds(90)
+    static let externalLoadTimeout: Duration = .seconds(300)
 
     nonisolated static let defaultRoot = URL.applicationSupportDirectory.appending(
         path: "ArchiveProcessor/Local Models/v1", directoryHint: .isDirectory)
@@ -86,6 +87,7 @@ final class LocalModelSupervisor: ObservableObject {
 
     enum Failure: Error, Equatable {
         case runtime, installer, software, model, tooLarge, unload, start, reader, stopped, installing
+        case insufficientSpace(String)
     }
 
     enum ExternalServerFailure: LocalizedError {
@@ -116,6 +118,13 @@ final class LocalModelSupervisor: ObservableObject {
     private let scriptOverride: URL?
     var keepAliveLiveCapture = LocalModelSupervisor.keepAliveLiveCapture
     var keepAliveIdle = LocalModelSupervisor.keepAliveIdle
+    var loadTimeout = LocalModelSupervisor.loadTimeout
+    var externalLoadTimeout = LocalModelSupervisor.externalLoadTimeout
+#if DEBUG
+    /// Test hooks for S-320 (free-space checks) and S-331 (external-volume load timeout).
+    var availableBytesOverride: ((URL) -> Int?)?
+    var externalVolumeOverride: ((URL) -> Bool)?
+#endif
     private let session: URLSession
     private var pressure: DispatchSourceMemoryPressure?
 
@@ -137,7 +146,8 @@ final class LocalModelSupervisor: ObservableObject {
     /// Identifies the caller's scope even when the stage calls across actors.
     @TaskLocal private static var stageScope: UUID?
     /// `used` once a read in the stage has run: only then does the stage hold its model loaded.
-    private var stage: (model: Model, scopes: Set<UUID>, used: Bool)?
+    /// `loadFailed` once a load fails inside the stage, so subsequent documents fail immediately instead of retrying (S-331).
+    private var stage: (model: Model, scopes: Set<UUID>, used: Bool, loadFailed: Bool)?
     /// Bumped when a model's reader is turned off, so reads already waiting for it stop.
     private var evictions: [Model: Int] = [:]
     /// Memory pressure that came while a read ran or a stage held the model: acted on when they finish. True if critical.
@@ -284,6 +294,93 @@ final class LocalModelSupervisor: ObservableObject {
         return total
     }
 
+    nonisolated static func existingDirectory(for url: URL) -> URL {
+        let fm = FileManager.default
+        var current = url
+        while !fm.fileExists(atPath: current.path), current.path != "/" {
+            let parent = current.deletingLastPathComponent()
+            if parent.path == current.path { break }
+            current = parent
+        }
+        return current
+    }
+
+    nonisolated static func sharesVolume(_ a: URL, _ b: URL) -> Bool {
+        let fm = FileManager.default
+        guard let first = try? fm.attributesOfFileSystem(forPath: existingDirectory(for: a).path)[.systemNumber] as? NSNumber,
+              let second = try? fm.attributesOfFileSystem(forPath: existingDirectory(for: b).path)[.systemNumber] as? NSNumber
+        else { return true }
+        return first == second
+    }
+
+    nonisolated static func systemAvailableBytes(at location: URL) -> Int? {
+#if DEBUG
+        if let bytes = ProcessorUITestConfiguration.managedDownloadAvailableBytes { return bytes }
+#endif
+        let target = existingDirectory(for: location)
+        return try? target.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity
+    }
+
+    func availableBytes(at location: URL) -> Int? {
+#if DEBUG
+        if let override = availableBytesOverride { return override(location) }
+#endif
+        return Self.systemAvailableBytes(at: location)
+    }
+
+    nonisolated static func checkDiskSpace(
+        weightsMB: Int, softwareMB: Int, internalDisk: URL, weightsLocation: URL, sharedDisk: Bool,
+        insufficientWeightsMessage: String = "There isn’t enough space for this download. Free up space or choose another drive.",
+        availableBytes: (URL) -> Int? = systemAvailableBytes(at:)
+    ) -> String? {
+        if softwareMB > 0 {
+            guard let free = availableBytes(internalDisk) else {
+                return "Couldn’t check free space on this Mac for the shared software."
+            }
+            if free / 1_000_000 < softwareMB {
+                return "Free up space on this Mac for the shared software."
+            }
+        }
+        let needed = weightsMB + (sharedDisk ? softwareMB : 0)
+        if needed > 0 {
+            guard let free = availableBytes(weightsLocation) else {
+                return "Couldn’t check free space at the selected model folder."
+            }
+            if free / 1_000_000 < needed {
+                return insufficientWeightsMessage
+            }
+        }
+        return nil
+    }
+
+    func spaceError(for model: Model) throws -> String? {
+#if DEBUG
+        if availableBytesOverride == nil, ProcessorUITestConfiguration.standsInManagedDownload { return nil }
+#endif
+        let weights = try weightsRoot(model)
+        let softwareMB = FileManager.default.isExecutableFile(atPath: python.path) ? 0 : Int(ManagedOCRModel.softwareGB * 1000)
+        let weightsMB = Self.hasDownloadedWeights(model, storage: storage) ? 0 : Int((model.downloadGB * 1000).rounded())
+        return Self.checkDiskSpace(weightsMB: weightsMB, softwareMB: softwareMB,
+                                   internalDisk: root, weightsLocation: weights,
+                                   sharedDisk: Self.sharesVolume(weights, root),
+                                   availableBytes: availableBytes(at:))
+    }
+
+    func isExternalVolume(_ location: URL) -> Bool {
+#if DEBUG
+        if let override = externalVolumeOverride { return override(location) }
+#endif
+        let target = Self.existingDirectory(for: location)
+        if let values = try? target.resourceValues(forKeys: [.volumeIsInternalKey, .volumeIsLocalKey]) {
+            if values.volumeIsLocal == false || values.volumeIsInternal == false { return true }
+        }
+        return !Self.sharesVolume(target, root)
+    }
+
+    func effectiveLoadTimeout(for weights: URL) -> Duration {
+        isExternalVolume(weights) ? externalLoadTimeout : loadTimeout
+    }
+
     /// Installs the shared runtime if it is missing, then the model's pinned weights. `step` says which part is running
     /// and how far the download has come. One install runs at a time; another waits (`.waiting`) until it ends.
     func install(_ model: Model, step: @escaping (InstallStep) -> Void) async throws {
@@ -295,6 +392,7 @@ final class LocalModelSupervisor: ObservableObject {
         if installingModel != nil || removing { step(.waiting) }
         while installingModel != nil || removing { try await wait() }
         _ = try weightsRoot(model)
+        if let spaceIssue = try spaceError(for: model) { throw Failure.insufficientSpace(spaceIssue) }
         installingModel = model
         defer {
             installingModel = nil
@@ -415,7 +513,8 @@ final class LocalModelSupervisor: ObservableObject {
         defer { if activeInstallCanceller === canceller { activeInstallCanceller = nil } }
         let result = await LocalAgentClient.runAsync(binaryPath: binary.path, args: arguments, stdinText: "",
                                                      timeout: timeout, currentDirectory: root,
-                                                     environment: try environment(model), canceller: canceller)
+                                                     environment: try environment(model), preserveEnvironment: true,
+                                                     canceller: canceller)
         try Task.checkCancellation()
         _ = try weightsRoot(model)
         guard result.exitCode == 0, !result.timedOut else { throw failure }
@@ -481,6 +580,7 @@ final class LocalModelSupervisor: ObservableObject {
         try await acquire(model)
         defer { release() }
         guard wanted() else { throw Failure.stopped }
+        if let current = stage, current.model == model, current.loadFailed { throw Failure.start }
         let child: Worker
         do { child = try await worker(for: model, wanted: wanted) } catch Failure.tooLarge {
             throw Failure.tooLarge
@@ -511,7 +611,7 @@ final class LocalModelSupervisor: ObservableObject {
         defer { storageUsers -= 1 }
         while let pinned = stage, pinned.model != model { try await wait() }
         let scope = UUID()
-        if stage == nil { stage = (model, [], false) }
+        if stage == nil { stage = (model, [], false, false) }
         stage?.scopes.insert(scope)
         note("stage \(model.name)")
         defer { endStage(scope) }
@@ -793,7 +893,7 @@ final class LocalModelSupervisor: ObservableObject {
     // MARK: - Workers
 
     private func worker(for model: Model, wanted: () -> Bool) async throws -> Worker {
-        _ = try weightsRoot(model)
+        let weights = try weightsRoot(model)
         if let resident, resident.model == model, resident.process.isRunning, resident.port != nil { return resident }
         guard model.peakGB <= Self.memoryCeilingGB else { throw Failure.tooLarge }
         try await unload()
@@ -820,16 +920,21 @@ final class LocalModelSupervisor: ObservableObject {
         }
         do { try child.process.run() } catch {
             child.output.fileHandleForReading.readabilityHandler = nil
+            if wanted(), stage?.model == model { stage?.loadFailed = true }
             throw Failure.start
         }
         resident = child
         StageMetrics.current?.observe(child.process, loaded: true)
         note("load \(model.name)")
-        let deadline = ContinuousClock.now + Self.loadTimeout
+        let deadline = ContinuousClock.now + effectiveLoadTimeout(for: weights)
         while child.port == nil, resident === child, child.process.isRunning, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(100))
         }
-        guard resident === child, child.process.isRunning, child.port != nil else { throw Failure.start }
+        guard resident === child, child.process.isRunning, child.port != nil else {
+            // Only poison the stage on a genuine load failure (timeout or crash), not an external unload/pressure.
+            if resident === child, wanted(), stage?.model == model { stage?.loadFailed = true }
+            throw Failure.start
+        }
         return child
     }
 

@@ -3814,9 +3814,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `LocalModels/LocalAIInventory.swift` (~L199–235); `Views/Settings/SettingsModelsTab.swift` (~L25, L32, L278); `Views/Settings/SettingsCaptureTab.swift` (~L52); `LocalModels/LocalModelSupervisor.swift` `install` (~L282–363). From `9de4eac19`, `707e7fdd6`.
 - **Would confirm it:** `LocalModelSupervisorContract` with a stubbed volume reporting less free space than the model; confirmed if a direct `download()` starts.
 - **Would clear it:** every download entry point passes through `confirm`, and an unreadable capacity is reported rather than skipped.
-- **Status:** `open` · verification queued as `W49.proc-s320-verify`.
+- **Status:** `fixed` · `W49.proc-s320-verify` (this commit).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s320-verify — confirmed by Gemini 4 Neon on unpatched `16c6167bd` (`LocalModelSupervisor.install` installed a 1,000,000 GB model without checking space; `LocalAIDownload.confirm` skipped nil volume capacity); fixed by sharing `LocalModelSupervisor.checkDiskSpace` / `spaceError(for:)` across `LocalModelSupervisor.install`, `LocalAIDownload.confirm`, `ManagedLocalOCR.download`, `ManagedSpecialist.download`, `ManagedGemma.download`, and `NewspaperLayoutDownload.start`, reporting unreadable capacity rather than skipping.
 
 ### S-321 · Quitting mid-run can leave subscription CLI children running
 
@@ -3944,9 +3945,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `LocalModels/LocalModelSupervisor.swift` (~L62, L478–483, L821–825); `LocalModels/LocalModelStorage.swift`. External store from `9de4eac19`.
 - **Would confirm it:** time a 9B load from an external volume; confirmed if it approaches or exceeds 90 s, or if a timed-out stage retries per document.
 - **Would clear it:** the timeout scales with the weights' volume (or measured first-load time), and a failed load fails the stage once.
-- **Status:** `open` · covered by `W49.proc-s320-verify`.
+- **Status:** `fixed` · `W49.proc-s320-verify` (this commit).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s320-verify — confirmed by Gemini 4 Neon on unpatched `16c6167bd` (`withStage` retried a failing load on every document, `loads=2`; `loadTimeout` was fixed at 90 s); fixed by scaling `effectiveLoadTimeout(for:)` to `externalLoadTimeout` (300 s) on external/network volumes and recording `stage.loadFailed` on genuine load failures (timeout or process exit, not external unload/pressure) so a stage fails once.
 
 ### S-332 · The managed-model fallback to the user's own local server bypasses the external-server turn
 
@@ -3955,9 +3957,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `OCR/ManagedLocalOCR.swift` (~L112–142); `OCR/ItemFieldExtractor+Run.swift` `macReply`; compare `OCR/OpenAICompatibleClient.swift` (~L303, L440), `Segmentation/LocalSegmenter.swift` (~L351). Pre-existing path; the external-store guard is from `9de4eac19`/`707e7fdd6`.
 - **Would confirm it:** `LocalModelSupervisorContract` with a resident worker and a stubbed loopback server; confirmed if the fallback call proceeds without the worker unloading.
 - **Would clear it:** the fallback takes `withExternalServerTurn`, and a failed send is reported.
-- **Status:** `open` · covered by `W49.proc-s320-verify`.
+- **Status:** `fixed` · `W49.proc-s320-verify` (this commit).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s320-verify — confirmed by Gemini 4 Neon on unpatched `16c6167bd` (both `sendImageCall` and `sendItemFieldTextCall` hit `127.0.0.1:8080` while a managed worker stayed resident; `ItemFieldExtractor.extract` returned `.mac(image: nil, text: nil)` on failed fallback); fixed by wrapping both fallbacks in `supervisor.withExternalServerTurn(named:)` and logging/returning `.failed(reason)` from `ItemFieldExtractor` when both Mac halves fail.
 
 ### S-333 · The runtime install's subprocess PATH is no longer hermetic
 
@@ -3966,9 +3969,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `LocalModels/LocalModelSupervisor.swift` (~L194); `OCR/LocalAgentClient.swift` `runProcess` (~L615). From `fcd923616`, `9f6118da8`.
 - **Would confirm it:** a contract that records the PATH the install child receives; confirmed if it contains anything beyond `/usr/bin:/bin`.
 - **Would clear it:** the install path bypasses the PATH rewrite or passes the hermetic environment through.
-- **Status:** `open` · covered by `W49.proc-s320-verify`.
+- **Status:** `fixed` · `W49.proc-s320-verify` (this commit).
 - **History:**
   - 2026-12-16 W49.proc-arch-review — raised.
+  - 2026-12-17 W49.proc-s320-verify — confirmed by Gemini 4 Neon on unpatched `16c6167bd` (`uv` received `PATH` with `uv-aarch64-apple-darwin`, `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin`, `~/.npm-global/bin`, `/usr/sbin`, `/sbin`); fixed by adding `preserveEnvironment: Bool = false` to `LocalAgentClient.runAsync` / `runProcess` and enabling it in `LocalModelSupervisor.run` so install children receive `PATH=/usr/bin:/bin`.
 
 ### S-334 · `concurrencyCap` is dead, so subscription CLIs always run two calls at once
 

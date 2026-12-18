@@ -72,6 +72,15 @@ final class ManagedGemma: ObservableObject {
     func download() {
         guard Self.supported, (!installed || runtimeStatus != nil), !installing,
               !KeychainHelper.isHeadlessTestMode else { return }
+        do {
+            if let spaceIssue = try supervisor.spaceError(for: Self.model) {
+                installStatus = spaceIssue
+                return
+            }
+        } catch {
+            installStatus = LocalModelStorage.shared.issue ?? error.localizedDescription
+            return
+        }
         dismissOffer()
         installing = true
         installStatus = "Preparing the local label reader…"
@@ -114,6 +123,9 @@ final class ManagedGemma: ObservableObject {
     }
 
     private static func installFailure(_ error: Error) -> String {
+        if case LocalModelSupervisor.Failure.insufficientSpace(let message) = error {
+            return message
+        }
         let reason: String
         switch error as? LocalModelSupervisor.Failure {
         case .runtime, .installer: reason = "The label reader installer could not be prepared."

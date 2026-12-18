@@ -196,13 +196,6 @@ struct LocalAIDownload: Equatable {
         return mb == 0 ? "Support software stays on this Mac." : "Allow about \(Self.size(mb)) more on this Mac for shared software."
     }
 
-    private static func availableBytes(at location: URL) -> Int? {
-        #if DEBUG
-        if let bytes = ProcessorUITestConfiguration.managedDownloadAvailableBytes { return bytes }
-        #endif
-        return try? location.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity
-    }
-
     /// No suspension between validation, saving the wizard and dispatching
     /// to the managers. A failed save must never start background work.
     func confirm(budgetGB: Double, enabled: Set<LocalAIPlan.Capability>, save: () -> String? = { nil }) -> String? {
@@ -221,14 +214,13 @@ struct LocalAIDownload: Equatable {
         let internalDisk = URL.applicationSupportDirectory
         let location = folder == nil ? internalDisk : root
         let sharedDisk = LocalModelStorage.sharesRuntimeVolume(location)
-        let support = softwareMB
-        if let free = Self.availableBytes(at: internalDisk),
-           free / 1_000_000 < support {
-            return "Free up space on this Mac for the shared software."
-        }
-        if let free = Self.availableBytes(at: location),
-           free / 1_000_000 < plan.downloadMB + (sharedDisk ? support : 0) {
-            return "There isn’t enough space for these models. Reduce the limit or choose another drive."
+        if let spaceIssue = LocalModelSupervisor.checkDiskSpace(
+            weightsMB: plan.downloadMB, softwareMB: softwareMB,
+            internalDisk: internalDisk, weightsLocation: location, sharedDisk: sharedDisk,
+            insufficientWeightsMessage: "There isn’t enough space for these models. Reduce the limit or choose another drive.",
+            availableBytes: LocalModelSupervisor.serving.availableBytes(at:)
+        ) {
+            return spaceIssue
         }
         if let error = save() { return error }
         fresh.start(plan, setup: softwareSetup)

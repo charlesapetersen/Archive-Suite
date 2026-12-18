@@ -55,6 +55,7 @@ extension ItemFieldExtractor {
     private struct ImageFields: Sendable {
         let marked: String
         let image: Reading?
+        let imageError: String?
     }
 
     /// Use the same request limits, evidence and field ownership as an individual
@@ -108,23 +109,32 @@ extension ItemFieldExtractor {
         }
         let marked = markedText(textPages, count: input.pages.count)
         var image: Reading?
+        var imageError: String?
         if images.count == pages.count, !Task.isCancelled {
-            image = await macReply(model: macImageModel, prompt: macPrompt(marked: marked, images: true), images: images)
+            (image, imageError) = await macReply(model: macImageModel, prompt: macPrompt(marked: marked, images: true), images: images)
         }
         guard !Task.isCancelled else { return nil }
-        return ImageFields(marked: marked, image: image)
+        return ImageFields(marked: marked, image: image, imageError: imageError)
     }
 
     private static func readTextFields(_ first: ImageFields) async -> ItemFieldResult? {
         guard !Task.isCancelled else { return nil }
-        let text = await macReply(model: macTextModel, prompt: macPrompt(marked: first.marked, images: false), images: [])
+        let (text, textError) = await macReply(model: macTextModel, prompt: macPrompt(marked: first.marked, images: false), images: [])
         guard !Task.isCancelled else { return nil }
+        if first.image == nil, text == nil {
+            let reasons = [first.imageError, textError].compactMap { $0 }.reduce(into: [String]()) { out, item in
+                if !out.contains(item) { out.append(item) }
+            }
+            return ItemFieldResult(route: macRoute, outcome: .failed(reasons.isEmpty ? "the call failed" : reasons.joined(separator: "; ")))
+        }
         return ItemFieldResult(route: macRoute, outcome: .mac(image: first.image, text: text))
     }
 
-    private static func macReply(model: String, prompt: String, images: [Data]) async -> Reading? {
+    private static func macReply(model: String, prompt: String, images: [Data]) async -> (Reading?, String?) {
         // Fixed loopback destination, no redirects or credentials from the run's backend.
-        guard let url = URL(string: LocalModelRoute.Server.mlxVLM.baseURL + "/chat/completions") else { return nil }
+        guard let url = URL(string: LocalModelRoute.Server.mlxVLM.baseURL + "/chat/completions") else {
+            return (nil, "invalid local server URL")
+        }
         let content: Any = images.isEmpty ? prompt : imageContent(images, prompt: prompt)
         var body: [String: Any] = [
             "model": model, "temperature": 0, "max_tokens": macMaxTokens,
@@ -136,21 +146,35 @@ extension ItemFieldExtractor {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer " + LocalModelRoute.placeholderKey, forHTTPHeaderField: "Authorization")
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        guard request.httpBody != nil else { return (nil, "could not encode request") }
         // Both halves go to the app's own models when installed (W49.proc-managed-mac-image-calls /
         // W49.proc-managed-item-fields-text), else fall back to mlx-vlm on 127.0.0.1:8080.
         let send: () async throws -> (Data, URLResponse) = model == macImageModel
             ? { try await ManagedOCRModel.sendImageCall(request) }
             : { try await ManagedOCRModel.sendItemFieldTextCall(request) }
-        guard request.httpBody != nil,
-              let (data, response) = try? await send(),
-              (response as? HTTPURLResponse)?.statusCode == 200,
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await send()
+        } catch {
+            ProcessorLog.localModels.error("Item-field call (\(model, privacy: .public)) failed: \(error.localizedDescription, privacy: .public)")
+            return (nil, error.localizedDescription)
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 200 else {
+            ProcessorLog.localModels.error("Item-field call (\(model, privacy: .public)) returned HTTP \(status)")
+            return (nil, "HTTP \(status)")
+        }
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let choice = (json["choices"] as? [[String: Any]])?.first,
               let message = choice["message"] as? [String: Any],
               let finish = choice["finish_reason"] as? String, finish == "stop",
               let answer = LocalModelRoute.textAnswer(message["content"] as? String, finish: finish),
-              !LocalModelRoute.isRepetitionLoop(answer) else { return nil }
-        return parse(answer)
+              !LocalModelRoute.isRepetitionLoop(answer),
+              let parsed = parse(answer) else {
+            return (nil, "the reply could not be read")
+        }
+        return (parsed, nil)
     }
 
     private static func imageContent(_ jpegs: [Data], prompt: String) -> [[String: Any]] {

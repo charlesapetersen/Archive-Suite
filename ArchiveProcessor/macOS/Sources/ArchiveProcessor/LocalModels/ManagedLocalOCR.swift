@@ -115,7 +115,9 @@ enum ManagedOCRModel: String, CaseIterable, Identifiable, Sendable {
         guard await supervisor.isInstalled(model) else {
             // An external store must not turn a managed request into a server-side model fetch.
             if await supervisor.usesExternalWeights { throw LocalModelSupervisor.Failure.runtime }
-            return try await NetworkSession.data(for: request, policy: .nonIdempotent, maxRetries: 0, followRedirects: false)
+            return try await supervisor.withExternalServerTurn(named: model.name) {
+                try await NetworkSession.data(for: request, policy: .nonIdempotent, maxRetries: 0, followRedirects: false)
+            }
         }
         return try await supervisor.withEndpoint(model) { url, secret in
             var pointed = request
@@ -134,7 +136,9 @@ enum ManagedOCRModel: String, CaseIterable, Identifiable, Sendable {
         guard await supervisor.isInstalled(model) else {
             // An external store must not turn a managed request into a server-side model fetch.
             if await supervisor.usesExternalWeights { throw LocalModelSupervisor.Failure.runtime }
-            return try await NetworkSession.data(for: request, policy: .nonIdempotent, maxRetries: 0, followRedirects: false)
+            return try await supervisor.withExternalServerTurn(named: model.name) {
+                try await NetworkSession.data(for: request, policy: .nonIdempotent, maxRetries: 0, followRedirects: false)
+            }
         }
         return try await supervisor.withEndpoint(model) { url, secret in
             var pointed = request
@@ -187,6 +191,15 @@ final class ManagedSpecialist: ObservableObject {
 
     func download() {
         guard installation == nil, state != .removing, supported || KeychainHelper.isHeadlessTestMode else { return }
+        do {
+            if let spaceIssue = try supervisor.spaceError(for: model) {
+                state = .failed(spaceIssue)
+                return
+            }
+        } catch {
+            state = .failed(supervisor.storageIssue ?? error.localizedDescription)
+            return
+        }
         state = .installing("Preparing the download…", nil)
         installation = Task {
             defer { installation = nil }
@@ -203,9 +216,13 @@ final class ManagedSpecialist: ObservableObject {
                 partial = false
             } catch {
                 if supervisor.downloadedBytes(model) > 0 { partial = true }
-                state = Task.isCancelled || error is CancellationError
-                    ? .failed("Download cancelled. What arrived is kept; Download again resumes it.")
-                    : .failed(supervisor.storageIssue ?? "The model could not be downloaded. Check your connection and free disk space, then try again.")
+                if case LocalModelSupervisor.Failure.insufficientSpace(let message) = error {
+                    state = .failed(message)
+                } else {
+                    state = Task.isCancelled || error is CancellationError
+                        ? .failed("Download cancelled. What arrived is kept; Download again resumes it.")
+                        : .failed(supervisor.storageIssue ?? "The model could not be downloaded. Check your connection and free disk space, then try again.")
+                }
             }
         }
     }
@@ -270,6 +287,15 @@ final class ManagedLocalOCR: ObservableObject {
     /// keeps what already arrived and fetches the rest.
     func download(_ m: ManagedOCRModel) {
         guard installations[m] == nil, state(m) != .removing, ManagedOCRModel.offered().contains(m) || KeychainHelper.isHeadlessTestMode else { return }
+        do {
+            if let spaceIssue = try supervisor.spaceError(for: m.model) {
+                states[m] = .failed(spaceIssue)
+                return
+            }
+        } catch {
+            states[m] = .failed(supervisor.storageIssue ?? error.localizedDescription)
+            return
+        }
         states[m] = .installing("Preparing the download…", nil)
         installations[m] = Task {
             defer { installations[m] = nil }
@@ -337,6 +363,9 @@ final class ManagedLocalOCR: ObservableObject {
     }
 
     private static func failure(_ error: Error) -> String {
+        if case LocalModelSupervisor.Failure.insufficientSpace(let message) = error {
+            return message
+        }
         if (error as? URLError)?.code == .notConnectedToInternet {
             return "You’re offline. Reconnect to the internet and try the download again."
         }

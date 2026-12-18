@@ -624,7 +624,7 @@ struct LocalAgentClient: Sendable {
     static func runAsync(binaryPath: String, args: [String], stdinText: String,
                          timeout: TimeInterval, currentDirectory: URL? = nil,
                          unsetEnvironment: [String] = [], environment: [String: String]? = nil,
-                         searchDirectories: [String] = [],
+                         searchDirectories: [String] = [], preserveEnvironment: Bool = false,
                          canceller: ProcessCanceller = ProcessCanceller()) async -> CLIRun {
         return await withTaskCancellationHandler {
             await withCheckedContinuation { cont in
@@ -633,7 +633,8 @@ struct LocalAgentClient: Sendable {
                                                       stdinText: stdinText, timeout: timeout,
                                                       currentDirectory: currentDirectory, canceller: canceller,
                                                       unsetEnvironment: unsetEnvironment, environment: environment,
-                                                      searchDirectories: searchDirectories))
+                                                      searchDirectories: searchDirectories,
+                                                      preserveEnvironment: preserveEnvironment))
                 }
             }
         } onCancel: {
@@ -651,7 +652,8 @@ struct LocalAgentClient: Sendable {
     static func runProcess(binaryPath: String, args: [String], stdinText: String,
                            timeout: TimeInterval, currentDirectory: URL? = nil,
                            canceller: ProcessCanceller? = nil, unsetEnvironment: [String] = [],
-                           environment: [String: String]? = nil, searchDirectories: [String] = []) -> CLIRun {
+                           environment: [String: String]? = nil, searchDirectories: [String] = [],
+                           preserveEnvironment: Bool = false) -> CLIRun {
         if canceller?.isCancelled == true {
             return CLIRun(exitCode: -1, stdout: "", stderr: "", timedOut: false, spawnFailed: false, cancelled: true)
         }
@@ -661,8 +663,14 @@ struct LocalAgentClient: Sendable {
         // The segmentation windows (W36.seg-opt-engine) run `claude -p` in a temp dir holding the window's
         // pages, because prompt w1 says the files are in the current directory. Nil ⇒ inherited, as before.
         if let currentDirectory { proc.currentDirectoryURL = currentDirectory }
-        proc.environment = LocalAgentBinary.environment(environment ?? ProcessInfo.processInfo.environment,
-            binary: binaryPath, home: NSHomeDirectory(), removing: unsetEnvironment, searchDirectories: searchDirectories)
+        if preserveEnvironment {
+            var env = environment ?? ProcessInfo.processInfo.environment
+            for key in unsetEnvironment { env.removeValue(forKey: key) }
+            proc.environment = env
+        } else {
+            proc.environment = LocalAgentBinary.environment(environment ?? ProcessInfo.processInfo.environment,
+                binary: binaryPath, home: NSHomeDirectory(), removing: unsetEnvironment, searchDirectories: searchDirectories)
+        }
 
         let inPipe = Pipe(), outPipe = Pipe(), errPipe = Pipe()
         proc.standardInput = inPipe

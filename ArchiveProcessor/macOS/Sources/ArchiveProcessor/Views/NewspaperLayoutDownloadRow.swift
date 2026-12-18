@@ -39,6 +39,28 @@ final class NewspaperLayoutDownload: ObservableObject {
     func start() {
         refresh()
         guard task == nil, state == .idle else { return }
+#if DEBUG
+        let skipSpaceCheck = LocalModelSupervisor.serving.availableBytesOverride == nil
+            && ProcessorUITestConfiguration.standsInManagedDownload
+#else
+        let skipSpaceCheck = false
+#endif
+        if !skipSpaceCheck {
+            let internalDisk = URL.applicationSupportDirectory
+            guard let location = try? LocalModelStorage.shared.weightsRoot() else {
+                state = .failed(LocalModelStorage.shared.issue ?? LocalModelStorage.Failure.unavailable.localizedDescription)
+                return
+            }
+            if let spaceIssue = LocalModelSupervisor.checkDiskSpace(
+                weightsMB: detector.weightsMB, softwareMB: detector.runtimeDownloadMB,
+                internalDisk: internalDisk, weightsLocation: location,
+                sharedDisk: LocalModelStorage.sharesRuntimeVolume(location),
+                availableBytes: LocalModelSupervisor.serving.availableBytes(at:)
+            ) {
+                state = .failed(spaceIssue)
+                return
+            }
+        }
         transferMB = detector.downloadMB
         state = .fetching(0)
         task = Task {

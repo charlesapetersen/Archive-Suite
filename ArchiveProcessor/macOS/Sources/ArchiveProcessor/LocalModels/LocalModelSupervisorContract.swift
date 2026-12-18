@@ -3,6 +3,8 @@ import ArchiveCore
 import CoreGraphics
 import Foundation
 import ImageIO
+import os
+import ProcessorCore
 import UniformTypeIdentifiers
 
 /// W49.proc-local-model-supervisor — the supervisor's arbitration, run by `LocalModelsTestDriver`
@@ -461,7 +463,182 @@ enum LocalModelSupervisorContract {
                 }
             } catch { check("13 managed segmenter", false, "\(error)") }
         } else { check("13 synthetic image for managed segmenter", false, "") }
+        await verifyS320Batch(scratch: root, script: script, python: python, photo: sampleJPG, check: check)
         return out
+    }
+
+    /// W49.proc-s320-verify — failing-first verification for S-320, S-331, S-332, S-333.
+    private static func verifyS320Batch(scratch: URL, script: URL, python: URL, photo: URL,
+                                        check: (String, Bool, String) -> Void) async {
+        let fm = FileManager.default
+        let base = scratch.appending(path: "s320-batch")
+        try? fm.createDirectory(at: base, withIntermediateDirectories: true)
+
+        let fastStub = stub
+            .replacingOccurrences(of: "time.sleep(1)\n        os.remove(mine)", with: "os.remove(mine)")
+            .replacingOccurrences(of: "time.sleep(0.5)", with: "pass")
+        let fastScript = base.appending(path: "fast-stub.py")
+        try? Data(fastStub.utf8).write(to: fastScript)
+
+        // S-320: every download entry point checks free space, and unreadable volume capacity fails rather than passes.
+        let s320Root = base.appending(path: "s320")
+        let s320UV = s320Root.appending(path: "uv-aarch64-apple-darwin/uv")
+        try? fm.createDirectory(at: s320UV.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? Data("#!/bin/sh\nexit 0\n".utf8).write(to: s320UV)
+        try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: s320UV.path)
+        let s320Sup = LocalModelSupervisor.forTest(root: s320Root, interpreter: python, script: fastScript)
+        defer { s320Sup.stopAll() }
+        let hugeDisk = LocalModelSupervisor.Model(name: "Petabyte", repo: "org/petabyte", revision: "1",
+                                                  peakGB: 8, downloadGB: 1_000_000)
+        var s320Refused = false
+        do {
+            try await s320Sup.install(hugeDisk) { _ in }
+        } catch LocalModelSupervisor.Failure.insufficientSpace {
+            s320Refused = !s320Sup.isInstalled(hugeDisk)
+        } catch {
+            s320Refused = false
+        }
+        check("14 S-320 supervisor.install refuses a model exceeding available disk space",
+              s320Refused, "installed=\(s320Sup.isInstalled(hugeDisk))")
+        s320Sup.availableBytesOverride = { _ in nil }
+        let smallModel = LocalModelSupervisor.Model(name: "Small320", repo: "org/small320", revision: "1",
+                                                    peakGB: 8, downloadGB: 0.01)
+        var nilRefused = false
+        do {
+            try await s320Sup.install(smallModel) { _ in }
+        } catch LocalModelSupervisor.Failure.insufficientSpace(let msg) {
+            nilRefused = msg.contains("Couldn’t check free space") && !s320Sup.isInstalled(smallModel)
+        } catch {
+            nilRefused = false
+        }
+        check("14 S-320 unreadable volume capacity is reported rather than skipped",
+              nilRefused, "installed=\(s320Sup.isInstalled(smallModel))")
+        s320Sup.availableBytesOverride = { _ in 100_000_000 }
+        let ocrMgr = ManagedLocalOCR(supervisor: s320Sup)
+        ocrMgr.download(.qwen3VL8B)
+        let ocrRefused: Bool
+        if case .failed(let msg) = ocrMgr.state(.qwen3VL8B), msg.contains("enough space") { ocrRefused = true }
+        else { ocrRefused = false }
+        check("14 S-320 ManagedLocalOCR.download refuses synchronously when free space is low",
+              ocrRefused, "state=\(ocrMgr.state(.qwen3VL8B))")
+        let specMgr = ManagedSpecialist(model: LocalModelSupervisor.qwen35_4b, supported: true, supervisor: s320Sup)
+        specMgr.download()
+        let specRefused: Bool
+        if case .failed(let msg) = specMgr.state, msg.contains("enough space") { specRefused = true }
+        else { specRefused = false }
+        check("14 S-320 ManagedSpecialist.download refuses synchronously when free space is low",
+              specRefused, "state=\(specMgr.state)")
+        let nilCheck = LocalModelSupervisor.checkDiskSpace(
+            weightsMB: 5000, softwareMB: 1300, internalDisk: s320Root, weightsLocation: s320Root,
+            sharedDisk: true, availableBytes: { _ in nil })
+        check("14 S-320 checkDiskSpace reports unreadable capacity",
+              nilCheck != nil && nilCheck!.contains("Couldn’t check free space"), "\(String(describing: nilCheck))")
+
+        // S-331: a failed model load inside withStage must fail the stage once, and loadTimeout scales for external volumes.
+        let s331Root = base.appending(path: "s331")
+        try? fm.createDirectory(at: s331Root, withIntermediateDirectories: true)
+        let failScript = base.appending(path: "fail-start.py")
+        try? Data("import sys\nsys.exit(1)\n".utf8).write(to: failScript)
+        let s331Sup = LocalModelSupervisor.forTest(root: s331Root, interpreter: python, script: failScript)
+        defer { s331Sup.stopAll() }
+        let badModel = LocalModelSupervisor.Model(name: "BadLoad", repo: "org/bad-load", revision: "1",
+                                                  peakGB: 8, downloadGB: 0.001)
+        _ = try? await s331Sup.withStage(badModel) {
+            _ = try? await s331Sup.read(badModel, image: Data([1]), prompt: "doc1", maxTokens: 16, timeout: 10)
+            _ = try? await s331Sup.read(badModel, image: Data([1]), prompt: "doc2", maxTokens: 16, timeout: 10)
+        }
+        let badLoads = s331Sup.events.filter { $0 == "load BadLoad" }.count
+        check("14 S-331 a failed load inside withStage does not retry on the next document",
+              badLoads == 1, "loads=\(badLoads) events=\(s331Sup.events)")
+        let slowStartScript = base.appending(path: "slow-start.py")
+        try? Data("import time\ntime.sleep(0.35)\n".utf8 + Data(fastStub.utf8)).write(to: slowStartScript)
+        let s331SlowSup = LocalModelSupervisor.forTest(root: s331Root, interpreter: python, script: slowStartScript)
+        defer { s331SlowSup.stopAll() }
+        s331SlowSup.loadTimeout = .milliseconds(150)
+        s331SlowSup.externalLoadTimeout = .seconds(3)
+        s331SlowSup.externalVolumeOverride = { _ in false }
+        let slowModel = LocalModelSupervisor.Model(name: "SlowLoad", repo: "org/slow-load", revision: "1",
+                                                   peakGB: 8, downloadGB: 0.001)
+        var internalTimedOut = false
+        do {
+            _ = try await s331SlowSup.read(slowModel, image: Data([1]), prompt: "p", maxTokens: 16, timeout: 10)
+        } catch LocalModelSupervisor.Failure.start {
+            internalTimedOut = true
+        } catch {}
+        s331SlowSup.externalVolumeOverride = { _ in true }
+        let externalReply = try? await s331SlowSup.read(slowModel, image: Data([1]), prompt: "p", maxTokens: 16, timeout: 10)
+        check("14 S-331 external volume uses scaled loadTimeout so slower load succeeds",
+              internalTimedOut && externalReply != nil && LocalModelSupervisor.externalLoadTimeout > LocalModelSupervisor.loadTimeout,
+              "internalTimedOut=\(internalTimedOut) externalReply=\(externalReply != nil)")
+
+        // S-332: managed-model fallback to 127.0.0.1:8080 must take withExternalServerTurn (unloading any resident
+        // worker first), and ItemFieldExtractor.extract must report a failed send as .failed rather than .mac(nil, nil).
+        let s332Root = base.appending(path: "s332")
+        try? fm.createDirectory(at: s332Root, withIntermediateDirectories: true)
+        let s332Sup = LocalModelSupervisor.forTest(root: s332Root, interpreter: python, script: fastScript)
+        defer { s332Sup.stopAll() }
+        let residentModel = LocalModelSupervisor.Model(name: "Resident9B", repo: "org/res-9b", revision: "1",
+                                                       peakGB: 9, downloadGB: 0.001)
+        let savedOverride = LocalModelSupervisor.testOverride
+        let savedTransport = NetworkSession.testTransport
+        LocalModelSupervisor.testOverride = s332Sup
+        defer {
+            LocalModelSupervisor.testOverride = savedOverride
+            NetworkSession.testTransport = savedTransport
+        }
+        _ = try? await s332Sup.read(residentModel, image: Data([1]), prompt: "warm", maxTokens: 16, timeout: 10)
+        let seenResident = OSAllocatedUnfairLock(initialState: (image: true, text: true))
+        let aliveDir = s332Root.appending(path: "alive")
+        NetworkSession.testTransport = { req in
+            let alive = ((try? FileManager.default.contentsOfDirectory(atPath: aliveDir.path)) ?? []).count
+            let isRes = await MainActor.run { s332Sup.residentModel != nil } || alive > 0
+            if let body = req.httpBody, let text = String(data: body, encoding: .utf8),
+               text.contains("image-check") {
+                seenResident.withLock { $0.image = isRes }
+            } else {
+                seenResident.withLock { $0.text = isRes }
+            }
+            throw URLError(.cannotConnectToHost)
+        }
+        var imgReq = URLRequest(url: URL(string: "http://127.0.0.1:8080/v1/chat/completions")!)
+        imgReq.httpMethod = "POST"
+        imgReq.httpBody = Data("{\"tag\":\"image-check\"}".utf8)
+        _ = try? await ManagedOCRModel.sendImageCall(imgReq)
+        let imageSawResident = seenResident.withLock { $0.image }
+        check("14 S-332 sendImageCall fallback unloads resident worker via withExternalServerTurn",
+              !imageSawResident, "imageSawResident=\(imageSawResident)")
+        _ = try? await s332Sup.read(residentModel, image: Data([1]), prompt: "warm2", maxTokens: 16, timeout: 10)
+        var txtReq = URLRequest(url: URL(string: "http://127.0.0.1:8080/v1/chat/completions")!)
+        txtReq.httpMethod = "POST"
+        txtReq.httpBody = Data("{\"tag\":\"text-check\"}".utf8)
+        _ = try? await ManagedOCRModel.sendItemFieldTextCall(txtReq)
+        let textSawResident = seenResident.withLock { $0.text }
+        check("14 S-332 sendItemFieldTextCall fallback unloads resident worker via withExternalServerTurn",
+              !textSawResident, "textSawResident=\(textSawResident)")
+        let failedFields = await ItemFieldExtractor.extract(
+            ItemFieldExtractor.Input(texts: ["Dear Sir"], pages: [(url: photo, rotation: 0)]),
+            via: .mac)
+        let reportedFailure: Bool
+        if case .failed(let reason) = failedFields?.outcome, !reason.isEmpty { reportedFailure = true }
+        else { reportedFailure = false }
+        check("14 S-332 ItemFieldExtractor.extract reports failed Mac fallback as .failed",
+              reportedFailure, "outcome=\(String(describing: failedFields?.outcome))")
+
+        // S-333: install subprocess must receive the hermetic PATH=/usr/bin:/bin without LocalAgentBinary rewrite.
+        let s333Root = base.appending(path: "s333")
+        let s333UV = s333Root.appending(path: "uv-aarch64-apple-darwin/uv")
+        let pathFile = base.appending(path: "s333-path.txt")
+        try? fm.createDirectory(at: s333UV.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? Data("#!/bin/sh\nprintf '%s' \"$PATH\" > \"\(pathFile.path)\"\nexit 0\n".utf8).write(to: s333UV)
+        try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: s333UV.path)
+        let s333Sup = LocalModelSupervisor.forTest(root: s333Root, interpreter: python, script: fastScript)
+        defer { s333Sup.stopAll() }
+        let s333Model = LocalModelSupervisor.Model(name: "Hermetic", repo: "org/hermetic", revision: "1",
+                                                   peakGB: 8, downloadGB: 0.001)
+        try? await s333Sup.install(s333Model) { _ in }
+        let seenPath = (try? String(contentsOf: pathFile, encoding: .utf8)) ?? "<missing>"
+        check("14 S-333 install subprocess receives hermetic PATH=/usr/bin:/bin",
+              seenPath == "/usr/bin:/bin", "PATH=\(seenPath)")
     }
 
     private static func managedSegmenter(_ supervisor: LocalModelSupervisor, jpeg: Data,
