@@ -42764,6 +42764,62 @@ true,
 "report":"bench-corpus/ext-b1b-ov-20261217.md"
 },
 {
+"stratum":"L20",
+"reader":"OvisOCR3 (Colab T4)",
+"setting":"T4 High-RAM float16, vLLM whole page",
+"pages":20,
+"with_text":20,
+"nes":0.9294324699600865,
+"word_f1":0.9410963323128474,
+"chars_read":11702,
+"truth_chars":11174,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.9097654401990874,
+0.9472366186188015
+],
+"word_f1_ci95":[
+0.9313425945003537,
+0.9509128459532507
+],
+"median_nes":0.9445488721804511,
+"cap_pages":0,
+"error_pages":0,
+"non_cap_nes":0.9294324699600865,
+"non_cap_word_f1":0.9410963323128474,
+"wall_seconds":55.19,
+"report":"bench-corpus/ext-b20-ov-l20-20261217.md"
+},
+{
+"stratum":"L31",
+"reader":"PaddleOCR-VL 1.6 (Colab T4)",
+"setting":"T4 Standard float16, vLLM whole page",
+"pages":40,
+"with_text":40,
+"nes":0.3987876852266842,
+"word_f1":0.21719426848877532,
+"chars_read":221956,
+"truth_chars":55388,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.31544194877235804,
+0.4834064527390768
+],
+"word_f1_ci95":[
+0.16387423703115966,
+0.2729054657897986
+],
+"median_nes":0.5011655011655012,
+"cap_pages":14,
+"error_pages":0,
+"non_cap_nes":0.5755322572537888,
+"non_cap_word_f1":0.3229565119297417,
+"wall_seconds":532.45,
+"report":"bench-corpus/ext-b21-paddle-l31-20261217.md"
+},
+{
 "stratum":"E3",
 "reader":"CHURRO-3B (Colab T4)",
 "setting":"Whole page, CHURRO prompt, greedy (8,192 tok cap)",
@@ -73650,8 +73706,18 @@ true,
 "scope":"stratum",
 "parent_stratum":null
 },
-"best_local":null,
-"best_app_local":null,
+"best_local":{
+"nes":92.94,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+"best_app_local":{
+"nes":92.94,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "score_scope":"stratum",
 "score_details":{
 "cloud":[
@@ -73662,11 +73728,18 @@ true,
 "parent_stratum":null
 }
 ],
-"local":[]
+"local":[
+{
+"nes":92.94,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"awaiting_local",
+"cloud_local_gap":-3.15,
+"verdict":"local_ready",
 "note":"Twenty validated Mauritian Creole recto pages from Charles Baissac\u2019s Le Folk-lore de l\u2019\u00cele-Maurice (preface signed Port-Louis, October 1887; published Paris, 1888). Tier 1 reference (two-contributor level-4 French Wikisource revisions, retaining 1888 orthography and printed-form {{corr}} readings; fifteen end-of-tale pages also include a continued French editorial footnote below the rule, 22.1% of characters).",
 "source_links":[
 {
@@ -76296,7 +76369,12 @@ true,
 "scope":"stratum",
 "parent_stratum":null
 },
-"best_local":null,
+"best_local":{
+"nes":39.88,
+"reader":"PaddleOCR-VL 1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "best_app_local":null,
 "score_scope":"stratum",
 "score_details":{
@@ -76308,11 +76386,18 @@ true,
 "parent_stratum":null
 }
 ],
-"local":[]
+"local":[
+{
+"nes":39.88,
+"reader":"PaddleOCR-VL 1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"awaiting_local",
+"cloud_local_gap":36.03,
+"verdict":"cloud_leads",
 "note":"Forty manuscript pages from the Dutch Gold Coast (Elmina, Accra, Axim, Shama, Butre, Sekondi, Kumasi, and Cape Coast, present-day Ghana) across Nationaal Archief inventories 1.05.14, 1.05.01.02, and 2.10.01. Nationaal Archief\u2019s human-transcribed PAGE XML supplies the diplomatic references; Dutch HTR models trained on those Zenodo releases are excluded from scoring.",
 "source_links":[
 {
@@ -85105,11 +85190,11 @@ true,
 "frozen_pages":895,
 "extension_pages":2617,
 "total_pages":3512,
-"local_ready":25,
+"local_ready":26,
 "open_ready":7,
-"cloud_leads":17,
+"cloud_leads":18,
 "both_struggle":22,
-"awaiting_local":18,
+"awaiting_local":16,
 "awaiting_cloud":0
 }
 }
