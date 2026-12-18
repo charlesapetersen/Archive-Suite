@@ -98,6 +98,12 @@ enum OCRCascadeTestDriver {
         let geminiText = #"{"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"[document_start]\nGEMINI-TEXT"}]}}]}"#
         let recitation = #"{"candidates":[{"finishReason":"RECITATION"}]}"#
         let badKey = #"{"error":{"message":"bad key"}}"#
+        // W46.newspaper-27b-loop-reread: the pinned Qwen3.6 27B route re-reads its own cut-off reply once, with
+        // repetition penalties, inside the first reader, before any cascade sees the page. So a cut-off Qwen page is
+        // two Qwen requests and nothing else (W52.proc-cascade-contract-cutoff-calls).
+        func onlyQwenReread(_ calls: [String], _ r: OCRResult) -> Bool {
+            calls.count == 2 && calls.allSatisfy { $0.contains("openrouter") } && r.providerRequestCount == 2
+        }
 
         // 1. Off by default: a cut-off reply fails the page and spends nothing more.
         check("the cascade is off by default, and a routeID naming no built-in model is off too",
@@ -105,8 +111,8 @@ enum OCRCascadeTestDriver {
         await script.set(["openrouter": (200, qwenCut), "anthropic": (200, claudeText)])
         var r = await ocr(cascade: .off)
         var calls = await script.calls()
-        check("cascade off: a reply cut off at the token limit fails as `length`, with no second call",
-              r.text == nil && r.errorCode == OCRFailureCode.cutOff && calls.count == 1)
+        check("cascade off: a reply cut off at the token limit fails as `length`, after only Qwen's own re-read",
+              r.text == nil && r.errorCode == OCRFailureCode.cutOff && onlyQwenReread(calls, r))
 
         // 2. On: the cut-off page goes to Claude, and the page records it.
         r = await ocr(cascade: toClaude)
@@ -220,17 +226,17 @@ enum OCRCascadeTestDriver {
         await script.set(["openrouter": (200, qwenCut)])
         r = await ocr(cascade: toMistral)
         calls = await script.calls()
-        check("an escalation route with no key fails the page and says so, calling nothing more",
+        check("an escalation route with no key fails the page and says so, calling nothing past Qwen's re-read",
               r.errorCode == OCRCascade.exhaustedCode && r.errorMessage?.contains("no API key") == true
-              && calls.count == 1)
+              && calls.count == 2 && calls.allSatisfy { $0.contains("openrouter") })
 
         // 5. Where it never applies.
         let toQwen = OCRCascade(routeID: OCRCascade.routeID(for: qwen))
         await script.set(["openrouter": (200, qwenCut)])
         r = await ocr(cascade: toQwen)
         calls = await script.calls()
-        check("escalating to the run's own model does nothing", r.errorCode == OCRFailureCode.cutOff && calls.count == 1
-              && !toQwen.applies(to: .openrouter, model: qwen))
+        check("escalating to the run's own model does nothing past Qwen's re-read",
+              r.errorCode == OCRFailureCode.cutOff && onlyQwenReread(calls, r) && !toQwen.applies(to: .openrouter, model: qwen))
         let gateway = GatewayConfig(baseURL: "https://cascade-gateway.invalid/v1", modelID: "gw", displayName: "GW",
                                     inputCostPer1M: 1, outputCostPer1M: 1)
         await script.set(["cascade-gateway": (200, qwenCut), "anthropic": (200, claudeText)])
