@@ -27,6 +27,8 @@ extension OCRProcessor {
         let inputs = files.map { (source: $0, photo: pdfToImageMap[$0] ?? $0) }
         let fixed = facingPageURLs
         let rotates = runConfig.rotationMode != .off
+        let allTurns = BoxFolderDetector.readsAllTurns
+        let threshold = allTurns ? BoxFolderDetector.allTurnsThreshold : BoxFolderDetector.candidateThreshold
         var readings: [String: ContainerLabelGemma.Detection] = [:]
         var candidates: [(source: URL, photo: URL, detector: BoxFolderDetector.Reading?)] = []
         stageProgress = .init(.detectingLabels, completed: 0, total: inputs.count)
@@ -37,12 +39,12 @@ extension OCRProcessor {
 
         for (index, input) in inputs.enumerated() {
             guard !Task.isCancelled else { return }
-            let detector = await Self.readBoxFolderDetector(input.photo)
+            let detector = await Self.readBoxFolderDetector(input.photo, allTurns: allTurns)
             guard !Task.isCancelled else { return }
             if detector != nil {
                 metrics?.call("Core ML")
             }
-            if BoxFolderDetector.isCandidate(detector) {
+            if BoxFolderDetector.isCandidate(detector, threshold: threshold) {
                 candidates.append((input.source, input.photo, detector))
             }
             stageProgress = .init(.detectingLabels, completed: index + 1, total: inputs.count)
@@ -139,9 +141,10 @@ extension OCRProcessor {
         }
     }
 
-    private nonisolated static func readBoxFolderDetector(_ photo: URL) async -> BoxFolderDetector.Reading? {
+    /// As stored, or (Settings → Processing, on by default) the highest reading over the four turns.
+    private nonisolated static func readBoxFolderDetector(_ photo: URL, allTurns: Bool) async -> BoxFolderDetector.Reading? {
         await Task.detached(priority: .utility) {
-            BoxFolderDetector.read(photo: photo, rotation: 0)
+            allTurns ? BoxFolderDetector.readAllTurns(photo: photo) : BoxFolderDetector.read(photo: photo, rotation: 0)
         }.value
     }
 

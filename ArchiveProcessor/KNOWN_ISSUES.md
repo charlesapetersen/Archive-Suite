@@ -12,15 +12,17 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
   accuracy; a 6-page cap (first 4 + last 2) peaks at 9.37 GB with no field verdict changed on the 12 documents it
   touches, but reads fewer pages, so the change is the owner's call. (asked: W52.proc-mac-item-fields-six-page-cap-owner-ok)
 
-## OPEN (2026-12-17) — The box and folder router can miss a folder label photographed sideways or upside down
+## FIXED (2026-12-18) — The box and folder router could miss a folder label photographed sideways or upside down
 
-- The router reads each photo as stored, before orientation runs. On the validation split, through the app's read path
-  at 0.03, it keeps all 168 box and folder photos upright but misses 1 folder label at 90° and 180° and 2 at 270°
-  (scores 0.004–0.013); a missed photo is read as a document page. The held-out test split holds at 196/197 at all four
-  turns ([measurements](segbench-results/box-folder-detector.md)). Turning the photo upright with PP-LCNet first does
-  not recover them (it misreads many labels' orientation); the highest score over the four turns keeps 168/168 at
-  every turn but flags about twice the validation documents, so whether to pay those Gemma calls is the owner's call
-  (W46.p23-box-folder-turned-photos, 2026-12-17). (asked: W46.p23-box-folder-turned-photos-owner-ok)
+- The router read each photo as stored, before orientation runs; on the validation split at 0.03 it kept all 168 box
+  and folder photos upright but missed 1 folder label at 90° and 180° and 2 at 270°. Process Files now reads each
+  photo at all four turns and flags it on the highest score at 0.04 (Settings › Processing › "Find sideways box and
+  folder photos", shown with collection identification, on by default; owner, 2026-12-18). Through the shipped code
+  it keeps 168/168 validation and 196/197 test containers whichever way a photo is stored, and flags 361 of 1,485
+  validation and 83 of 281 test documents instead of 176 and 67, about 38% more Gemma label reads at the validation
+  rates and about 55 ms of router time a photo instead of 20 ms
+  ([measurements](segbench-results/box-folder-detector.md#turned-photos-w46p23-box-folder-turned-photos-2026-12-17)).
+  (accepted: fixed by W46.p23-box-folder-turned-photos; the extra label reads are the owner's call, 2026-12-18)
 
 ## FIXED (2026-12-17) — Review windows kept a PNG copy of every scan they showed
 

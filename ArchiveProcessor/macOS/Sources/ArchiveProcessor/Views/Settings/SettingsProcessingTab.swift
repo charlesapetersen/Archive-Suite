@@ -23,6 +23,7 @@ struct SettingsProcessingTab: View {
     @AppStorage(DefaultsKeys.mergeDocuments) private var mergeDocuments = false
     @AppStorage(DefaultsKeys.enableCollectionSegmentation) private var enableCollectionSegmentation = false
     @AppStorage(DefaultsKeys.confirmCollectionIDs) private var confirmCollectionIDs = false
+    @AppStorage(DefaultsKeys.boxFolderAllTurns) private var boxFolderAllTurns = true
     @AppStorage(DefaultsKeys.macItemFields) private var macItemFields = true
     @AppStorage(DefaultsKeys.preOCRedInput) private var preOCRedInput = false
     @AppStorage(DefaultsKeys.segmentationApproach) private var segmentationApproachRaw = SegmentationApproach.defaultApproach.rawValue
@@ -197,6 +198,10 @@ struct SettingsProcessingTab: View {
                 Toggle(isOn: $confirmCollectionIDs) {
                     HelpLabel("Confirm before filing", help: "Pause before filing so you can correct the collection names read from the box labels.")
                 }
+                Toggle(isOn: $boxFolderAllTurns) {
+                    HelpLabel("Find sideways box and folder photos", help: "Check each photo turned all four ways when looking for box and folder labels, so a label photographed sideways or upside down is not taken for a document page. A few more pages go to the label reader, which adds a little time to a run.")
+                }
+                .accessibilityIdentifier("ap.settings.boxFolderAllTurns")
             }
             if taggingMode == .automatic {
                 Toggle(isOn: $macItemFields) {

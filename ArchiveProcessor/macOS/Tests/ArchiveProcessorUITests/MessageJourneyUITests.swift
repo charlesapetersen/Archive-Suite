@@ -253,6 +253,27 @@ final class MessageJourneyUITests: XCTestCase {
         shot("processor-vision-collection-id-off")
     }
 
+    /// W46.p23-box-folder-turned-photos: the four-turn box and folder check shows only with collection identification
+    /// on, and is on by default (owner, 2026-12-18).
+    func testSidewaysBoxFolderCheckIsOnByDefaultUnderCollectionID() throws {
+        try prepare()
+        try makePhoto("in/page.jpg")
+        launch("vision-collection", extra: visionArguments, collectionID: nil)
+
+        let settings = app.showSettingsWindow()
+        XCTAssertTrue(app.showSettingsPanel("Processing"))
+        let identify = element("ap.settings.identifyCollections")
+        let allTurns = element("ap.settings.boxFolderAllTurns")
+        reveal(identify, in: settings.scrollViews.firstMatch)
+        if String(describing: identify.value ?? "") == "1" { identify.click() }
+        XCTAssertTrue(allTurns.waitForNonExistence(timeout: 5), "no chrome while collection identification is off")
+        identify.click()
+        XCTAssertTrue(allTurns.waitForExistence(timeout: 5))
+        reveal(allTurns, in: settings.scrollViews.firstMatch)
+        XCTAssertEqual(String(describing: allTurns.value ?? ""), "1")
+        shot("processor-settings-box-folder-all-turns")
+    }
+
     func testVisionFolderTreeCanStartWithCollectionIDEnabled() throws {
         try assertVisionFolderTreeCanStart(applyingPreset: false)
     }

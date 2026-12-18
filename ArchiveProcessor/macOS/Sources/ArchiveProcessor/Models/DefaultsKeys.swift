@@ -117,6 +117,8 @@ enum DefaultsKeys {
     static let confirmCollectionIDs = "confirmCollectionIDs"
     /// W47.ct-processor-capture — read box and folder label photos into container fields at capture. Absent ⇒ on.
     static let readContainerLabels = "readContainerLabels"
+    /// W46.p23-box-folder-turned-photos — Process Files reads the box and folder router at all four turns. Absent ⇒ on.
+    static let boxFolderAllTurns = "boxFolderAllTurns"
     /// W49.proc-gemma-request-verify — `ContainerLabelGemma.RequestStyle` rawValue, no UI. Absent ⇒ `current`.
     static let containerLabelGemmaRequest = "containerLabelGemmaRequest"
     static let reviewDocumentSegmentation = "reviewDocumentSegmentation"

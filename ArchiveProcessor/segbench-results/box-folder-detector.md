@@ -78,9 +78,13 @@ Containers kept / documents flagged, by the turn the photo is stored at (0° / 9
   flagged documents: validation 361 (24.3%) against 176 (11.9%) upright today, test 83 (29.5%) against 67 (23.8%).
   On the corpus's 17.2% container mix that is about 37 Gemma calls per 100 photos instead of 27 at the validation
   rates (+38%, about 2.4 more minutes per 100 photos at 14 s a call) or 42 instead of 37 at the test rates (+13%).
-* **Not shipped: the owner's call** (asked: W46.p23-box-folder-turned-photos-owner-ok). The gain is 1–2 of 168
-  validation folder labels, only for photos whose pixels are stored turned; how many corpus photos that is has not
-  been counted. The extra calls are not small on the validation rates.
+* **Shipped at 0.04, on by default (owner, 2026-12-18).** `BoxFolderDetector.readAllTurns` decodes once and keeps
+  the turn with the highest non-document score; Settings › Processing › "Find sideways box and folder photos" (shown
+  with collection identification) turns it off, which restores the stored reading at 0.03. The opt-in replay in
+  `BoxFolderDetectorTests` (`BOXFOLDER_REPLAY_DIR`) runs the shipped code over both splits: validation 168/168 kept,
+  361 documents flagged; test 196/197 kept, 83 flagged, the figures above exactly, at 52–56 ms a photo (decode and
+  four reads, CPU and Neural Engine). The gain is 1–2 of 168 validation folder labels, only for photos whose pixels
+  are stored turned; how many corpus photos that is has not been counted.
 * **Scope.** The dataset photos are 256-pixel copies, so PP-LCNet here read a small image where the app reads the full
   photo; a full-size reading might orient labels better, but its miss is on the labels themselves. A turn is applied
   to the thumbnail, as `BoxFolderDetector.read(photo:rotation:)` does. One run per arm (the reading is deterministic

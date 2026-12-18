@@ -20,6 +20,17 @@ enum BoxFolderDetector {
     /// reads one validation folder label at 0.032 and missed it there (W46.p23-box-folder-coreml-parity,
     /// `scripts/segbench/box_folder_detector/coreml_parity.py`).
     static let candidateThreshold: Float = 0.03
+    /// The threshold for `readAllTurns`: its lowest validation container scores 0.042, so 0.04 keeps every one at every
+    /// turn while flagging the fewest documents (W46.p23-box-folder-turned-photos, `box-folder-detector.md`
+    /// §"Turned photos"). The four-turn maximum is never lower than the stored reading, so it needs its own cut.
+    static let allTurnsThreshold: Float = 0.04
+    private static let turns = [0, 90, 180, 270]
+
+    /// Whether Process Files reads each photo at all four turns (Settings → Processing). On unless turned off: a label
+    /// stored sideways or upside down can score under the cut as stored (owner, 2026-12-18).
+    static var readsAllTurns: Bool {
+        UserDefaults.standard.object(forKey: DefaultsKeys.boxFolderAllTurns) as? Bool ?? true
+    }
     private static let side = 224
 
     struct Reading: Equatable, Sendable {
@@ -75,21 +86,41 @@ enum BoxFolderDetector {
     static func read(photo: URL, rotation: Int) -> Reading? {
         autoreleasepool {
             guard let model = loaded.model,
-                  let oriented = ImageEncoding.orientedCGImage(url: photo, maxDimension: 256),
-                  let upright = ImageEncoding.rotate(oriented, byDegreesClockwise: rotation),
-                  let squashed = squash(upright),
-                  let constraint = model.modelDescription.inputDescriptionsByName["image"]?.imageConstraint else { return nil }
-            do {
-                let value = try MLFeatureValue(cgImage: squashed, constraint: constraint, options: nil)
-                let provider = try MLDictionaryFeatureProvider(dictionary: ["image": value])
-                let out = try model.prediction(from: provider)
-                guard let probs = out.featureValue(for: "classLabel_probs")?.dictionaryValue as? [String: Double] else { return nil }
-                return Reading(document: Float(probs["document"] ?? 0), folderLabel: Float(probs["folder_label"] ?? 0),
-                               boxLabel: Float(probs["box_label"] ?? 0))
-            } catch {
-                ProcessorLog.localModels.warning("BoxFolderDetector prediction failed for \(photo.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
-                return nil
+                  let oriented = ImageEncoding.orientedCGImage(url: photo, maxDimension: 256) else { return nil }
+            return predict(oriented, rotation: rotation, model: model, photo: photo)
+        }
+    }
+
+    /// The reading with the highest non-document score over the photo turned 0°, 90°, 180° and 270°, decoded once.
+    /// A photo's four turns are the same four images, so it is flagged alike however it is stored. Use with
+    /// `allTurnsThreshold`. Nil if any turn cannot be read, so the photo stays a candidate.
+    static func readAllTurns(photo: URL) -> Reading? {
+        autoreleasepool {
+            guard let model = loaded.model,
+                  let oriented = ImageEncoding.orientedCGImage(url: photo, maxDimension: 256) else { return nil }
+            var best: Reading?
+            for turn in turns {
+                guard let reading = predict(oriented, rotation: turn, model: model, photo: photo) else { return nil }
+                if best.map({ reading.nonDocument > $0.nonDocument }) ?? true { best = reading }
             }
+            return best
+        }
+    }
+
+    private static func predict(_ oriented: CGImage, rotation: Int, model: MLModel, photo: URL) -> Reading? {
+        guard let upright = ImageEncoding.rotate(oriented, byDegreesClockwise: rotation),
+              let squashed = squash(upright),
+              let constraint = model.modelDescription.inputDescriptionsByName["image"]?.imageConstraint else { return nil }
+        do {
+            let value = try MLFeatureValue(cgImage: squashed, constraint: constraint, options: nil)
+            let provider = try MLDictionaryFeatureProvider(dictionary: ["image": value])
+            let out = try model.prediction(from: provider)
+            guard let probs = out.featureValue(for: "classLabel_probs")?.dictionaryValue as? [String: Double] else { return nil }
+            return Reading(document: Float(probs["document"] ?? 0), folderLabel: Float(probs["folder_label"] ?? 0),
+                           boxLabel: Float(probs["box_label"] ?? 0))
+        } catch {
+            ProcessorLog.localModels.warning("BoxFolderDetector prediction failed for \(photo.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            return nil
         }
     }
 
