@@ -556,7 +556,10 @@ class PublicPageTests(unittest.TestCase):
                            if row["stratum"] == "N31" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual((kannada_sol["pages"], kannada_sol["setting"]),
                          (40, "Kannada body text and quotations prompt, low effort"))
-        self.assertEqual(kannada["best_cloud"]["nes"], round(100 * kannada_sol["nes"], 2))
+        # Gemini 4 Hydrogen now outscores GPT-6.2 Sol on N31, so check the rule, not a name.
+        kannada_cloud = {(row["reader"], row["nes"]) for row in kannada["score_details"]["cloud"]}
+        self.assertIn(round(100 * kannada_sol["nes"], 2), {nes for _, nes in kannada_cloud})
+        self.assertEqual(kannada["best_cloud"]["nes"], max(nes for _, nes in kannada_cloud))
         telugu = next(row for row in world_era["items"] if row["id"] == "N32")
         self.assertEqual((telugu["pages"], telugu["region"], telugu["era"], telugu["medium"],
                           telugu["countries"], telugu["place"]),
@@ -569,7 +572,10 @@ class PublicPageTests(unittest.TestCase):
                           if row["stratum"] == "N32" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual((telugu_sol["pages"], telugu_sol["with_text"], telugu_sol["setting"]),
                          (40, 40, "Telugu body text and headings prompt, low effort"))
-        self.assertEqual(telugu["best_cloud"]["nes"], round(100 * telugu_sol["nes"], 2))
+        # Gemini 4 Hydrogen now outscores GPT-6.2 Sol on N32, so check the rule, not a name.
+        telugu_cloud = {(row["reader"], row["nes"]) for row in telugu["score_details"]["cloud"]}
+        self.assertIn(round(100 * telugu_sol["nes"], 2), {nes for _, nes in telugu_cloud})
+        self.assertEqual(telugu["best_cloud"]["nes"], max(nes for _, nes in telugu_cloud))
         gurmukhi = next(row for row in world_era["items"] if row["id"] == "N33")
         self.assertEqual((gurmukhi["pages"], gurmukhi["region"], gurmukhi["era"], gurmukhi["medium"],
                           gurmukhi["countries"], gurmukhi["place"]),
@@ -595,7 +601,10 @@ class PublicPageTests(unittest.TestCase):
                          if row["stratum"] == "N34" and "GPT-6.2 Sol" in row["reader"])
         self.assertEqual((welsh_sol["pages"], welsh_sol["setting"]),
                          (40, "Welsh body text and headings prompt, low effort"))
-        self.assertEqual(welsh["best_cloud"]["nes"], round(100 * welsh_sol["nes"], 2))
+        # Gemini 4 Hydrogen now outscores GPT-6.2 Sol on N34, so check the rule, not a name.
+        welsh_cloud = {(row["reader"], row["nes"]) for row in welsh["score_details"]["cloud"]}
+        self.assertIn(round(100 * welsh_sol["nes"], 2), {nes for _, nes in welsh_cloud})
+        self.assertEqual(welsh["best_cloud"]["nes"], max(nes for _, nes in welsh_cloud))
         coptic = next(row for row in world_era["items"] if row["id"] == "N26")
         self.assertEqual((coptic["pages"], coptic["region"], coptic["era"], coptic["medium"],
                           coptic["countries"], coptic["place"]),
