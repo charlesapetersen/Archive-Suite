@@ -6,7 +6,7 @@ other items' long one-line entries (blocked-on lists, history), so that grep ret
 session (token pass 2026-11-12). This prints the item's own entries in full and only counts the other mentions.
 
 OUTPUT, in order:
-  * SUITE_TODO.md: the checkbox entry whose tag is TAG (with its indented continuation lines)
+  * SUITE_TODO.md: the checkbox entry whose tag is TAG (with its indented continuation lines; a line over 3000 chars is cut)
   * the plan: its WORK QUEUE / HOLD QUEUE / RECURRING checkbox lines for TAG and for TAG's own gates (TAG-…)
   * the plan's Daemon Report: up to 8 lines mentioning TAG, each cut to 240 characters
   * execution-plans/items/TAG.md, if it exists (path and size only; Read it yourself)
@@ -25,6 +25,7 @@ REPO = Path(__file__).resolve().parents[2]
 PRIMARY = Path("/Users/cp1/Claude/Archive Suite")  # the plan is gitignored and lives in the primary checkout
 BOX = re.compile(r"^\s*- \[[ xX]\] \*{0,2}`?([A-Za-z0-9._-]+)")
 CUT = 240
+ENTRY_CUT = 3000  # W40.token-fix 2026-12-18: one SUITE_TODO line was 10K chars, re-read every session
 
 
 def tag_of(line):
@@ -69,7 +70,7 @@ def main():
         for i, block in found:
             for k, line in enumerate(block):
                 shown.setdefault(path, set()).add(i + k)
-                print(line)
+                print(line if len(line) <= ENTRY_CUT else line[:ENTRY_CUT] + f" … [cut: {len(line)} chars; grep -n '{tag}' {path.name} for the rest]")
         if not found:
             print("   (no checkbox entry for this tag)")
         if path == plan:
