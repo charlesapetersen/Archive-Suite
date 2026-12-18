@@ -56,19 +56,25 @@ def preload_cuda_libs() -> None:
 
 
 def load_faster():
-    pip("faster-whisper")
+    pip("faster-whisper", "soundfile")
     try:
         preload_cuda_libs()
     except Exception as error:  # the warm-up below decides whether faster-whisper works
         print(f"CUDA library preload skipped ({type(error).__name__}: {error})", flush=True)
     import numpy as np
+    import soundfile
     from faster_whisper import WhisperModel
 
     model = WhisperModel("large-v3", device="cuda", compute_type="float16")
     list(model.transcribe(np.zeros(16000, dtype=np.float32))[0])  # a CUDA library mismatch fails here, not mid-run
 
     def transcribe(path: str) -> dict:
-        segments, info = model.transcribe(path, beam_size=5, condition_on_previous_text=False)
+        # The pack is 16 kHz mono FLAC, so decode it here and pass samples: faster-whisper's own decoder calls
+        # `av.open(..., metadata_errors=...)`, which Colab's newer PyAV rejects (2026-12-18, pack w49-whisper-20261217b).
+        audio, rate = soundfile.read(path, dtype="float32", always_2d=True)
+        if rate != 16000:
+            raise ValueError(f"{path}: {rate} Hz, expected the pack's 16 kHz")
+        segments, info = model.transcribe(audio.mean(axis=1), beam_size=5, condition_on_previous_text=False)
         segs = [{"start": s.start, "end": s.end, "text": s.text} for s in segments]
         return {"language": info.language, "segments": segs, "text": "".join(s["text"] for s in segs)}
 
