@@ -46,7 +46,45 @@ These figures are `train.py::report` on PyTorch probabilities (PIL squash, per-c
   labels only; 165, 166 and 165 at 0.04), with 176, 260, 261 and 269 of 1,485 documents flagged. The lowest turned
   container scores are 0.009, 0.004 and 0.013, so no threshold near this range recovers them. The app reads the router
   at 0° before orientation runs (`readBoxFolderDetector`), so this applies to photos whose pixels are turned
-  (queued: W46.p23-box-folder-turned-photos).
+  (measured below, W46.p23-box-folder-turned-photos).
+
+## Turned photos (W46.p23-box-folder-turned-photos, 2026-12-17)
+
+Which way of reading a turned photo keeps every container for the fewest extra Gemma calls. Same 1,653 validation and
+478 test photos and app read path as the four-orientation check (256-pixel ImageIO thumbnail, Core Graphics squash,
+CPU and Neural Engine), each turned 0°, 90°, 180° and 270° clockwise. `turned_photos_app.swift` (compiled with the
+app's own `RotationLCNet.swift`) reads the router on the photo as stored, asks the bundled PP-LCNet for its correction
+and reads the router again after it; `turned_photos.py` scores it. The four-turn maximum uses the
+`coreml_parity_app.swift` readings of W46.p23-box-folder-threshold-batch. Readings, scores and both scripts:
+`~/Models/archive-suite/box-folder-detector/parity-W46.p23/turned-photos/`, copied to Archive Test. `$0`.
+
+Containers kept / documents flagged, by the turn the photo is stored at (0° / 90° / 180° / 270°):
+
+| Policy | Threshold | Validation (168 containers, 1,485 documents) | Test (197 containers, 281 documents) |
+|---|---|---|---|
+| As stored (the app today) | 0.03 | 168, 167, 167, 166 / 176, 260, 261, 269 | 196 at every turn / 67, 68, 61, 64 |
+| After PP-LCNet's correction | 0.03 | 166, 167, 166, 167 / 179, 174, 181, 173 | 196 at every turn / 67, 66, 67, 66 |
+| Either reading | 0.03 | 168, 167, 167, 167 / 184, 311, 289, 318 | 196 at every turn / 67, 89, 73, 85 |
+| Highest over the four turns | 0.03 | **168 at every turn** / 426 | 196 at every turn / 101 |
+| Highest over the four turns | 0.04 | **168 at every turn** / 361 | 196 at every turn / 83 |
+
+* **Turning upright first does not work.** PP-LCNet leaves 68–75 of the 168 validation containers turned at each
+  turn (46–60 of 197 on test; documents fare far better), and it turns the two missed folder labels the wrong way
+  even when they are stored upright, so reading after its correction misses 2 at 0°. It reads document pages; labels
+  are short and often sideways on the card. Either reading recovers one miss (270°) and flags up to 318 documents.
+* **The four-turn maximum keeps all 168** at every turn, and since a photo's four turns are the same four images it
+  flags the same documents whichever way it is stored. Its lowest validation container scores 0.042, so 0.04 is its
+  highest threshold that keeps them all. Cost: four router reads a photo (about 80 ms instead of 20 ms) and more
+  flagged documents: validation 361 (24.3%) against 176 (11.9%) upright today, test 83 (29.5%) against 67 (23.8%).
+  On the corpus's 17.2% container mix that is about 37 Gemma calls per 100 photos instead of 27 at the validation
+  rates (+38%, about 2.4 more minutes per 100 photos at 14 s a call) or 42 instead of 37 at the test rates (+13%).
+* **Not shipped: the owner's call** (asked: W46.p23-box-folder-turned-photos-owner-ok). The gain is 1–2 of 168
+  validation folder labels, only for photos whose pixels are stored turned; how many corpus photos that is has not
+  been counted. The extra calls are not small on the validation rates.
+* **Scope.** The dataset photos are 256-pixel copies, so PP-LCNet here read a small image where the app reads the full
+  photo; a full-size reading might orient labels better, but its miss is on the labels themselves. A turn is applied
+  to the thumbnail, as `BoxFolderDetector.read(photo:rotation:)` does. One run per arm (the reading is deterministic
+  per compute setting, W46.p23-box-folder-threshold-batch).
 
 ## Core ML parity (W46.p23-box-folder-coreml-parity, 2026-12-17)
 
@@ -138,6 +176,7 @@ not offered to this stage. Recovering them belongs to the batched fallback in `W
 * **Comparison.** One model, one threshold, no comparison arm for the PyTorch table. The Core ML parity table scores
   four read paths of the same weights on the same photos and labels. The Gemma baseline figures are from `ct-read.md`.
   The 0.03 batch uses the 0.04 batch's inputs and settings on a later main, so stage times also carry code changes.
+  The turned-photo table scores four reading policies on the same photos, turns, read path and labels.
 * **Noise.** One training run, one seed, 478 test photos from few folders. A single missed photo moves recall 0.5
   points; there are no paired intervals. Each real batch is one cold run; its 50 photos have no score near either
   threshold, so the batch says nothing about the threshold's margin.

@@ -15,7 +15,10 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 - The router reads each photo as stored, before orientation runs. On the validation split, through the app's read path
   at 0.03, it keeps all 168 box and folder photos upright but misses 1 folder label at 90° and 180° and 2 at 270°
   (scores 0.004–0.013); a missed photo is read as a document page. The held-out test split holds at 196/197 at all four
-  turns ([measurements](segbench-results/box-folder-detector.md)). (queued: W46.p23-box-folder-turned-photos)
+  turns ([measurements](segbench-results/box-folder-detector.md)). Turning the photo upright with PP-LCNet first does
+  not recover them (it misreads many labels' orientation); the highest score over the four turns keeps 168/168 at
+  every turn but flags about twice the validation documents, so whether to pay those Gemma calls is the owner's call
+  (W46.p23-box-folder-turned-photos, 2026-12-17). (asked: W46.p23-box-folder-turned-photos-owner-ok)
 
 ## FIXED (2026-12-17) — Review windows kept a PNG copy of every scan they showed
 
