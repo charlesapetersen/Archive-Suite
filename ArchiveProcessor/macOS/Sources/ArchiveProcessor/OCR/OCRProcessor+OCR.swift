@@ -2623,6 +2623,22 @@ extension OCRProcessor {
                 customPrompt: customPrompt, imageScale: scale, costScale: imageScale,
                 visionSettings: visionSettings,
                 firstReaderLabel: localGateway.displayName)
+        } else if refusalFallback, gatewayConfig == nil, !Task.isCancelled,
+                  OCRRefusalFallback.isAgentRefusal(networkResult, agent: readAgent) {
+            // W52.proc-agy-refusal-fallback: Gemini behind `agy` refused the page as it does on the direct route, so it
+            // goes to the user's other readers (other CLIs first) rather than failing at the refusal. A reader on this
+            // Mac (the list's only route when there is no cloud one) gets the page upright, as on its own route.
+            let routes = refusalRoutes ?? OCRRefusalFallback.agentRefusalRoutes()
+            if rotationMode != .off, earlyVerdict == nil, routes.contains(where: { $0.gateway?.isLocalModel == true }) {
+                let verdict = await rotationCorrection
+                earlyVerdict = verdict
+                if let turn = verdict.correction, turn % 360 != 0, let upright = writeUprightCopy(of: imageURL, degrees: turn) {
+                    readURL = upright
+                }
+            }
+            resolved = await OCRRefusalFallback.readRefusedPage(
+                networkResult, imageURL: readURL, previousText: previousText, previousImageURL: previousImageURL,
+                customPrompt: customPrompt, imageScale: scale, costScale: imageScale, available: routes)
         } else {
             resolved = networkResult
         }

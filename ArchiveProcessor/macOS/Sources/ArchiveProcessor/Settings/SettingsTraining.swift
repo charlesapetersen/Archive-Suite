@@ -293,10 +293,13 @@ extension SettingsTraining {
     }
 
     /// A refused page's second readers that may train (`OCRRefusalFallback.availableRoutes`, in its order): the
-    /// Claude plan, Qwen3.6 27B through OpenRouter, a Mistral key. The Anthropic and OpenAI keys never train.
-    static func refusalFallbackWays(claudeByPlan: Bool, openRouterKey: Bool, mistralKey: Bool) -> [RunWay] {
+    /// Claude plan, the ChatGPT plan through `codex` (only for a page `agy` refused, `agentRefusalRoutes`), Qwen3.6
+    /// 27B through OpenRouter, a Mistral key. The Anthropic and OpenAI keys never train.
+    static func refusalFallbackWays(claudeByPlan: Bool, openRouterKey: Bool, mistralKey: Bool,
+                                    codexCLI: Bool = false) -> [RunWay] {
         var out: [RunWay] = []
         if claudeByPlan { out.append(.plan("claude")) }
+        if codexCLI { out.append(.plan("chatgpt")) }
         if openRouterKey { out.append(.openRouter(modelID: OCRRefusalFallback.keyedModels[1].id)) }
         if mistralKey { out.append(.key("mistral")) }
         return out

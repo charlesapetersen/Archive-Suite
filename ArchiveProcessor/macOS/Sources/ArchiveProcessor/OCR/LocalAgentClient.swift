@@ -118,6 +118,12 @@ struct LocalAgentClient: Sendable {
             return Self.failure(code: "cli_rate_limited", message: message)
         case .success(let text):
             let (classification, rotationDegrees, ocrText) = OCRPrompt.parseResponse(text)
+            // W52.proc-agy-refusal-fallback: Gemini's copyright refusal, reported by `agy` as an answer, is not a page.
+            if config.tool == .gemini,
+               LocalAgentVerification.isRecitationRefusal(answer: text, hasTranscriptionHeader: classification != nil) {
+                return Self.failure(code: LocalAgentVerification.recitationCode,
+                                    message: Self.recitationMessage(tool: config.tool))
+            }
             return OCRResult(text: ocrText, classification: classification,
                              rotationDegrees: rotationDegrees, errorMessage: nil, errorCode: nil,
                              enclosure: OCRPrompt.parseEnclosureFlag(text))
@@ -317,14 +323,16 @@ struct LocalAgentClient: Sendable {
         if cli.exitCode != 0 {
             // `agy` reports its error in the stdout result event. Codex sends both error events and stderr.
             let diagnostics = tool.diagnostics(stdout: cli.stdout, stderr: cli.stderr)
-            let code = LocalAgentVerification.errorCode(diagnostics: diagnostics, exitCode: cli.exitCode)
+            let code = agyRecitation(tool: tool, cli: cli)
+                ?? LocalAgentVerification.errorCode(diagnostics: diagnostics, exitCode: cli.exitCode)
             return .failure(code: code, message: friendlyExitMessage(tool: tool, diagnostics: diagnostics, code: code))
         }
         guard let text = tool.headlessAnswer(stdout: cli.stdout),
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             // `agy` can finish with exit 0 and an ERROR result; classify its reason when it names one.
             let diagnostics = tool.diagnostics(stdout: cli.stdout, stderr: cli.stderr)
-            let code = LocalAgentVerification.errorCode(diagnostics: diagnostics, exitCode: cli.exitCode)
+            let code = agyRecitation(tool: tool, cli: cli)
+                ?? LocalAgentVerification.errorCode(diagnostics: diagnostics, exitCode: cli.exitCode)
             if tool == .gemini, !code.hasPrefix("cli_exit_") {
                 return .failure(code: code, message: friendlyExitMessage(tool: tool, diagnostics: diagnostics, code: code))
             }
@@ -376,7 +384,24 @@ struct LocalAgentClient: Sendable {
 
     static let claudeAPICredentialVariables = LocalAgentTool.claude.inheritedCredentialVariables
 
+    /// W52.proc-agy-refusal-fallback: `agy`'s result event names Gemini's recitation stop, and nothing the shared
+    /// classifier reads (sign-in, usage limit, network, setup) explains the failure first. nil otherwise.
+    static func agyRecitation(tool: LocalAgentTool, cli: CLIRun) -> String? {
+        guard tool == .gemini else { return nil }
+        let code = LocalAgentVerification.errorCode(diagnostics: tool.diagnostics(stdout: cli.stdout, stderr: cli.stderr),
+                                                    exitCode: cli.exitCode)
+        guard code.hasPrefix("cli_exit_"),
+              tool.resultErrors(stdout: cli.stdout).contains(where: LocalAgentVerification.isAgyRecitation) else { return nil }
+        return LocalAgentVerification.recitationCode
+    }
+
+    /// Names Gemini's refusal the way the direct route does ("Recitation"), so the page's failure reads the same.
+    static func recitationMessage(tool: LocalAgentTool) -> String {
+        "\(tool.displayName) declined to transcribe this page (Recitation: Gemini stops on reprinted or copyrighted text)."
+    }
+
     private static func friendlyExitMessage(tool: LocalAgentTool, diagnostics: String, code: String) -> String {
+        if tool == .gemini, code == LocalAgentVerification.recitationCode { return recitationMessage(tool: tool) }
         guard code == "cli_rate_limited" else { return LocalAgentVerification(code: code).message(tool: tool) }
         let now = Date()
         if let reset = parseUsageWindowReset(fromStderr: diagnostics, now: now) {

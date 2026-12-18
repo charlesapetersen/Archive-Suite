@@ -114,4 +114,31 @@ public enum LocalAgentVerification: Equatable, Sendable {
         }
         return "cli_exit_\(exitCode)"
     }
+
+    /// W52.proc-agy-refusal-fallback: Gemini behind `agy` stopped on reprinted text (its API's `RECITATION` finish, or
+    /// a copyright block). A second reader can read such a page; retrying the same CLI cannot. Only `agy` gets this
+    /// code, and only from its result event's `error` (`LocalAgentTool.resultErrors`), never from stderr or a prompt
+    /// echo, and only when `errorCode` found no sign-in, limit, network or setup cause first.
+    public static let recitationCode = "cli_recitation"
+
+    public static func isAgyRecitation(resultError: String) -> Bool {
+        let s = resultError.lowercased()
+        return s.contains("recitation") || s.contains("copyrighted") || s.contains("copyright block")
+            || s.contains("copyright infringement") || s.contains("due to copyright")
+    }
+
+    /// A short answer with no transcription header in which the model declines, in the first person, to transcribe or
+    /// reproduce the page on copyright grounds — `agy` can report Gemini's refusal as a SUCCESS whose response is the
+    /// apology. A page's own text (a copyright verso, a letter that "cannot attend the recitation") lacks one of the
+    /// three parts, and a transcribed page carries the OCR header.
+    public static func isRecitationRefusal(answer: String, hasTranscriptionHeader: Bool) -> Bool {
+        guard !hasTranscriptionHeader else { return false }
+        let s = answer.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            .replacingOccurrences(of: "’", with: "'")
+        guard !s.isEmpty, s.count <= 600, s.contains("copyright") || s.contains("recitation") else { return false }
+        let declines = ["i can't", "i cannot", "i am unable", "i'm unable", "i won't", "i am not able", "i'm not able"]
+        let intents = ["transcribe", "reproduce", "provide the text", "provide a transcription", "copy the text"]
+        let declined = declines.contains { s.hasPrefix($0) || s.contains(" " + $0) || s.contains("\n" + $0) }
+        return declined && intents.contains { s.contains($0) }
+    }
 }

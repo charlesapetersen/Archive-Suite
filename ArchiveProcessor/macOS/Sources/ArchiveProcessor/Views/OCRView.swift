@@ -2820,6 +2820,14 @@ struct OCRView: View {
                 openRouterKey: KeychainHelper.exists(account: LLMProvider.openrouter.rawValue),
                 mistralKey: KeychainHelper.exists(account: LLMProvider.mistral.rawValue))
                 .map { ($0, "reading a page the first reader refuses") }
+        } else if gateway == nil, currentLocalAgentConfig?.tool == .gemini {
+            // W52.proc-agy-refusal-fallback: a page Gemini refuses through `agy` goes to the other readers.
+            ways += SettingsTraining.refusalFallbackWays(
+                claudeByPlan: segmentationRoutes.claudeUsesCLI,
+                openRouterKey: KeychainHelper.exists(account: LLMProvider.openrouter.rawValue),
+                mistralKey: KeychainHelper.exists(account: LLMProvider.mistral.rawValue),
+                codexCLI: CodexWindowTransport.binaryPath() != nil)
+                .map { ($0, "reading a page the first reader refuses") }
         }
         var routes = segmentationRoutes
         routes.chatGPTRoute = segmentationChatGPTRoute

@@ -531,6 +531,15 @@ final class LiveCaptureProcessor: ObservableObject {
                          "reading a page the first reader refuses")
                     }
                 }
+            } else if localAgent == .gemini {
+                // W52.proc-agy-refusal-fallback: a page Gemini refuses through `agy` goes to the other readers.
+                let routes = OCRRefusalFallback.agentRefusalRoutes()
+                approvedRefusalRoutes = routes
+                ways += routes.filter { $0.gateway == nil }.map { route in
+                    (SettingsTraining.readingWay(provider: route.provider, modelID: route.model.id,
+                                                 gateway: false, localAgent: route.localAgent?.tool),
+                     "reading a page the first reader refuses")
+                }
             }
             var resources = SettingsResources(macMemoryGB: SettingsLayerStore.thisMacMemoryGB)
             resources.trainingOff = trainingOff

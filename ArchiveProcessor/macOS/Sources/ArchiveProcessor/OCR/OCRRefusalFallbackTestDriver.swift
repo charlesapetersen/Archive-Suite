@@ -2,6 +2,7 @@
 import AppKit
 import Foundation
 import PDFKit
+import ProcessorCore
 
 /// Key-free, no-network contract for W41.app-ocr-default. Drives the REAL `OCRProcessor.performOCRCall` with
 /// the default Gemini model through the injected HTTP transport: Gemini answers each page with a canned
@@ -378,6 +379,106 @@ enum OCRRefusalFallbackTestDriver {
         processor.jobs[0].result = nil
         check("the run summary is unchanged with no second reader",
               processor.runDoneMessage(succeeded: 2, failed: 0) == "Done. 2 succeeded, 0 failed.")
+
+        // 10. W52.proc-agy-refusal-fallback — Gemini behind the Antigravity CLI refuses the same pages. A fake `agy`
+        // answers as the real one does (stream-json events), and a refused page goes to the second readers.
+        let agyBin = root.appendingPathComponent("agy bin", isDirectory: true)
+        try? fm.createDirectory(at: agyBin, withIntermediateDirectories: true)
+        let agyPath = agyBin.appendingPathComponent(LocalAgentTool.gemini.binaryName).path
+        let fakeAgy = #"""
+            #!/bin/sh
+            /bin/cat >/dev/null
+            mode=$(/bin/cat "$(/usr/bin/dirname "$0")/mode")
+            printf '%s\n' '{"event":"init","tools":["read_file","write_file"]}'
+            case "$mode" in
+              recitation) printf '%s\n' '{"event":"result","result":{"status":"ERROR","error":"Model response stopped: RECITATION"}}' ;;
+              copyright-exit) printf '%s\n' '{"event":"result","result":{"status":"ERROR","error":"Response blocked: it may contain copyrighted material"}}'; exit 1 ;;
+              apology) printf '%s\n' '{"event":"result","result":{"status":"SUCCESS","response":"I am sorry, but I cannot transcribe this page because it reproduces copyrighted material."}}' ;;
+              notice) printf '%s\n' '{"event":"result","result":{"status":"SUCCESS","response":"[document_start]\nCopyright 1923 by Scribner. It cannot be reprinted without permission. AGY-TEXT"}}' ;;
+              ratelimit) printf '%s\n' '{"event":"result","result":{"status":"ERROR","error":"rate limit exceeded"}}' ;;
+            esac
+            """#
+        try? fakeAgy.write(toFile: agyPath, atomically: true, encoding: .utf8)
+        try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: agyPath)
+        let agy = LocalAgentConfig(tool: .gemini, binaryPath: agyPath)
+        func agyOCR(_ mode: String, routes: [OCRRefusalFallback.Route]) async -> OCRResult {
+            try? mode.write(to: agyBin.appendingPathComponent("mode"), atomically: true, encoding: .utf8)
+            OCRRefusalFallback.agentRoutesOverride = { routes }
+            defer { OCRRefusalFallback.agentRoutesOverride = nil }
+            return await OCRProcessor.performOCRCall(
+                imageURL: image, provider: .gemini, model: gemini[0], thinkingLevel: nil, apiKey: "",
+                previousText: nil, previousImageURL: nil, localAgent: agy, rotationMode: .off, standardImageMB: 4,
+                cascade: .off)
+        }
+        useRoutes([])   // the direct route's list is not the one an `agy` refusal reads
+        await script.set(gemini: (200, geminiText), anthropic: (200, claudeText))
+        r = await agyOCR("recitation", routes: [claude])
+        calls = await script.calls()
+        check("an agy RECITATION result is read by the second route, marked with agy's refusal",
+              r.text?.contains("CLAUDE-TEXT") == true && r.secondReader?.provider == "Anthropic"
+              && r.secondReader?.firstCode == LocalAgentVerification.recitationCode && r.errorCode == nil
+              && calls.filter { $0.contains("anthropic") }.count == 1 && !calls.contains { $0.contains("generativelanguage") })
+        _ = try? PDFGenerator().generate(imageURL: image, result: r, model: gemini[0], outputURL: pdfURL)
+        let agyHeader = PDFDocument(url: pdfURL)?.page(at: 1)?.string ?? ""
+        check("the PDF header credits the second reader, not the Antigravity CLI",
+              agyHeader.contains("Anthropic \u{00B7} \(LLMModel.anthropicModels[0].displayName)")
+              && !agyHeader.contains(agy.provenanceDisplayName))
+        r = await agyOCR("copyright-exit", routes: [claude])
+        check("an agy copyright block that exits non-zero is read by the second route",
+              r.text?.contains("CLAUDE-TEXT") == true && r.secondReader?.firstCode == LocalAgentVerification.recitationCode)
+        r = await agyOCR("apology", routes: [claude])
+        check("an agy SUCCESS that only declines on copyright grounds is a refusal, read by the second route",
+              r.text?.contains("CLAUDE-TEXT") == true && r.secondReader != nil)
+        await script.set(gemini: (200, geminiText), anthropic: (200, claudeText))
+        r = await agyOCR("notice", routes: [claude])
+        calls = await script.calls()
+        check("a transcribed page that prints a copyright notice is agy's text; no second route is called",
+              r.text?.contains("AGY-TEXT") == true && r.secondReader == nil && calls.isEmpty)
+        r = await agyOCR("ratelimit", routes: [claude])
+        calls = await script.calls()
+        check("an agy usage limit is not a refusal: it fails as itself and no second route is called",
+              r.text == nil && r.errorCode == "cli_rate_limited" && calls.isEmpty)
+        await script.set(gemini: (200, geminiText), anthropic: (401, #"{"error":{"message":"bad key"}}"#))
+        r = await agyOCR("recitation", routes: [claude])
+        check("an agy refusal every second reader fails is exhausted, naming the Recitation, never auto-retried",
+              r.text == nil && r.errorCode == OCRRefusalFallback.exhaustedCode
+              && r.errorMessage?.contains("Recitation") == true && r.errorMessage?.contains("Second readers failed") == true
+              && !OCRProcessor.isTimeoutError(r))
+        r = await agyOCR("recitation", routes: [])
+        check("an agy refusal with no second reader says so, and Live Capture files it image-only as a verdict",
+              r.errorCode == OCRRefusalFallback.exhaustedCode && r.errorMessage?.contains("No second reader") == true
+              && r.readingCodes == [LocalAgentVerification.recitationCode] && !LiveCaptureProcessor.ocrFailed(r))
+        await script.set(gemini: (200, geminiText), anthropic: (200, claudeText))
+        OCRRefusalFallback.agentRoutesOverride = { [claude] }
+        try? "recitation".write(to: agyBin.appendingPathComponent("mode"), atomically: true, encoding: .utf8)
+        r = await OCRProcessor.performOCRCall(
+            imageURL: image, provider: .gemini, model: gemini[0], thinkingLevel: nil, apiKey: "", previousText: nil,
+            previousImageURL: nil, localAgent: agy, rotationMode: .off, standardImageMB: 4, cascade: .off,
+            refusalFallback: false)
+        OCRRefusalFallback.agentRoutesOverride = nil
+        calls = await script.calls()
+        check("with the fallback off (a diagnostic), an agy refusal is reported as itself",
+              r.errorCode == LocalAgentVerification.recitationCode && calls.isEmpty)
+        let codexAgent = LocalAgentConfig(tool: .codex, binaryPath: "/x/codex")
+        let claudeCLI = OCRRefusalFallback.Route(provider: .anthropic, model: LLMModel.anthropicModels[0], apiKey: "",
+                                                 localAgent: LocalAgentConfig(tool: .claude))
+        var askedLocal = false
+        let ordered = OCRRefusalFallback.agentRoutes(keyedOrPlan: [claudeCLI, qwen, gpt], codex: codexAgent,
+                                                     localReader: { askedLocal = true; return nil })
+        check("agy refusal routes: subscription CLIs first (claude, then codex), then the keys in order",
+              ordered.map { $0.localAgent?.tool } == [.claude, .codex, nil, nil]
+              && ordered.dropFirst(2).map(\.provider) == [.openrouter, .openai] && !askedLocal)
+        let ovis = ManagedOCRModel.ovisOCR3
+        let localGateway = GatewayConfig(baseURL: ManagedOCRModel.baseURL, modelID: ovis.rawValue,
+                                         displayName: ovis.pick.displayName, localModel: true, localEscalates: nil,
+                                         managedModel: ovis.rawValue)
+        let localOnly = OCRRefusalFallback.agentRoutes(keyedOrPlan: [], codex: nil, localReader: { localGateway })
+        check("with no cloud route, an installed reader on this Mac reads an agy refusal, unpriced, credited by name",
+              localOnly.count == 1 && localOnly[0].gateway == localGateway && localOnly[0].isUnpriced
+              && localOnly[0].provenanceProvider == ovis.pick.displayName && localOnly[0].provenanceModel == ovis.rawValue)
+        check("a cloud route keeps the reader on this Mac out of the list",
+              OCRRefusalFallback.agentRoutes(keyedOrPlan: [gpt], codex: nil, localReader: { localGateway })
+                .allSatisfy { $0.gateway == nil })
 
         finish(results)
     }

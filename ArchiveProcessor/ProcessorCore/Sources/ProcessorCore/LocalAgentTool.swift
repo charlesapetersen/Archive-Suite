@@ -112,10 +112,15 @@ public enum LocalAgentTool: String, Codable, Sendable, CaseIterable {
         let events = stdout.split(whereSeparator: \.isNewline).compactMap { Self.jsonObject(String($0)) }
         // No JSON events at all: a plain-text failure (an older or broken `agy`) is the diagnostic itself.
         if events.isEmpty { return stderr + "\n" + stdout }
-        let errors = events
+        return ([stderr] + resultErrors(stdout: stdout)).joined(separator: "\n")
+    }
+
+    /// `agy`'s result events' `error` strings, and nothing else from its output (empty for the other CLIs).
+    public func resultErrors(stdout: String) -> [String] {
+        guard self == .gemini else { return [] }
+        return stdout.split(whereSeparator: \.isNewline).compactMap { Self.jsonObject(String($0)) }
             .filter { $0["event"] as? String == "result" }
             .compactMap { ($0["result"] as? [String: Any])?["error"] as? String }
-        return ([stderr] + errors).joined(separator: "\n")
     }
 
     private static func jsonObject(_ text: String) -> [String: Any]? {

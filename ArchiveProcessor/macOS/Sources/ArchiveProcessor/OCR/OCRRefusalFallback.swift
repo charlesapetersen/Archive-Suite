@@ -1,4 +1,5 @@
 import Foundation
+import ProcessorCore
 import VisionOCRKit
 
 /// W41.app-ocr-default — the second reader for a page Gemini refuses.
@@ -13,19 +14,25 @@ import VisionOCRKit
 /// Called only through `OCRCascade.resolve` (W41.app-ocr-cascade), on the direct-provider path of
 /// `OCRProcessor.performOCRCall` and the batch collection: after the cascade's own route when one is set, and
 /// otherwise alone. The gateway and Local Agent backends are the user's explicit single route and are never
-/// second-guessed.
+/// second-guessed — except Gemini behind the Antigravity CLI (`agy`), whose copyright/recitation refusal is the same
+/// refusal (W52.proc-agy-refusal-fallback): `OCRProcessor.performOCRCall` sends that page to `agentRefusalRoutes`.
 enum OCRRefusalFallback {
     /// One route a refused page can be sent to.
     struct Route: Sendable {
         let provider: LLMProvider
         let model: LLMModel
         let apiKey: String
-        /// Set for the user's own `claude` (subscription, no key); the direct client otherwise.
+        /// Set for the user's own `claude` or `codex` (subscription, no key); the direct client otherwise.
         let localAgent: LocalAgentConfig?
+        /// Set for an installed managed reader on this Mac (`VisionPhotoRetry.installedReader`), read through its
+        /// local gateway; only `agentRefusalRoutes` builds one, and only when no cloud route exists.
+        var gateway: GatewayConfig? = nil
 
+        /// Free to the user: a subscription CLI or a model on this Mac. A keyed route is priced.
+        var isUnpriced: Bool { localAgent != nil || gateway != nil }
         /// The PDF header's provider/model positions for a page this route read (as the run's own backend would).
-        var provenanceProvider: String { localAgent?.provenanceDisplayName ?? provider.rawValue }
-        var provenanceModel: String { localAgent?.provenanceModelName ?? model.displayName }
+        var provenanceProvider: String { localAgent?.provenanceDisplayName ?? gateway?.displayName ?? provider.rawValue }
+        var provenanceModel: String { localAgent?.provenanceModelName ?? gateway?.modelID ?? model.displayName }
         var label: String { "\(provenanceProvider) · \(provenanceModel)" }
     }
 
@@ -84,6 +91,46 @@ enum OCRRefusalFallback {
             routes.append(Route(provider: .mistral, model: keyedModels[3], apiKey: key, localAgent: nil))
         }
         return routes
+    }
+
+    /// W52.proc-agy-refusal-fallback — the routes for a page Gemini refused through the Antigravity CLI (`agy`). The
+    /// user reads on a subscription, so the other subscription CLIs come first at no charge (`claude` when its route is
+    /// the plan, then `codex`), then the keyed routes in `availableRoutes` order. With no cloud route at all, an
+    /// installed managed reader on this Mac reads the page. Reads the Keychain; never call it from a view body.
+    static func agentRefusalRoutes(_ defaults: UserDefaults = .standard) -> [Route] {
+        if let agentRoutesOverride { return agentRoutesOverride() }
+        let codex = CodexWindowTransport.binaryPath(defaults).map { _ in
+            let tool = defaults.string(forKey: DefaultsKeys.localAgentTool).flatMap(LocalAgentTool.init(rawValue:))
+            return LocalAgentConfig(tool: .codex,
+                                    binaryPath: tool == .codex ? (defaults.string(forKey: DefaultsKeys.localAgentBinaryPath) ?? "") : "")
+        }
+        return agentRoutes(keyedOrPlan: availableRoutes(defaults), codex: codex,
+                           localReader: { VisionPhotoRetry.installedReader() })
+    }
+
+    /// `agentRefusalRoutes`' order, without the Keychain or CLI lookup. The local reader is asked for only when no
+    /// cloud route exists.
+    static func agentRoutes(keyedOrPlan: [Route], codex: LocalAgentConfig?,
+                            localReader: () -> GatewayConfig?) -> [Route] {
+        var routes = keyedOrPlan.filter { $0.localAgent != nil }
+        if let codex {
+            routes.append(Route(provider: .openai, model: keyedModels[2], apiKey: "", localAgent: codex))
+        }
+        routes += keyedOrPlan.filter { $0.localAgent == nil }
+        if routes.isEmpty, let local = localReader() {
+            routes.append(Route(provider: .appleVision, model: local.asLLMModel(), apiKey: LocalModelRoute.placeholderKey,
+                                localAgent: nil, gateway: local))
+        }
+        return routes
+    }
+
+    /// Test seam for `agentRefusalRoutes` (headless tests have no Keychain or CLIs). nil in production.
+    nonisolated(unsafe) static var agentRoutesOverride: (@Sendable () -> [Route])?
+
+    /// A page `agy` would not read because Gemini stopped on reprinted text (`LocalAgentVerification.recitationCode`).
+    /// Its other failures (sign-in, usage limit, timeout, a bad answer) are the user's or the CLI's, and stay failures.
+    static func isAgentRefusal(_ result: OCRResult, agent: LocalAgentConfig?) -> Bool {
+        agent?.tool == .gemini && result.text == nil && result.errorCode == LocalAgentVerification.recitationCode
     }
 
     /// The model each keyed route uses, in `availableRoutes` order: Claude, Qwen3.6 27B, GPT-5.4 mini, Mistral OCR.
@@ -153,11 +200,11 @@ enum OCRRefusalFallback {
             }
             if result.text != nil {
                 let attempts = max(1, result.providerRequestCount ?? 1)
-                let cost = route.localAgent == nil
+                let cost = !route.isUnpriced
                     ? CostEstimator.secondReaderPageCost(model: route.model, imageScale: costScale) * Double(attempts) : 0
                 let reader = SecondReader(provider: route.provenanceProvider, model: route.provenanceModel,
                                           firstCode: refused.errorCode ?? "?", estimatedCost: cost,
-                                          modelID: route.localAgent == nil ? route.model.id : nil)
+                                          modelID: route.isUnpriced ? nil : route.model.id)
                 NSLog("[OCR] Gemini refused \(imageURL.lastPathComponent); read by \(reader.summary)")
                 var second = OCRResult(text: result.text, classification: result.classification,
                                  rotationDegrees: result.rotationDegrees, errorMessage: nil, errorCode: nil,
@@ -182,12 +229,12 @@ enum OCRRefusalFallback {
         customPrompt: String?, imageScale: Double, costScale: Double? = nil
     ) async throws -> OCRResult {
         // Never a second reader: Vision's text is not a transcription the panel scored as one.
-        if route.localAgent == nil, route.provider == .appleVision {
+        if route.localAgent == nil, route.gateway == nil, route.provider == .appleVision {
             return OCRResult(text: nil, classification: nil, errorMessage: "not a second reader", errorCode: nil)
         }
         let spending = NewspaperPageReader.spend
-        let price = route.localAgent == nil
-            ? CostEstimator.secondReaderPageCost(model: route.model, imageScale: costScale ?? imageScale) : 0
+        let price = route.isUnpriced
+            ? 0 : CostEstimator.secondReaderPageCost(model: route.model, imageScale: costScale ?? imageScale)
         var localAgent = route.localAgent
         if await spending?.hasMonthlyLimit == true, localAgent?.tool == .claude {
             localAgent?.requiresSubscription = true
@@ -197,8 +244,18 @@ enum OCRRefusalFallback {
         // W42.int-s2: through the one page reader, with no thinking level as before. Gemini is never a refusal route
         // (`availableRoutes` builds none: Gemini is the refuser), but a cascade may escalate a cheaper reader's
         // failure to it.
+        // W52.proc-agy-refusal-fallback: `codex` reads unpriced only on the ChatGPT plan; one signed in with an API key
+        // would bill a page nothing here records, so that route fails and the next one reads the page.
+        if let agent = localAgent, agent.tool == .codex {
+            guard let path = LocalAgentClient.resolveBinaryPath(tool: .codex, override: agent.binaryPath) else {
+                throw OCRError.networkError(CodexWindowTransport.binaryMissing)
+            }
+            do { try await CodexWindowTransport(binaryPath: path).verifySignIn() } catch WindowTransportError.fatal(let why) {
+                throw OCRError.networkError(why)
+            }
+        }
         let reader = try PageReaders.reader(provider: route.provider, model: route.model, apiKey: route.apiKey,
-                                            thinkingLevel: nil, localAgent: localAgent)
+                                            thinkingLevel: nil, gateway: route.gateway, localAgent: localAgent)
         let countFailure = await spending?.hasMonthlyLimit == true
         var hasText = false
         var attempts = 1

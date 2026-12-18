@@ -143,4 +143,34 @@ final class LocalAgentVerificationTests: XCTestCase {
         XCTAssertTrue(LocalAgentVerification.cliNotLoggedIn.message(tool: .gemini).contains("Run agy in Terminal"))
         XCTAssertTrue(LocalAgentVerification.cliNotLoggedIn.message(tool: .claude).contains("claude auth login"))
     }
+
+    /// W52.proc-agy-refusal-fallback: Gemini's recitation/copyright stop is read from `agy`'s result error only; the
+    /// shared classifier never returns it, so no CLI's prompt echo or banner turns a failure into a refusal. A brief
+    /// first-person copyright apology with no transcription header is one too; a page's own wording is not.
+    func testAgyRecitationRefusalIsClassified() {
+        let stdout = """
+            {"event":"init","tools":["read_file"]}
+            {"event":"result","result":{"status":"ERROR","error":"Model response stopped: RECITATION"}}
+            """
+        XCTAssertEqual(LocalAgentTool.gemini.resultErrors(stdout: stdout), ["Model response stopped: RECITATION"])
+        XCTAssertEqual(LocalAgentTool.codex.resultErrors(stdout: stdout), [])
+        for error in ["Model response stopped: RECITATION", "Response blocked: may contain copyrighted material"] {
+            XCTAssertTrue(LocalAgentVerification.isAgyRecitation(resultError: error))
+            XCTAssertNotEqual(LocalAgentVerification.errorCode(diagnostics: error, exitCode: 0),
+                              LocalAgentVerification.recitationCode)
+        }
+        XCTAssertFalse(LocalAgentVerification.isAgyRecitation(resultError: "rate limit exceeded"))
+        XCTAssertEqual(LocalAgentVerification.errorCode(diagnostics: "copyright lines\nrate limit exceeded", exitCode: 1),
+                       "cli_rate_limited")
+        let apology = "I'm sorry, but I can't transcribe this page because it reproduces copyrighted text."
+        XCTAssertTrue(LocalAgentVerification.isRecitationRefusal(answer: apology, hasTranscriptionHeader: false))
+        XCTAssertTrue(LocalAgentVerification.isRecitationRefusal(
+            answer: "I can’t reproduce this text (recitation).", hasTranscriptionHeader: false))
+        XCTAssertFalse(LocalAgentVerification.isRecitationRefusal(answer: apology, hasTranscriptionHeader: true))
+        for page in ["Copyright 1923 by Scribner. All rights reserved. Reproduction is not permitted; it cannot be reproduced.",
+                     "Dear Sir, I'm sorry I cannot attend the recitation on Friday.",
+                     apology + String(repeating: " More transcribed page text.", count: 30)] {
+            XCTAssertFalse(LocalAgentVerification.isRecitationRefusal(answer: page, hasTranscriptionHeader: false), page)
+        }
+    }
 }

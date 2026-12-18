@@ -1,4 +1,5 @@
 import Foundation
+import ProcessorCore
 import VisionOCRKit
 
 /// W41.app-ocr-cascade — read each page with the run's own (cheap) model first, and send a page it fails on to a
@@ -323,12 +324,13 @@ enum OCRFailureCode {
     /// W40.fix-processor-failed-ocr-filed-image-only / -wrapped — whether a reading's code says the request got
     /// no reading at all: an HTTP status (a 402, a 429, a 5xx, a bad key), no code (a thrown transport error, no
     /// key, a stop, a page never started), an Anthropic error body's type (`*_error` or `request_too_large`),
-    /// or a Local Agent CLI that did not answer (`cli_*` except `cli_bad_response`). Other codes describe a
-    /// reader's verdict on the page, such as a Gemini block, `vision_no_text`, a cut-off or unparsable reply.
+    /// or a Local Agent CLI that did not answer (`cli_*` except `cli_bad_response` and `agy`'s Gemini refusal,
+    /// `cli_recitation`). Other codes describe a reader's verdict on the page, such as a Gemini block,
+    /// `vision_no_text`, a cut-off or unparsable reply.
     static func requestFailed(_ code: String?) -> Bool {
         guard let code, !code.isEmpty else { return true }
         if code.allSatisfy(\.isNumber) { return true }
         if code.hasSuffix("_error") || code == "request_too_large" { return true }
-        return code.hasPrefix("cli_") && code != "cli_bad_response"
+        return code.hasPrefix("cli_") && code != "cli_bad_response" && code != LocalAgentVerification.recitationCode
     }
 }

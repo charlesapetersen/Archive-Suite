@@ -615,7 +615,7 @@ OCR/                           OCR pipeline + provider clients:
   PageKinds.swift              The one list of page kinds (W42.int-s3): PageKindName, PageKind.detect (Finder tag, newspaper, classifier).
   PageKindClassifier.swift     Each page's kind on this Mac: the bench's Vision-signal + feature-print regressions (W41.app-page-kind).
   PageKindRouting.swift        Kind → the guide's first runnable pick; the run's PageReaderPlan and per-page PageReaderRecord.
-  OCRRefusalFallback.swift     Second readers for a page Gemini refuses (W41.app-ocr-default).
+  OCRRefusalFallback.swift     Second readers for a page Gemini refuses, directly (W41.app-ocr-default) or through `agy` (W52.proc-agy-refusal-fallback).
   OCRPrompt.swift              Shared OCR prompt builder (all providers except Mistral OCR).
   ImageEncoding.swift          Shared image→JPEG downscale/encode (byte-identical across providers).
   NetworkSession.swift         Global in-flight-request limiter (the rate-limit choke point).

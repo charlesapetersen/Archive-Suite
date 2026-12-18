@@ -2291,6 +2291,14 @@ add one. Residual limits: a batch chunk's refused pages are second-read concurre
 can hit the second provider's rate limit, and such a page then fails `GeminiRefused` until the operator's Retry; a second read done by
 a per-item Retry after the run was recorded is not added to its history; thinking tokens are counted only for 3.8 Flash (~117 a page).
 
+Since W52.proc-agy-refusal-fallback (2026-12-17) the same holds for Gemini behind the Antigravity CLI (`agy`): a result whose
+error names a recitation or copyright stop, or a brief answer with no transcription header that only declines on copyright
+grounds, is `cli_recitation` (`LocalAgentVerification`), and `OCRRefusalFallback.agentRefusalRoutes` reads the page with the
+other subscription CLIs first (`claude` on the plan, then `codex`), then the keys above, and with no cloud route an installed
+managed reader on this Mac. Live Capture files an unread `cli_recitation` page image-only, as a verdict. Residual limit: the
+detection reads `agy`'s wording, which Google does not document; a refusal worded otherwise stays a plain CLI failure for the
+operator's Retry (queued: W52.proc-agy-refusal-wording).
+
 ## ✅ FIXED (W41.ocr-smoke-term): the smoke hung under a blocked TERM and passed failed jobs
 
 `test-smoke.sh` launched the driver with the engine's inherited signal mask, so its `kill; wait` cleanup
