@@ -3711,3 +3711,20 @@ peak RSS `2,896.27` MiB): **0** `metadata_identifier_hits`, **9** generic `text_
 The periodical also belongs to the Biodiversity Heritage Library bulk collection. Exclude models trained on the full collection or on either selected edition when reporting an independent E27 score.
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-depth-e27-nl-print-freeze.md).
+
+## N75 — Newar (Nepal Bhasa) Pracalit Manuscript (*Vetālapañcaviṃśati*, HS. Or. 6414, 1675 CE)
+
+Forty single-page landscape pothi folio sides of **Staatsbibliothek zu Berlin, MS HS. Or. 6414** (*Vetālapañcaviṃśati*, Newar, dated 1675 CE), paired with manually transcribed Transkribus GT PAGE XML from Dr Alexander O'Neill (SOAS University of London), [`OCR model for Pracalit for Sanskrit and Newar MSS 16th to 19th C., Ground Truth`](https://zenodo.org/records/6967421) ([`doi:10.5281/zenodo.6967421`](https://doi.org/10.5281/zenodo.6967421), CC BY 4.0 per Zenodo record metadata; `export_job_3435367.zip`, `503,947,549` bytes, MD5 `76d464a6b656482b7c0594c0cb37fb18`; transcription aided by unpublished materials from Dr Felix Otter, Philipps-Universität Marburg; `publish_image: false`).
+**First Newar (`new`) and first Pracalit / Newa (`Newa`) script stratum** in ArchiveOCRBench (`south_asia`, `1500_1750`).
+
+- **Selection (40 of 195 strictly clean folios out of 213 `MS B Vetala 6414-*` pages):** Evenly spaced across the eligible pool. Excludes `Madhyama Svayambhupurana` (2-folio openings, 62/102 pages mixed with Devanagari), `Hitopadesa` (mixed Newar/Sanskrit, 29 pages), and Cambridge `MS Add. 1322` (`p*.jpg`, carries CC BY-NC 3.0 copyright banner and ruler). Filter requires `TranskribusMetadata status="GT"`, single `TextRegion`, exact 6 lines, zero `unclear` tags, and 100% pure Pracalit / Newa Unicode (`U+11400–U+1147F`) plus whitespace (0 Devanagari, 0 Latin, 0 digits, 0 PUA). Original JPEG bytes copied verbatim (`998–999×320–324 px`).
+- **Stats:** **40 folios**, **240 lines**, **13,780 chars**; **0 PUA**, **0 empty lines**. Preserves original-script Pracalit / Newa Unicode (*scriptio continua*; marginal folio numerals outside the single main `TextRegion` excluded; internal whitespace collapsed and NFC-normalized).
+- **Draw digest (`gt_integrity.draw_digest`):** `5de41aa2c2ed7126b60e4ec8532033717d1e682c51c483f782cc9a02acb05d6c`; builder `draw_sha256`: `c3170678a40bcd162d7c88e4123ffe2d2a1294b5efa33ef4c66fecff3223c8a9`.
+- **Tier:** Tier 1 (`external-human-verified`).
+
+**CHURRO-DS `cbeaba69` overlap & model exclusions (`n75-newar-vetala-churro-audit.json`):** Full audit across all 107 shards / 99,491 rows (including heldout dev/test perceptual check via `torch-env/bin/python`, `93,600` pairs; peak RSS `3306.34` MB) found **286 `metadata_identifier_hits`** (`228` train, `28` dev, `30` test; `pracalit` upstream pool), **351 `text_identifier_hits`**, **118 `script_regex_records`** (`U+11400–U+1147F`), **13/40 exact `image_byte_sha256_hits`** (**10** train in `train-00098-of-00101` and `train-00100-of-00101`, **1** dev in `dev-00002-of-00003`, **2** test in `test-00002-of-00003`), **3/3 `heldout_matches`** (`sbb-hsor6414-0086`, `sbb-hsor6414-0140`, `sbb-hsor6414-0160`; `0` borderline), **0/338 `passage_hits`**, **0/780 `intradraw_matches`** (`0` borderline), and **0 `manifest_duplicates`**. Drawn strictly from the original Zenodo `6967421` deposit.
+**Excluded from scoring on N75:** `CHURRO-3B`, any CHURRO-DS-trained model, Alexander O'Neill's Transkribus PyLaia model (`model_id=41561`), and any model trained on Zenodo `6967421` / HS. Or. 6414.
+
+Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/n75_newar_vetala.py --archive <export_job_3435367.zip> --stage <stage_dir>`.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-strata-asia-mena-n75-newar-freeze.md).

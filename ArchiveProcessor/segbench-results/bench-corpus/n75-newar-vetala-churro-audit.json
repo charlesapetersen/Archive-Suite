@@ -1,0 +1,1688 @@
+{
+  "stratum": "N75",
+  "draw_sha256": "c3170678a40bcd162d7c88e4123ffe2d2a1294b5efa33ef4c66fecff3223c8a9",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 338,
+  "anchor_len": 48,
+  "anchor_stride": 20,
+  "metadata_identifier_hits": [
+    [
+      "dev-00001-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0001"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0019"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0039"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0080"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0216"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0050"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0097"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0032"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0014"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0098"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0028"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0043"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/Hitopadesa Berlin 01-0006"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0169"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0093"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0113"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0151"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/p040"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0051"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0096"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0095"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0174"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0075"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0004"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0086"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0067"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0030"
+    ],
+    [
+      "dev-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0077"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0100"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0136"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0052"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0033"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0087"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0031"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0206"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0065"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0005"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0104"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/p070"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0012"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0020"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0037"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0140"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0049"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0087"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0162"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/Hitopadesa Berlin 01-0018"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0074"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0026"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0102"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0152"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0079"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0044"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/Hitopadesa Berlin 01-0003"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0160"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/p015"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0070"
+    ],
+    [
+      "test-00002-of-00003",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0042"
+    ],
+    [
+      "train-00001-of-00101",
+      "impact",
+      "impact/00664140"
+    ],
+    [
+      "train-00001-of-00101",
+      "impact",
+      "impact/00664141"
+    ],
+    [
+      "train-00001-of-00101",
+      "impact",
+      "impact/00664142"
+    ],
+    [
+      "train-00001-of-00101",
+      "impact",
+      "impact/00664143"
+    ],
+    [
+      "train-00001-of-00101",
+      "impact",
+      "impact/00664144"
+    ],
+    [
+      "train-00001-of-00101",
+      "impact",
+      "impact/00664146"
+    ],
+    [
+      "train-00001-of-00101",
+      "impact",
+      "impact/00664149"
+    ],
+    [
+      "train-00003-of-00101",
+      "dta",
+      "dta/386414_page_2"
+    ],
+    [
+      "train-00003-of-00101",
+      "dta",
+      "dta/386414_page_6"
+    ],
+    [
+      "train-00012-of-00101",
+      "dta",
+      "dta/hc_1322108_1731_page_1"
+    ],
+    [
+      "train-00012-of-00101",
+      "dta",
+      "dta/hc_1322108_1731_page_2"
+    ],
+    [
+      "train-00025-of-00101",
+      "dta",
+      "dta/386414_page_4"
+    ],
+    [
+      "train-00035-of-00101",
+      "europeana",
+      "europeana/00674851"
+    ],
+    [
+      "train-00039-of-00101",
+      "laliberte",
+      "laliberte/train_1322"
+    ],
+    [
+      "train-00044-of-00101",
+      "laliberte",
+      "laliberte/train_6414"
+    ],
+    [
+      "train-00046-of-00101",
+      "newseye-fre",
+      "newseye-fre/La_Presse_0513223_T0000003"
+    ],
+    [
+      "train-00050-of-00101",
+      "arletta",
+      "arletta/1322_2. MA#17871-0006_proc_rewrite"
+    ],
+    [
+      "train-00056-of-00101",
+      "repertoires",
+      "repertoires/FRAN_0187_16414_L-0"
+    ],
+    [
+      "train-00056-of-00101",
+      "repertoires",
+      "repertoires/FRAN_0187_16414_L-1"
+    ],
+    [
+      "train-00058-of-00101",
+      "bln",
+      "bln/3200811322"
+    ],
+    [
+      "train-00069-of-00101",
+      "newseye-fin",
+      "newseye-fin/576478_0004_23676414"
+    ],
+    [
+      "train-00070-of-00101",
+      "impact",
+      "impact/00434851"
+    ],
+    [
+      "train-00071-of-00101",
+      "impact",
+      "impact/00436414"
+    ],
+    [
+      "train-00074-of-00101",
+      "impact",
+      "impact/00441322"
+    ],
+    [
+      "train-00078-of-00101",
+      "impact",
+      "impact/00448510"
+    ],
+    [
+      "train-00078-of-00101",
+      "impact",
+      "impact/00448517"
+    ],
+    [
+      "train-00078-of-00101",
+      "impact",
+      "impact/00448516"
+    ],
+    [
+      "train-00078-of-00101",
+      "impact",
+      "impact/00448515"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485102"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485107"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485104"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485106"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485114"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485111"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485113"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485115"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485109"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485117"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485124"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485122"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485123"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485121"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485120"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485126"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485127"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485125"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485129"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485130"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485132"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485133"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485134"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485136"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485138"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485139"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485142"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485140"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485144"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485145"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485141"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485147"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485146"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485149"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485150"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485148"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485151"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485153"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485166"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485164"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485171"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485170"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485161"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485172"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485173"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485174"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485177"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485183"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485184"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485185"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485191"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485178"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485192"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485186"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485193"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485198"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485197"
+    ],
+    [
+      "train-00079-of-00101",
+      "impact",
+      "impact/00485194"
+    ],
+    [
+      "train-00083-of-00101",
+      "rasam",
+      "rasam/BULAC_MS_ARA_24_41322"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Hitopadesa Berlin 01-0002"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Hitopadesa Berlin 01-0004"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Hitopadesa Berlin 01-0005"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Hitopadesa Berlin 01-0007"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Hitopadesa Berlin 01-0008"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Hitopadesa Berlin 01-0010"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Hitopadesa Berlin 01-0012"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Hitopadesa Berlin 01-0014"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Hitopadesa Berlin 01-0016"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Hitopadesa Berlin 01-0017"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Hitopadesa Berlin 01-0019"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Hitopadesa Berlin 01-0021"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Hitopadesa Berlin 01-0027"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Hitopadesa Berlin 01-0024"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0003"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0006"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0009"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0012"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0015"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0016"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0018"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0017"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0023"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0021"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0022"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0025"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0027"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0029"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0030"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0034"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0036"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0040"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0035"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0038"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0041"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0045"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0046"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0047"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0048"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0050"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0053"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0055"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0054"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0056"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0057"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0060"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0061"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0059"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0058"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0062"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0064"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0063"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0066"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0069"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0071"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0072"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0076"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0077"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0078"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0073"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0081"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0079"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0082"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0086"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0088"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0089"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0091"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0090"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0093"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0094"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0099"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0103"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0008"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0097"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0101"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0015"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0023"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0024"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0028"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0029"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0034"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0046"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0045"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0061"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0064"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0076"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0081"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0088"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0089"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0100"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0117"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0142"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0144"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0149"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0154"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0163"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0166"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0170"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0180"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0181"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0184"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0183"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0187"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0204"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0205"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0208"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0212"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/p013"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/p012"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/p027"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/p033"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/p035"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/p041"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/p053"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/p064"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/p065"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/p072"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/p062"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/p079"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/p087"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/p088"
+    ],
+    [
+      "train-00098-of-00101",
+      "pracalit",
+      "pracalit/p096"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0024"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/Madhyama Svayambhupurana rashodgson23_pages-to-jpg-0084"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0020"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0027"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0032"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0031"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0033"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0052"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0063"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0071"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0092"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0103"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0132"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0175"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0177"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0182"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0185"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0191"
+    ],
+    [
+      "train-00100-of-00101",
+      "pracalit",
+      "pracalit/MS B Vetala 6414-0201"
+    ]
+  ],
+  "text_identifier_hits": 351,
+  "text_identifier_samples": [
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00674480"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00674591"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00674547"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00674552"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00674548"
+    ],
+    [
+      "dev-00001-of-00003",
+      "impact",
+      "impact/00433543"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00762182"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00761972"
+    ],
+    [
+      "dev-00001-of-00003",
+      "fcr",
+      "fcr/Jyvaskylan_1864-1865_21"
+    ],
+    [
+      "dev-00001-of-00003",
+      "fcr",
+      "fcr/Ahvenanmaan_1869-1870_22"
+    ],
+    [
+      "test-00000-of-00003",
+      "newseye-aus",
+      "newseye-aus/ONB_nfp_18950706_016"
+    ],
+    [
+      "test-00000-of-00003",
+      "sloane",
+      "sloane/0164_EPF108491127"
+    ],
+    [
+      "test-00000-of-00003",
+      "finlam",
+      "finlam/train_27"
+    ],
+    [
+      "test-00000-of-00003",
+      "europeana",
+      "europeana/00325450"
+    ],
+    [
+      "test-00001-of-00003",
+      "newseye-swe",
+      "newseye-swe/0785-398X_1850-09-10_73_5-gt2"
+    ],
+    [
+      "test-00001-of-00003",
+      "newseye-fin",
+      "newseye-fin/1458-2619_1890_01_18_pr-00002"
+    ],
+    [
+      "test-00001-of-00003",
+      "newseye-fin",
+      "newseye-fin/576467_0002_23676352"
+    ],
+    [
+      "test-00001-of-00003",
+      "europeana",
+      "europeana/00674590"
+    ],
+    [
+      "test-00001-of-00003",
+      "newseye-fin",
+      "newseye-fin/1458-2643_1882-04-08_14_3-gt2"
+    ],
+    [
+      "test-00001-of-00003",
+      "newseye-fin",
+      "newseye-fin/1457-4527_1868-04-25_17_2-gt2"
+    ]
+  ],
+  "passage_hits": [],
+  "passage_hit_count": 0,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [
+    {
+      "shard": "dev-00002-of-00003",
+      "row_index": 176,
+      "image_sha256": "55789b57bf1d741ab089619fd35f6072b62d5432a271f931508119c33cdca747",
+      "candidate_page_id": "sbb-hsor6414-0086"
+    },
+    {
+      "shard": "test-00002-of-00003",
+      "row_index": 164,
+      "image_sha256": "055bc8d4f959fdc63f8ba1769a2807c7d51a7c360a4edfe96c1a1d2f97fafe30",
+      "candidate_page_id": "sbb-hsor6414-0140"
+    },
+    {
+      "shard": "test-00002-of-00003",
+      "row_index": 176,
+      "image_sha256": "f10245d6ee9d8cbbfd77c2cecbc85e7a2c3b9dd555dd9ead778024c8e0a0a195",
+      "candidate_page_id": "sbb-hsor6414-0160"
+    },
+    {
+      "shard": "train-00098-of-00101",
+      "row_index": 788,
+      "image_sha256": "d7b0428bb48b4cff7e0328a9969c71bd878bec44e68c9860ee8cb8a703ed4059",
+      "candidate_page_id": "sbb-hsor6414-0076"
+    },
+    {
+      "shard": "train-00098-of-00101",
+      "row_index": 789,
+      "image_sha256": "8de5d1d82e6a797fd70c9fff8f54acb4e00079c9ff4e693e8463684f86a6d389",
+      "candidate_page_id": "sbb-hsor6414-0081"
+    },
+    {
+      "shard": "train-00098-of-00101",
+      "row_index": 800,
+      "image_sha256": "9c4f754b8738f9e9c417b0f6ad0914d92fa8fde3647465f56ca4ad2cbd745246",
+      "candidate_page_id": "sbb-hsor6414-0170"
+    },
+    {
+      "shard": "train-00098-of-00101",
+      "row_index": 801,
+      "image_sha256": "3126d5ad35096cfadf506ee278e1ba86c2b1e10fd1a85c1f08f80f516aa9c5c9",
+      "candidate_page_id": "sbb-hsor6414-0180"
+    },
+    {
+      "shard": "train-00098-of-00101",
+      "row_index": 807,
+      "image_sha256": "241afe23c5036a2d1a620a7427ac795affa5211b5befbd30946551d5a648c53e",
+      "candidate_page_id": "sbb-hsor6414-0205"
+    },
+    {
+      "shard": "train-00100-of-00101",
+      "row_index": 239,
+      "image_sha256": "747405c226b8b395b1a93fedf35bc9cdb73f08c1c434f5442f1e62773a461e72",
+      "candidate_page_id": "sbb-hsor6414-0027"
+    },
+    {
+      "shard": "train-00100-of-00101",
+      "row_index": 240,
+      "image_sha256": "47d373f72ed55b0f0aeecba712268a6c96d48a680e8616cc62fa14a4e3f65e37",
+      "candidate_page_id": "sbb-hsor6414-0032"
+    },
+    {
+      "shard": "train-00100-of-00101",
+      "row_index": 245,
+      "image_sha256": "e015114957d6e587be1264115c2a51e62cde5291ae5636d57b3787155e5dc04c",
+      "candidate_page_id": "sbb-hsor6414-0071"
+    },
+    {
+      "shard": "train-00100-of-00101",
+      "row_index": 249,
+      "image_sha256": "8feafed749c0fcee5ae30dc16c0e62523099e9f0594b65afa043feb04fe76364",
+      "candidate_page_id": "sbb-hsor6414-0175"
+    },
+    {
+      "shard": "train-00100-of-00101",
+      "row_index": 252,
+      "image_sha256": "575c383bfe8ef0fb024a25e324360bd0590e0ea4ccef5c23bb0b61ea4938cade",
+      "candidate_page_id": "sbb-hsor6414-0185"
+    }
+  ],
+  "intradraw_pairs": 780,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 0,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": false,
+  "heldout_perceptual": {
+    "checked": true,
+    "skipped": false,
+    "dir": "/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52.bench-lang-script-expand-20261214-n20/churro-dev-test"
+  },
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 93600,
+  "heldout_matches": [
+    [
+      "dev-00002-of-00003.parquet",
+      957,
+      "sbb-hsor6414-0086",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00002-of-00003.parquet",
+      945,
+      "sbb-hsor6414-0140",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00002-of-00003.parquet",
+      957,
+      "sbb-hsor6414-0160",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ]
+  ],
+  "heldout_borderline_count": 0,
+  "heldout_borderline_top": [],
+  "peak_rss_mb": 3306.34,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+  "newar_language_records": 0,
+  "script_regex_records": 118
+}

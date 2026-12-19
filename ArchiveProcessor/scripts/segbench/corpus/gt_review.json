@@ -960,9 +960,17 @@
       "host": "nl.wikisource.org",
       "sha256": "0a25822663468e354cc8ae81064f451a6ff621a0abebd47030f0dc76f813ec8f",
       "review_evidence": "Forty immutable, level-4 Wikisource revisions, twenty from each Dutch imprint. Contributor histories document two human editors per page. Deterministic markup removal and paragraph normalization reproduce the external reference fingerprints. See the E27 slice note for the replay and edition exposure."
+    },
+    "N75": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Dr Alexander O'Neill (SOAS University of London); Zenodo 6967421 (DOI 10.5281/zenodo.6967421)",
+      "url_field": "item_url",
+      "host": "zenodo.org",
+      "sha256": "5de41aa2c2ed7126b60e4ec8532033717d1e682c51c483f782cc9a02acb05d6c",
+      "review_evidence": "40 evenly spaced strictly clean single-page landscape pothi folio sides (out of 195 qualifying of 213 MS B Vetala 6414-* folios; 240 lines, 13,780 chars, 998-999x320-324 px) of Staatsbibliothek zu Berlin MS HS. Or. 6414 (Vetālapañcaviṃśati, Newar, 1675 CE), drawn from Zenodo 6967421 (DOI 10.5281/zenodo.6967421, CC BY 4.0 per Zenodo metadata; export_job_3435367.zip, 503,947,549 bytes, MD5 76d464a6b656482b7c0594c0cb37fb18; publish_image=false). Filter requires TranskribusMetadata status=GT, single TextRegion, exact 6 lines, 0 unclear tags, and 100% pure Pracalit/Newa Unicode (U+11400-U+1147F) plus whitespace (0 Devanagari, 0 Latin, 0 digits, 0 PUA). Scriptio continua; marginal folio numerals outside the main TextRegion excluded. Byte-for-byte reproducible across two staging runs (draw_sha256 c3170678a40bcd162d7c88e4123ffe2d2a1294b5efa33ef4c66fecff3223c8a9). Visual alignment and watermark-free scan quality checked on folios 0016, 0115, and 0220. Full pinned CHURRO-DS cbeaba69 audit (107 shards / 99,491 rows, peak RSS 3306.34 MB, --require-heldout-perceptual): 286 metadata identifier hits (228 train, 28 dev, 30 test), 351 text identifier hits, 118 script-regex records, 13/40 exact image SHA-256 hits (10 train, 1 dev, 2 test), 3/3 heldout dev/test perceptual matches (0 borderline), 0/338 passage hits, 0/780 intra-draw matches (0 borderline), 0 manifest duplicates. Drawn strictly from the original Zenodo 6967421 deposit. Exclude CHURRO-3B, CHURRO-DS-trained models, Alexander O'Neill's Transkribus PyLaia model (model_id=41561), and any model trained on Zenodo 6967421 / HS. Or. 6414."
     }
   },
-  "readme_sha256": "8ba8f7971e6ca124e336755f6aaa1370c70306a4538dec6ccab5bf24ee8173e0",
+  "readme_sha256": "4f48c396d6563a55b72d881927df98b7549af64d84debbd7724f5cd39e40debb",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -1168,6 +1176,7 @@
     "l47_newnorcia_ngarla.py": "017c4f7b6fe5ff74dc8c19bfaaed7b256cce7118b35bc6788bb3dc43a25693b0",
     "n72_hr_wikisource_print.py": "b892919d15f35f0c2af883e2918ab6bc2f5570887c34391675c1df5645834b4b",
     "n74_hausa_ajami_nana_asmaau.py": "7119255bf341cf4f6cdbb92c013527dd32bbf3c04fc564df7d920deff1354364",
-    "n73_cpgr23_anthology.py": "abd0a7889e61e29f75b4f2d1f8682df5cfb667d15afc64e24c36256350f95bbd"
+    "n73_cpgr23_anthology.py": "abd0a7889e61e29f75b4f2d1f8682df5cfb667d15afc64e24c36256350f95bbd",
+    "n75_newar_vetala.py": "31a48a9b7c99aca64388717065f870a19bea34cc9539bd3995492d33010de9ba"
   }
 }
