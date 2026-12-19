@@ -247,15 +247,18 @@ wrong, up from 31/49 with one wrong. Across the panel the same comparison is 33/
 wrong click after the fix. In that residual case, Vision read the body glyph 3 as 8 and the matcher
 sent it to the printed note 8. The wider route increases tile work if V2 inference is run.
 
-## Post-fix frozen V2 targets replay (in progress: 4/7 books scored)
+## Post-fix frozen V2 targets replay (in progress: 5/7 books scored)
 
 Rebuilt `note_link_vlm_replay` from `HEAD` (`de8af72e0`, including `ea017f92d` and S-281 verification) and
 verified every frozen PDF, Vision evidence, reference (`3fb3abc3...`), model (`mlx-4bit-local`), and config
 (`b0567d9c...`) SHA-256 digest. Reused cached tile replies from `eval-85f895b36/<KEY>/tiles/` and ran the
-remaining 3,778 tiles for `2up-1 (6IUPGATG)` under `mac-heavy-lock.py` (0 Colab CU, $0 API).
+remaining 3,778 tiles for `2up-1 (6IUPGATG)` and 2,283 tiles for `1col-1 (ZPQRHR3N)` under `mac-heavy-lock.py`
+(0 Colab CU, $0 API).
 
 | Book | Arm | Exact | Sampled wrong | Duplicates | Lost fixed | Whole PDF links | Routed pages / tiles | Inference min | Peak GB |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1col-1 | Fixed Vision | 0/7 | 0/0 | 0 | — | 0 | — | — | — |
+| 1col-1 | V2 targets | 0/7 | 0/0 | 0 | 0 | 0 | 176 / 2,283 | 35.17 | 4.833 |
 | 1col-2 | Fixed Vision | 0/5 | 1/1 | 0 | — | 2 | — | — | — |
 | 1col-2 | V2 targets | 0/5 | 0/0 | 0 | 0 | 0 | 18 / 216 | 3.60 | 4.655 |
 | 2up-1 (6IUPGATG) | Fixed Vision | 29/49 | 8/37 | 0 | — | 600 | — | — | — |
@@ -269,6 +272,9 @@ remaining 3,778 tiles for `2up-1 (6IUPGATG)` under `mac-heavy-lock.py` (0 Colab 
   Vision scores **37/49 exact, 0/37 wrong** (8 alternate-copy clicks) and post-fix V2 targets scores
   **48/49 exact (97.96%), 0/48 wrong, 0 duplicates, 0 Vision links lost** (10 alternate-copy clicks; +11
   exact clicks over Fixed Vision, +215 whole-book links: 600 → 815).
-- **Remaining post-fix V2 targets books (3/7):** `1col-1 (ZPQRHR3N)` (2,283 tiles missing), `1col-4 (U7HX5RUZ)`
-  (2,878 tiles missing), and `1col-3 (4FY94YXY)` (3,767 of 3,895 tiles missing). Private resume dir:
+- **`1col-1 (ZPQRHR3N)` localization vs. pairing:** V2 targets raised body-marker recall from `3/7` (Vision)
+  to **`7/7` (`100%` label and center recall)** with `0` wrong links; `0/7` exact clicks reflects safe
+  abstention because the title-only Notes subsections have `0` chapter-scoped definitions mapped.
+- **Remaining post-fix V2 targets books (2/7):** `1col-4 (U7HX5RUZ)` (2,878 tiles missing) and `1col-3
+  (4FY94YXY)` (3,767 of 3,895 tiles missing). Private resume dir:
   `~/Library/Caches/ArchiveSuiteRehearsal/W52.proc-note-link-def-and-router/numbered-endnotes/eval-post-ea017f92d/`.
