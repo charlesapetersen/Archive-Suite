@@ -254,6 +254,26 @@ Photograph documents with a phone companion — **Android** (`ArchiveCapture/`, 
 
 ---
 
+## Primary Function 4: Scanned PDFs Mode (`W52.proc-pdf-*`)
+
+Dedicated whole-PDF workspace for books, articles, and pre-compressed PDFs (such as Internet Archive scans) headed for Zotero or a general PDF reader, rather than Archive Reader.
+
+- **Top-level mode switch (`ContentView.swift`):** `Archival Photos | Scanned PDFs` (`ap.workspace.picker`). Inside `Archival Photos`, the existing `Process Files | Live Capture` picker (`ap.mode.picker`) is unchanged; both modes keep their file lists and in-flight state alive when switching. `ScannedPDFView` shows zero archival-photo chrome (no tagging, segmentation, box/folder labels, preservation copy, or Archive Reader headers).
+- **Independent settings + compact setup wizard (`Settings/ScannedPDFSettings.swift`, `Views/ScannedPDF/ScannedPDFSetupWizard.swift`):** persisted under `DefaultsKeys.scannedPDFSettings` (JSON `Codable`), completely isolated from Archival Photos `DefaultsKeys` / `SettingsLayers`, while sharing Keychain API keys, subscription CLIs, gateways, and managed local models. A 3-step setup wizard runs on first switch to Scanned PDFs (and on demand via `Setup…`), with material presets (`Book scan`, `Newspaper`, `Typescript`, `Photos`).
+- **Whole-PDF engine (`packages/VisionOCRKit/Sources/VisionOCRKit/CompressedDocument.swift`, `OCR/ScannedPDF/ScannedPDFEngine.swift`, `ScannedPDFProcessor.swift`, `ScannedPDFReaderRoute.swift`):**
+  - **Unified Option A readers:** non-Vision readers (and single-file built-in Vision runs with checkpointing) flow through `PageReaders.reader` and `LocalModelSupervisor.serving.withInstalledStage` (one managed model resident at a time), streaming one page at a time inside `autoreleasepool` at the flattener's target DPI. Optional per-page-kind reader overrides (`pageKindReaderTags`) consult `PageKindClassifier.classify`.
+  - **Bundled `visionocr-recognise` helper (`ArchiveProcessor/scripts/bundle-recognise-helper.py`):** built and signed into `ArchiveProcessor.app/Contents/Resources/visionocr-recognise` in Debug and Release (verified by `release/audit-macos-app.py`). Multi-file built-in Vision batches (`concurrency > 1`, >1 file) invoke it via `CompressedDocument.write(..., useHelper: true)`.
+  - **Whole-PDF preservation & standard output:** reuses pre-compressed JBIG2 streams (C37) and textless source drawings (C47), passes born-digital pages through unchanged (C29) before OCR, preserves crop boxes (C23), outlines/bookmarks (C35), and printed page labels (`/PageLabels`), and writes **standard searchable PDFs with no PDF/A-2b (`pdfaid`) XMP** and **zero Archive Reader coupling** (no Finder tags, no `Unread`, no `PDFHeaderCarrier` XMP, no `.archivesuite.json` companion).
+  - **Extract text:** supports `.txt`, `.json`, and `.jsonl` alongside Searchable PDF.
+  - **Extras (all off by default behind `Options`):**
+    - *Keep highlights and notes* (`Annotations.transplant`, verified count and bounds; refuses rotated annotated pages safely).
+    - *Link printed footnotes/endnotes* and *Link printed contents and indexes* (`PDFNoteLinkWriter.linkedCandidate`).
+    - *Split facing-page spreads* (`OCR/ScannedPDF/ScannedPDFSpreads.swift`, `FacingSpreadReviewView`): re-renders and splits only approved 2-up spread pages in LTR/RTL order and splices unsplit pages via `qpdf`; refuses annotated split pages when *Keep highlights and notes* is on.
+    - *Mid-book crash-resume* (`OCR/ScannedPDF/ScannedPDFCheckpoint.swift`): durable per-page journal under `~/Library/Application Support/ArchiveProcessor/ScannedPDFCheckpoints_NoBackup/` keyed by source SHA-256 + byte size + settings/model fingerprint, covering both Option A readers and non-helper built-in Vision runs; deleted only after verified atomic publish.
+- **Verification:** `ArchiveProcessorTests` (`ScannedPDFSettingsTests`, `ScannedPDFEngineTests`, `ScannedPDFSpreadsResumeTests`, `ScannedPDFCloseoutE2ETests`), `VisionOCRKitTests` (`CompressedDocumentTests`), and Tart VM `ArchiveProcessorUITests` (`ScannedPDFSetupWizardUITests`, `ScannedPDFViewUITests`).
+
+---
+
 ## Settings & Tools
 
 - **Settings window (⌘,)** uses the native toolbar at one window size (`Views/SettingsView.swift`) and grouped forms in `Views/Settings/`. Search opens the matching control or group across tabs. Light Settings uses a tinted background behind the grouped controls.

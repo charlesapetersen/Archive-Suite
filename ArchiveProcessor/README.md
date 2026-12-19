@@ -6,10 +6,11 @@ subjects, dates and other archive metadata.
 
 Built for archivists, historians, and researchers working with large digitized document collections.
 
-**Process Files** and **Live Capture** are the two areas of the main window.
+**Archival Photos** (**Process Files** and **Live Capture**) and **Scanned PDFs** are the top-level modes of the main window.
 
-- **Process Files** — drop in images (or a folder) and run OCR + tagging + organization as a batch.
-- **Live Capture** — photograph documents with an **Android or iPhone** companion app and stream them to the Mac; optionally OCR/tag/PDF **each segment as you shoot** so processing finishes with capture.
+- **Archival Photos — Process Files** — drop in images (or a folder) and run OCR + tagging + organization as a batch.
+- **Archival Photos — Live Capture** — photograph documents with an **Android or iPhone** companion app and stream them to the Mac; optionally OCR/tag/PDF **each segment as you shoot** so processing finishes with capture.
+- **Scanned PDFs** — make books, articles, and pre-compressed PDFs searchable (or extract `.txt`/`.json`/`.jsonl` text) for Zotero or a general PDF reader, preserving outlines, crop boxes, printed page numbers, born-digital pages, and pre-compressed JBIG2 streams, with optional annotation preservation, note/contents linking, facing-page spread splitting, and mid-book crash-resume.
 
 Use the **Tools** menu for one-off diagnostics and **Settings** (⌘,) to configure processing and output.
 

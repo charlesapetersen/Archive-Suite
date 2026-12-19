@@ -6,7 +6,7 @@ of thousands of scanned pages.
 
 | App | Role | Does |
 |-----|------|------|
-| **Archive Processor** | *Capture · OCR · Tag* | Import scans or capture with the Android and iPhone companions. Read pages with Apple Vision, downloadable models on your Mac, or a cloud model using your own key. File searchable or image-plus-text PDFs with `.archivesuite.json` catalogue companions. |
+| **Archive Processor** | *Capture · OCR · Tag* | Import scans or capture with the Android and iPhone companions, or switch to **Scanned PDFs** mode for books and articles headed for Zotero. Read pages with Apple Vision, downloadable models on your Mac, or a cloud model using your own key. File searchable or image-plus-text PDFs with `.archivesuite.json` catalogue companions (or clean standalone searchable PDFs / extracted text in Scanned PDFs mode). |
 | **Archive Reader** | *Find · Read · Triage* | Browse PDFs directly from your archive folder. Search OCR text, filter by subject or date, read the scan alongside its text, and update catalogue fields such as quality and read state. |
 | **Archive Notebook** | *Note · Extract · Cite* | Provenance‑first Markdown note‑taking (`.archivenotes` libraries backed by a local SQLite FTS5 index) from the documents you read: notes and extracts keep **durable links** back to the exact source page (surviving moves), Zotero references, folders / smart folders / replication, and full‑text search — designed for 100k notes / 2M words. |
 
