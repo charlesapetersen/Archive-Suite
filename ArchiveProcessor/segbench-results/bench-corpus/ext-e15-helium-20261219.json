@@ -1,0 +1,93 @@
+{
+  "report": "bench-corpus/ext-e15-helium-20261219.md",
+  "model": "gemini-helium-low",
+  "route": "agy-subscription",
+  "selected_pages": 40,
+  "selected_manifest_sha256": "9fb03b2946ed1a306ad867efd05613d87f66e2a2db13589fd198b5e40841c87b",
+  "rows": [
+    {
+      "stratum": "E15",
+      "reader": "Gemini Helium (Low, Antigravity subscription)",
+      "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+      "pages": 40,
+      "with_text": 34,
+      "nes": 0.7864489807683419,
+      "nes_answered": 0.9252340950215787,
+      "median_nes": 0.9944283878424386,
+      "word_f1": 0.8131457653990939,
+      "chrf": 0.8195229837126821,
+      "cer": 0.21690360905769845,
+      "nes_ci95": [
+        0.6627580777692561,
+        0.8965516008590865
+      ],
+      "word_f1_ci95": [
+        0.6913205258304043,
+        0.9129849970237375
+      ],
+      "chrf_ci95": [
+        0.6958285310687374,
+        0.9217261319851668
+      ],
+      "chars_read": 69235,
+      "truth_chars": 81142,
+      "terms_found": 0,
+      "terms": 0,
+      "target_script_pages": 34,
+      "status_counts": {
+        "ok": 34,
+        "copyright_refusal": 6
+      },
+      "report": "bench-corpus/ext-e15-helium-20261219.md"
+    }
+  ],
+  "diagnostics": {
+    "median_word_f1": 0.97708685760952,
+    "median_chrf": 0.9919893997402778,
+    "min_nes": 0.0,
+    "max_nes": 0.998968540484786,
+    "pages_ge_95_nes": 28,
+    "pages_ge_90_nes": 29,
+    "pages_ge_80_nes": 30,
+    "pages_lt_80_nes": 10,
+    "illegible_markers_total": 0,
+    "copyright_refusal_pages": [
+      "scan-08",
+      "scan-21",
+      "scan-27",
+      "scan-31",
+      "scan-33",
+      "scan-35"
+    ]
+  },
+  "scoring": {
+    "prompt_name": "ocr_panel.PROMPT",
+    "prompt_sha256": "2ab7ab039a6e42db6734ad7c7e5a168a60856d3bfb27e02f6c2bef08137aee8d",
+    "parser": "ocr_truth.parse_draft",
+    "profile": "extension-v1",
+    "cer": "Levenshtein edits per normalized reference grapheme, equal page weights",
+    "nes_ci_rounds": 10000,
+    "interval_seed": 52
+  },
+  "spend": {
+    "api_usd": 0.0,
+    "api_cost_fmt": "$0.0000",
+    "colab_cu": 0,
+    "mac_heavy_lock": false
+  },
+  "collection": {
+    "ocr_requests": 40,
+    "cached_reused": 0,
+    "new_requests": 40,
+    "workers": 5,
+    "transport_retries": 0,
+    "image_read_retries": 0,
+    "median_request_s": 43.38,
+    "sum_successful_request_s": 1911.5,
+    "output_tokens": 56535,
+    "quota_checks": 0,
+    "quota_start": null,
+    "quota_end": null,
+    "quota_delta": null
+  }
+}
