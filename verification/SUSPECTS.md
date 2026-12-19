@@ -4236,9 +4236,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/LocalAgentDiscovery.swift` `DirectoryCache` / `scan` (~L12–48); `Views/Settings/SettingsSubscriptionsTab.swift` (~L16–18, L57–62); `Views/Settings/SettingsEstimateFooter.swift` (~L49–51, L208); `ContentView.swift` (~L44–47, L227–229); `Views/OCRView.swift` (~L151–153); `Views/OCRView+OCRRetrySheet.swift` `refreshBackends` (~L78–79, L132–150). Introduced by `1ced5f59b` and `fa4f3c077`.
 - **Would confirm it:** (a) test `SettingsSubscriptionsTab` / `ContentView` with a delayed login-shell `scan()` where the CLI sits only in the login-shell dir and observe stale `"not installed"` after `scan()` finishes; (b) select `"Original reader"` (`nil`) in `OCRRetrySheet` while `scan()` is in flight and observe `selectedID` overwritten when `refreshBackends()` runs.
 - **Would clear it:** `LocalAgentDiscovery` notifies SwiftUI consumers when `scan()` updates `directoryCache` (or views await `scan()`), and `OCRRetrySheet` tracks initial default selection separately from a `nil` user pick.
-- **Status:** `open` · `W49.proc-s355-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s355-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s355-verify (Claude Opus 5.5, independent of Gemini Neon) — confirmed on unpatched `380701408`: (1) `LocalAgentTestDriver` set the cached CLI search directories and no observer was told (`S-355: a changed CLI search path notifies the views` FAIL); (2) `OCRRetrySelectionTests.testARefreshKeepsAnExplicitOriginalReaderPick` failed with the sheet's own fill-if-nil logic extracted unchanged into `OCRRetrySelection`. Fixed: `LocalAgentDiscovery.setCachedDirectories` (and `scan()`) bump a `@MainActor` `LocalAgentDiscovery.Observer.generation` when the directories change; `ContentView`, `OCRView`, `SettingsSubscriptionsTab` and `SettingsEstimateFooter` observe it (the last two also re-read `segmentationRoutes`); `OCRRetrySelection` records a user pick, so a refreshed default never replaces an explicit Original reader. Both checks PASS after the fix.
 
 ### S-356 · `LocalAgentWindowTransport.send` omitted `searchDirectories`, leaving Claude segmentation without login-shell `PATH` on Finder launch
 
@@ -4247,9 +4248,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Segmentation/WindowTransports.swift` `LocalAgentWindowTransport.send` (~L277–279); `OCR/LocalAgentClient.swift` `runAsync` / `runProcess` (~L780, L808). Introduced by `fa4f3c077` (`W49.proc-s318-verify`).
 - **Would confirm it:** run `LocalAgentWindowTransport.send` with Finder `PATH` and a fake `claude` shim whose `#!/usr/bin/env` runtime lives only in a login-shell directory populated by `LocalAgentDiscovery.shared.scan()`; confirmed if the shim fails with command not found.
 - **Would clear it:** `LocalAgentWindowTransport.send` passes `searchDirectories: await LocalAgentDiscovery.shared.scan().directories` (and `runAsync`/`runProcess` default to `LocalAgentDiscovery.currentSearchDirectories()` when `preserveEnvironment == false`).
-- **Status:** `open` · `W49.proc-s355-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s355-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s355-verify (Claude Opus 5.5, independent of Gemini Neon) — confirmed on unpatched `380701408`: a `#!/usr/bin/env fixture-node` shim run through `LocalAgentClient.runAsync` with no explicit directories and a Finder-style `PATH=/usr/bin:/bin` could not find a runtime known only to the cached login-shell scan (`S-356` check FAIL). Fixed: `runAsync`/`runProcess` default `searchDirectories` to `nil` ⇒ `LocalAgentDiscovery.currentSearchDirectories()` (the `preserveEnvironment` path is unchanged), and `LocalAgentWindowTransport.send` passes `await LocalAgentDiscovery.shared.scan().directories` before admitting the paid attempt. Check PASS after the fix.
 
 ### S-357 · `LocalAgentClient.textCompletion` swallows `agy` scratch-directory creation failure (`try?`) and falls back to shared `temporaryDirectory`
 
@@ -4258,6 +4260,7 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/LocalAgentClient.swift` `textCompletion` (~L141–156). Introduced by `fa4f3c077` (`W49.proc-s318-verify`).
 - **Would confirm it:** inspect lines 145–156 or fail directory creation for `config.tool == .gemini` and observe `agy` launched with `currentDirectory == FileManager.default.temporaryDirectory`.
 - **Would clear it:** `textCompletion` throws `OCRError.networkError(...)` when creating the isolated `agy` scratch directory fails, matching `ocr()` and `probe()`.
-- **Status:** `open` · `W49.proc-s355-verify`.
+- **Status:** `fixed` · fixed by `W49.proc-s355-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s355-verify (Claude Opus 5.5, independent of Gemini Neon) — confirmed on unpatched `380701408`: with the `agy` scratch root pointed at a plain file (`LocalAgentClient.testScratchRootOverride`), `textCompletion` for `.gemini` still launched the fake `agy` (its marker file appeared) in the shared temp directory (`S-357` check FAIL). Fixed: `textCompletion` throws `OCRError.networkError` when the isolated directory cannot be made, as `ocr()` and `probe()` already did. Check PASS after the fix.

@@ -265,6 +265,8 @@ struct LocalAgentWindowTransport: WindowTransport {
         for (n, img) in zip(r.pageNumbers, r.images) {
             try img.write(to: dir.appendingPathComponent(WindowPromptRenderer.fileName(n)))
         }
+        // The login-shell PATH, as OCR and Codex segmentation use it, so a `claude` shim finds its runtime (S-356).
+        let directories = await LocalAgentDiscovery.shared.scan().directories
         if checkBilling {
             let current = await ClaudeCLIUsage.shared.refresh(binary: binaryPath, force: true)
             guard current == billing else {
@@ -276,7 +278,8 @@ struct LocalAgentWindowTransport: WindowTransport {
         StageMetrics.current?.call("claude")
         let run = await LocalAgentClient.runAsync(binaryPath: binaryPath, args: Self.arguments(model: r.voter.modelID),
                                                   stdinText: r.prompt, timeout: timeout, currentDirectory: dir,
-                                                  unsetEnvironment: Self.apiCredentialVariables)
+                                                  unsetEnvironment: Self.apiCredentialVariables,
+                                                  searchDirectories: directories)
         let stream = ClaudeStreamOutput.parse(run.stdout)
         let apiKey = stream.billedByAPIKey(billing)
         await PaidRequests.settleClaudeCLI(paidAttempt, usageUSD: stream.notionalUSD, byAPIKey: apiKey,

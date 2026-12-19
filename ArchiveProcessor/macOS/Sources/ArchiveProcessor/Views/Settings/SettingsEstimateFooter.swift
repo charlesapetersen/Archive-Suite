@@ -39,6 +39,8 @@ struct SettingsEstimateFooter: View {
     @AppStorage(OpenRouterListing.defaultsKey) private var openRouterListingData: Data?
     @ObservedObject private var modelStore = ModelSelectionStore.shared
     @ObservedObject private var claudeUsage = ClaudeCLIUsage.shared
+    /// Re-renders when the login-shell CLI scan lands after this view mounted (S-355).
+    @ObservedObject private var agentDiscovery = LocalAgentDiscovery.Observer.shared
     private var localAI = LocalAIObservation()
     @State private var openRouterPricesRead = 0
     @State private var segmentationRoutes = SegmentationRoutes.none
@@ -153,6 +155,7 @@ struct SettingsEstimateFooter: View {
         .accessibilityIdentifier("ap.settings.estimate")
         .onAppear { segmentationRoutes = SegmentationRoutes.currentPreselecting() }
         .onChange(of: chatGPTRoute) { _, _ in segmentationRoutes = SegmentationRoutes.currentPreselecting() }
+        .onChange(of: agentDiscovery.generation) { _, _ in segmentationRoutes = SegmentationRoutes.currentPreselecting() }
         .onReceive(NotificationCenter.default.publisher(for: .apiKeyChanged)) { _ in
             segmentationRoutes = SegmentationRoutes.currentPreselecting()
         }

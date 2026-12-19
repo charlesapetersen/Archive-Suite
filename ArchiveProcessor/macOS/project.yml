@@ -181,6 +181,7 @@ targets:
       - path: Sources/ArchiveProcessor/Views/ReviewWindowPresenter.swift
       - path: Sources/ArchiveProcessor/Views/ArchiveThumbnail.swift
       - path: Sources/ArchiveProcessor/Views/ZoomableImageView.swift
+      - path: Sources/ArchiveProcessor/Views/OCRRetrySelection.swift
       - path: ../ProcessorCore/Tests/ProcessorCoreTests
       - path: Tests/ArchiveProcessorTests/Fixtures
         type: folder

@@ -396,6 +396,48 @@ enum LocalAgentTestDriver {
             LocalAgentDiscovery.setCachedDirectories(nil)
             LocalAgentDiscovery.testFixtureDirectoryOverride = nil
 
+            // S-355: a scan that lands after a view has mounted tells the views to resolve the CLI again.
+            let observer = LocalAgentDiscovery.Observer.shared
+            let generationBefore = observer.generation
+            LocalAgentDiscovery.setCachedDirectories([s318Shims.path])
+            for _ in 0..<50 where observer.generation == generationBefore { try? await Task.sleep(nanoseconds: 20_000_000) }
+            check("S-355: a changed CLI search path notifies the views", observer.generation > generationBefore)
+            LocalAgentDiscovery.setCachedDirectories(nil)
+
+            // S-356: a CLI launched without explicit directories (the Claude segmentation window) still finds a
+            // runtime that only the login-shell scan knows about.
+            let s356Bin = root.appendingPathComponent("s356 bin", isDirectory: true)
+            try? fm.createDirectory(at: s356Bin, withIntermediateDirectories: true)
+            let s356Shim = s356Bin.appendingPathComponent("claude")
+            try? "#!/usr/bin/env fixture-node\necho S356-RUNTIME-FOUND\n".write(to: s356Shim, atomically: true, encoding: .utf8)
+            try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: s356Shim.path)
+            LocalAgentDiscovery.setCachedDirectories([runtimeBin.path])
+            let s356Run = await LocalAgentClient.runAsync(binaryPath: s356Shim.path, args: [], stdinText: "", timeout: 10,
+                                                          environment: ["HOME": root.path, "PATH": "/usr/bin:/bin"])
+            LocalAgentDiscovery.setCachedDirectories(nil)
+            check("S-356: a CLI run without explicit directories uses the login-shell scan's PATH",
+                  s356Run.exitCode == 0 && s356Run.stdout.contains("S356-RUNTIME-FOUND"))
+
+            // S-357: agy's text call never runs in the shared temp directory when its own scratch dir can't be made.
+            let s357Marker = root.appendingPathComponent("s357-launched")
+            let s357Agy = root.appendingPathComponent("s357-agy")
+            try? "#!/bin/sh\ncat >/dev/null\ntouch \"\(s357Marker.path)\"\necho '{}'\n"
+                .write(to: s357Agy, atomically: true, encoding: .utf8)
+            try? fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: s357Agy.path)
+            let s357Blocker = root.appendingPathComponent("s357-not-a-directory")
+            try? Data().write(to: s357Blocker)
+            LocalAgentClient.testScratchRootOverride = s357Blocker
+            var s357Threw = false
+            do {
+                _ = try await LocalAgentClient(config: LocalAgentConfig(tool: .gemini, binaryPath: s357Agy.path))
+                    .textCompletion(prompt: "hello")
+            } catch {
+                s357Threw = true
+            }
+            LocalAgentClient.testScratchRootOverride = nil
+            check("S-357: agy text completion fails closed without its scratch directory",
+                  s357Threw && !fm.fileExists(atPath: s357Marker.path))
+
             // 6. Missing binary → not-found (no spawn, no crash).
             check("binary resolution: invalid explicit override is authoritative",
                   LocalAgentClient.resolveBinaryPath(tool: .claude, override: "/nonexistent/claude-xyz") == nil)

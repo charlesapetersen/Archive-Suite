@@ -40,6 +40,8 @@ struct ContentView: View {
 
     @AppStorage(DefaultsKeys.localAgentTool) private var localAgentTool: LocalAgentTool = .claude
     @AppStorage(DefaultsKeys.localAgentBinaryPath) private var localAgentBinaryPath = ""
+    /// Re-renders when the login-shell CLI scan lands after this view mounted (S-355).
+    @ObservedObject private var agentDiscovery = LocalAgentDiscovery.Observer.shared
 
     private var claudeBinary: String? {
         if KeychainHelper.isHeadlessTestMode && localAgentBinaryPath.isEmpty { return nil }

@@ -6,13 +6,17 @@ import SwiftUI
 struct OCRRetrySheet: View {
     @ObservedObject var processor: OCRProcessor
     @State private var backends: [OCRRetryBackend] = []
-    @State private var selectedID: String?
+    @State private var selection = OCRRetrySelection()
 
     private var originalReader: String {
         processor.activeRunConfig?.gateway?.managedOCR?.model.name ?? processor.retryBackendDescription
     }
 
-    private var selectedBackend: OCRRetryBackend? { backends.first { $0.id == selectedID } }
+    private var selectedID: Binding<String?> {
+        Binding(get: { selection.selectedID }, set: { selection.pick($0) })
+    }
+
+    private var selectedBackend: OCRRetryBackend? { backends.first { $0.id == selection.selectedID } }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -75,7 +79,7 @@ struct OCRRetrySheet: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 8) {
-                Picker("Retry backend", selection: $selectedID) {
+                Picker("Retry backend", selection: selectedID) {
                     Text("Original reader · \(originalReader)").tag(nil as String?)
                     ForEach(OCRRetryBackend.Group.allCases, id: \.self) { group in
                         let choices = backends.filter { $0.group == group }
@@ -142,10 +146,8 @@ struct OCRRetrySheet: View {
             staysOnMac: keepPages?.layer != nil && keepPages?.value.bool == true,
             hasMonthlyLimit: processor.paidRequestScope?.limit != nil)
         // W50.beta2-proc-r5-local-pipeline-parity: the reader that just failed is not the first offer.
-        if selectedID == nil {
-            selectedID = OCRRetryBackend.defaultChoice(
-                among: backends,
-                failures: processor.failedFileIndices.compactMap { processor.jobs.indices.contains($0) ? processor.jobs[$0].result : nil })?.id
-        }
+        selection.offerDefault(OCRRetryBackend.defaultChoice(
+            among: backends,
+            failures: processor.failedFileIndices.compactMap { processor.jobs.indices.contains($0) ? processor.jobs[$0].result : nil })?.id)
     }
 }

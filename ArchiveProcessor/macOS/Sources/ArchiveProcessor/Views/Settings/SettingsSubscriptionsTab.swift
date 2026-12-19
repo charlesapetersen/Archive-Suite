@@ -8,6 +8,8 @@ struct SettingsSubscriptionsTab: View {
     @AppStorage(DefaultsKeys.localAgentBinaryPath) private var localAgentBinaryPath = ""
     @AppStorage(DefaultsKeys.localAgentModel) private var localAgentModel = ""
     @ObservedObject private var claudeUsage = ClaudeCLIUsage.shared
+    /// Re-renders when the login-shell CLI scan lands after this view mounted (S-355).
+    @ObservedObject private var agentDiscovery = LocalAgentDiscovery.Observer.shared
     @State private var localAgentStatus = ""
     @State private var localAgentChecking = false
     @State private var showLocalAgentWizard = false

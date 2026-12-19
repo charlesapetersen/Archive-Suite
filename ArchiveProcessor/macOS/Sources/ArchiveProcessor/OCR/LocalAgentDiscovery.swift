@@ -18,13 +18,24 @@ actor LocalAgentDiscovery {
             return directories
         }
 
-        func set(_ value: [String]?) {
+        /// Returns whether the directories changed.
+        func set(_ value: [String]?) -> Bool {
             lock.lock(); defer { lock.unlock() }
+            guard directories != value else { return false }
             directories = value
+            return true
         }
     }
 
     private nonisolated static let directoryCache = DirectoryCache()
+
+    /// Views that resolve a CLI synchronously observe this, so a scan landing after they mount re-renders them.
+    @MainActor final class Observer: ObservableObject {
+        static let shared = Observer()
+        @Published private(set) var generation = 0
+
+        fileprivate func directoriesChanged() { generation += 1 }
+    }
 
     struct Scan: Sendable {
         let directories: [String]
@@ -43,7 +54,7 @@ actor LocalAgentDiscovery {
             loginPath = Task { await Self.readLoginPath() + Self.defaultSearchDirectories() }
         }
         let directories = await loginPath?.value ?? []
-        Self.directoryCache.set(directories)
+        Self.setCachedDirectories(directories)
         return Scan(directories: directories)
     }
 
@@ -52,7 +63,9 @@ actor LocalAgentDiscovery {
     }
 
     nonisolated static func setCachedDirectories(_ directories: [String]?) {
-        directoryCache.set(directories)
+        if directoryCache.set(directories) {
+            Task { @MainActor in Observer.shared.directoriesChanged() }
+        }
     }
 
     nonisolated static func binary(for tool: LocalAgentTool, override: String,

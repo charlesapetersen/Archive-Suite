@@ -23,6 +23,17 @@ struct LocalAgentClient: Sendable {
     static let textTimeout: TimeInterval = 120
     /// Use the same settings context as the auth probe and as the parent of segmentation's scratch windows.
     static var claudeWorkingDirectory: URL { FileManager.default.temporaryDirectory }
+
+    /// Where `agy`'s per-call scratch directories are made.
+    static var scratchRoot: URL {
+        #if DEBUG
+        if let testScratchRootOverride { return testScratchRootOverride }
+        #endif
+        return FileManager.default.temporaryDirectory
+    }
+    #if DEBUG
+    nonisolated(unsafe) static var testScratchRootOverride: URL?
+    #endif
     /// A `probe()` verification round-trip is prompt-only, but still pays CLI cold-start + one turn, so
     /// it gets a middle ceiling — long enough for a slow first launch, short enough to feel responsive.
     static let probeTimeout: TimeInterval = 60
@@ -140,12 +151,16 @@ struct LocalAgentClient: Sendable {
         }
         var isolatedScratch: URL? = nil
         if config.tool == .gemini {
-            let dir = FileManager.default.temporaryDirectory
+            let dir = Self.scratchRoot
                 .appendingPathComponent("localagent-text-\(UUID().uuidString)", isDirectory: true)
-            if (try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)) != nil {
-                ProcessorScratch.excludeFromBackup(dir)
-                isolatedScratch = dir
+            // Fail closed: agy never runs in the shared temp directory (S-357), as in `ocr()` and `probe()`.
+            do {
+                try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            } catch {
+                throw OCRError.networkError("Could not make a private working folder for the \(config.tool.displayName).")
             }
+            ProcessorScratch.excludeFromBackup(dir)
+            isolatedScratch = dir
         }
         defer { if let isolatedScratch { try? FileManager.default.removeItem(at: isolatedScratch) } }
 
@@ -777,7 +792,7 @@ struct LocalAgentClient: Sendable {
     static func runAsync(binaryPath: String, args: [String], stdinText: String,
                          timeout: TimeInterval, currentDirectory: URL? = nil,
                          unsetEnvironment: [String] = [], environment: [String: String]? = nil,
-                         searchDirectories: [String] = [], preserveEnvironment: Bool = false,
+                         searchDirectories: [String]? = nil, preserveEnvironment: Bool = false,
                          canceller: ProcessCanceller = ProcessCanceller()) async -> CLIRun {
         return await withTaskCancellationHandler {
             await withCheckedContinuation { cont in
@@ -805,7 +820,7 @@ struct LocalAgentClient: Sendable {
     static func runProcess(binaryPath: String, args: [String], stdinText: String,
                            timeout: TimeInterval, currentDirectory: URL? = nil,
                            canceller: ProcessCanceller? = nil, unsetEnvironment: [String] = [],
-                           environment: [String: String]? = nil, searchDirectories: [String] = [],
+                           environment: [String: String]? = nil, searchDirectories: [String]? = nil,
                            preserveEnvironment: Bool = false) -> CLIRun {
         if canceller?.isCancelled == true || activeProcesses.isShuttingDown {
             return CLIRun(exitCode: -1, stdout: "", stderr: "", timedOut: false, spawnFailed: false, cancelled: true)
@@ -822,7 +837,9 @@ struct LocalAgentClient: Sendable {
             proc.environment = env
         } else {
             proc.environment = LocalAgentBinary.environment(environment ?? ProcessInfo.processInfo.environment,
-                binary: binaryPath, home: NSHomeDirectory(), removing: unsetEnvironment, searchDirectories: searchDirectories)
+                binary: binaryPath, home: NSHomeDirectory(), removing: unsetEnvironment,
+                // Nil ⇒ the latest login-shell scan, so a caller that passes none still finds its runtime (S-356).
+                searchDirectories: searchDirectories ?? LocalAgentDiscovery.currentSearchDirectories())
         }
 
         let inPipe = Pipe(), outPipe = Pipe(), errPipe = Pipe()

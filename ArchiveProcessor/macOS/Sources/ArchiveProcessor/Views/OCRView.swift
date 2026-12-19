@@ -146,6 +146,8 @@ struct OCRView: View {
     @AppStorage(DefaultsKeys.localAgentModel) private var localAgentModel: String = ""
     @AppStorage(DefaultsKeys.localAgentBinaryPath) private var localAgentBinaryPath = ""
     @ObservedObject private var claudeUsage = ClaudeCLIUsage.shared
+    /// Re-renders when the login-shell CLI scan lands after this view mounted (S-355).
+    @ObservedObject private var agentDiscovery = LocalAgentDiscovery.Observer.shared
 
     private var claudeBinary: String? {
         ClaudeCLIBilling.binaryPath(tool: localAgentTool, override: localAgentBinaryPath)
@@ -826,6 +828,7 @@ struct OCRView: View {
         .onChange(of: activeChatGPTWindowRoute) { _, route in
             if route != nil { segmentationRoutes = SegmentationRoutes.currentPreselecting() }
         }
+        .onChange(of: agentDiscovery.generation) { _, _ in segmentationRoutes = SegmentationRoutes.currentPreselecting() }
         .onReceive(NotificationCenter.default.publisher(for: .apiKeyChanged)) { _ in
             segmentationRoutes = SegmentationRoutes.currentPreselecting()
             refreshKeyAvailability()
