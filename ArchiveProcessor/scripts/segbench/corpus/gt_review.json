@@ -883,9 +883,17 @@
       "sha256": "a7daf50bf96827bef76e9c0adf780efd55cfc9b5b51f997bb5b2a2fa57f776e7",
       "review_evidence": "40 evenly spaced clean body pages (of 51 qualifying; title P1120111, blanks P1120112/P1120118, and draft-marker pages P1120113/P1120117/P1120138 excluded) from FoNDUE-HTR/FONDUE-DE-MSS-18 (commit ca92a35cca1b, CC BY 2.0 annotations, transcribed by Ch. Riedo and S. Gabay): Ausführlich Musicalisches Protocoll, Luzerner Bibliothek, first half 18th c. (mentions 1725–1726, St. Leodegar in Luzern, St. Gallen). 1,406 lines, 78,125 chars, 33–37 lines/page, 0 PUA codepoints. Visual inspection of 3 pages (P1120114.JPG, P1120140.JPG, P1120167.JPG) confirmed authentic handheld archival photography of German Kurrent handwriting with mixed Latin/Italian Antiqua terms and verso show-through, matching ALTO v4 XML word for word. Pinned CHURRO-DS cbeaba69 audit (107 shards, 99,491 rows, 23,382 German records, 93,600 heldout dev/test perceptual pairs): 0 metadata identifier hits (494 unrelated text hits), 0 passage hits (3,111 anchors), 0 exact image SHA-256 hits, 0 intra-draw matches (780 pairs, 5 borderline), 0 heldout perceptual matches (2 borderline: r=0.4857, 0.0091), 0 manifest duplicates. Exclude FoNDUE-DE-MSS-18-trained Kraken models from scoring on L46.",
       "publisher_work": "https://github.com/FoNDUE-HTR/FONDUE-DE-MSS-18"
+    },
+    "N70": {
+      "gt_origin": "external-human-verified",
+      "publisher": "HTR Winter School 2024 (Ephrem Aboud Ishac, Christine Roughan et al.; Institute for Medieval Research, ÖAW; Zenodo 14714089)",
+      "url_field": "item_url",
+      "host": "zenodo.org",
+      "sha256": "a251e458f98712de9204a5e30457ad255dd40d6f6d3280d823df4b62c09d1396",
+      "review_evidence": "29 single-page folio sides (527 MainZone lines, 25,565 chars, 1953-1999x2338-2385 px) of ÖNB Cod. Syr. 1 (Syriac Gospels in Western Syriac / Serto script, copied in 1545 AD by Moses of Mardin in Vienna), drawn from Zenodo 14714089 (DOI 10.5281/zenodo.14714089, CC BY 4.0 per Zenodo metadata; CITATION.cff lists CC-BY-SA-4.0; page.zip MD5 1e06e5814a3c08daf4e9158289231dc1, images.zip MD5 a890f61ac5caa1a62c141327be56b696; publish_image=false). Deterministically selects all 29 strictly clean folios out of 140: MainZone + optional NumberingZone only (no MarginTextZone, MainZone-gold, or untyped regions), 0 unclear tags, 0 Latin/digits/brackets/PUA in MainZone, >=15 MainZone lines, Syriac letter ratio >=0.999. MainZone lines extracted in PAGE XML ReadingOrder, whitespace-collapsed, NFC-normalized, no vowel dots or qushoyo/rukokho dots (preserving syome and homograph/participle/pronoun dots and original Syriac punctuation). Byte-for-byte reproducible across two staging runs (draw_sha256 7094a1a7a830a228b843e7ed7614cfa8d47eadff93081a478dcd49a0a6dacbde). Visual alignment and watermark-free scan quality checked on folios 0002 (f. 2), 0040 (f. 21), and 0318 (f. 160 colophon). Full pinned CHURRO-DS cbeaba69 audit (107 shards / 99,491 rows, peak RSS 3171.91 MB): 0 Syriac-language records (4 unrelated script-regex hits), 0 metadata identifier hits, 0 text identifier hits, 0/894 passage hits, 0/99,491 image SHA-256 hits, 0/406 intra-draw matches (8 borderline), 0 manifest duplicates, and 0/67,860 heldout dev/test perceptual matches (0 borderline). Exclude Vienna Syriac Gospels and models trained on ÖNB Cod. Syr. 1."
     }
   },
-  "readme_sha256": "b4b15ac1d857c167cfc3e9d347848e1f23e81f87d415973143eca6830b98a33d",
+  "readme_sha256": "eefa9e624cbd560f3be3eb0888b280c72c057d39b7c5d398a1ae7200e2ed36a2",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -1085,6 +1093,7 @@
     "test_src_tapus.py": "6e89a875b7a1cb1301ee387f4663fd4a3e0ae37228e2ecc178ad5e27a9680243",
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
-    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb"
+    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
+    "n70_syriac_onb1.py": "180eb45283676b3fdd5711be4120910fefb80c993d45650b92d0beeb792bb90c"
   }
 }

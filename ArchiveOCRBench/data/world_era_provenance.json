@@ -903,6 +903,13 @@
       "place": "Luzern, Switzerland (Luzerner Bibliothek)",
       "precision": "provenance",
       "basis": "Forty full single-page camera scans of the first-half 18th-century German Kurrent manuscript Ausführlich Musicalisches Protocoll held at Luzerner Bibliothek, from FoNDUE-HTR/FONDUE-DE-MSS-18 (CC BY 2.0 annotations; Ch. Riedo & S. Gabay). Pinned to Luzern, Switzerland (GeoNames 2659811)."
+    },
+    "N70": {
+      "lon": 16.3665,
+      "lat": 48.2063,
+      "place": "Vienna, Austria (Österreichische Nationalbibliothek, Cod. Syr. 1; copied by Moses of Mardin, 1545 AD)",
+      "precision": "provenance",
+      "basis": "Twenty-nine single-page folio sides (527 MainZone lines, 25,565 chars) of ÖNB Cod. Syr. 1 (Syriac Gospels in Western Syriac / Serto script, copied in 1545 AD by Moses of Mardin in Vienna), paired with manually corrected PAGE XML transcriptions from HTR Winter School 2024 (Ephrem Aboud Ishac, Christine Roughan et al.; Zenodo 14714089, DOI 10.5281/zenodo.14714089, CC BY 4.0). Pinned to Vienna (Austrian National Library), where the manuscript was both copied in 1545 and is held."
     }
   }
 }

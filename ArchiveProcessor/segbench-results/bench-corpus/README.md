@@ -3482,3 +3482,35 @@ identifier hits (494 unrelated text hits), **0** passage hits across 3,111 48-ch
 `r=0.0091`). Exclude any `FONDUE-DE-MSS-18`-trained Kraken model from scoring on `L46`.
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-depth-l46-fondue-de18-freeze.md).
+
+### `N70` — Classical Syriac Gospels (`ÖNB Cod. Syr. 1`, 1545 AD, Serto)
+
+**Track 1 (`"track": "breadth"`):** `Classical Syriac · Syrj (Serto) · 1500_1750 · handwriting` (`publish_image: false`).
+First Classical Syriac stratum in ArchiveOCRBench (`mena`, Levant/Mesopotamia literary tradition).
+Twenty-nine strictly clean single-page folio sides (**527 MainZone lines, 25,565 characters**, `1953–1999 × 2338–2385 px`)
+of Vienna, Österreichische Nationalbibliothek, MS **ÖNB Cod. Syr. 1** (Syriac Gospels copied in 1545 AD by
+Moses of Mardin in Vienna), from [`HTR Winter School 2024 — Syriac, ÖNB Cod. Syr. 1`](https://zenodo.org/records/14714089)
+(Ephrem Aboud Ishac, Christine Roughan et al.; Institute for Medieval Research, ÖAW; DOI
+`10.5281/zenodo.14714089`, `CC BY 4.0` per Zenodo metadata; `CITATION.cff` lists `CC-BY-SA-4.0`).
+
+Source archives verified by MD5: `page.zip` (`1e06e5814a3c08daf4e9158289231dc1`) and `images.zip`
+(`a890f61ac5caa1a62c141327be56b696`). Deterministic selection keeps all **29** eligible folios of 140:
+`MainZone` + optional `NumberingZone` only (no `MarginTextZone`, `MainZone-gold`, or untyped regions),
+zero `unclear` tags, zero Latin/digits/brackets/PUA in `MainZone`, `≥15` `MainZone` lines, and Syriac letter
+ratio `≥0.999`. Original-script Syriac Unicode (`MainZone` lines only in PAGE XML `ReadingOrder`, whitespace
+collapsed, NFC-normalized, no vowel dots or qushoyo/rukokho dots, preserving syome, homograph/participle/pronoun
+dots, and original Syriac punctuation). Canonical `gt_integrity.draw_digest`:
+`a251e458f98712de9204a5e30457ad255dd40d6f6d3280d823df4b62c09d1396` (builder `draw_sha256`:
+`7094a1a7a830a228b843e7ed7614cfa8d47eadff93081a478dcd49a0a6dacbde`; byte-equal across two staging runs).
+
+Pinned CHURRO-DS `cbeaba69` audit (`n70-syriac-onb1-churro-audit.json`, 107 shards / 99,491 rows,
+`0` Syriac-language records, `4` unrelated script-regex hits, `67,860` heldout dev/test perceptual pairs,
+peak RSS `3171.91` MB): **0** metadata identifier hits, **0** text identifier hits, **0** passage hits
+across 894 48-char anchors (stride 20), **0** exact image SHA-256 hits across 99,491 records, **0**
+intra-draw matches across 406 pairs (`8` borderline), **0** manifest duplicates, and **0** heldout
+dev/test perceptual matches (`0` borderline). Exclude *Vienna Syriac Gospels* (Transkribus public model)
+and any HTR model trained on ÖNB Cod. Syr. 1 / `HTR-School-Vienna/2024--Syriac` (Zenodo `14714089`).
+
+Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/n70_syriac_onb1.py --page-zip <page.zip> --images-zip <images.zip> --stage <stage> --stratum N70 --count 29`.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-strata-asia-mena-n70-syriac-freeze.md).
