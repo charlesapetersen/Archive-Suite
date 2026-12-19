@@ -863,7 +863,7 @@
       "publisher": "Bilingual Rule of St. Benedict dataset (Malamatenia Vlachou Efstathiou, IRHT; Mark Faulkner & Elisabetta Magnanti, Trinity College Dublin; Zenodo 21242748)",
       "url_field": "reference_url",
       "host": "zenodo.org",
-      "sha256": "c22801e8d42a23515c99629c94cde35823b45c03fcdb2404d3d8805d8095ff53",
+      "sha256": "837307679139105bc8a737561c56faa9ef2271462ee5348f6b5251fc6e893769",
       "review_evidence": "40 single-page, non-scriptural late-10th-century CE (c. 970-999 CE) Old English and Latin parchment folios of Oxford, Corpus Christi College, MS 197 (Digital Bodleian 5d0e482b-2222-455a-b75e-d8ca73e93c6b; oldest surviving witness of Aethelwold's Old English translation of the Regula Sancti Benedicti, interleaved with Latin chapters). Pulled from Zenodo 21242748 (DOI 10.5281/zenodo.21242748, published 2026-07-07, CC BY 4.0): pinned bilingual_RSB_GT.zip MD5 3f428eeac889e21b1a76e473f5ee6195 and BilingualRSB_metadata.csv MD5 e99d9d13a6a59068b76e04538dc3f5c9. Excludes CCCC178 and BL-CTAiv (mid-11th c., post-1000 CE), 14 partial folios (<15 lines), and 27 OCCC197 folios with MUFI PUA glyphs. Keeps all 10 bilingual, all 10 Latin-only, and top 20 Old English-only folios (944 lines: 616 OE + 328 LA; 37,499 chars; 5196x7520 JPEG Q92 from 300 dpi TIFFs; 0 PUA, 0 empty lines, 0 Leiden brackets). Extracted deterministically from eScriptorium ALTO v4 XML in reading order, NBSP/whitespace collapsed per line, NFC-normalized. Pinned CHURRO-DS cbeaba69 audit clean: 0 Old English records, 0 metadata hits, 0/1,406 passage hits, 0/99,491 image-byte hits, 0/780 intra-draw (1 borderline), 0 manifest duplicates, 0/93,600 heldout dev/test perceptual matches (0 borderline), 40 unrelated text_identifier_hits in dta/fraktur. Visual alignment verified on 8r, 32v, and 20r. Exclude models fine-tuned on Zenodo 21242748."
     },
     "N69": {
@@ -940,9 +940,17 @@
       "publisher": "htr_cpgr23 (Maxime Guénette, Mathilde Verstraete, Alix Chagué & Marcello Vitali-Rosati; Canada Research Chair on Digital Textualities, anthologiagraeca.org)",
       "url_field": "reference_url",
       "host": "gitlab.huma-num.fr",
-      "sha256": "39d4909dc6a8c5321899740f2f1a414e8a2815a7b5f70b6439b61a37c47f1501",
+      "sha256": "bcf26360dff117f42c8c03b2f46de7a02c92a09843a73ea3e1733f51d1b005f8",
       "review_evidence": "40 single-page, non-scriptural 10th-century CE (c. 900–1000 CE, Constantinople) Byzantine round minuscule Ancient Greek parchment folios of Codex Heidelbergensis Palatinus graecus 23 (Anthologia Palatina / Greek Anthology; DOI 10.11588/diglit.3449; 1,716 MainZone lines, 60,760 chars; full-res 3242x5052 / 3269x5080 px original JPEGs copied verbatim). Source: htr_cpgr23 (CC BY 4.0; archive htr_cpgr23-master.tar.gz SHA-256 36cce469bb493837c4a3b783990d237c288499faee365c6192891f4ed6955d70). Excludes 4 XMLs without JPGs and 4 folios with 0 MainZone lines; selects the 40 MainZone-bearing folios with the fewest MarginTextZone lines (0–8 excluded). Deterministic extraction: MainZone lines sorted by (VPOS, HPOS), whitespace collapsed, empty lines dropped, NFC-normalized, 0 PUA, preserving σ throughout, middle dot · (U+00B7), and structural marks ⁛ ⋇ ※ ∻. Visual alignment verified on 6 spread folios (174, 187, 202, 215, cpgraec23_0228, cpgraec23_0243). Full pinned CHURRO-DS cbeaba69 audit (107 shards / 99,491 rows, torch-env with pyarrow, peak RSS 3065.27 MB): 40/40 exact image SHA-256 hits (31 train, 4 dev, 5 test), 9/9 heldout matches, 24 metadata hits, 0/2,337 passage hits, 0/780 intra-draw (104 borderline), 0 manifest duplicates. Rule 6: EXCLUDE CHURRO-3B, any CHURRO-DS-trained model, Meleagre HTR models, and any model trained on htr_cpgr23 / CPgr23.",
       "publisher_work": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23"
+    },
+    "E26": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Portuguese Wikisource (!Páginas validadas, ProofreadPage level 4)",
+      "url_field": "reference_url",
+      "host": "pt.wikisource.org",
+      "sha256": "ffaad1fe6754a32f529e52b92ca2e03cf23fde227680aa2952922785af440de5",
+      "review_evidence": "40 public-domain pre-1930 Brazilian Portuguese printed book pages from pt.wikisource.org (ProofreadPage quality level 4, !Páginas validadas, pinned Special:PermanentLink, CC BY-SA 4.0): A arte culinária na Bahia (1928, Salvador, 20 pp.) and A bandeira nacional (1903, São Paulo, 20 pp.); 230 lines/paragraphs, 45,020 chars, NFC-normalized, zero raw wikitext markup. Pinned CHURRO-DS cbeaba69 audit (e26-pt-print-churro-audit.json, 107 shards / 99,491 rows): 0 metadata/text/passage/image-SHA/intra-draw/manifest hits."
     }
   },
   "readme_sha256": "4ab97c0d8a9f8857f213258215180cdef41a8d457fd7b6a86b147f1da0f05a9d",
@@ -970,7 +978,7 @@
     "e21_htromance_italian.py": "69d975574c40ed6448a0c80e16fa182e483dd50b415bf546ed1de392e20cdb0c",
     "e23_fondue_es_print.py": "47845d7316ae26305a9f66987d8e562bdc2b4b4878cb769f2bc4b7368d32df41",
     "enh_ocr_cluster.py": "200197cfc0efcfe5a9b5c27822b8adb1cee39b8e49353ff4f62df77205283a74",
-    "ext_cloud_hydrogen.py": "2ee0c6852c20e30b6f4b495ee5042d5fb3366f387f9856eb21ab18c451f31656",
+    "ext_cloud_hydrogen.py": "a37e9ae253cdf5704fecb838cc495149a6ac4d25d1dfea3e5460b730938870bf",
     "ext_colab_batch.py": "92ec938e513dcd3c4a3916a40536e316d72470d0feef65cc1f01d14ead200f50",
     "ext_paddle_cached.py": "9a3f8dd8ffd730aac81e3091877c44d94ebd7f270c986a3bd9a561830267073e",
     "ext_vision_sweep.py": "f3d93ddf51b31bde3aa4d2fb331790a4c9ed50ea8a6574a8456af8b44286ffc0",
@@ -1103,7 +1111,7 @@
     "test_churro_audit_stream.py": "00835c1ebaa4a16a77708bee20a87ef57d5392eb0a7a2c43b20ceda44d84e381",
     "test_churro_overlap.py": "b88d8ef0976606965cb5f4190140cccbcfbc95d41b37fc36df91799356f543cd",
     "test_common.py": "34c2e9422085c6ab8de56ce9d197e2893619965a3936b88347a375826d12b79f",
-    "test_ext_cloud_hydrogen.py": "f0e8682839d22d98badf28d248e69cef9d7d2fdd5caf4d18ceb48b2de934f325",
+    "test_ext_cloud_hydrogen.py": "c39be27330c9594905e327440793cd8bb49121f11a385ec3aaccabd060e44c29",
     "test_ext_colab_batch_plan.py": "b695ef0b1ce30757dfcaae45da606d9cb52308bcce7ba8bf309fa3f145161eda",
     "test_extension_manifest.py": "fb811501e38e7a3f0f4b43b6a8a676b8e4ad92f37dbcf18291b59cf836e194e8",
     "test_farmshare_expanded_report.py": "b0d807feb8180e13a1b6b6065f3e0b5500f55a8d1ac6e7977b16194c3bc0c687",

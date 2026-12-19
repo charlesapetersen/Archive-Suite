@@ -955,6 +955,13 @@
       "geonames_id": "745044",
       "precision": "regional_anchor",
       "basis": "Forty single-page 10th-century CE (c. 900–1000 CE) Byzantine round minuscule Ancient Greek parchment folios of Codex Heidelbergensis Palatinus graecus 23 (Anthologia Palatina / Greek Anthology; DOI 10.11588/diglit.3449; 1,716 MainZone lines, 60,760 chars), paired with eScriptorium ALTO v4 XML transcriptions from htr_cpgr23 (Guénette, Verstraete, Chagué & Vitali-Rosati, Canada Research Chair on Digital Textualities, CC BY 4.0). Pinned to Constantinople (Istanbul), the manuscript's place of origin."
+    },
+    "L47": {
+      "lon": 116.2133,
+      "lat": -30.9692,
+      "place": "New Norcia, Western Australia, Australia",
+      "precision": "provenance",
+      "basis": "Twenty-three manuscript vocabulary pages (NewNorcia38c-4004..4043, ca. 1864–1868) from Pietro Ferrara's Italian–Ngarla manuscript held in the New Norcia Benedictine Mission Archives (Pilbara WA, AIATSIS W40), distributed via the Nyingarn Repository with NFC-normalized diplomatic transcriptions. Pinned to New Norcia, Western Australia."
     }
   }
 }

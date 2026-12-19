@@ -532,8 +532,8 @@ final class ScannedPDFCloseoutE2ETests: XCTestCase {
     func testE2E5_NonVisionReaderLeavesArchivalPhotosSettingsUntouched() async throws {
         let archivalKeys = ["selectedProvider", "selectedModel", "outputFolderPath", "tagOutput", "useAppleVision"]
         let stdBefore = Dictionary(uniqueKeysWithValues: archivalKeys.map { ($0, UserDefaults.standard.object(forKey: $0) as? String) })
-        let plistPath = scratch.appendingPathComponent("isolated-prefs.plist").path
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: plistPath))
+        let (defaults, suiteName) = ThrowawayDefaults.make("ScannedPDFCloseoutE2ETests")
+        defer { ThrowawayDefaults.discard(suiteName) }
         let archivalSentinels: [String: String] = [
             "selectedProvider": "Google",
             "selectedModel": "gemini-4-hydrogen",

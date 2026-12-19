@@ -156,22 +156,18 @@ enum ProcessFilesTagWarningTestDriver {
               recorder.containerLabelStageWarning == nil)
 
         // S-351: Live Capture's session snapshot carries the reader-language hint with the user's own prompt.
-        let langSuite = "ap-tagwarn-langs-\(UUID().uuidString)"
-        if let d = UserDefaults(suiteName: langSuite) {
-            d.set(["ja"], forKey: DefaultsKeys.readerLanguages)
-            d.set("Keep marginalia.", forKey: DefaultsKeys.customOCRPrompt)
-            d.set(true, forKey: DefaultsKeys.useAppleVision)
-            let live = SessionProcessingConfig.fromDefaults(d, allowCredentialInteraction: false).customOCRPrompt
-            check("S-351 Live Capture's snapshot carries the language hint and the user's prompt",
-                  live.contains("Japanese") && live.contains("Keep marginalia."))
-            d.removeObject(forKey: DefaultsKeys.readerLanguages)
-            check("S-351 with no languages Live Capture keeps the user's prompt unchanged",
-                  SessionProcessingConfig.fromDefaults(d, allowCredentialInteraction: false).customOCRPrompt
-                    == "Keep marginalia.")
-            UserDefaults.standard.removePersistentDomain(forName: langSuite)
-        } else {
-            check("S-351 a scratch defaults suite opens", false)
-        }
+        let (d, langSuite) = ThrowawayDefaults.make("ap-tagwarn-langs")
+        defer { ThrowawayDefaults.discard(langSuite) }
+        d.set(["ja"], forKey: DefaultsKeys.readerLanguages)
+        d.set("Keep marginalia.", forKey: DefaultsKeys.customOCRPrompt)
+        d.set(true, forKey: DefaultsKeys.useAppleVision)
+        let live = SessionProcessingConfig.fromDefaults(d, allowCredentialInteraction: false).customOCRPrompt
+        check("S-351 Live Capture's snapshot carries the language hint and the user's prompt",
+              live.contains("Japanese") && live.contains("Keep marginalia."))
+        d.removeObject(forKey: DefaultsKeys.readerLanguages)
+        check("S-351 with no languages Live Capture keeps the user's prompt unchanged",
+              SessionProcessingConfig.fromDefaults(d, allowCredentialInteraction: false).customOCRPrompt
+                == "Keep marginalia.")
 
         // S-120: exercise the completion summary's formatter and the actual opt-in run log.
         let firstFolder = tmp.appendingPathComponent("dirA", isDirectory: true)

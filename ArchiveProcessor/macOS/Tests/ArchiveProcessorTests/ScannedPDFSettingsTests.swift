@@ -11,12 +11,13 @@ final class ScannedPDFSettingsTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        suiteName = "ScannedPDFSettingsTests-\(UUID().uuidString)"
-        defaults = UserDefaults(suiteName: suiteName)
+        let pair = ThrowawayDefaults.make("ScannedPDFSettingsTests")
+        defaults = pair.defaults
+        suiteName = pair.name
     }
 
     override func tearDown() {
-        defaults.removePersistentDomain(forName: suiteName)
+        ThrowawayDefaults.discard(suiteName)
         defaults = nil
         super.tearDown()
     }

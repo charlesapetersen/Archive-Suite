@@ -177,6 +177,7 @@ targets:
       - path: Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFCheckpoint.swift
       - path: Sources/ArchiveProcessor/Views/ScannedPDF/ScannedPDFPromptSlot.swift
       - path: Sources/ArchiveProcessor/Models/DefaultsKeys.swift
+      - path: Sources/ArchiveProcessor/Models/ThrowawayDefaults.swift
       - path: Sources/ArchiveProcessor/Views/ProcessingStageMeter.swift
       - path: Sources/ArchiveProcessor/Views/ReviewWindowPresenter.swift
       - path: Sources/ArchiveProcessor/Views/ArchiveThumbnail.swift

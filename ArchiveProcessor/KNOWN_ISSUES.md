@@ -14,13 +14,13 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
   mid-run quit at once, leaving Vision OCR's reader, jbig2 and qpdf running and the staging folder behind; a run's
   question could appear over Archival Photos from the hidden view (S-340, S-341). Fixed by `W49.proc-s340-verify`:
   the menus act on the mode shown, a quit asks, stops the run and waits for it to clean up, budgeted children are
-  adopted on the run's control, and run questions show only in Scanned PDFs (bringing it back when asked).
+  adopted on the run's control, and run questions show only in Scanned PDFs (bringing it back when asked). (accepted: fixed history)
 - Left over (fixed by `W49.proc-s340-residuals`): Import Institutional Compute Text… is now disabled in Scanned PDFs
   via `.focusedSceneValue(\.canImportInstitutionalCompute, …)`; quitting while both a Files run and a Scanned PDFs
   run work (either Quit Now or Quit When Pages Are Saved) now waits for `ScannedPDFProcessor.stopAllForQuit` to clean
   up its `.scannedpdf-*` staging folder before terminating (`ProcessorQuitCoordinator`); and a Scanned PDFs run
   question asked while an Archival Photos sheet is up now defers and retries once that window's sheet closes
-  (`ScannedPDFAttentionGate`).
+  (`ScannedPDFAttentionGate`). (accepted: fixed history)
 
 ## FIXED (2026-12-18) — Scanned PDFs mode cannot resume a file the built-in reader was reading
 
