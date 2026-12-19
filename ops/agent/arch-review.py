@@ -38,7 +38,7 @@ EVAL_SEED_AT = 1796227200.0     # 2026-12-02T16:00:00Z (today's sweep already ra
 
 SURVEY_GATE = "W52.bench-external-survey-due"
 SURVEY_ITEM = "W52.bench-external-survey"
-SURVEY_CADENCE_DAYS = 1         # Owner, 2026-12-16: run external benchmark survey at most once per 24h
+SURVEY_CADENCE_DAYS = 7         # Owner, 2026-12-19: weekly external benchmark survey cadence (was daily)
 
 STORAGE_AUDIT_GATE = "W52.ops-storage-safety-audit-due"
 STORAGE_AUDIT_ITEM = "W52.ops-storage-safety-audit"
@@ -327,7 +327,7 @@ def eval_done(env):
 
 def survey_done(env):
     _write_json(env, "survey-last.json", {"at": env.now})
-    print("external-survey: recorded pass completion; next due in %d day" % SURVEY_CADENCE_DAYS)
+    print("external-survey: recorded pass completion; next due in %d days" % SURVEY_CADENCE_DAYS)
     return 0
 
 
