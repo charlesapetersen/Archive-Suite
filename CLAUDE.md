@@ -71,8 +71,7 @@ The whole per-change checklist in one place, so no rule hides inside a longer se
    green unit run is never evidence that anything *drew*.
    **Anything visual → [`AGENTS.md`](AGENTS.md) §*GUI verification*, which is CANONICAL for it** — the triage
    table (read-the-code vs headless render guard vs off-screen Tart VM vs genuinely-owner-only), the TCC
-   state, and every layer that blocks the host screen. Deliberately not restated here: it was maintained in
-   both files, which is how the copies drift. Two consequences bear on this step — a **view / PDF-render**
+   state, and every layer that blocks the host screen. Not restated here, to avoid drift. Two consequences bear on this step — a **view / PDF-render**
    change needs a headless render guard (`RenderProbe` / `DocumentRenderGuardTests`), because XCUITest sees
    the accessibility tree and not pixels; and **the owner's screen is theirs**, so an unattended session may
    not draw on it at all (`.claude/hooks/no-host-gui.sh` enforces it mechanically).
