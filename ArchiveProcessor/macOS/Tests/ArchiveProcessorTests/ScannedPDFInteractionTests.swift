@@ -289,6 +289,7 @@ final class ScannedPDFInteractionTests: XCTestCase {
     /// run it, not leave it skipped and do nothing, or run only another file that happened to be queued.
     func testResumingASkippedUnfinishedFileQueuesItAgainAndRuns() async throws {
         let unfinished = try bornDigital("unfinished.pdf")
+        let alsoSkipped = try bornDigital("also-skipped.pdf")
         let other = try pdf("other.pdf")
         let ran = Count()
         let processor = ScannedPDFProcessor(
@@ -299,30 +300,31 @@ final class ScannedPDFInteractionTests: XCTestCase {
             },
             checkpoints: nil
         )
-        var answers: [ScannedPDFProcessor.DigitalTextChoice] = [.skip, .proceed]
+        var answers: [ScannedPDFProcessor.DigitalTextChoice] = [.skip, .skip, .proceed]
         processor.digitalTextPrompt = { _ in answers.isEmpty ? .skip : answers.removeFirst() }
         var s = settings()
         s.warnDigitalText = true
-        processor.add([unfinished])
+        processor.add([unfinished, alsoSkipped])
         processor.start(settings: s)
         await processor.waitUntilFinished()
-        XCTAssertEqual(processor.jobs.map(\.status), [.skipped])
+        XCTAssertEqual(processor.jobs.map(\.status), [.skipped, .skipped])
         XCTAssertEqual(ran.current, 0)
 
         // A plain add (a drop, Add…) leaves the user's skip as it is (S-338); another file is waiting in the queue.
         processor.add([unfinished, other])
-        XCTAssertEqual(processor.jobs.map(\.status), [.skipped, .queued])
+        XCTAssertEqual(processor.jobs.map(\.status), [.skipped, .skipped, .queued])
 
-        // What resumeUnfinishedRuns() does.
+        // What resumeUnfinishedRuns() does, for the one file with an unfinished journal.
         let added = await processor.resumeCollecting([unfinished])
         XCTAssertTrue(added)
-        XCTAssertEqual(processor.jobs.count, 2, "no duplicate row")
-        XCTAssertEqual(processor.jobs.map(\.status), [.queued, .queued], "the skipped unfinished file is queued again")
+        XCTAssertEqual(processor.jobs.count, 3, "no duplicate row")
+        XCTAssertEqual(processor.jobs.map(\.status), [.queued, .skipped, .queued],
+                       "the skipped unfinished file is queued again; a skipped file not being resumed stays skipped")
         XCTAssertEqual(processor.jobs[0].message, "", "its skip message is cleared")
         processor.start(settings: s)
         await processor.waitUntilFinished()
         XCTAssertEqual(ran.current, 2, "the unfinished file runs, not only the other one")
-        XCTAssertEqual(processor.jobs.map(\.status), [.succeeded, .succeeded])
+        XCTAssertEqual(processor.jobs.map(\.status), [.succeeded, .skipped, .succeeded])
     }
 }
 #endif

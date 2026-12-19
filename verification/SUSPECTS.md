@@ -4385,9 +4385,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/ContentView.swift` `.onChange(of: workspace)` (~L246–256), `.sheet(isPresented: $showsScannedPDFWizard)` (~L260–265), `onNeedsAttention` (~L391); `Views/ScannedPDF/ScannedPDFView.swift` `shownWhileActive` (~L191–202), `wireCallbacks` (~L573–608). Introduced by `f18e56d18`, exposed as a live sheet collision by `176659509` and `95da5c16c`.
 - **Would confirm it:** leave `hasCompletedSetup == false`, start a Scanned PDFs run, switch `workspace` to `.archivalPhotos`, trigger `onNeedsAttention` (or switch back to `.scannedPDFs`), and observe `showsScannedPDFWizard` becoming `true` while `scannedPDFProcessor.isRunning == true` and competing with the active run prompt.
 - **Would clear it:** do not auto-open `ScannedPDFSetupWizard` in `ContentView.onChange(of: workspace)` while `scannedPDFProcessor.isRunning` (or while a prompt is pending), and never open it on an automatic `onNeedsAttention` switch back to a running batch.
-- **Status:** `open` · queued `W49.proc-s368-verify` `(agent: !gemini)`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s368-verify` (2026-12-19).
 - **History:**
   - 2026-12-19 W49.proc-arch-review — raised.
+  - 2026-12-19 W49.proc-s368-verify (Claude Opus 5.5) — confirmed failing-first: `testSetupWizardStaysClosedWhileARunWaitsOnItsQuestion` (ContentView's arrival rule, extracted unchanged as `ScannedPDFSetupWizardPolicy.opensOnArrival`, said to open the wizard while a run waited on its question). Reproduced in the Tart VM with the rule reverted: the run's question came forward first, SwiftUI queued the wizard behind it, and the wizard opened over the running batch the moment the question closed (UI hierarchy at failure: `ap.scannedPDF.wizard` sheet up beside a live `ap.scannedPDF.cancel`). Fixed: `opensOnArrival` is `!hasCompletedSetup && !isRunning`, so neither `onNeedsAttention` nor a hand switch back opens it over a run. VM XCUITest `testRunQuestionKeepsSetupClosedAndResumeRequeuesASkippedFile` passes.
 
 ### S-369 · `"Resume unfinished…"` silently no-ops (or runs unrelated files) when an unfinished PDF is already listed in `processor.jobs` as `.skipped`
 
@@ -4396,9 +4397,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFProcessor.swift` `add(_ intake:)` (~L162–177, specifically L169), `prepare` (~L459–465); `Views/ScannedPDF/ScannedPDFView.swift` `resumeUnfinishedRuns` (~L690–703). Introduced by `ca74b3364` / `d67eb8e92` (`W49.proc-s337-verify`).
 - **Would confirm it:** hold a `.skipped` job in `processor.jobs` whose URL matches an unfinished checkpoint journal, invoke `addCollecting([url])` / `resumeUnfinishedRuns()`, and observe that the job stays `.skipped` rather than returning to `.queued`.
 - **Would clear it:** include `.skipped` among the statuses `add(_ intake:)` re-queues when the user explicitly adds or resumes that file (or re-queue unfinished URLs explicitly in `resumeUnfinishedRuns()`).
-- **Status:** `open` · queued `W49.proc-s368-verify` `(agent: !gemini)`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s368-verify` (2026-12-19).
 - **History:**
   - 2026-12-19 W49.proc-arch-review — raised.
+  - 2026-12-19 W49.proc-s368-verify (Claude Opus 5.5) — confirmed failing-first: `testResumingASkippedUnfinishedFileQueuesItAgainAndRuns` on the unpatched Resume path left the skipped file `.skipped` and the next run processed only the other queued file (1 engine run, not 2). Fixed: `ScannedPDFProcessor.resumeCollecting` (called by "Resume unfinished…") also re-queues a listed `.skipped` file; a plain add still leaves a skipped file as it is (S-338). The VM XCUITest walks the whole case (stop partway with page 1 journalled, skip at the question, "Unfinished run … (1 of 6 pages read)" with Start disabled, Resume asks the question again).
 
 ### S-370 · Unavailable (non-grayed) page-kind override readers bypass Start, Retry Failed, and warning guards in `ScannedPDFView`
 

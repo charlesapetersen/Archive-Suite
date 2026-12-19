@@ -275,5 +275,81 @@ final class ScannedPDFViewUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Password needed"].exists, app.debugDescription)
         takeShot(app, name: "s339-3-password-applied")
     }
+
+    /// W49.proc-s368-verify. S-368: with setup never completed, a run's selectable-text question asked while Archival
+    /// Photos is shown brings Scanned PDFs back with the question's sheet, and the Setup Wizard does not open over the
+    /// run, then or when the user switches away and back. S-369: a file stopped partway and then skipped at that question
+    /// is queued again and run by "Resume unfinished…". The stand-in reader (`-APUITestScannedPDFSlowReader`) reads page
+    /// 1 at once, page 2 after 15 seconds and later pages after 300 (until Cancel); the second file asks the question.
+    func testRunQuestionKeepsSetupClosedAndResumeRequeuesASkippedFile() throws {
+        let app = launch(reset: true, extra: ["-APUITestScannedPDFDigitalPair", "-APUITestScannedPDFSlowReader"])
+        defer { app.terminate() }
+
+        // 1. First use opens the wizard; Cancel leaves setup incomplete.
+        let workspacePicker = element(app, "ap.workspace.picker")
+        XCTAssertTrue(workspacePicker.waitForExistence(timeout: 30), app.debugDescription)
+        workspacePicker.radioButtons["Scanned PDFs"].firstMatch.click()
+        let wizard = element(app, "ap.scannedPDF.wizard")
+        XCTAssertTrue(wizard.waitForExistence(timeout: 15), app.debugDescription)
+        element(app, "ap.scannedPDF.wizard.cancel").click()
+        XCTAssertTrue(wizard.waitForNonExistence(timeout: 10))
+
+        // 2. Add the pair and start; switch to Archival Photos while the first file reads.
+        element(app, "ap.scannedPDF.chooseFiles").click()
+        let fileCount = element(app, "ap.scannedPDF.fileCount")
+        XCTAssertTrue(fileCount.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(label(fileCount).contains("2 PDFs"), label(fileCount))
+        let start = element(app, "ap.scannedPDF.start")
+        XCTAssertTrue(start.isEnabled, app.debugDescription)
+        start.click()
+        let cancel = element(app, "ap.scannedPDF.cancel")
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10), app.debugDescription)
+        workspacePicker.radioButtons["Archival Photos"].firstMatch.click()
+        XCTAssertTrue(element(app, "ap.mode.picker").waitForExistence(timeout: 10))
+
+        // 3. The second file's question brings Scanned PDFs back with its sheet, and no wizard.
+        let question = app.staticTexts["This PDF already has selectable text"].firstMatch
+        XCTAssertTrue(question.waitForExistence(timeout: 90), "the run's question comes forward\n" + app.debugDescription)
+        XCTAssertFalse(wizard.waitForExistence(timeout: 3), "S-368: the Setup Wizard opened over the running batch")
+        XCTAssertTrue(question.exists, "S-368: the run's question was displaced")
+        takeShot(app, name: "s368-1-question-not-wizard")
+        app.buttons["Process"].firstMatch.click()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 10))
+        // Unfixed, the wizard queued behind the question opened the moment it closed, over the running batch.
+        XCTAssertFalse(wizard.waitForExistence(timeout: 3), "S-368: the Setup Wizard opened once the question closed")
+
+        // 4. Switching away and back while the run reads its last page: still no wizard.
+        workspacePicker.radioButtons["Archival Photos"].firstMatch.click()
+        XCTAssertTrue(element(app, "ap.mode.picker").waitForExistence(timeout: 10))
+        workspacePicker.radioButtons["Scanned PDFs"].firstMatch.click()
+        XCTAssertFalse(wizard.waitForExistence(timeout: 3), "S-368: the Setup Wizard opened on returning to a run")
+        XCTAssertTrue(cancel.exists, "the run is still going\n" + app.debugDescription)
+        takeShot(app, name: "s368-2-return-no-wizard")
+
+        // 5. Stop it partway: page 1 is journalled, so the mode offers to resume it.
+        cancel.click()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 60), app.debugDescription)
+        let banner = element(app, "ap.scannedPDF.resumeBanner")
+        XCTAssertTrue(banner.waitForExistence(timeout: 15), "an unfinished run is offered\n" + app.debugDescription)
+
+        // 6. Retry, and skip it at the question: it is listed as skipped and its journal stays.
+        let retry = element(app, "ap.scannedPDF.retryFailed")
+        XCTAssertTrue(retry.waitForExistence(timeout: 10), app.debugDescription)
+        retry.click()
+        XCTAssertTrue(question.waitForExistence(timeout: 30), app.debugDescription)
+        app.buttons["Skip"].firstMatch.click()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(banner.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertFalse(start.isEnabled, "nothing else is queued")
+        takeShot(app, name: "s369-1-skipped-unfinished")
+
+        // 7. "Resume unfinished…" queues the skipped file and runs it: its question is asked again.
+        element(app, "ap.scannedPDF.resumeButton").click()
+        XCTAssertTrue(question.waitForExistence(timeout: 30),
+                      "S-369: Resume unfinished… left the skipped file skipped and did nothing\n" + app.debugDescription)
+        takeShot(app, name: "s369-2-resumed")
+        app.buttons["Skip"].firstMatch.click()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 30), app.debugDescription)
+    }
 }
 #endif
