@@ -40076,6 +40076,38 @@
     "pages": 39
    },
    {
+    "stratum": "E20",
+    "language": "German",
+    "script": "Latn",
+    "era": "1938\u20131946 (WWII & postwar German archival typescripts)",
+    "kind": "Typewritten German archival deportation report (Die Nisko-Deportationen, 1939)",
+    "pages": 5
+   },
+   {
+    "stratum": "E20",
+    "language": "German",
+    "script": "Latn",
+    "era": "1938\u20131946 (WWII & postwar German archival typescripts)",
+    "kind": "Typewritten German archival report (BeGrenzte Flucht, 1938)",
+    "pages": 5
+   },
+   {
+    "stratum": "E20",
+    "language": "German",
+    "script": "Latn",
+    "era": "1938\u20131946 (WWII & postwar German archival typescripts)",
+    "kind": "Typewritten German archival testimony protocol (Early Holocaust Testimony, 1945\u20131946)",
+    "pages": 4
+   },
+   {
+    "stratum": "E20",
+    "language": "German",
+    "script": "Latn",
+    "era": "1938\u20131946 (WWII & postwar German archival typescripts)",
+    "kind": "Typewritten German eyewitness testimony (Wiener Holocaust Library / Early Holocaust Testimony, 1938\u20131946)",
+    "pages": 26
+   },
+   {
     "stratum": "E3",
     "language": "English",
     "script": "Latn",
@@ -40530,6 +40562,14 @@
     "era": "ca. 1908",
     "kind": "handwritten",
     "pages": 40
+   },
+   {
+    "stratum": "L42",
+    "language": "Dutch",
+    "script": "Latn",
+    "era": "18th\u201319th century (1755\u20131845)",
+    "kind": "Handwritten colonial archival manuscript",
+    "pages": 32
    },
    {
     "stratum": "N10",
@@ -42642,6 +42682,62 @@
     "report": "bench-corpus/ext-b27-paddle-l23-20261217.md"
    },
    {
+    "stratum": "E19",
+    "reader": "OvisOCR3 (Colab T4)",
+    "setting": "T4 High-RAM float16, vLLM whole page",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.6713148516228962,
+    "word_f1": 0.5739404333996659,
+    "chars_read": 36025,
+    "truth_chars": 19728,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.6134183964396596,
+     0.7224127121131187
+    ],
+    "word_f1_ci95": [
+     0.522935146059084,
+     0.6171193907281811
+    ],
+    "median_nes": 0.6765734265734266,
+    "cap_pages": 1,
+    "error_pages": 0,
+    "non_cap_nes": 0.6879110372636311,
+    "non_cap_word_f1": 0.5884935794663186,
+    "wall_seconds": 328.5,
+    "report": "bench-corpus/ext-b28-ov-e19-n53-20261218.md"
+   },
+   {
+    "stratum": "N53",
+    "reader": "OvisOCR3 (Colab T4)",
+    "setting": "T4 High-RAM float16, vLLM whole page",
+    "pages": 20,
+    "with_text": 20,
+    "nes": 0.41793697042817934,
+    "word_f1": 0.1253016882165287,
+    "chars_read": 23489,
+    "truth_chars": 20536,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.33220008627910536,
+     0.5075053895424325
+    ],
+    "word_f1_ci95": [
+     0.07226918307400497,
+     0.18218478623412068
+    ],
+    "median_nes": 0.298728813559322,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.41793697042817934,
+    "non_cap_word_f1": 0.1253016882165287,
+    "wall_seconds": 118.99,
+    "report": "bench-corpus/ext-b28-ov-e19-n53-20261218.md"
+   },
+   {
     "stratum": "N58",
     "reader": "PaddleOCR-VL-1.6 (Colab T4)",
     "setting": "vLLM greedy, T4 Std, 8192 max",
@@ -43144,6 +43240,90 @@
     "non_cap_word_f1": 0.46478541405661195,
     "wall_seconds": 72.17,
     "report": "bench-corpus/ext-b3-ovlo-20261217.md"
+   },
+   {
+    "stratum": "L40",
+    "reader": "OvisOCR3 (Colab T4)",
+    "setting": "T4 High-RAM float16, vLLM whole page",
+    "pages": 32,
+    "with_text": 32,
+    "nes": 0.9666666038070391,
+    "word_f1": 0.9301814036612431,
+    "chars_read": 42721,
+    "truth_chars": 42079,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.9536979663891907,
+     0.9779877689153201
+    ],
+    "word_f1_ci95": [
+     0.915315203854634,
+     0.942766300314235
+    ],
+    "median_nes": 0.9834254143646409,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.9666666038070391,
+    "non_cap_word_f1": 0.9301814036612431,
+    "wall_seconds": 369.79,
+    "report": "bench-corpus/ext-b30b-l40-ov-20261218.md"
+   },
+   {
+    "stratum": "L41",
+    "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+    "setting": "vLLM greedy, T4 Std, 8192 max",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9258914925849444,
+    "word_f1": 0.857031162362056,
+    "chars_read": 10674,
+    "truth_chars": 10787,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.916341630813559,
+     0.9352030283749844
+    ],
+    "word_f1_ci95": [
+     0.8353251246780893,
+     0.8782128952546309
+    ],
+    "median_nes": 0.927007299270073,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.9258914925849444,
+    "non_cap_word_f1": 0.857031162362056,
+    "wall_seconds": 62.02,
+    "report": "bench-corpus/ext-b31-paddle-l41-n59-20261218.md"
+   },
+   {
+    "stratum": "N59",
+    "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+    "setting": "vLLM greedy, T4 Std, 8192 max",
+    "pages": 21,
+    "with_text": 21,
+    "nes": 0.1352140793843588,
+    "word_f1": 0.019803131733402486,
+    "chars_read": 28291,
+    "truth_chars": 7848,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.07192782838349215,
+     0.20732417548734627
+    ],
+    "word_f1_ci95": [
+     0.006151201223228244,
+     0.036624667438730864
+    ],
+    "median_nes": 0.02604166666666663,
+    "cap_pages": 2,
+    "error_pages": 0,
+    "non_cap_nes": 0.14695431783075785,
+    "non_cap_word_f1": 0.021573313483678535,
+    "wall_seconds": 90.11,
+    "report": "bench-corpus/ext-b31-paddle-l41-n59-20261218.md"
    },
    {
     "stratum": "E17",
@@ -45670,6 +45850,40 @@
     "report": "bench-corpus/ext-e2-hydrogen-20261217.md"
    },
    {
+    "stratum": "E20",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9686725883222683,
+    "nes_answered": 0.9686725883222683,
+    "median_nes": 0.9850830760258527,
+    "word_f1": 0.9538839375067285,
+    "chrf": 0.976563198726242,
+    "cer": 0.03407367502949542,
+    "nes_ci95": [
+     0.9543504642617844,
+     0.9806277173533928
+    ],
+    "word_f1_ci95": [
+     0.9447409591891819,
+     0.9625248013960443
+    ],
+    "chrf_ci95": [
+     0.972257843668447,
+     0.9805829441137351
+    ],
+    "chars_read": 83169,
+    "truth_chars": 81989,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    },
+    "report": "bench-corpus/ext-e20-hydrogen-20261218.md"
+   },
+   {
     "stratum": "E3",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Panel prompt, low effort",
@@ -46630,6 +46844,40 @@
      "ok": 40
     },
     "report": "bench-corpus/ext-l41-hydrogen-20261218.md"
+   },
+   {
+    "stratum": "L42",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 32,
+    "with_text": 32,
+    "nes": 0.8582476693932273,
+    "nes_answered": 0.8582476693932273,
+    "median_nes": 0.8943553841991342,
+    "word_f1": 0.8851826516457015,
+    "chrf": 0.8484831882497523,
+    "cer": 0.1424409575550143,
+    "nes_ci95": [
+     0.8055071628843844,
+     0.9024601165323201
+    ],
+    "word_f1_ci95": [
+     0.8578759199094163,
+     0.9100006363182951
+    ],
+    "chrf_ci95": [
+     0.81959838381077,
+     0.8763055821904383
+    ],
+    "chars_read": 52387,
+    "truth_chars": 52173,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 32,
+    "status_counts": {
+     "ok": 32
+    },
+    "report": "bench-corpus/ext-l42-hydrogen-20261218.md"
    },
    {
     "stratum": "N10",
@@ -72644,8 +72892,18 @@
       "completion": 1.0,
       "metric": "answered"
      },
-     "best_local": null,
-     "best_app_local": null,
+     "best_local": {
+      "nes": 67.13,
+      "reader": "OvisOCR3 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 67.13,
+      "reader": "OvisOCR3 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -72662,10 +72920,17 @@
         "metric": "answered"
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 67.13,
+        "reader": "OvisOCR3 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
+     "cloud_local_gap": 7.03,
      "verdict": "both_struggle",
      "note": "Forty full pages (forty distinct writers) of handwritten French WWI soldiers\u2019 wills (1898\u20131918) from batch-2 of the Archives nationales Testaments de Poilus project (CREMMA-AN-TestamentDePoilus, Zenodo DOI 10.5281/zenodo.10177106, CC BY 4.0). Track 2 depth stratum. CHURRO-DS draws on cremma-testament, so CHURRO-trained and CREMMA-Testaments-trained models are excluded here.",
      "source_links": [
@@ -72992,6 +73257,400 @@
      ],
      "licences": [
       "CREMMA-AN-TestamentDePoilus (Archives nationales / ALMAnaCH Inria Paris / Centre Jean Mabillon; Chagu\u00e9, Cl\u00e9rice, Mazoue & Van Kote; Zenodo 10.5281/zenodo.10177106): Creative Commons Attribution 4.0 International (CC BY 4.0)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "E20",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1938\u20131946",
+     "script": "Latin",
+     "languages": "German",
+     "kind": "Archival WWII & postwar typescripts",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "AT",
+      "CZ",
+      "GB"
+     ],
+     "place": "Vienna, Austria (with Prague & London archival holdings)",
+     "place_precision": "regional_anchor",
+     "place_basis": "Forty full single-page German archival typescripts (1938\u20131946: 5 BeGrenzte Flucht reports, 5 Die Nisko-Deportationen reports, 4 Jewish Museum in Prague protocols, and 26 Wiener Holocaust Library eyewitness testimonies) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0). The pin uses Vienna coordinates (GeoNames 2761369) as a regional anchor for the Austrian/Central European provenance of the drawn reports and testimonies.",
+     "lon": 16.37208,
+     "lat": 48.20849,
+     "x": 517.91,
+     "y": 102.65,
+     "best_cloud": {
+      "nes": 96.87,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 96.87,
+      "answered_pages": 40,
+      "refused_pages": 0,
+      "pages_scored": 40,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 96.87,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 96.87,
+        "answered_pages": 40,
+        "refused_pages": 0,
+        "pages_scored": 40,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Forty full single-page German archival typescripts (1938\u20131946: 5 BeGrenzte Flucht security/border reports, 5 Die Nisko-Deportationen reports, 4 Jewish Museum in Prague protocols, and 26 Wiener Holocaust Library eyewitness testimonies) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0). Track 2 depth stratum; Tier 1 reference from EHRI Online Editions ALTO v4 XML. Not in CHURRO-DS; EHRI Kraken models (german_nfd_9791.mlmodel, ehri_nfd_9720.mlmodel) are excluded.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-BF-19380111_DE_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-BF-19380111_DE_01.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-BF-19380111_DE_02.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-BF-19380111_DE_02.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-BF-19381105_DE_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-BF-19381105_DE_01.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-BF-19381105_DE_02.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-BF-19381105_DE_02.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-BF-19381105_DE_03.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-BF-19381105_DE_03.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-JMP018_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-JMP018_01.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-JMP018_02.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-JMP018_02.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-JMP018_03.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-JMP018_03.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-JMP020_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-JMP020_01.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL1375B189_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL1375B189_01.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL1375B189_02.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL1375B189_02.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL1375B189_03.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL1375B189_03.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560158_03.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560158_03.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560158_04.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560158_04.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560158_05.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560158_05.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560158_06.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560158_06.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560158_07.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560158_07.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560158_08.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560158_08.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560158_09.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560158_09.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560158_10.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560158_10.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560158_12.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560158_12.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560158_13.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560158_13.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560158_14.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560158_14.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560158_15.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560158_15.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560158_16.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560158_16.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560158_17.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560158_17.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560158_18.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560158_18.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560176_02.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560176_02.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560176_03.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560176_03.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560176_04.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560176_04.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560176_05.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560176_05.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560176_06.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560176_06.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560176_07.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560176_07.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560176_08.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560176_08.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-ET-WL16560176_09.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-ET-WL16560176_09.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-NISKO-19391112_DE_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-NISKO-19391112_DE_01.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-NISKO-19391112_DE_02.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-NISKO-19391112_DE_02.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-NISKO-19391112_DE_03.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-NISKO-19391112_DE_03.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-NISKO-19391112_DE_04.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-NISKO-19391112_DE_04.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FloChiff/ehri-dataset/blob/main/data/german/EHRI-NISKO-19391207_DE_01.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/german/EHRI-NISKO-19391207_DE_01.xml"
+      }
+     ],
+     "licences": [
+      "EHRI Multilingual Dataset (European Holocaust Research Infrastructure / Floriane Chiffoleau, Michal Frankl, Wolfgang Schellenbacher, Magdalena Sedlick\u00e1, Christine Schmidt, Daniela Bart\u00e1kov\u00e1 et al.; FloChiff/ehri-dataset): Creative Commons Attribution 4.0 International (CC BY 4.0)."
      ],
      "has_sample": false,
      "sample_url": null,
@@ -78230,8 +78889,18 @@
       "completion": 1.0,
       "metric": "answered"
      },
-     "best_local": null,
-     "best_app_local": null,
+     "best_local": {
+      "nes": 96.67,
+      "reader": "OvisOCR3 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 96.67,
+      "reader": "OvisOCR3 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -78248,11 +78917,18 @@
         "metric": "answered"
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 96.67,
+        "reader": "OvisOCR3 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "cloud_local_gap": -0.38,
+     "verdict": "local_ready",
      "note": "Thirty-two full single-page Danish typewritten diplomatic reports and despatches (1941\u20131944, Danish National Archives / Rigsarkivet, Copenhagen) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0). Track 2 depth stratum; Tier 1 reference from EHRI Online Editions ALTO v4 XML. Not in CHURRO-DS; EHRI Kraken models (danish_nfd_9783.mlmodel, ehri_nfd_9720.mlmodel) are excluded.",
      "source_links": [
       {
@@ -78558,7 +79234,12 @@
       "completion": 1.0,
       "metric": "answered"
      },
-     "best_local": null,
+     "best_local": {
+      "nes": 92.59,
+      "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
@@ -78576,11 +79257,18 @@
         "metric": "answered"
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 92.59,
+        "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "cloud_local_gap": 3.87,
+     "verdict": "open_ready",
      "note": "Forty handwritten vocabulary leaves from Vocabulary of New South Wales Aboriginal Dialects, Box 01 Volume 1 (A\u2013CH, ca. 1908, Mitchell Library MLMSS 5677, State Library of New South Wales), compiling NSW Aboriginal dialect headwords with English glosses. Tier 1 multi-contributor FromThePage transcriptions marked Status: Complete.",
      "source_links": [
       {
@@ -78746,6 +79434,334 @@
      ],
      "licences": [
       "Public domain (State Library of New South Wales Mitchell Library manuscript MLMSS 5677, ca. 1908); credit the Mitchell Library and the volunteer transcription project"
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "L42",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "caribbean",
+     "region_label": "Caribbean",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1755\u20131845",
+     "script": "Latin",
+     "languages": "Dutch",
+     "kind": "Handwritten colonial archival manuscripts",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 32,
+     "countries": [
+      "CW"
+     ],
+     "place": "Willemstad, Cura\u00e7ao",
+     "place_precision": "provenance",
+     "place_basis": "Thirty-two Dutch Caribbean archival pages (1755\u20131845) from Nationaal Archief inventories 1.05.12.02 (Cura\u00e7ao, Bonaire, Aruba; 15 pages) and 1.05.13.01\u201303 (St. Eustatius, St. Maarten, Saba; 17 pages), Zenodo 19450810 (CC BY 4.0). The pin sits at Willemstad, Cura\u00e7ao (GeoNames 3513090), seat of the Dutch Caribbean colonial administration and largest single island group in the draw.",
+     "lon": -68.9317,
+     "lat": 12.1091,
+     "x": 301.05,
+     "y": 211.36,
+     "best_cloud": {
+      "nes": 85.82,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 85.82,
+      "answered_pages": 32,
+      "refused_pages": 0,
+      "pages_scored": 32,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 85.82,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 85.82,
+        "answered_pages": 32,
+        "refused_pages": 0,
+        "pages_scored": 32,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Thirty-two Dutch Caribbean archival pages from Cura\u00e7ao, Bonaire, Aruba (1.05.12.02, 15 pages) and St. Eustatius, St. Maarten, and Saba (1.05.13.01\u201303, 17 pages), 1755\u20131845, using Nationaal Archief human-transcribed PAGE XML ground truth (Zenodo 19450810, CC BY 4.0). Nationaal Archief/Loghi/Transkribus Dutch models trained on this release are excluded.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.12.02/invnr/34"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.12.02_34_0014.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.12.02/invnr/115"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.12.02_115_0358.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.12.02/invnr/193"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.12.02_193_0153.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.12.02/invnr/317"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.12.02_317_0009.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.12.02/invnr/321"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.12.02_321_0055.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.12.02/invnr/331"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.12.02_331_0017.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.12.02/invnr/398"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.12.02_398_0017.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.12.02/invnr/414"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.12.02_414_0005.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.12.02/invnr/718"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.12.02_718_0380.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.12.02/invnr/855"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.12.02_855_0067.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.12.02/invnr/868"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.12.02_868_0014.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.12.02/invnr/869"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.12.02_869_0007.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.12.02/invnr/908"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.12.02_908_0062.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.12.02/invnr/1001"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.12.02_1001_0027.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.12.02/invnr/1035"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.12.02_1035_0011.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.13.01/invnr/31"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.13.01_31_0083.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.13.01/invnr/82"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.13.01_82_0123.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.13.01/invnr/306"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.13.01_306_0033.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.13.01/invnr/307"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.13.01_307_0085.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.13.01/invnr/313B"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.13.01_313B_0002.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.13.01/invnr/452"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.13.01_452_0162.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.13.01/invnr/454"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.13.01_454_0030.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.13.01/invnr/458"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.13.01_458_0359.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.13.01/invnr/471"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.13.01_471_0213.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.13.01/invnr/491"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.13.01_491_0016.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.13.01/invnr/527"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.13.01_527_0136.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.13.01/invnr/586"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.13.01_586_0006.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.13.02/invnr/12"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.13.02_12_0203.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.13.03/invnr/4"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.13.03_4_0018.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.13.03/invnr/20B"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.13.03_20B_0032.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.13.03/invnr/31A"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.13.03_31A_0002.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.nationaalarchief.nl/onderzoeken/archief/1.05.13.03/invnr/40"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/19450810#NL-HaNA_1.05.13.03_40_0003.xml"
+      }
+     ],
+     "licences": [
+      "Nationaal Archief (The Hague) HTR Ground Truth (Zenodo 19450810), CC BY 4.0."
      ],
      "has_sample": false,
      "sample_url": null,
@@ -87848,8 +88864,18 @@
       "completion": 1.0,
       "metric": "answered"
      },
-     "best_local": null,
-     "best_app_local": null,
+     "best_local": {
+      "nes": 41.79,
+      "reader": "OvisOCR3 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 41.79,
+      "reader": "OvisOCR3 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -87866,11 +88892,18 @@
         "metric": "answered"
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 41.79,
+        "reader": "OvisOCR3 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "cloud_local_gap": 34.01,
+     "verdict": "cloud_leads",
      "note": "Twenty full pages from five nineteenth-century Maghrebi Arabic historical manuscripts at BULAC: a Wazzan hagiography, Tunisian and Libyan chronicles, a history of \u1e62\u0101li\u1e25 Bey of Constantine and the autobiography of Ab\u016b Ra\u02bes al-N\u0101\u1e63ir\u012b. References are the TariMa project\u2019s published PAGE XML (RASAM 2 guidelines). CHURRO-DS draws on TariMa, so CHURRO-trained models are excluded here.",
      "source_links": [
       {
@@ -89001,7 +90034,12 @@
       "completion": 1.0,
       "metric": "answered"
      },
-     "best_local": null,
+     "best_local": {
+      "nes": 13.52,
+      "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
@@ -89019,10 +90057,17 @@
         "metric": "answered"
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 13.52,
+        "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
+     "cloud_local_gap": 17.75,
      "verdict": "both_struggle",
      "note": "Twenty-one medieval Egyptian Arabic-script documentary leaves (12 Fatimid/Ayyubid state documents, 3 legal deeds, and 6 letters) from the Cairo Geniza at Cambridge University Library (CUDL), paired with pinned scholarly diplomatic editions in the Princeton Geniza Project (Khan, Aodeh, Zinger, Umrethwala & Elbaum). All 21 are disjoint from N51 (Judaeo-Arabic).",
      "source_links": [
@@ -89997,16 +91042,16 @@
     }
    ],
    "summary": {
-    "captured_strata": 103,
-    "captured_pages": 3934,
+    "captured_strata": 105,
+    "captured_pages": 4006,
     "frozen_pages": 895,
-    "extension_pages": 3044,
-    "total_pages": 3939,
-    "local_ready": 28,
-    "open_ready": 6,
-    "cloud_leads": 21,
+    "extension_pages": 3116,
+    "total_pages": 4011,
+    "local_ready": 29,
+    "open_ready": 7,
+    "cloud_leads": 22,
     "both_struggle": 27,
-    "awaiting_local": 21,
+    "awaiting_local": 20,
     "awaiting_cloud": 0
    }
   }
