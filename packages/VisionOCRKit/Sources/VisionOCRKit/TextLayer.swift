@@ -41,12 +41,17 @@ public enum TextLayer {
 
     /// Vision's lines on `image` as the engine reads them (in bands, split at column gutters).
     /// Synchronous and seconds a page: call it off the main thread.
-    public static func visionLines(of image: CGImage, languageCorrection: Bool = true) -> Lines? {
-        visionLines(of: image, reading: nil, languageCorrection: languageCorrection)
+    public static func visionLines(of image: CGImage, languageCorrection: Bool = true,
+                                   fitToGutters: Bool = false,
+                                   isCancelled: () -> Bool = { false }) -> Lines? {
+        visionLines(of: image, reading: nil, languageCorrection: languageCorrection,
+                    fitToGutters: fitToGutters, isCancelled: isCancelled)
     }
 
     /// When a reading is available, use Vision's model for its predominant script where supported.
-    public static func visionLines(of image: CGImage, reading: String?, languageCorrection: Bool = true) -> Lines? {
+    public static func visionLines(of image: CGImage, reading: String?, languageCorrection: Bool = true,
+                                   fitToGutters: Bool = false,
+                                   isCancelled: () -> Bool = { false }) -> Lines? {
         assert(!Thread.isMainThread, "TextLayer.visionLines on the main thread")
         var settings = EnginePageKind.settings
         settings.languageCorrection = languageCorrection
@@ -61,7 +66,10 @@ public enum TextLayer {
         }
         guard var read = try? Recogniser.recognisePage(image, settings: settings,
                                                        keepRightToLeft: script == .arabic || script == .hebrew,
-                                                       isCancelled: { Task.isCancelled }) else { return nil }
+                                                       isCancelled: { isCancelled() || Task.isCancelled }) else { return nil }
+        if fitToGutters, !isCancelled(), !Task.isCancelled {
+            read = Recogniser.fittedToGutters(read, of: image, isCancelled: { isCancelled() || Task.isCancelled })
+        }
         if let script, script.ratio(in: read.map(\.text).joined(separator: "\n")) < 0.25 {
             // Vision can return Latin guesses when it has no model for the script.
             // Such guesses cannot provide reliable line boxes for the supplied text.

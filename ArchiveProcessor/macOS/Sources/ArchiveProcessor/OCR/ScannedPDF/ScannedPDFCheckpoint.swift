@@ -9,8 +9,10 @@ import VisionOCRKit
 // never reuses a reading made for something else. It lives in a backup-excluded folder (`_NoBackup`, the owner's
 // CrashPlan rule) and is deleted only after the result has been published and read back (`ScannedPDFEngine.publish`).
 //
-// The built-in reader's whole-file recognition (`CompressedDocument.write` with no host lines) runs inside the engine,
-// one call per file, so it has no pages to journal: a run on it starts the file again.
+// Built-in reader runs without the multi-file helper (`useHelper == false`, i.e. single-file, concurrency-1, or
+// helper-unavailable runs) also read page by page (handing gutter-fitted Vision lines in as host lines) and journal
+// each page here (W52.proc-pdf-resume-builtin). Multi-file helper runs (`useHelper == true`) keep whole-file
+// recognition inside `CompressedDocument.write`'s helper process.
 
 /// One page as it was read: the reading and the placement the engine writes from it.
 struct ScannedPDFCheckpointPage: Codable, Sendable {

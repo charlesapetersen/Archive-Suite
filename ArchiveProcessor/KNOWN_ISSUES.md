@@ -2,14 +2,14 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
-## OPEN (2026-12-18) — Scanned PDFs mode cannot resume a file the built-in reader was reading
+## FIXED (2026-12-18) — Scanned PDFs mode cannot resume a file the built-in reader was reading
 
-- Crash-resume (W52.proc-pdf-spreads-and-resume) journals each page a page reader (a model on this Mac, a cloud or
-  subscription reader) reads, so a stopped run resumes at the first unread page. The built-in reader instead runs Vision
-  OCR's whole-file recognition inside one `CompressedDocument.write` call, which reads every page itself and offers no
-  per-page hook, so a stopped built-in run starts that file again (its pages take seconds each, with no money spent).
-  Journalling it needs per-page Vision readings handed in as host lines, at the cost of the helper's side-by-side
-  files. (queued: W52.proc-pdf-resume-builtin)
+- Built-in reader runs without the multi-file helper (`useHelper == false`: single-file, concurrency-1, or
+  helper-unavailable runs, with a checkpoint store) now read page by page via `ScannedPDFEngine.readBuiltInPage`
+  (handing gutter-fitted Vision lines in as host lines to `CompressedDocument.write` and journalling each page through
+  `ScannedPDFCheckpoint`), so a stopped or cancelled built-in run resumes at the first unread page
+  (W52.proc-pdf-resume-builtin). Multi-file helper runs (`useHelper == true`) keep whole-file helper recognition so
+  files continue running side by side.
 
 ## FIXED (2026-12-18) — Local tagging worker peaked at ~10.2–10.6 GB on a ten-page document
 

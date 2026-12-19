@@ -242,12 +242,26 @@ enum ScannedPDFEngine {
         let password: String?
     }
 
-    /// Runs one file. `reader` nil: the engine's own recognition reads the pages (the built-in reader, Vision OCR's
-    /// whole pipeline); otherwise every page that is not copied through as born digital is rendered one at a time and
-    /// handed to `reader`. Never on the main thread's work: the blocking engine calls run on a global queue.
+    /// Runs one file. `reader` nil: when `request.useHelper` is false and `request.checkpoints` is set (single-file,
+    /// concurrency-1, or helper-unavailable built-in runs), reads page by page via `readBuiltInPage` (handing Vision
+    /// lines in as host lines) so each page is journalled for crash-resume; otherwise the engine's own whole-file
+    /// recognition reads the pages (e.g. multi-file helper runs). With an explicit `reader`, every non-born-digital
+    /// page is rendered one at a time and handed to `reader`. Never on the main thread's work: the blocking engine
+    /// calls run on a global queue.
     static func run(_ request: Request, control: RunControl, reader: PageReader?, linker: Linker? = nil,
                     progress: @escaping @Sendable (Double) -> Void = { _ in }) async -> Outcome {
         let source = request.source, password = request.password
+        let languageCorrection = request.settings.languageCorrection
+        let effectiveReader: PageReader?
+        if let reader {
+            effectiveReader = reader
+        } else if !request.useHelper && request.checkpoints != nil {
+            effectiveReader = { image, _ in
+                try await readBuiltInPage(image, languageCorrection: languageCorrection, control: control)
+            }
+        } else {
+            effectiveReader = nil
+        }
         var outcome = Outcome(status: .failed)
         let folder = request.destination.deletingLastPathComponent()
         // Created only once writing begins (never during a long OCR pass) in the destination's folder so publish is an
@@ -280,9 +294,9 @@ enum ScannedPDFEngine {
             var opened: (pdf: SendablePDF?, pageCount: Int) = try await blocking {
                 let doc = try open(source, password: password)
                 let count = doc.pageCount
-                // Built-in recognition opens the file itself; drop our PDFDocument immediately so nothing stays
-                // resident across CompressedDocument.write / PDFNoteLinkWriter.
-                return (reader == nil ? nil : SendablePDF(doc: doc), count)
+                // Whole-file built-in recognition opens the file itself; drop our PDFDocument immediately so nothing
+                // stays resident across CompressedDocument.write / PDFNoteLinkWriter.
+                return (effectiveReader == nil ? nil : SendablePDF(doc: doc), count)
             }
             if control.isCancelled || Task.isCancelled { throw Stop.cancelled }
             var input = Input(url: source, password: password)
@@ -295,7 +309,7 @@ enum ScannedPDFEngine {
                 let splitURL = split.url
                 opened = try await blocking {
                     let doc = try open(splitURL, password: nil)
-                    return (reader == nil ? nil : SendablePDF(doc: doc), doc.pageCount)
+                    return (effectiveReader == nil ? nil : SendablePDF(doc: doc), doc.pageCount)
                 }
                 runNotes.append(split.note)
             }
@@ -305,7 +319,7 @@ enum ScannedPDFEngine {
             // The geometry a page reader's pages are drawn at (and so what a journalled reading belongs to).
             let s = request.settings
             let rebuild: Bool
-            if reader != nil, s.outputMode == .searchablePDF {
+            if effectiveReader != nil, s.outputMode == .searchablePDF {
                 let file = input.url, filePassword = input.password, snapshot = s.snapshot
                 rebuild = try await blocking {
                     CompressedDocument.willRebuild(file: file, rebuild: s.rebuildImages, rebuildMode: s.rebuildMode,
@@ -314,7 +328,7 @@ enum ScannedPDFEngine {
             } else {
                 rebuild = false
             }
-            if reader != nil, let store = request.checkpoints {
+            if effectiveReader != nil, let store = request.checkpoints {
                 let hashed = try await blocking {
                     try ScannedPDFCheckpointKey.hash(source, isCancelled: { control.isCancelled })
                 }
@@ -347,7 +361,7 @@ enum ScannedPDFEngine {
                                                             return url
                                                         },
                                                         markStagingCreated: { stagingCreated = true },
-                                                        control: control, reader: reader, progress: progress)
+                                                        control: control, reader: effectiveReader, progress: progress)
                 staged = written.staged
                 toPublish = staged
                 outcome.message = written.message
@@ -371,7 +385,7 @@ enum ScannedPDFEngine {
                                                   checkpoint: journal,
                                                   makeStaged: ensureStaging,
                                                   markStagingCreated: { stagingCreated = true },
-                                                  control: control, reader: reader, progress: progress)
+                                                  control: control, reader: effectiveReader, progress: progress)
                 staged = written.staged
                 toPublish = staged
                 outcome.notes = unique(runNotes + written.notes)
@@ -889,16 +903,20 @@ enum ScannedPDFEngine {
 
     // MARK: Helpers
 
-    /// Reads one rendered page with Vision OCR's own line recogniser off the main thread, returning both the joined
-    /// text and the pre-placed lines so `readPages` does not run Vision twice.
-    static func readBuiltInPage(_ image: CGImage, languageCorrection: Bool = true) async throws -> ScannedPDFPageReading {
-        if Task.isCancelled { throw CancellationError() }
+    /// Reads one rendered page with Vision OCR's own line recogniser (with gutter fitting) off the main thread,
+    /// returning both the joined text and the pre-placed lines so `readPages` does not run Vision twice.
+    static func readBuiltInPage(_ image: CGImage, languageCorrection: Bool = true,
+                                control: RunControl? = nil) async throws -> ScannedPDFPageReading {
+        if control?.isCancelled == true || Task.isCancelled { throw CancellationError() }
         let lines = try await blocking {
-            autoreleasepool { TextLayer.visionLines(of: image, languageCorrection: languageCorrection) }
+            autoreleasepool {
+                TextLayer.visionLines(of: image, languageCorrection: languageCorrection, fitToGutters: true,
+                                      isCancelled: { control?.isCancelled == true })
+            }
         }
+        if control?.isCancelled == true || Task.isCancelled { throw CancellationError() }
         guard let lines else {
-            if Task.isCancelled { throw CancellationError() }
-            return ScannedPDFPageReading(text: nil, failure: "Apple Vision could not read this page.")
+            return ScannedPDFPageReading(text: "", handwritten: false, visionLines: TextLayer.lines([]))
         }
         let text = lines.lines.map(\.text).joined(separator: "\n")
         return ScannedPDFPageReading(text: text, handwritten: false, visionLines: lines)

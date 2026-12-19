@@ -455,5 +455,60 @@ final class ScannedPDFSpreadsResumeTests: XCTestCase {
         store.prune(now: Date().addingTimeInterval(31 * 24 * 3600))
         XCTAssertTrue(journals().isEmpty, "thirty-one days is")
     }
+
+    // MARK: - (c) Built-in reader crash-resume (W52.proc-pdf-resume-builtin)
+
+    func testBuiltInReaderCancelledFourPageRunResumesFromJournal() async throws {
+        let source = try scans("builtin-four.pdf", pages: 4)
+        var s = ScannedPDFSettings(readerTag: "direct|Apple Vision|apple-vision")
+        s.warnDigitalText = false
+
+        // Single-file built-in run (`reader: nil`, `useHelper: false`) with a checkpoint store:
+        // cancel right after page 2 is read and journalled (`progress` = 2/4 * 0.7 = 0.35).
+        let cancelAfterTwo = RunControl()
+        var req1 = try request(source, s, journal: true)
+        req1.readerName = "Apple Vision"
+        req1.readerIdentity = "Apple Vision"
+        req1.useHelper = false
+        let stopped = await ScannedPDFEngine.run(req1, control: cancelAfterTwo, reader: nil, progress: { fraction in
+            if fraction >= 0.34 { cancelAfterTwo.cancel() }
+        })
+        XCTAssertEqual(stopped.status, .cancelled, stopped.message)
+        XCTAssertNil(stopped.output)
+        let unfinished = store.unfinished()
+        XCTAssertEqual(unfinished.count, 1)
+        XCTAssertEqual(unfinished.first?.pagesRead, 2)
+        XCTAssertEqual(unfinished.first?.pageCount, 4)
+        let journal = try XCTUnwrap(journals().first)
+        XCTAssertEqual(ScannedPDFCheckpoint.pageNumbers(in: journal), [1, 2])
+
+        // Resume: pages 1 and 2 come from the journal; pages 3 and 4 are read by Vision; journal deleted on publish.
+        var req2 = try request(source, s, journal: true)
+        req2.readerName = "Apple Vision"
+        req2.readerIdentity = "Apple Vision"
+        req2.useHelper = false
+        let resumed = await ScannedPDFEngine.run(req2, control: RunControl(), reader: nil)
+        XCTAssertEqual(resumed.status, .succeeded, resumed.message)
+        XCTAssertTrue(resumed.notes.contains { $0.contains("Pages 1 and 2 were read in an earlier run") },
+                      "\(resumed.notes)")
+        let outURL = try XCTUnwrap(resumed.output)
+        let texts = try pageTexts(outURL)
+        XCTAssertEqual(texts.count, 4)
+        for (i, text) in texts.enumerated() {
+            XCTAssertTrue(text.contains("committee"), "page \(i + 1) missing expected text: \(text)")
+            XCTAssertTrue(text.contains("Folio \(i + 1)"), "page \(i + 1) missing folio label: \(text)")
+        }
+        XCTAssertTrue(journals().isEmpty, "journal must be deleted once published")
+
+        // Multi-file helper run (`useHelper: true`): keeps whole-file recognition and does not create a journal.
+        let helperSrc = try scans("builtin-helper.pdf", pages: 1)
+        var helperReq = try request(helperSrc, s, journal: true)
+        helperReq.readerName = "Apple Vision"
+        helperReq.readerIdentity = "Apple Vision"
+        helperReq.useHelper = true
+        let helperOut = await ScannedPDFEngine.run(helperReq, control: RunControl(), reader: nil)
+        XCTAssertEqual(helperOut.status, .succeeded, helperOut.message)
+        XCTAssertTrue(journals().isEmpty)
+    }
 }
 #endif

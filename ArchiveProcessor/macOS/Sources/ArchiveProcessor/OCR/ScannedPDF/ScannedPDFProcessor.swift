@@ -236,10 +236,11 @@ final class ScannedPDFProcessor: ObservableObject {
         } else {
             route = defaultRoute
         }
-        // Several files side by side only for the built-in reader with no per-page-kind overrides, whose recognition
-        // runs in its helper process; a model, cloud or per-page-kind run reads one file, and one page, at a time.
-        let width = route.builtIn ? settings.concurrency : 1
-        let useHelper = route.builtIn && queued.count > 1 && width > 1 && helperAvailable()
+        // Several files side by side only for the built-in reader with no per-page-kind overrides when the helper
+        // process is in use (or no checkpoint store is active); a model, cloud, per-page-kind, or journalled built-in
+        // run reads one file, and one page, at a time.
+        let useHelper = route.builtIn && queued.count > 1 && settings.concurrency > 1 && helperAvailable()
+        let width = (route.builtIn && (useHelper || checkpoints == nil)) ? settings.concurrency : 1
         let folderURL = folder?.url
         let sink = PublishedSink()
         if let store = checkpoints { _ = try? await ScannedPDFEngine.blocking { store.prune() } }
