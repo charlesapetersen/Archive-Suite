@@ -400,9 +400,18 @@ extension OCRProcessor {
                     if let candidates {
                         var approved = Set<Int>()
                         for candidate in candidates {
+                            // The preview is drawn for this proposal alone, not kept for every spread (S-350). A page
+                            // whose preview will not draw is kept whole without asking (the safe side: it is still read
+                            // whole); the full render below fails the file loudly if the page still will not draw.
+                            let page = candidate.sourcePageIndex
+                            let preview = await PDFGenerator.runWorker(priority: .utility) {
+                                PDFToImageConverter.renderPage(at: page, of: pdfURL)
+                            }
+                            guard !Task.isCancelled, isProcessing else { cleanupTempFiles(); return }
+                            guard let preview else { continue }
                             let proposal = FacingSpreadProposal(
                                 name: "\(pdfURL.lastPathComponent) — page \(candidate.sourcePageIndex + 1)",
-                                image: candidate.image,
+                                image: preview,
                                 crop: candidate.crop,
                                 isPDFPage: true
                             )
@@ -454,14 +463,17 @@ extension OCRProcessor {
                 continue
             }
             let pageImages = renderedPages.imageURLs
-            if let splitPlan = renderedPages.splitPlan, splitPlan.hasSplits {
+            // Every plan is kept for resume, one that keeps every spread whole included (S-349): without it a resume
+            // asks again, or splits the spreads behind pages already read. Only a plan that splits goes in the
+            // catalogue: a page kept whole maps to its source page there without one.
+            if let splitPlan = renderedPages.splitPlan {
                 let key = String(index)
                 if let savedPlan = activePendingMixedPDF?.pdfSpreadPlans?[key], savedPlan != splitPlan {
                     statusMessage = "The saved 2-up PDF split plan no longer matches the source PDF. The recovery record was kept for review."
                     for u in pageImages { try? FileManager.default.removeItem(at: u) }
                     cleanupTempFiles(); return
                 }
-                if var run = catalogueRun {
+                if splitPlan.hasSplits, var run = catalogueRun {
                     var plans = run.pdfSpreadPlans ?? [:]
                     if plans[pdfURL] != splitPlan {
                         plans[pdfURL] = splitPlan

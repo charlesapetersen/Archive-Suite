@@ -68,26 +68,37 @@ struct PDFToImageConverter {
     }
 
     /// Detects 2-up facing-page spreads in `pdfURL` without writing any temporary files, returning
-    /// each candidate spread's zero-based source page index, rendered upright image, and proposed crop
-    /// so the caller can present a Keep Whole proposal before splitting (S-308).
+    /// each candidate spread's zero-based source page index and proposed crop so the caller can present
+    /// a Keep Whole proposal before splitting (S-308). Each page's render is released before the next is
+    /// drawn, and none is kept: the proposal draws its own preview with `renderPage(at:of:)` when it is
+    /// shown, so a long book never holds every spread's bitmap at once (S-350).
     static func detectPDFSpreads(
         in pdfURL: URL,
         order: FacingSpread.Order
-    ) -> [(sourcePageIndex: Int, image: CGImage, crop: PreservationCopy.FacingPage)]? {
+    ) -> [(sourcePageIndex: Int, crop: PreservationCopy.FacingPage)]? {
         CloudDrivePolicy.withLocalFile(pdfURL) {
             guard let document = PDFDocument(url: pdfURL) else { return nil }
             let count = document.pageCount
             guard count > 0 else { return nil }
-            var detected: [(sourcePageIndex: Int, image: CGImage, crop: PreservationCopy.FacingPage)] = []
+            var detected: [(sourcePageIndex: Int, crop: PreservationCopy.FacingPage)] = []
             for i in 0..<count {
-                guard let page = document.page(at: i), let cgImage = renderPageImage(page) else {
-                    return nil
+                let found: (drawn: Bool, crop: PreservationCopy.FacingPage?) = autoreleasepool {
+                    guard let page = document.page(at: i), let cgImage = renderPageImage(page) else {
+                        return (false, nil)
+                    }
+                    return (true, FacingSpread.detectPDFSpread(in: cgImage, quarterTurns: 0, order: order))
                 }
-                if let firstCrop = FacingSpread.detectPDFSpread(in: cgImage, quarterTurns: 0, order: order) {
-                    detected.append((sourcePageIndex: i, image: cgImage, crop: firstCrop))
-                }
+                guard found.drawn else { return nil }
+                if let crop = found.crop { detected.append((sourcePageIndex: i, crop: crop)) }
             }
             return detected
+        }
+    }
+
+    /// One page of `pdfURL` drawn upright, as `detectPDFSpreads` saw it, for a spread proposal's preview.
+    static func renderPage(at index: Int, of pdfURL: URL) -> CGImage? {
+        CloudDrivePolicy.withLocalFile(pdfURL) {
+            autoreleasepool { PDFDocument(url: pdfURL)?.page(at: index).flatMap(renderPageImage) }
         }
     }
 
@@ -109,7 +120,9 @@ struct PDFToImageConverter {
                 var urls: [URL] = []
                 urls.reserveCapacity(count)
                 for i in 0..<count {
-                    guard let page = document.page(at: i), let jpegURL = renderPageToJPEG(page) else {
+                    // One page's bitmap at a time (S-350).
+                    let jpegURL: URL? = autoreleasepool { document.page(at: i).flatMap(renderPageToJPEG) }
+                    guard let jpegURL else {
                         for u in urls { try? FileManager.default.removeItem(at: u) }
                         return nil
                     }
@@ -129,11 +142,9 @@ struct PDFToImageConverter {
                 for u in urls { try? FileManager.default.removeItem(at: u) }
             }
 
-            for i in 0..<count {
-                guard let page = document.page(at: i), let cgImage = renderPageImage(page) else {
-                    cleanup()
-                    return nil
-                }
+            // Each page's render and halves are released before the next page is drawn (S-350).
+            func renderOne(_ i: Int) -> Bool {
+                guard let page = document.page(at: i), let cgImage = renderPageImage(page) else { return false }
                 let mediaBox = page.bounds(for: .mediaBox)
                 let cropBox = page.bounds(for: .cropBox)
                 let rotation = page.rotation
@@ -143,10 +154,7 @@ struct PDFToImageConverter {
                     let crops = [firstCrop, firstCrop.opposite]
                     for crop in crops {
                         guard let half = FacingSpread.render(cgImage, crop: crop),
-                              let jpegURL = writeJPEG(half) else {
-                            cleanup()
-                            return nil
-                        }
+                              let jpegURL = writeJPEG(half) else { return false }
                         mappings.append(PDFSpreadSplitPlan.PageMapping(
                             destinationPageIndex: urls.count,
                             sourcePageIndex: i,
@@ -158,10 +166,7 @@ struct PDFToImageConverter {
                         urls.append(jpegURL)
                     }
                 } else {
-                    guard let jpegURL = writeJPEG(cgImage) else {
-                        cleanup()
-                        return nil
-                    }
+                    guard let jpegURL = writeJPEG(cgImage) else { return false }
                     mappings.append(PDFSpreadSplitPlan.PageMapping(
                         destinationPageIndex: urls.count,
                         sourcePageIndex: i,
@@ -171,6 +176,13 @@ struct PDFToImageConverter {
                         facingPage: nil
                     ))
                     urls.append(jpegURL)
+                }
+                return true
+            }
+            for i in 0..<count {
+                guard autoreleasepool(invoking: { renderOne(i) }) else {
+                    cleanup()
+                    return nil
                 }
             }
 

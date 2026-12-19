@@ -525,6 +525,78 @@ enum MultiPageReOCRTestDriver {
                       resumingMixedPDF: nil, isMigration: false, hasPreGroupedBoundaries: false,
                       hasCaptureHandoff: false, passSourceTags: false, exportOriginals: false
                   ) == nil)
+
+            // W49.proc-s349-verify (S-349): a journalled run that keeps every spread whole saves its plan, and a run
+            // stopped after page 1 resumes with it: no question asked again, and no spread split behind the saved page.
+            if stateIsScratch {
+                let journalOut = root.appendingPathComponent("s349-keep-whole", isDirectory: true)
+                try? fm.createDirectory(at: journalOut, withIntermediateDirectories: true)
+                let journalConfig = SessionProcessingConfig.fromProcessFilesRunStart()
+                let first = OCRProcessor()
+                first.taggingMode = .none
+                first.jobs = [OCRJob(sourceURL: spreadPDF)]
+                let begun = first.beginMixedPDFJournal(
+                    originalFiles: [spreadPDF], pdfIndices: [0], outputDirectory: journalOut,
+                    provider: .gemini, model: model, thinkingLevel: nil, batchMode: false, enableTagging: false,
+                    enableCollectionSegmentation: false, confirmCollectionIDs: false,
+                    reviewDocumentSegmentation: false,
+                    segmentationContext: SegmentationContext(previousTextCharCount: 0, sendPreviousImage: false,
+                                                             customPrompt: nil, imageScale: 1),
+                    gatewayConfig: nil, localAgent: nil, runConfig: journalConfig, facingSpreadOrder: .leftToRight)
+                first.isProcessing = true   // as `startProcessing` sets it; the spread review stops a run that is not
+                var asked = 0
+                let firstPages = PageIndexer()
+                await first.performMultiPagePDFReOCR(
+                    files: [(jobIndex: 0, url: spreadPDF)], provider: .gemini, model: model, thinkingLevel: nil,
+                    apiKey: "", outputDirectory: journalOut, runConfig: journalConfig,
+                    facingSpreadOrder: .leftToRight,
+                    reviewSpread: { _ in asked += 1; return .keepWhole },
+                    ocrOverride: { _ in
+                        let n = await firstPages.next()
+                        return OCRResult(text: "S349_PAGE_\(n)", classification: nil, errorMessage: nil, errorCode: nil)
+                    })
+                let saved = OCRProcessor.loadPendingMixedPDF()
+                let plan = saved?.pdfSpreadPlans?["0"]
+                check("S-349 a Keep Whole run saves its spread plan for resume (begun=\(begun), asked=\(asked), plan=\(plan != nil))",
+                      begun && asked == 1 && plan != nil && plan?.hasSplits == false && plan?.pages.count == 2)
+                if var stopped = saved, let output = first.outputURLMap[spreadPDF] {
+                    // As if stopped after page 1: page 2 unread, nothing finished or reserved.
+                    stopped.pageResults = stopped.pageResults.filter { $0.key == OCRProcessor.mixedPDFPageKey(index: 0, page: 0) }
+                    stopped.completedOutcomes = []
+                    stopped.outputDigests = [:]
+                    stopped.reservedOutputPaths = [:]
+                    try? fm.removeItem(at: output)
+                    for (review, name) in [(false, "unattended"), (true, "interactive")] {
+                        let resumed = OCRProcessor()
+                        resumed.taggingMode = .none
+                        resumed.jobs = [OCRJob(sourceURL: spreadPDF)]
+                        resumed.activePendingMixedPDF = stopped
+                        resumed.isProcessing = true
+                        var reasked = 0
+                        let reviewer: (@MainActor (FacingSpreadProposal) async -> FacingSpreadProposal.Choice)? =
+                            review ? { @MainActor _ in reasked += 1; return .split } : nil
+                        let resumedPages = PageIndexer()
+                        await resumed.performMultiPagePDFReOCR(
+                            files: [(jobIndex: 0, url: spreadPDF)], provider: .gemini, model: model, thinkingLevel: nil,
+                            apiKey: "", outputDirectory: journalOut, runConfig: journalConfig,
+                            reviewSpread: reviewer,
+                            ocrOverride: { _ in
+                                _ = await resumedPages.next()
+                                return OCRResult(text: "S349_RESUMED", classification: nil, errorMessage: nil,
+                                                 errorCode: nil)
+                            })
+                        let out = resumed.outputURLMap[spreadPDF].flatMap(PDFDocument.init(url:))
+                        let reads = await resumedPages.count()
+                        check("S-349 \(name) resume keeps the saved Keep Whole plan (asked=\(reasked), reads=\(reads), pages=\(out?.pageCount ?? -1))",
+                              reasked == 0 && reads == 1 && out?.pageCount == 4
+                              && out?.page(at: 1)?.string?.contains("S349_PAGE_0") == true
+                              && out?.page(at: 3)?.string?.contains("S349_RESUMED") == true)
+                        if let made = resumed.outputURLMap[spreadPDF] { try? fm.removeItem(at: made) }
+                    }
+                }
+                try? fm.removeItem(at: OCRProcessor.pendingMixedPDFURL)
+                try? fm.removeItem(at: OCRProcessor.pendingCatalogueURL)
+            }
         }
 
         // ── 7. S-306: two-PDF run keeps .readingPages monotone and never drops to a spinner ──

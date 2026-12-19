@@ -4162,9 +4162,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/OCRProcessor+OCR.swift` `performMultiPagePDFReOCR` (~L388–423, L457–489); `ArchiveProcessor/ProcessorCore/Sources/ProcessorCore/FacingSpread+PDF.swift` `hasSplits` (~L159–161). Introduced by `768191651` (`W49.proc-s308-verify`).
 - **Would confirm it:** in `MultiPageReOCRTestDriver` or a unit test, start a 2-up PDF run with `facingSpreadOrder: .leftToRight`, return `.keepWhole` for every spread, interrupt after page 0 saves to `PendingMixedPDF.pageResults`, and resume with `reviewSpread: nil` (or returning `.split`) — confirmed if `reviewSpread` is re-invoked or `pageImages.count` expands and misaligns page 0's saved result.
 - **Would clear it:** an all-Keep-Whole `PDFSpreadSplitPlan` is persisted whenever `effectiveSpreadOrder != nil` and reloaded on resume without re-asking or auto-splitting.
-- **Status:** `open` · `W49.proc-s349-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s349-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s349-verify (Claude Opus 5.5) — confirmed failing-first: `MultiPageReOCRTestDriver`'s new S-349 checks on unpatched `performMultiPagePDFReOCR` found no plan saved after a journalled Keep Whole run, an unattended resume (page 1 saved, page 2 unread) splitting the spread behind the saved page (6 output pages, 2 reads) and an interactive resume asking again. Fixed: every rendered plan is checked against the saved one and kept in the resume record, an all-Keep-Whole plan included; only a plan that splits goes into `catalogueRun.pdfSpreadPlans` (a whole page maps to its source page there without one, and a plan there would force preservation intake). After the fix both resumes keep the plan (no question, one read, 4 output pages, the saved page in place).
 
 ### S-350 · `PDFToImageConverter.detectPDFSpreads` retains every spread's full-resolution `CGImage` in memory without per-page `autoreleasepool`
 
@@ -4173,9 +4174,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/PDFToImageConverter.swift` `detectPDFSpreads` (~L73–92) and `renderAllPages` (~L132–175); `OCR/OCRProcessor+OCR.swift` `performMultiPagePDFReOCR` (~L395–416). Introduced by `768191651` (`W49.proc-s308-verify`).
 - **Would confirm it:** call `detectPDFSpreads` on a multi-page scratch 2-up PDF and observe every spread's full-resolution `CGImage` returned and held simultaneously across `reviewSpread` (and no `autoreleasepool` per page).
 - **Would clear it:** `detectPDFSpreads` returns lightweight `(sourcePageIndex, crop)` inside per-page `autoreleasepool` and renders each proposal's preview image one at a time on demand (and `renderAllPages` wraps each page iteration in `autoreleasepool`).
-- **Status:** `open` · `W49.proc-s349-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s349-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s349-verify (Claude Opus 5.5) — confirmed by reading: `detectPDFSpreads` returned every spread's full-resolution `CGImage`, held across the whole review loop, with no per-page autorelease pool, and `renderAllPages` had none either (a memory lifetime, not a unit-test failure). Fixed: `detectPDFSpreads` returns `(sourcePageIndex, crop)` only, each page's render inside an autorelease pool; each proposal draws its preview on demand with `PDFToImageConverter.renderPage(at:of:)` on a worker; `renderAllPages` releases each page's render and halves before the next. `PDFSpreadPreSplitTests` asserts the on-demand preview matches detection's render.
 
 ### S-351 · `ReaderLanguageSettings` drops the language prompt hint on Process Files retries, run records, Live Capture, and Scanned PDFs
 

@@ -423,6 +423,14 @@ final class PDFSpreadPreSplitTests: XCTestCase {
         let detected = try XCTUnwrap(PDFToImageConverter.detectPDFSpreads(in: pdfURL, order: .leftToRight))
         XCTAssertEqual(detected.map(\.sourcePageIndex), [1, 2],
                        "Cover page 0 is portrait; pages 1 and 2 are 2-up spreads")
+        // W49.proc-s349-verify (S-350): detection keeps no bitmaps; a proposal's preview is drawn on demand at the
+        // size detection saw.
+        let preview = try XCTUnwrap(PDFToImageConverter.renderPage(at: 1, of: pdfURL))
+        let doc = try XCTUnwrap(PDFDocument(url: pdfURL))
+        let seen = try XCTUnwrap(PDFToImageConverter.renderPageImage(try XCTUnwrap(doc.page(at: 1))))
+        XCTAssertEqual(preview.width, seen.width)
+        XCTAssertEqual(preview.height, seen.height)
+        XCTAssertNil(PDFToImageConverter.renderPage(at: 9, of: pdfURL))
 
         // Keep page 1 whole, split only page 2 -> 1 (cover) + 1 (kept whole) + 2 (split page 2) = 4 pages.
         let selective = try XCTUnwrap(PDFToImageConverter.renderAllPages(
