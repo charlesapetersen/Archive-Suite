@@ -4212,9 +4212,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Views/Settings/SettingsProcessingTab.swift` (~L26, L201); `Settings/SettingsTabs.swift` `SettingsTabOwnership.owners` (~L51–59); `ArchiveProcessor/scripts/test-settings-tabs.sh` (~L78–90). Introduced by `49e359508` (`W46.p23-box-folder-turned-photos`).
 - **Would confirm it:** run `ArchiveProcessor/scripts/test-settings-tabs.sh` on a Debug build of `4fe0a3660` and observe `FAIL source: a tab writes a setting it does not own` naming `boxFolderAllTurns`.
 - **Would clear it:** add `DefaultsKeys.boxFolderAllTurns` to `.processing` in `SettingsTabOwnership.owners` and verify `test-settings-tabs.sh` passes.
-- **Status:** `open` · `W49.proc-s353-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s353-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s353-verify (Claude Opus 5.5) — confirmed failing-first: on unpatched code `scripts/test-settings-tabs.sh` failed its source check naming `boxFolderAllTurns` (owned by no tab). Fixed by adding the key to `.processing` in `SettingsTabOwnership.owners`; the script then passes.
 
 ### S-354 · Subscription OCR time estimates and footer copy still assume 2 concurrent CLI calls after S-334 enforced `concurrencyCap = 1`
 

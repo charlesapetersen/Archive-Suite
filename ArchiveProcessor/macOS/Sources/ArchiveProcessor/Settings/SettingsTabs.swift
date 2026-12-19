@@ -53,7 +53,7 @@ enum SettingsTabOwnership {
             DefaultsKeys.gatewayManagedModel, DefaultsKeys.visionLanguages, DefaultsKeys.readerLanguages, DefaultsKeys.visionUseLLMJudgment, DefaultsKeys.ocrPageKindRouting, DefaultsKeys.visionPhotoRetry,
             DefaultsKeys.taggingModeRaw, DefaultsKeys.datingEnabled, DefaultsKeys.segmentationApproach, DefaultsKeys.segmentationClaudeRoute,
             DefaultsKeys.localSegmenterPartner, DefaultsKeys.reviewDocumentSegmentation, DefaultsKeys.reviewAllProposedBoundaries,
-            DefaultsKeys.mergeDocuments,
+            DefaultsKeys.mergeDocuments, DefaultsKeys.boxFolderAllTurns,
             DefaultsKeys.enableCollectionSegmentation, DefaultsKeys.confirmCollectionIDs, DefaultsKeys.macItemFields,
             SettingsKey.numericDatesDayFirst.rawValue,
         ] + LLMProvider.allCases.map { ModelSelectionStore.modelKey(for: $0) })
