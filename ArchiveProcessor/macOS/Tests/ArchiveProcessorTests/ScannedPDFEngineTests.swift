@@ -296,6 +296,22 @@ final class ScannedPDFEngineTests: XCTestCase {
         XCTAssertEqual(marker.all, [1])
     }
 
+    /// W49.proc-s344-verify (S-345): the opened document is dropped once its pages are read, before the searchable PDF
+    /// is written and linked.
+    func testOpenedDocumentIsReleasedBeforeWritingAndLinking() async throws {
+        let source = try document()
+        let held = Calls()
+        let linker: ScannedPDFEngine.Linker = { staged in
+            held.add(ScannedPDFEngine.heldDocuments.withLock { $0 })
+            return (staged, [])
+        }
+        let before = ScannedPDFEngine.heldDocuments.withLock { $0 }
+        let outcome = await ScannedPDFEngine.run(request(source, settings { $0.linkPrintedNotes = true }),
+                                                 control: RunControl(), reader: fakeReader(Calls()), linker: linker)
+        XCTAssertEqual(outcome.status, .succeeded, outcome.message)
+        XCTAssertEqual(held.all, [before], "the run still held its PDFDocument while linking")
+    }
+
     // MARK: - Extract text
 
     func testExtractTextWithAReaderUsesBornDigitalTextAsIs() async throws {

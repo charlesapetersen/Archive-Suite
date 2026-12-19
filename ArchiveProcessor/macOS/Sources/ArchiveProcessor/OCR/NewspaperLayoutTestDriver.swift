@@ -10,6 +10,23 @@ import VisionOCRKit
 /// model home. Fake readers exercise assembly, failure and cancellation without buying a reading.
 @MainActor
 enum NewspaperLayoutTestDriver {
+    /// W49.proc-s344-verify: records whether a Scanned PDFs read carries the detector turn and the read-poorly flag.
+    private struct S344Recording: PageReader {
+        final class Seen: @unchecked Sendable {
+            private let lock = NSLock()
+            private var values: [[Bool]] = []
+            func add(_ v: [Bool]) { lock.lock(); values.append(v); lock.unlock() }
+            var all: [[Bool]] { lock.lock(); defer { lock.unlock() }; return values }
+        }
+        let seen: Seen
+        var route: String { "Test|reader" }
+        func read(_ page: PageReaderInput) async throws -> PageReading<OCRResult> {
+            seen.add([NewspaperPageReader.detectionTurn != nil, ReadQualityDisagreement.enabled])
+            let result = OCRResult(text: "A line", classification: nil, errorMessage: nil, errorCode: nil)
+            return PageReading(text: result.text, seconds: 0, detail: result)
+        }
+    }
+
     static func runIfRequested() {
         let env = ProcessInfo.processInfo.environment
         if let list = env["NEWSPAPER_PLAN_DUMP"], let out = env["NEWSPAPER_PLAN_OUT"] {
@@ -368,6 +385,35 @@ enum NewspaperLayoutTestDriver {
             }
             check("scan detector: the run's choice reaches the page reader's tasks, and is PP-DocLayoutV3 outside a run",
                   inherited == .docLayoutYOLO && NewspaperPageReader.scanDetector == .ppDocLayoutV3)
+            // W49.proc-s344-verify (S-344): every Scanned PDFs read hands the detector the supervisor's turn, which runs
+            // inside the run's own stage (unloading the model first); the read-poorly flag is off.
+            do {
+                let seen = S344Recording.Seen()
+                let blank = CGContext(data: nil, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+                blank?.setFillColor(gray: 1, alpha: 1)
+                blank?.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+                if let image = blank?.makeImage() {
+                    _ = try await ScannedPDFReaderRoute.read(image, page: 1, with: S344Recording(seen: seen),
+                                                             detectionTurn: ScannedPDFReaderRoute.detectionTurn)
+                }
+                check("Scanned PDFs: a page read yields any loaded managed model to the layout detector, without the flag",
+                      seen.all == [[true, false]])
+                let supervisor = LocalModelSupervisor.forTest(root: dir.appendingPathComponent("s344-models"))
+                let saved = LocalModelSupervisor.testOverride
+                LocalModelSupervisor.testOverride = supervisor
+                defer { LocalModelSupervisor.testOverride = saved }
+                let stage = Task { @MainActor () -> Bool in
+                    (try? await supervisor.withStage(LocalModelSupervisor.qwen35_4b) {
+                        try await ScannedPDFReaderRoute.yieldStage { true }
+                    }) ?? false
+                }
+                let timeout = Task { try? await Task.sleep(for: .seconds(10)); stage.cancel() }
+                let ranInsideStage = await stage.value
+                timeout.cancel()
+                check("Scanned PDFs: the detector's turn runs inside the run's own stage without waiting for it to end",
+                      ranInsideStage)
+            }
             // The layout processing's reply: regions in its order, a degenerate or malformed row dropped, bad JSON a failure.
             let reply = #"[{"label":"title","score":0.9,"box":[0.1,0.1,0.5,0.2]},{"label":"plain_text","score":0.8,"box":[0.6,0.1,0.5,0.9]},"# +
                 #"{"label":"plain_text","score":0.7,"box":[0.1,0.3,0.5,1.2]}]"#

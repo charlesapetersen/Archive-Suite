@@ -121,17 +121,33 @@ struct ScannedPDFReaderRoute: Sendable {
     private static func route(_ name: String, provider: LLMProvider, model: LLMModel, apiKey: String,
                               worker: LocalModelSupervisor.Model?, gateway: GatewayConfig? = nil,
                               localAgent: LocalAgentConfig? = nil, identity: String) throws -> ScannedPDFReaderRoute {
-        let reader = try PageReaders.reader(provider: provider, model: model, apiKey: apiKey, thinkingLevel: nil,
-                                            gateway: gateway, localAgent: localAgent)
+        // Scanned PDFs never shows the read-poorly flag, so its Vision comparison passes are skipped (S-344).
+        let reader = try ReadQualityDisagreement.$enabled.withValue(false) {
+            try PageReaders.reader(provider: provider, model: model, apiKey: apiKey, thinkingLevel: nil,
+                                   gateway: gateway, localAgent: localAgent)
+        }
         return ScannedPDFReaderRoute(name: name, builtIn: false, worker: worker,
-                                     pageReader: { image, number in try await read(image, page: number, with: reader) },
+                                     pageReader: { image, number in
+                                         try await read(image, page: number, with: reader, detectionTurn: detectionTurn)
+                                     },
                                      identity: identity)
+    }
+
+    /// The newspaper layout detector borrows the supervisor's turn on every Scanned PDFs read: a managed model held by
+    /// the run's stage, or still loaded from an earlier page, another route or Live Capture, exits before the
+    /// detector's own MLX process starts, and the next managed read reloads it (W49.proc-s344-verify / S-344). With
+    /// nothing loaded and no other stage, the turn starts at once.
+    static let detectionTurn: NewspaperPageReader.DetectionTurn = { detect in try await yieldStage(detect) }
+
+    /// `body` in the supervisor's turn, borrowed from the caller's stage: the resident model exits before it starts.
+    static func yieldStage<T: Sendable>(_ body: @escaping @Sendable () async throws -> T) async throws -> T {
+        try await LocalModelSupervisor.serving.withExternalServerTurn(named: "newspaper layout", body)
     }
 
     /// One page through the reader: the render handed over as a JPEG in a private scratch folder (removed after), and
     /// the reply's page kind (or, when the reader names none, the page-kind check) deciding whether it is handwriting.
-    private static func read(_ image: CGImage, page: Int, with reader: any PageReader<OCRResult>) async throws
-        -> ScannedPDFPageReading {
+    static func read(_ image: CGImage, page: Int, with reader: any PageReader<OCRResult>,
+                     detectionTurn: NewspaperPageReader.DetectionTurn?) async throws -> ScannedPDFPageReading {
         let fm = FileManager.default
         let dir = fm.temporaryDirectory.appendingPathComponent("ap-scannedpdf-" + UUID().uuidString, isDirectory: true)
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -142,7 +158,11 @@ struct ScannedPDFReaderRoute: Sendable {
         else { throw Failure.unavailable("the page could not be prepared for the reader") }
         CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: 0.92] as CFDictionary)
         guard CGImageDestinationFinalize(dest) else { throw Failure.unavailable("the page could not be prepared for the reader") }
-        let result = try await reader.read(PageReaderInput(imageURL: url)).detail
+        let result = try await NewspaperPageReader.$detectionTurn.withValue(detectionTurn) {
+            try await ReadQualityDisagreement.$enabled.withValue(false) {
+                try await reader.read(PageReaderInput(imageURL: url)).detail
+            }
+        }
         guard let text = result.text else {
             return ScannedPDFPageReading(text: nil, failure: result.errorMessage ?? "the reader returned no text")
         }

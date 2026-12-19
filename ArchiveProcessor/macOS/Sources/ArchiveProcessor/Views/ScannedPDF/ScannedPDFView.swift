@@ -23,6 +23,8 @@ struct ScannedPDFView: View {
     @State private var dismissedUnfinished = false
     @State private var dismissedIgnored = false
     @State private var lockedJobIDs: Set<UUID> = []
+    /// Each listed file is opened once to see whether it is locked, not again on every add or removal (S-345).
+    @State private var lockInspection = ScannedPDFLockInspection()
 
     // Interactive run prompts (contextual sheets only when needed).
     @StateObject private var digitalTextPrompt =
@@ -529,7 +531,8 @@ struct ScannedPDFView: View {
         panel.prompt = "Add"
         panel.message = "Choose scanned PDFs or folders of PDFs."
         guard panel.runModal() == .OK else { return }
-        processor.add(panel.urls)
+        let urls = panel.urls
+        Task { await processor.addCollecting(urls) }
     }
 
     private func chooseOutputFolder() {
@@ -562,7 +565,7 @@ struct ScannedPDFView: View {
                 }
             }
             if !urls.isEmpty {
-                processor.add(urls)
+                await processor.addCollecting(urls)
             }
         }
         return true
@@ -599,16 +602,15 @@ struct ScannedPDFView: View {
         }
         // A file still in the list as cancelled or failed is queued again by add (S-338). If the run cannot start,
         // the notice stays and the bar below says why (no reader or no output folder).
-        processor.add(urls)
-        guard canStart else { return }
-        dismissedUnfinished = true
-        processor.start(settings: settings)
+        Task {
+            guard await processor.addCollecting(urls), canStart else { return }
+            dismissedUnfinished = true
+            processor.start(settings: settings)
+        }
     }
 
     private func inspectLockedJobs() {
-        let currentJobs = processor.jobs.map { ($0.id, $0.source) }
-        let known = lockedJobIDs
-        let toCheck = currentJobs.filter { !known.contains($0.0) }
+        let toCheck = lockInspection.pending(processor.jobs.map { ($0.id, $0.source) })
         guard !toCheck.isEmpty else { return }
         Task {
             let newlyLocked: Set<UUID> = (try? await ScannedPDFEngine.blocking {

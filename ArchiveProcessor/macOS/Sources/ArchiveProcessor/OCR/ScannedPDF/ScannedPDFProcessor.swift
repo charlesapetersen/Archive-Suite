@@ -63,6 +63,8 @@ final class ScannedPDFProcessor: ObservableObject {
     var spreadReview: ((ScannedPDFJob, ScannedPDFSpreadPlan) async -> Set<Int>)?
 
     private var passwords: [UUID: String] = [:]
+    /// Bumped by `clear()` and `cancel()`, so an `addCollecting` walk that started before either adds nothing.
+    private var intakeGeneration = 0
     private var control: RunControl?
     private var runTask: Task<Void, Never>?
     private let resolveRoute: RouteResolver
@@ -103,8 +105,28 @@ final class ScannedPDFProcessor: ObservableObject {
     /// "Resume unfinished…" (which adds the stopped files again) resumes it rather than dropping it as a duplicate
     /// (S-338); a file waiting for its password, finished or skipped is left as it is.
     func add(_ urls: [URL]) {
+        add(ScannedPDFIntake.collect(urls))
+    }
+
+    /// `add(_:)` with the folder walk off the main actor (S-345), as Process Files' intake does: a dropped folder
+    /// holding thousands of files never stalls the window.
+    /// Returns false when nothing was added because the list was cleared, the run cancelled (the window closing) or a
+    /// run started while the walk was under way: a late walk never refills a cleared list or starts a run (S-337).
+    @discardableResult
+    func addCollecting(_ urls: [URL], fileManager: FileManager = .default) async -> Bool {
+        guard !isRunning else { return false }
+        let generation = intakeGeneration
+        let box = UncheckedFileManager(fm: fileManager)
+        guard let intake = try? await ScannedPDFEngine.blocking({ ScannedPDFIntake.collect(urls, fileManager: box.fm) }),
+              generation == intakeGeneration, !isRunning, !Task.isCancelled else { return false }
+        add(intake)
+        return true
+    }
+
+    private struct UncheckedFileManager: @unchecked Sendable { let fm: FileManager }
+
+    private func add(_ intake: ScannedPDFIntake.Result) {
         guard !isRunning else { return }
-        let intake = ScannedPDFIntake.collect(urls)
         let added = Set(intake.files.map(ScannedPDFIntake.key))
         var listed = Set<String>()
         for i in jobs.indices {
@@ -127,6 +149,7 @@ final class ScannedPDFProcessor: ObservableObject {
     }
 
     func clear() {
+        intakeGeneration += 1
         guard !isRunning else { return }
         jobs = []
         ignored = []
@@ -164,6 +187,7 @@ final class ScannedPDFProcessor: ObservableObject {
 
     /// Stops the run: the file being written is abandoned (nothing published) and its children are stopped.
     func cancel() {
+        intakeGeneration += 1
         control?.cancel()
         runTask?.cancel()
     }
@@ -495,5 +519,19 @@ final class ScannedPDFProcessor: ObservableObject {
         deinit {
             if started { url.stopAccessingSecurityScopedResource() }
         }
+    }
+}
+
+/// Which listed files still need opening to see whether they are locked (S-345): each job once, and a removed job's
+/// ID is forgotten, so a list change opens only the files just added.
+struct ScannedPDFLockInspection {
+    private var checked: Set<UUID> = []
+
+    /// The jobs in `jobs` not yet checked, now marked checked.
+    mutating func pending(_ jobs: [(UUID, URL)]) -> [(UUID, URL)] {
+        checked.formIntersection(jobs.map(\.0))
+        let fresh = jobs.filter { !checked.contains($0.0) }
+        checked.formUnion(fresh.map(\.0))
+        return fresh
     }
 }

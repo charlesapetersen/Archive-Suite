@@ -101,6 +101,12 @@ struct NewspaperPageReader: PageReader {
     /// The run's detector for scanned newspapers (W47.wh-yolo-scans), set at the same call boundary from its frozen
     /// settings (`NewspaperDetector.scans(_:)`). Photographed newspapers always use PP-DocLayoutV3.
     @TaskLocal static var scanDetector: NewspaperDetector = .ppDocLayoutV3
+    /// Runs the detector's process in a caller's turn (Scanned PDFs, W49.proc-s344-verify / S-344): the supervisor's,
+    /// which unloads any resident managed model first, so the two MLX processes never run side by side. Nil runs the
+    /// detector directly.
+    typealias DetectionTurn = @Sendable (_ detect: @escaping @Sendable () async throws -> NewspaperPagePlan) async throws
+        -> NewspaperPagePlan
+    @TaskLocal static var detectionTurn: DetectionTurn?
     let client: any PageReader<OCRResult>
     var estimatedPrice: (@Sendable (PageReaderInput) -> Double)? = nil
     /// Compare a page read in regions with Vision reading the same images, for the read-poorly flag
@@ -236,18 +242,44 @@ struct NewspaperPageReader: PageReader {
             guard detector.isInstalled() else {
                 return .whole(NewspaperDetector.storageProblem ?? "download the newspaper layout helper in Settings › Models")
             }
+            // A plan made inside the supervisor's turn is handed back through `made`, so one the turn drops on its way
+            // out (cancelled, or the local models stopped) still has its scratch removed.
+            let made = PlanHandoff()
             do {
-                let plan = try await NewspaperPageReader.queue.run {
-                    try NewspaperPagePlan.prepare(page.imageURL, photographed: kind?.photographed == true,
-                                                  detector: detector, isCancelled: { cancelled.isCancelled })
+                let photographed = kind?.photographed == true, url = page.imageURL
+                let detect: @Sendable () async throws -> NewspaperPagePlan = {
+                    // The turn runs `detect` in its own task; its cancellation (the run's, or the supervisor stopping)
+                    // also stops the detector's process.
+                    try await withTaskCancellationHandler {
+                        let plan = try await NewspaperPageReader.queue.run {
+                            try NewspaperPagePlan.prepare(url, photographed: photographed,
+                                                          detector: detector, isCancelled: { cancelled.isCancelled })
+                        }
+                        made.put(plan)
+                        return plan
+                    } onCancel: { cancelled.cancel() }
                 }
+                let plan: NewspaperPagePlan
+                if let turn = NewspaperPageReader.detectionTurn { plan = try await turn(detect) } else { plan = try await detect() }
                 if Task.isCancelled { plan.removeScratch(); throw CancellationError() }
                 return .regions(plan)
             } catch {
+                made.take()?.removeScratch()
                 try Task.checkCancellation()
+                // The local models were stopped while the detector waited for its turn: the page is not read, as a
+                // managed reading stopped the same way is not, rather than reloading the model for a whole-page read.
+                if case LocalModelSupervisor.ExternalServerFailure.stopped = error { throw error }
                 return .whole(NewspaperDetector.storageProblem ?? "the layout helper could not prepare the page")
             }
         }
+    }
+
+    /// The plan a detector turn made, kept until the turn returns (W49.proc-s344-verify).
+    private final class PlanHandoff: @unchecked Sendable {
+        private let lock = NSLock()
+        private var plan: NewspaperPagePlan?
+        func put(_ p: NewspaperPagePlan) { lock.lock(); plan = p; lock.unlock() }
+        func take() -> NewspaperPagePlan? { lock.lock(); defer { plan = nil; lock.unlock() }; return plan }
     }
 
     private func whole(_ page: PageReaderInput, reason: String,

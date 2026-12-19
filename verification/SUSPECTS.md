@@ -4100,9 +4100,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFReaderRoute.swift` `asRunRoute` (~L54–62), `route` (~L115–123), `read` (~L143–151); `OCR/PageReaders.swift` (~L20, L39–41); `OCR/NewspaperPageReader.swift` (~L85–91). Introduced by `d4969a9da` (`W52.proc-pdf-engine`).
 - **Would confirm it:** run `ScannedPDFProcessor` on a 2-page scratch PDF (page 1 book, page 2 newspaper) using a managed MLX model with PP-DocLayoutV3 installed and observe `LocalModelWorker.py` staying resident while `detect-newspaper.py` spawns alongside it; or unit-test that `NewspaperLayout.detect` enters without releasing `LocalModelSupervisor`'s resident stage.
 - **Would clear it:** `NewspaperLayout.detect` coordinates with `LocalModelSupervisor` (or `ScannedPDFReaderRoute` avoids concurrent MLX residency), disables unused `checksReading` in Scanned PDFs, and avoids duplicate page-kind classification.
-- **Status:** `open` · `W49.proc-s344-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s344-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s344-verify (Claude Opus 5.5) — confirmed failing-first: with the fix disabled, `NewspaperLayoutTestDriver`'s new check `Scanned PDFs: a page read yields any loaded managed model to the layout detector` failed (the reader saw no detector turn and the read-poorly flag on). Fixed: `NewspaperPageReader.detectionTurn` (task-local) runs PP-DocLayoutV3/DocLayout-YOLO inside `LocalModelSupervisor.withExternalServerTurn`, which borrows the run's own stage and unloads any resident managed model first; Scanned PDFs sets it on every read (a model kept by keep-alive or Live Capture also yields), detector cancellation follows the turn's task, a plan dropped on the way out has its scratch removed, and a supervisor stop fails the page rather than reloading the model; Scanned PDFs builds and reads with `ReadQualityDisagreement.enabled = false`, so no unused Vision comparison runs. Not changed: `scanDetector` keeps PP-DocLayoutV3 because Scanned PDFs has no collection settings to choose DocLayout-YOLO from; `handwritingForPlacement` after a reply without a kind answers the hand-placement question, which the newspaper classification does not.
 
 ### S-345 · Main-thread folder walk, quadratic `inspectLockedJobs()` PDF re-parsing, and retained `opened.pdf` across write/link in Scanned PDFs
 
@@ -4111,9 +4112,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Views/ScannedPDF/ScannedPDFView.swift` (~L536, L569, L604, L611–630); `OCR/ScannedPDF/ScannedPDFProcessor.swift` `add(_:)` (~L92–97); `OCR/ScannedPDF/ScannedPDFEngine.swift` `run` (~L269–365). Introduced by `d4969a9da` and `f18e56d18`.
 - **Would confirm it:** add 20 scratch unlocked PDFs and remove 5 rows one by one while counting `PDFDocument(url:)` calls in `inspectLockedJobs()` (re-parses every remaining unlocked PDF each time); inspect `opened.pdf` lifetime in `ScannedPDFEngine.run` across `writeSearchable` / `linker`.
 - **Would clear it:** `ScannedPDFIntake.collect` runs off `@MainActor`, `ScannedPDFView` tracks `checkedLockJobIDs` (pruned on remove/clear) so each job is inspected once, and `ScannedPDFEngine.run` releases `opened.pdf` as soon as `readPages` finishes.
-- **Status:** `open` · `W49.proc-s344-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s344-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s344-verify (Claude Opus 5.5) — confirmed failing-first for the retained document: with `pdf.release()` removed, `ScannedPDFEngineTests.testOpenedDocumentIsReleasedBeforeWritingAndLinking` failed (`[1]` held while linking, expected `[0]`). Fixed: `SendablePDF` is a releasable holder dropped once the pages are read (searchable PDF and extract text); `ScannedPDFProcessor.addCollecting` walks folders off the main actor and adds nothing if Clear List or the window closing overtook the walk (intake generation); `ScannedPDFLockInspection` opens each listed job once and forgets removed IDs. Tests: `ScannedPDFResourceTests` (off-main walk, overtaken walk, lock inspection once).
 
 ### S-346 · `ScannedPDFSpreads.writeSplitCopy` uses exact float `==` on `mediaBox`/`cropBox` read-back and mangles `\n` in `qpdf` `@argfile`
 

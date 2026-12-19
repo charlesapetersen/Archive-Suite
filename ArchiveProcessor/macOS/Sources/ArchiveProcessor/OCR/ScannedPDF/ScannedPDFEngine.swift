@@ -2,6 +2,7 @@ import CoreGraphics
 import Darwin
 import Foundation
 import ImageIO
+import os
 import PDFKit
 import UniformTypeIdentifiers
 import VisionOCRKit
@@ -49,7 +50,7 @@ struct ScannedPDFJob: Identifiable, Equatable, Sendable {
 
 /// Turning a drop (files and folders) into the PDFs to process.
 enum ScannedPDFIntake {
-    struct Result: Equatable {
+    struct Result: Equatable, Sendable {
         var files: [URL] = []
         /// Dropped or found files that are not PDFs, for the inline notice.
         var ignored: [URL] = []
@@ -485,10 +486,31 @@ enum ScannedPDFEngine {
 
     // MARK: Opening
 
-    /// Carries a `PDFDocument` across serial `blocking` hops for one file; never accessed concurrently.
-    private struct SendablePDF: @unchecked Sendable {
-        let doc: PDFDocument
+    /// Carries a `PDFDocument` across serial `blocking` hops for one file; never accessed concurrently. `release()`
+    /// drops it once its pages are read, so PDFKit's document and page caches do not stay resident across
+    /// `CompressedDocument.write` and `PDFNoteLinkWriter` (W49.proc-s344-verify / S-345).
+    private final class SendablePDF: @unchecked Sendable {
+        private(set) var doc: PDFDocument?
+        init(doc: PDFDocument) {
+            self.doc = doc
+#if DEBUG
+            ScannedPDFEngine.heldDocuments.withLock { $0 += 1 }
+#endif
+        }
+        func release() {
+            guard doc != nil else { return }
+            doc = nil
+#if DEBUG
+            ScannedPDFEngine.heldDocuments.withLock { $0 -= 1 }
+#endif
+        }
+        deinit { release() }
     }
+
+#if DEBUG
+    /// Opened documents a run still holds, for the unit tests (S-345).
+    static let heldDocuments = OSAllocatedUnfairLock(initialState: 0)
+#endif
 
     /// The document, unlocked with `password` when it needs one.
     private static func open(_ url: URL, password: String?) throws -> PDFDocument {
@@ -520,6 +542,7 @@ enum ScannedPDFEngine {
             let readResult = try await readPages(input, pdf: pdf, pageCount: pageCount, rebuild: rebuild,
                                                  placeLines: true, checkpoint: checkpoint, control: control,
                                                  reader: reader, progress: { progress($0 * readShare) })
+            pdf.release()
             notes += readResult.notes
             if !rebuild && readResult.pages.isEmpty && readResult.passThroughCount == pageCount {
                 allDigitalKeptAsIs = true
@@ -630,7 +653,7 @@ enum ScannedPDFEngine {
             }
             let image: CGImage? = try await blocking {
                 autoreleasepool {
-                    pdf.doc.page(at: number - 1).flatMap { CompressedDocument.renderPage($0, rebuild: rebuild) }
+                    pdf.doc?.page(at: number - 1).flatMap { CompressedDocument.renderPage($0, rebuild: rebuild) }
                 }
             }
             guard let image else { throw Stop.failed("Page \(number) could not be drawn for reading.") }
@@ -735,7 +758,7 @@ enum ScannedPDFEngine {
             } else {
                 let digital = try await blocking { () -> (Int, Int, String) in
                     autoreleasepool {
-                        let p = pdf.doc.page(at: number - 1)
+                        let p = pdf.doc?.page(at: number - 1)
                         let box = p?.bounds(for: .cropBox) ?? .zero
                         return (Int(box.width.rounded()), Int(box.height.rounded()), p?.string ?? "")
                     }
@@ -745,6 +768,7 @@ enum ScannedPDFEngine {
             }
             progress(baseShare + (0.95 - baseShare) * Double(number) / Double(max(pageCount, 1)))
         }
+        pdf.release()
         if control.isCancelled || Task.isCancelled { throw Stop.cancelled }
         let body = try TextExport.body(pages, source: request.source, format: s.textFormat)
         let staged = try await blocking { try makeStaged() }
