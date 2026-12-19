@@ -3,6 +3,7 @@ import AppKit
 import CoreText
 import Foundation
 import PDFKit
+import ProcessorCore
 import VisionOCRKit
 
 /// Headless, $0 self-test of the one way to read a page (W42.int-s2), gated by `PAGEREADER_TEST=1` (does nothing in
@@ -226,9 +227,11 @@ enum PageReaderTestDriver {
 
         let baseline = await read(nil)
         check("4 correction off sends no extra request", baseline.text == current.text && current.correctionCalls == 0)
-        let corrected = await read(correction)
-        check("4 completed correction replaces only the OCR text",
-              corrected.text == "A memorandum.\nSecond line."
+        let languageHint = ReaderLanguageSettings.promptHint(for: ["fr"])
+        let corrected = await read(correction, customPrompt: languageHint)
+        check("4 S-365 correction with a French hint replaces only the OCR text",
+              languageHint == "Expected document language(s): French."
+                && corrected.text == "A memorandum.\nSecond line."
                 && corrected.classification == baseline.classification
                 && corrected.ocrClassification == baseline.ocrClassification
                 && corrected.rotationDegrees == baseline.rotationDegrees
@@ -268,8 +271,6 @@ enum PageReaderTestDriver {
         current.correctionReply = #"{"choices":[{"finish_reason":"stop","message":{"content":"  "}}]}"#
         let blank = await read(correction)
         check("4 an empty correction keeps the original text", blank.text == current.text && current.correctionCalls == 3)
-        let custom = await read(correction, customPrompt: "Keep all marks.")
-        check("4 a custom OCR prompt skips correction", custom.text == current.text && current.correctionCalls == 3)
 
         let policy = ResolvedSetting(value: .bool(true), layer: .collection, source: nil, layerName: nil)
         let excludes = ResolvedSetting(value: .strings(["Qwen"]), layer: .collection, source: nil, layerName: nil)

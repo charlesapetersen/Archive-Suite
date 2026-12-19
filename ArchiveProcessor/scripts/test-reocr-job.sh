@@ -2,6 +2,7 @@
 # Key-free ($0) self-test of the Improve OCR dialog's one-file run (W44.reocr-processor): runs
 # ReOCRJobTestDriver headless with a fake reader on Processor PDFs in a scratch folder. No model call, no network,
 # no Keychain read, no window, never the corpus.
+# Set REOCR_JOB_TEST_PROMPTS_ONLY=1 for the per-file reader settings checks.
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/require-unsandboxed.sh"   # no app launch inside the Codex sandbox
 set -euo pipefail
 cd "$(dirname "$0")/.."

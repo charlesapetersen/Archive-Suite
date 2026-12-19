@@ -7,6 +7,7 @@
 #   TEXTLAYER_TEST_TIMEOUT=420 scripts/test-text-layer.sh  (allow a slower host more time)
 #   TEXTLAYER_CATALOGUE_ONLY=navigation scripts/test-text-layer.sh    (printed book links and bookmarks)
 #   TEXTLAYER_CATALOGUE_ONLY=preservation scripts/test-text-layer.sh  (only the scratch preservation filing checks)
+#   TEXTLAYER_CATALOGUE_ONLY=mixed-resume scripts/test-text-layer.sh   (mixed PDF journal and prompt recovery)
 #   TEXTLAYER_REVIEW_OUTPUT_ONLY=1 scripts/test-text-layer.sh  (compare Review Saved Photos and Process Files PDFs)
 #
 # When veraPDF is installed (/opt/homebrew/bin/verapdf), every kept output is validated as PDF/A-2b too (W42.int-s5).
@@ -45,6 +46,7 @@ status=0
 grep -q '^ALL PASS$' "$report" || status=1
 verapdf=/opt/homebrew/bin/verapdf
 if [ -x "$verapdf" ]; then
+    shopt -s nullglob
     for pdf in "$keep"/*.pdf; do
         if "$verapdf" --flavour 2b "$pdf" 2>/dev/null | grep -q 'isCompliant="true"'; then
             echo "PASS veraPDF: $(basename "$pdf") is PDF/A-2b"

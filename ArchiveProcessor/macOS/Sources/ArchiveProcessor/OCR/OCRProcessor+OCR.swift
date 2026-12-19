@@ -2417,10 +2417,9 @@ extension OCRProcessor {
                             reading = reading.with(classification: reading.classification, rotationDegrees: 0)
                             reading.rotationUnsure = nil
                         }
-                        guard let postCorrection, gatewayConfig == nil, localAgent == nil,
-                              customPrompt?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false else {
-                            return reading
-                        }
+                        // The run decides whether the user's own prompt permits correction before it adds the
+                        // language hint. A nonempty reader prompt here may contain only that hint.
+                        guard let postCorrection, gatewayConfig == nil, localAgent == nil else { return reading }
                         let scale = targetDimensionScale(forFileAt: imageURL, sizeFraction: imageScale,
                                                          standardImageMB: standardImageMB)
                         return await postCorrection.apply(to: reading, imageURL: imageURL, scale: scale, spend: newspaperSpend)
@@ -2825,6 +2824,8 @@ extension OCRProcessor {
             .map { (index: $0, jobID: jobs[$0].id) }
         let retryIndices = retrySlots.map(\.index)
         guard !retryIndices.isEmpty else { return }
+        let prompt = runConfig?.customOCRPrompt
+        let customPrompt = prompt?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? prompt : nil
         let gateway = currentGateway
         let localAgent = currentLocalAgent
         let ocrRun = Self.ocrCallValues(for: runConfig)
@@ -2856,6 +2857,7 @@ extension OCRProcessor {
                 apiKey: apiKey,
                 previousText: nil,
                 previousImageURL: nil,
+                customPrompt: customPrompt, imageScale: runConfig?.imageScale ?? 1,
                 gatewayConfig: gateway, localAgent: localAgent,
                 rotationMode: ocrRun.rotationMode, fixedOrientation: fixedOrientations.contains(url),
                 standardImageMB: ocrRun.standardImageMB,

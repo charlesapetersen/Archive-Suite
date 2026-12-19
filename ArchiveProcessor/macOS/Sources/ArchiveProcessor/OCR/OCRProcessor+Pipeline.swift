@@ -4036,14 +4036,16 @@ extension OCRProcessor {
                 activeClaudeWindowRoute = WindowStageTransport.claudeRouteAtStart(in: spec)
             }
         }
-        // S-351: the language hint joins the prompt before the run's config is kept, so retries, the local fallback
-        // pass and the collection's run record read with it. OCR correction stays keyed to the user's own prompt; a
-        // resumed PDF run's journal kept the hinted prompt, so it keeps the correction its first start decided.
+        // A resumed mixed-PDF run keeps the reader prompt and correction choice saved at Start.
+        // On a fresh run, freeze the language hint for retries and keep correction gated on the user's own prompt.
         let userPrompt = segmentationContext.customPrompt
-        segmentationContext.customPrompt = ReaderLanguageSettings.effectiveCustomPrompt(
-            userPrompt: userPrompt,
-            languages: ReaderLanguageSettings.runLanguages(frozen.values[SettingsKey.languages.rawValue])
-        )
+        if let resumingMixedPDF {
+            segmentationContext.customPrompt = resumingMixedPDF.customPrompt
+        } else {
+            segmentationContext.customPrompt = ReaderLanguageSettings.effectiveCustomPrompt(
+                userPrompt: userPrompt,
+                languages: ReaderLanguageSettings.runLanguages(frozen.values[SettingsKey.languages.rawValue]))
+        }
         runConfig.customOCRPrompt = segmentationContext.customPrompt ?? ""
         activeRunConfig = runConfig
         localFallbackPassPending = !preOCRedInput && !(autoReOCR && !mixedReOCR) && !useBatch
@@ -4664,12 +4666,13 @@ extension OCRProcessor {
             let scanDetector = NewspaperDetector.scans(activeResolvedSettings?.values)
             let newspaperSpend = activeRunHistory?.newspaperSpend
             let postCorrection = newspaperSpend == nil || usesExplicitBackend ? nil : activePostCorrection
+            let prompt = effectiveRunConfig.customOCRPrompt
             var result = await Self.performOCRCall(
                 imageURL: ocrURL, provider: effectiveRunConfig.provider, model: effectiveRunConfig.model,
                 thinkingLevel: effectiveRunConfig.thinkingLevel, apiKey: effectiveRunConfig.apiKey,
                 previousText: nil, previousImageURL: nil,
-                customPrompt: usesExplicitBackend ? effectiveRunConfig.customOCRPrompt : nil,
-                imageScale: usesExplicitBackend ? effectiveRunConfig.imageScale : 1,
+                customPrompt: prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : prompt,
+                imageScale: effectiveRunConfig.imageScale,
                 gatewayConfig: effectiveRunConfig.gateway,
                 localAgent: effectiveRunConfig.localAgent, rotationMode: ocrRun.rotationMode, fixedOrientation: fixedOrientation,
                 standardImageMB: ocrRun.standardImageMB,

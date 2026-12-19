@@ -16,15 +16,19 @@ extension TextLayerTestDriver {
         return record
     }
 
-    static func catalogueRecoveryChecks(dir: URL, image: URL, multipagePDF: URL, preservationOnly: Bool) async {
+    static func catalogueRecoveryChecks(dir: URL, image: URL, multipagePDF: URL, mode: String?) async {
         guard let scratchState = ProcessInfo.processInfo.environment["TEXTLAYER_TEST_STATE"],
               OCRProcessor.pendingCatalogueURL.deletingLastPathComponent().path == scratchState else {
             check("10 catalogue recovery uses an isolated journal", false)
             return
         }
         do {
+            if mode == "mixed-resume" {
+                try await mixedCatalogueResume(dir: dir, image: image, pdf: multipagePDF)
+                return
+            }
             try preservationFilingChecks(dir: dir, jpeg: image, pdf: multipagePDF)
-            if preservationOnly { return }
+            if mode == "preservation" { return }
             try await copiedSourceFacts(dir: dir, image: image)
             try await cachedCatalogueResume(dir: dir, image: image)
             try await mixedCatalogueResume(dir: dir, image: image, pdf: multipagePDF)
@@ -554,15 +558,19 @@ extension TextLayerTestDriver {
         let model = LLMModel.appleVisionModels[0]
         var config = SessionProcessingConfig.fromProcessFilesRunStart()
         config.visionTextLLM = nil
+        config.rotationMode = .off
+        config.taggingMode = .none
+        config.datingEnabled = false
         config.keepPreservationCopies = true
-        let context = SegmentationContext()
+        let savedPrompt = "Expected document language(s): French.\nKeep marginal marks."
+        let context = SegmentationContext(customPrompt: savedPrompt)
         guard await builder.beginCatalogueRun(outputRoot: output, sources: files, keepPreservationCopies: true),
               let catalogue = builder.catalogueRun,
               builder.beginMixedPDFJournal(originalFiles: files, pdfIndices: [1], outputDirectory: output,
                                            provider: .appleVision, model: model, thinkingLevel: nil, batchMode: false,
                                            enableTagging: false, enableCollectionSegmentation: false,
                                            confirmCollectionIDs: false, reviewDocumentSegmentation: false, segmentationContext: context,
-                                           gatewayConfig: nil, localAgent: nil, runConfig: config) else {
+                                           gatewayConfig: nil, localAgent: nil, runConfig: config, reviewWholeRun: false) else {
             throw CocoaError(.fileWriteUnknown)
         }
         let partial = catalogue.workingRoot.appendingPathComponent("jpeg.pdf")
@@ -582,12 +590,20 @@ extension TextLayerTestDriver {
               journal?.runtimeConfig.chatGPTWindowRoute == .codexCLI
                 && journal.map(OCRProcessor.pendingMixedPDFIsSelfConsistent) == true)
 
+        var collection = CollectionSettingsDocument(name: "Mixed resume", createdAt: Date())
+        collection.collection.set(.languages, .strings(["de"]), source: .setByUser(Date()))
+        try CollectionSettingsFile.write(collection, in: output)
+
         let resumed = OCRProcessor()
+        resumed.rotationReviewMode = .off
         resumed.checkForPendingBatch()
         check("10 mixed PDF interruption exposes Resume before the image journal exists",
               resumed.pendingMixedPDFInfo != nil && resumed.canResumePendingMixedPDF,
               resumed.statusMessage)
         await resumed.resumeMixedPDF(apiKey: "", keyProvider: .appleVision)
+        check("10 S-367 mixed PDF resume keeps the exact saved prompt",
+              resumed.activeRunConfig?.customOCRPrompt == savedPrompt,
+              resumed.activeRunConfig?.customOCRPrompt ?? "No retry config")
         let rebuilt = resumed.outputURLMap[pdf]
         var exactMixed = false
         if let rebuilt {

@@ -27,6 +27,7 @@ enum RetryBackendTestDriver {
         private var requests: [URLRequest] = []
         func record(_ request: URLRequest) { requests.append(request) }
         func last() -> URLRequest? { requests.last }
+        func all() -> [URLRequest] { requests }
         func clear() { requests = [] }
     }
 
@@ -94,6 +95,10 @@ enum RetryBackendTestDriver {
         direct.currentGateway = staleGateway
         direct.activeRunConfig = config(provider: .gemini, model: model, apiKey: "snapshot-direct-key",
                                         output: output, gateway: nil, localAgent: nil)
+        let prompt = "Expected document language(s): French.\nKeep marginal marks."
+        direct.activeRunConfig?.customOCRPrompt = prompt
+        direct.activeRunConfig?.imageScale = 0.01
+        direct.activeRunConfig?.standardImageMB = 0.03
         _ = await direct.retryOne(index: 0, outputDirectory: output)
         let directRequest = await recorder.last()
         let directPDFText = generatedPDFText(from: direct, for: image)
@@ -102,6 +107,30 @@ enum RetryBackendTestDriver {
                   && directRequest?.url?.host == "generativelanguage.googleapis.com")
         check("direct retry PDF provenance ignores the stale gateway",
               directPDFText.contains("Gemini") && !directPDFText.contains("Stale gateway"))
+
+        let originalSettings = requestSettings(directRequest)
+        check("S-366 Original reader keeps the French hint and custom prompt",
+              originalSettings.prompt?.contains(prompt) == true)
+        check("S-366 Original reader uses the saved image fraction",
+              originalSettings.imageWidth.map { $0 < 16 } == true)
+
+        // Exercise the automatic busy-reader retry with the same frozen settings.
+        await recorder.clear()
+        let busy = OCRProcessor()
+        busy.jobs = ["429", "503", "529"].map { code in
+            var job = OCRJob(sourceURL: image)
+            job.status = .failed
+            job.result = OCRResult(text: nil, classification: nil, errorMessage: "Busy", errorCode: code)
+            return job
+        }
+        await busy.retryHighUseFailures(fileURLs: [image, image, image], provider: .gemini, model: model,
+                                        thinkingLevel: .low, apiKey: "snapshot-direct-key",
+                                        outputDirectory: output, runConfig: direct.activeRunConfig)
+        let busySettings = await recorder.all().map(requestSettings)
+        check("S-366 automatic 429/503/529 retries keep the French hint and custom prompt",
+              busySettings.count == 3 && busySettings.allSatisfy { $0.prompt?.contains(prompt) == true })
+        check("S-366 automatic 429/503/529 retries use the saved image fraction",
+              busySettings.count == 3 && busySettings.allSatisfy { $0.imageWidth.map { $0 < 16 } == true })
 
         // Gateway-only retry: no native-provider key or current gateway is present. The locked gateway must
         // still receive the request; a direct fallback would return the distinct DIRECT token.
@@ -233,6 +262,40 @@ enum RetryBackendTestDriver {
         check("S-324 control: free local explicit retry backend passes monthly pre-check",
               capped.reserveExplicitRetryMonthlyImage(runConfig: freeLocal.applying(to: capped.activeRunConfig!)))
 
+        for (folder, userPrompt) in [("French only", nil as String?), ("French with custom", "Keep marginal marks.")] {
+            let destination = root.appendingPathComponent(folder, isDirectory: true)
+            do {
+                try fm.createDirectory(at: destination, withIntermediateDirectories: true)
+                var collection = CollectionSettingsDocument(name: folder, createdAt: Date())
+                collection.collection.set(.languages, .strings(["fr"]), source: .setByUser(Date()))
+                collection.collection.set(.staysOnMac, .bool(false), source: .setByUser(Date()))
+                collection.collection.set(.noTraining, .bool(false), source: .setByUser(Date()))
+                collection.collection.set(.excludedModelFamilies, .strings([]), source: .setByUser(Date()))
+                collection.collection.set(.moneyHabit, .string(MoneyHabit.perBatch.rawValue), source: .setByUser(Date()))
+                collection.collection.set(.batchCeilingUSD, .double(1), source: .setByUser(Date()))
+                try CollectionSettingsFile.write(collection, in: destination)
+            } catch {
+                check("S-365 could create scratch collection \(folder)", false)
+                continue
+            }
+            let fresh = OCRProcessor()
+            fresh.rotationMode = .off
+            fresh.rotationReviewMode = .off
+            fresh.taggingMode = .none
+            await recorder.clear()
+            await fresh.startProcessing(
+                files: [image], provider: .gemini, model: model, thinkingLevel: .low, apiKey: "snapshot-direct-key",
+                outputDirectory: destination, batchMode: false, enableTagging: false, datingEnabled: false,
+                reviewFreshDocumentSegmentation: false, segmentationContext: SegmentationContext(customPrompt: userPrompt),
+                postCorrectionRequested: true)
+            let corrected = await recorder.all().contains { $0.url?.host == "openrouter.ai" }
+            let expectsCorrection = userPrompt == nil
+            check("S-365 fresh run's correction policy for \(folder)",
+                  fresh.jobs.first?.status == .succeeded
+                    && fresh.activeRunConfig?.customOCRPrompt.contains("Expected document language(s): French.") == true
+                    && (fresh.activePostCorrection != nil) == expectsCorrection
+                    && corrected == expectsCorrection)
+        }
         finish(results)
     }
 
@@ -244,6 +307,16 @@ enum RetryBackendTestDriver {
             customOCRPrompt: "", imageScale: 1,
             tagVocabulary: [], gateway: gateway, outputImageFile: false,
             pdfImageMB: 1, exportedImageMB: 1, textColumns: 1, localAgent: localAgent)
+    }
+
+    private static func requestSettings(_ request: URLRequest?) -> (prompt: String?, imageWidth: Int?) {
+        let body = request?.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+        let contents = body?["contents"] as? [[String: Any]]
+        let parts = contents?.first?["parts"] as? [[String: Any]]
+        let inlineData = parts?.first?["inlineData"] as? [String: String]
+        let image = inlineData?["data"].flatMap { Data(base64Encoded: $0) }
+            .flatMap { NSBitmapImageRep(data: $0) }
+        return (parts?.last?["text"] as? String, image?.pixelsWide)
     }
 
     private static func makeJPEG(at url: URL) -> URL? {

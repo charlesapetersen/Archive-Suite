@@ -105,7 +105,10 @@ final class ImproveOCRController: ObservableObject {
         defer { if !Task.isCancelled { loadedFileCount = nil } }
         if case .success(let s) = support { recover(s.url) }
         let settings = SettingsLayerStore.shared.file
-        let prepared = await Self.prepare(files: files, settings: settings)
+        let customPrompt = UserDefaults.standard.string(forKey: DefaultsKeys.customOCRPrompt)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let prepared = await Self.prepare(files: files, settings: settings,
+                                          customPrompt: customPrompt?.isEmpty == false ? customPrompt : nil)
         guard !Task.isCancelled else { return }
         guard let prepared else {
             loadProblem = "the reading rule table is missing from this build"
@@ -117,7 +120,8 @@ final class ImproveOCRController: ObservableObject {
                                      resources: prepared.resources, staysOnMac: prepared.switches.staysOnMac,
                                      trainingProtectedFiles: prepared.switches.trainingProtectedFiles,
                                      scanDetectors: prepared.switches.scanDetectors,
-                                     placeHandFiles: prepared.switches.placeHandFiles)
+                                     placeHandFiles: prepared.switches.placeHandFiles,
+                                     readerPrompts: prepared.switches.readerPrompts)
         await model.loadFiles(files) { loadedFileCount = $0 }
         guard !Task.isCancelled else { return }
         self.model = model
@@ -128,10 +132,11 @@ final class ImproveOCRController: ObservableObject {
         var trainingProtectedFiles: Set<URL> = []
         var scanDetectors: [URL: NewspaperDetector] = [:]
         var placeHandFiles: Set<URL> = []
+        var readerPrompts: [URL: String] = [:]
     }
 
     @concurrent
-    private static func prepare(files: [URL], settings: GeneralSettingsFile) async
+    private static func prepare(files: [URL], settings: GeneralSettingsFile, customPrompt: String?) async
         -> (table: SettingsRouteTable, pairs: OCRPairMatrix?, resources: SettingsResources,
             switches: CollectionSwitches, root: ReOCRJob.Root?)? {
         guard let table = SettingsRouteTable.bundled, !Task.isCancelled else { return nil }
@@ -141,7 +146,7 @@ final class ImproveOCRController: ObservableObject {
         }.map { $0.rawValue.lowercased() })
         resources.trainingOff = Set(SettingsResolver(general: settings.general, project: nil, collection: nil)
             .resolve(.trainingOff).value.strings ?? [])
-        let switches = await collectionSwitches(for: files, settings: settings)
+        let switches = await collectionSwitches(for: files, settings: settings, customPrompt: customPrompt)
         return (table, OCRPairMatrix.bundled, resources, switches, findRoot(for: files))
     }
 
@@ -172,10 +177,12 @@ final class ImproveOCRController: ObservableObject {
     /// is on for any file's collection. W47.wh-yolo-scans-reocr: `scanDetectors` is each file's own collection's choice
     /// for scanned newspapers, as Process Files and Live Capture take it from the output folder's layers.
     /// `placeHandFiles`: each file's collection's handwriting-placement switch (W49.proc-pipeline-prune-apply).
+    /// Each file's reader prompt uses the same layers for its language hint (S-366).
     @concurrent
-    static func collectionSwitches(for files: [URL], settings: GeneralSettingsFile) async -> CollectionSwitches {
+    static func collectionSwitches(for files: [URL], settings: GeneralSettingsFile,
+                                   customPrompt: String? = nil) async -> CollectionSwitches {
         var switches = CollectionSwitches()
-        var byFolder: [String: (detector: NewspaperDetector, noTraining: Bool, placeHand: Bool)] = [:]
+        var byFolder: [String: (detector: NewspaperDetector, noTraining: Bool, placeHand: Bool, prompt: String?)] = [:]
         for url in files {
             if Task.isCancelled { break }
             var dir = url.deletingLastPathComponent().standardizedFileURL
@@ -188,6 +195,7 @@ final class ImproveOCRController: ObservableObject {
             }
             if let known = byFolder[dir.path] {
                 switches.scanDetectors[url] = known.detector
+                switches.readerPrompts[url] = known.prompt
                 if known.noTraining { switches.trainingProtectedFiles.insert(url) }
                 if known.placeHand { switches.placeHandFiles.insert(url) }
                 continue
@@ -197,8 +205,11 @@ final class ImproveOCRController: ObservableObject {
             let detector = NewspaperDetector.scans(r.resolveAll())
             let noTraining = r.resolve(.noTraining).value.bool == true
             let placeHand = r.resolve(.placeHandOnImage).value.bool == true
-            byFolder[dir.path] = (detector, noTraining, placeHand)
+            let prompt = ReaderLanguageSettings.effectiveCustomPrompt(
+                userPrompt: customPrompt, languages: ReaderLanguageSettings.runLanguages(r.resolve(.languages)))
+            byFolder[dir.path] = (detector, noTraining, placeHand, prompt)
             switches.scanDetectors[url] = detector
+            switches.readerPrompts[url] = prompt
             if noTraining { switches.trainingProtectedFiles.insert(url) }
             if placeHand { switches.placeHandFiles.insert(url) }
             // With no collection anywhere above, the general layer answers. "Stays on this Mac" counts only where a
@@ -268,12 +279,13 @@ final class ImproveOCRController: ObservableObject {
         running = true
         messages.removeAll()
         let job = job(s.url)
-        var readerFor: (ReOCRRanking.Row) -> ReOCRJob.Reader? = { row in
-            ReOCRJob.reader(for: row, apiKey: row.provider == .appleVision ? "" : (KeychainHelper.load(account: row.provider.rawValue) ?? ""))
+        var readerFor: (ReOCRRanking.Row, String?) -> ReOCRJob.Reader? = { row, prompt in
+            let key = row.provider == .appleVision ? "" : (KeychainHelper.load(account: row.provider.rawValue) ?? "")
+            return ReOCRJob.reader(for: row, apiKey: key, customPrompt: prompt)
         }
         #if DEBUG
         if ProcessorUITestConfiguration.improveOCRFakeReader {
-            readerFor = { _ in { _, _, _ in OCRResult(text: "A TYPED LETTER OF 1952", classification: nil, errorMessage: nil, errorCode: nil) } }
+            readerFor = { _, _ in { _, _, _ in OCRResult(text: "A TYPED LETTER OF 1952", classification: nil, errorMessage: nil, errorCode: nil) } }
         }
         #endif
         let chooseReader = readerFor

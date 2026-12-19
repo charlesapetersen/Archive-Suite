@@ -83,6 +83,7 @@ struct KeychainHelper {
         if isHeadlessTestMode {
             #if DEBUG
             if hasBatchResumeStandInKey(account) { return "batch-resume-test-key" }
+            if hasRetryCorrectionStandInKey(account) { return "retry-correction-test-key" }
             ProcessorUITestConfiguration.recordKeychainSecretRead(account)
             if account == DriveAuth.clientSecretAccount && ProcessorUITestConfiguration.refusesDriveClientSecret {
                 throw ReadError.lookupFailed(errSecAuthFailed)
@@ -130,7 +131,8 @@ struct KeychainHelper {
     static func exists(account: String) -> Bool {
         if isHeadlessTestMode {
             #if DEBUG
-            return hasBatchResumeStandInKey(account) || ProcessorUITestConfiguration.standInKey(for: account) != nil
+            return hasBatchResumeStandInKey(account) || hasRetryCorrectionStandInKey(account)
+                || ProcessorUITestConfiguration.standInKey(for: account) != nil
             #else
             return false
             #endif
@@ -147,6 +149,12 @@ struct KeychainHelper {
     }
 
     #if DEBUG
+    private static func hasRetryCorrectionStandInKey(_ account: String) -> Bool {
+        account == LLMProvider.openrouter.rawValue
+            && ProcessInfo.processInfo.environment[RetryBackendTestDriver.envKey] == "1"
+            && NetworkSession.testTransportIsActive
+    }
+
     private static func hasBatchResumeStandInKey(_ account: String) -> Bool {
         guard ProcessInfo.processInfo.environment[OCRProcessor.batchResumeTestEnvKey] == "1",
               NetworkSession.testTransportIsActive else { return false }

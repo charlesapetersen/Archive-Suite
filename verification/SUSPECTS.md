@@ -4356,9 +4356,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/OCRProcessor+OCR.swift` `performOCRCall` (~L2420–2426); `OCR/OCRProcessor+Pipeline.swift` `startProcessing` (~L4042–4062). Introduced by `70e0916d6` (`W49.proc-s351-verify`, leaving the pre-existing `8b29934eda` guard in `performOCRCall` mismatched).
 - **Would confirm it:** call `OCRProcessor.performOCRCall` with a non-nil `postCorrection` and a language-hint-only `customPrompt` (`ReaderLanguageSettings.effectiveCustomPrompt(userPrompt: nil, languages: ["fr"])`) and observe that `postCorrection.apply` is skipped.
 - **Would clear it:** pass the user-prompt emptiness decision explicitly (or recognize a language-hint-only prompt / let callers decide whether to pass `postCorrection: nil` when a user custom prompt is present) so `performOCRCall` applies `postCorrection` whenever `activePostCorrection` is enabled with only a language hint, while still skipping it when a user-authored custom OCR prompt is set.
-- **Status:** `open` · queued `W49.proc-s365-verify` `(agent: !gemini)`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s365-verify` (2026-12-19).
 - **History:**
   - 2026-12-19 W49.proc-arch-review — raised.
+  - 2026-12-19 Codex gpt-6.2-sol, independent of Gemini Neon (High). The headless page-reader driver sent a French hint to the real OCR call and observed no correction request before the fix. The run now owns the correction decision before adding a language hint.
 
 ### S-366 · Original-reader retries (`retryOne`), automatic 429/503/529 retries (`retryHighUseFailures`), and `ImproveOCRView.run` drop the reader-language hint (and custom OCR prompt / `imageScale`)
 
@@ -4367,9 +4368,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/OCRProcessor+Pipeline.swift` `retryOne` (~L4667–4681); `OCR/OCRProcessor+OCR.swift` `retryHighUseFailures` (~L2851–2864); `Views/ImproveOCRView.swift` `run` (~L271–273). Incomplete fix in `70e0916d6` (`W49.proc-s351-verify`).
 - **Would confirm it:** invoke `retryOne(usesExplicitBackend: false)` and `retryHighUseFailures` with `runConfig.customOCRPrompt` containing a language hint (and non-1 `imageScale`) and observe `performOCRCall` receiving `customPrompt == nil` and `imageScale == 1`; inspect `ImproveOCRView.run` calling `ReOCRJob.reader` without `customPrompt`.
 - **Would clear it:** pass `effectiveRunConfig.customOCRPrompt` (normalized empty -> `nil`) and `effectiveRunConfig.imageScale` in both `retryOne` (regardless of `usesExplicitBackend`) and `retryHighUseFailures`, and thread the resolved reader-language hint into `ImproveOCRView.run` / `ReOCRJob.reader`.
-- **Status:** `open` · queued `W49.proc-s365-verify` `(agent: !gemini)`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s365-verify` (2026-12-19).
 - **History:**
   - 2026-12-19 W49.proc-arch-review — raised.
+  - 2026-12-19 Codex gpt-6.2-sol, independent of Gemini Neon (High). Captured requests from Original reader and all three busy retries lacked the French hint and custom instructions and sent full-size images. The retry paths now use the frozen run settings. Improve OCR resolves the prompt per file, with French from a collection overriding the German general layer in its regression fixture.
 
 ### S-367 · Resuming a mixed-PDF run re-applies live language settings on top of `pending.customPrompt`, stacking conflicting language hints
 
@@ -4378,9 +4380,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/OCRProcessor+Pipeline.swift` `startProcessing` (~L4015, L4042–4047); `OCR/OCRProcessor+MixedPDFRecovery.swift` `resumePendingMixedPDF` (~L317–332); `ArchiveProcessor/ProcessorCore/Sources/ProcessorCore/ReaderLanguageSettings.swift` `effectiveCustomPrompt` (~L120–126). Introduced by `70e0916d6` (`W49.proc-s351-verify`).
 - **Would confirm it:** resume a mixed-PDF pending record whose `customPrompt` already contains `"Expected document language(s): French."` while live `DefaultsKeys.readerLanguages` is `["de"]`, and observe `activeRunConfig?.customOCRPrompt` containing both German and French language-hint lines.
 - **Would clear it:** guard `L4043–4046` on `resumingMixedPDF == nil` so a resumed mixed-PDF run preserves its saved `pending.customPrompt` verbatim, matching `resumePendingRun`.
-- **Status:** `open` · queued `W49.proc-s365-verify` `(agent: !gemini)`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s365-verify` (2026-12-19).
 - **History:**
   - 2026-12-19 W49.proc-arch-review — raised.
+  - 2026-12-19 Codex gpt-6.2-sol, independent of Gemini Neon (High). The scratch mixed-PDF fixture saved French and custom instructions, then changed the collection language to German. Recovery prepended German in the original branch. It now keeps the journal prompt verbatim.
 
 ### S-368 · `ContentView.onChange(of: workspace)` pops `ScannedPDFSetupWizard` over an active Scanned PDFs run and collides with deferred run-prompt sheets
 

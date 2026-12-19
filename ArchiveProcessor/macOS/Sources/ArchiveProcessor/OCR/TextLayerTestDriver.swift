@@ -71,7 +71,7 @@ enum TextLayerTestDriver {
         }
         let reading = memo.joined(separator: "\n")
         let catalogueMode = ProcessInfo.processInfo.environment["TEXTLAYER_CATALOGUE_ONLY"]
-        if catalogueMode == "1" || catalogueMode == "preservation" || catalogueMode == "notelinks" {
+        if ["1", "preservation", "notelinks", "mixed-resume"].contains(catalogueMode ?? "") {
             let legacy = dir.appendingPathComponent("jpeg.pdf")
             guard await write(jpeg, reading: reading, kind: .typewritten, rotation: 0, to: legacy) != nil else {
                 check("8 source PDF fixture written", false)
@@ -86,7 +86,7 @@ enum TextLayerTestDriver {
                 await freshCatalogueChecks(dir: dir, inputs: [jpeg, png])
             }
             await catalogueRecoveryChecks(dir: dir, image: jpeg, multipagePDF: legacy,
-                                          preservationOnly: catalogueMode == "preservation")
+                                          mode: catalogueMode)
             return
         }
         await childProcessChecks(dir, jpeg: jpeg)

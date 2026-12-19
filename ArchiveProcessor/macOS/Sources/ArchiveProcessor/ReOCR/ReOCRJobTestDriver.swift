@@ -195,6 +195,10 @@ enum ReOCRJobTestDriver {
         }
         root = URL(fileURLWithPath: dir, isDirectory: true)
         do {
+            if ProcessInfo.processInfo.environment["REOCR_JOB_TEST_PROMPTS_ONLY"] == "1" {
+                try await testSection13b()
+                return
+            }
             // 1. Two pages, end to end.
             try await testSection1()
 
@@ -744,7 +748,7 @@ enum ReOCRJobTestDriver {
             lines.append("INFO 13 estimate: $\(est.usd), \(est.unpricedPages) unpriced; blocker: \(m.runBlocker ?? "none")")
             if m.runBlocker == nil {
                 let j = job(d)
-                let runs = await m.run(job: j, root: archive(d), model: model, readerFor: { _ in reader.read })
+                let runs = await m.run(job: j, root: archive(d), model: model, readerFor: { _, _ in reader.read })
                 check("13 Run reads the two eligible files", runs.count == 2 && runs.allSatisfy { (try? $0.outcome.get())?.candidate != nil },
                       "\(runs.map { $0.error ?? "\($0.outcome)" })")
                 check("13 each page reaches its reader with its Kind", Set(reader.calls.compactMap(\.kind)) == [.typewritten, .forms])
@@ -778,29 +782,35 @@ enum ReOCRJobTestDriver {
                 var doc = CollectionSettingsDocument(name: name, createdAt: Date())
                 doc.collection.set(.scanNewspapersDocLayoutYOLO, .bool(yolo), source: .setByUser(Date()))
                 doc.collection.set(.noTraining, .bool(yolo), source: .setByUser(Date()))
+                if yolo { doc.collection.set(.languages, .strings(["fr"]), source: .setByUser(Date())) }
                 try CollectionSettingsFile.write(doc, in: d)
                 return try file(d, pairs: 1)
             }
             let on = try collection("on", yolo: true), off = try collection("off", yolo: false)
-            let switches = await ImproveOCRController.collectionSwitches(for: [on, off], settings: SettingsLayerStore.shared.file)
+            var settings = GeneralSettingsFile()
+            settings.general.set(.languages, .strings(["de"]), source: .setByUser(Date()))
+            let switches = await ImproveOCRController.collectionSwitches(
+                for: [on, off], settings: settings, customPrompt: "Keep marginal marks.")
             check("13b each file gets its collection's choice", switches.scanDetectors[on] == .docLayoutYOLO
                   && switches.scanDetectors[off] == .ppDocLayoutV3, "\(switches.scanDetectors)")
             var res = SettingsResources(macMemoryGB: 16)
             res.keys = ["gemini", "openai", "anthropic", "mistral", "openrouter"]
             let m = ReOCRDialogModel(table: table, pairs: OCRPairMatrix.bundled, resources: res,
                                      staysOnMac: false, trainingProtectedFiles: switches.trainingProtectedFiles,
-                                     scanDetectors: switches.scanDetectors)
+                                     scanDetectors: switches.scanDetectors, readerPrompts: switches.readerPrompts)
             await m.loadFiles([on, off])
             final class Seen: @unchecked Sendable {
                 let lock = NSLock()
                 var detectors: [NewspaperDetector] = []
                 var trainingPolicies: [Bool] = []
+                var prompts: [String?] = []
             }
             let seen = Seen()
-            let runs = await m.run(job: job(a), root: archive(a), model: model, readerFor: { _ in { _, _, _ in
+            let runs = await m.run(job: job(a), root: archive(a), model: model, readerFor: { _, prompt in { _, _, _ in
                 seen.lock.withLock {
                     seen.detectors.append(NewspaperPageReader.scanDetector)
                     seen.trainingPolicies.append(OpenRouterDataPolicy.denyDataCollection)
+                    seen.prompts.append(prompt)
                 }
                 return OCRResult(text: "New reading.", classification: nil, errorMessage: nil, errorCode: nil)
             } })
@@ -810,6 +820,11 @@ enum ReOCRJobTestDriver {
                   "\(order) \(m.runBlocker ?? "") \(runs.map { $0.error ?? "\($0.outcome)" })")
             check("13b only the protected file's reader gets the deny",
                   seen.lock.withLock { seen.trainingPolicies } == [true, false])
+            check("13b S-366 Improve OCR keeps the custom prompt and each file's resolved language hint",
+                  seen.lock.withLock { seen.prompts } == [
+                    "Expected document language(s): French.\nKeep marginal marks.",
+                    "Expected document language(s): German.\nKeep marginal marks."
+                  ])
             check("13b outside the run the default stands", NewspaperPageReader.scanDetector == .ppDocLayoutV3)
         }
     }

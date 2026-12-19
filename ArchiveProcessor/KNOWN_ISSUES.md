@@ -2,6 +2,12 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-19) — OCR language hints, retries and mixed-PDF recovery
+
+- A language hint alone keeps image post-correction active when the run enables it. A custom OCR instruction still disables correction for a fresh run.
+- Original reader and automatic busy-reader retries reuse the run's hint, custom instructions and image size. Improve OCR uses the configured custom instructions and resolves the language hint for each file's collection.
+- A resumed mixed-PDF run keeps its saved prompt even if the reader languages have changed in Settings. See W49.proc-s365-verify (S-365–S-367).
+
 ## FIXED (2026-12-19) — Newspaper layout could run beside a resident local model
 
 - Newspaper layout now waits for the managed local-model process to exit before starting its own detector. Process Files, Live Capture, Batch prep, Re-OCR and Scanned PDFs share that coordination (accepted: fixed by W49.proc-s364-verify, S-364).
