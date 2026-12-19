@@ -2667,3 +2667,38 @@ python3 ArchiveProcessor/scripts/segbench/corpus/l40_ehri_danish_typescripts.py 
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-l40-ehri-danish-freeze.md).
+
+### L41 — NSW Aboriginal dialects vocabulary (ca. 1908, Sydney)
+
+Forty handwritten vocabulary leaves from *Vocabulary of New South Wales
+Aboriginal Dialects*, Box 01 Volume 1 (*Indigenous Australian to English, A–CH*,
+ca. 1908; call number MLMSS 5677), compiled at the Mitchell Library, State
+Library of New South Wales, by Ida Leeson and Mitchell Library staff from word
+lists in *Science of Man* and L. E. Threlkeld’s Awabakal vocabulary. Each leaf
+consists of handwritten paper slips pasted onto numbered notebook pages, pairing
+headwords from New South Wales Aboriginal languages and dialects (including
+Wiradjuri, Kamilaroi, Wailwan, Ngeumba, Wongarbon, Kittabool, Minyung,
+Bundjalung, and Awabakal, keyed by dialect number) with English glosses.
+[Catalogue record](https://collection.sl.nsw.gov.au/search?search=1001172&scopes=cep) ·
+[FromThePage work](https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933).
+
+The reference text is Tier 1 (`external-human-verified`): all 40 pages are
+marked `Status: Complete` by the State Library of New South Wales on
+FromThePage and list two to four individual human contributors (in addition to
+the institutional account) in their published IIIF transcription annotations.
+Pages carrying bracketed editorial notes were excluded so every reference
+reflects the published line-by-line transcription (13,153 characters across 40
+pages; HTML markup consists solely of `<p>` and `<br>` tags). Images are
+1600px-wide IIIF JPEGs fetched directly from `iiif.sl.nsw.gov.au`.
+
+Not a CHURRO-DS upstream corpus; the pinned CHURRO-DS `cbeaba69` audit record is
+`l41-nsw-aboriginal-vocab-churro-audit.json` (zero passage hits, zero image
+SHA-256 hits, zero heldout perceptual matches, zero manifest duplicates).
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/l41_nsw_aboriginal_vocab.py \
+  ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl \
+  /tmp/w52-l41-restore
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-oceania-pacific-l41-nsw-vocab-freeze.md).

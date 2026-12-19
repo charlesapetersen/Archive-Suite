@@ -686,9 +686,18 @@
       "sha256": "e1bcc611e96f236fe049b45b60a6613f9812742cf82d453fbcbc7391ca141402",
       "review_evidence": "32 full pages (10 WWII Danish diplomatic reports and despatches, 1941–1944, Danish National Archives / Rigsarkivet, Copenhagen; EHRI Diplomatic Reports) from FloChiff/ehri-dataset (data/danish, CC BY 4.0): edited human transcriptions from EHRI Online Editions with named institutional scholars/archivists in htr-united.yml. Draw: 32 of 36 Danish pages in the repository meet a fixed completeness rule (>=12 lines, >=500 chars, <=140 chars/line, no empty lines); 4 short trailing/signature pages (3–11 lines, 127–494 chars) skipped. Text extracted deterministically from ALTO v4 XML (TextLines ordered top-to-bottom tie-breaking left-to-right; NFC; zero text edits; marginal handwriting and struck-out text excluded per EHRI guidelines). Not a CHURRO-DS upstream corpus (0 passage hits, 0 image SHA-256 hits, 0 heldout perceptual matches across 74,880 pairs); exclude danish_nfd_9783.mlmodel, ehri_nfd_9720.mlmodel, and any other EHRI-dataset-trained model.",
       "publisher_work": "https://github.com/FloChiff/ehri-dataset"
+    },
+    "L41": {
+      "gt_origin": "external-human-verified",
+      "publisher": "State Library of New South Wales, Vocabulary of New South Wales Aboriginal Dialects",
+      "url_field": "item_url",
+      "host": "fromthepage.com",
+      "sha256": "173f21542b83ce4664eaf7677f36572ebaad584052f3a76c619cfe1890593cca",
+      "review_evidence": "Publisher marks all 40 pages Status: Complete. Each published IIIF transcription annotation lists two to four individual human contributors (in addition to the State Library of New South Wales account) and links the matching manuscript canvas; pages with bracketed editorial notes were excluded.",
+      "publisher_work": "https://collection.sl.nsw.gov.au/search?search=1001172&scopes=cep"
     }
   },
-  "readme_sha256": "286ca1a350fe59d19928a102dcdbd9fb552b9ef2ba1b13ac866f9069465e1c16",
+  "readme_sha256": "19b85e60e310db461a793e8d81be627afffc15dea4a8d8be40b7d2d4de292ed3",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -707,6 +716,7 @@
     "e16_histori_korpus.py": "bc15de3b42e7f4e6adfa346557db36f61f0c96ef0f13a8182f13fa477be4fa9f",
     "e17_swahili_tales.py": "608cf6804ea36a295cac48beaae42805267e87c6eff3b91818c0d77216d9bafe",
     "e18_paris_dispatches.py": "46734d256fddf8c8d35ae9878bd7ecb3434d91ce3cbb4e904edbf6a36227f5ca",
+    "e19_cremma_testaments.py": "88121d23b6ec4d1172def1a9a66e7f11ab9dc737a3aad359fdda57f0941727ae",
     "e1_trade_print.py": "95d386b1ed194c6a1af525d04a35f09c30f98fbe41876a39107c014297e29f7b",
     "enh_ocr_cluster.py": "200197cfc0efcfe5a9b5c27822b8adb1cee39b8e49353ff4f62df77205283a74",
     "ext_cloud_hydrogen.py": "2ee0c6852c20e30b6f4b495ee5042d5fb3366f387f9856eb21ab18c451f31656",
@@ -738,6 +748,10 @@
     "l35_manquilef_mapudungun.py": "6ab998782c20d9b6db0ef3955b0a7782a5c17bfcd3a392c16473b5bbbdd063db",
     "l36_chp_yearbook.py": "4f992b7e8a1f7ea79502cc8862bbb0c1219f55777ece2779de69a0d964930ffd",
     "l37_rabearivelo_malagasy.py": "d8883e42fbd24273e5298c6c733c5ccffb2b7b88023f836cb0bf70c8a9ac712f",
+    "l38_ehri_czech_typescripts.py": "c5e808df7c849ea51e126f5bef955fb7e3599ec29dbb15e03ecfb5601b7ebabd",
+    "l39_ehri_hungarian_typescripts.py": "fd226867e0f7a66458555d03216f63faff8a9f0598e661e4f1a0d59285adc42d",
+    "l40_ehri_danish_typescripts.py": "d31ac492a29e09ba1cd3e471421cd53d383c38e9cb9ae6a2f7966ef334f80d86",
+    "l41_nsw_aboriginal_vocab.py": "af579850f9a48385a80c3eb420f951e1c4840ff040c5bc3404503bca31d79c20",
     "layout_photo_cluster.py": "2e8538aab7e31bd9ffccdfa6ed3e456ba91f8d2f49a63d046462c6d2a642d9e5",
     "logprob_cluster.py": "e59450ebb7c1dc4c4ac8ebcd765399b31551cfc6cf245b448aae0e6b5bcc3062",
     "logprob_setup.py": "34835093333357a9f52042ce78c12013a39f88c695699b18257a96ee86da563e",
@@ -782,6 +796,7 @@
     "n55_pinkas_hebrew.py": "1d248dfe1864be82b716416a0e131eff0ce863d8e7d1a216d72898d1505b77df",
     "n56_norhand_norwegian.py": "65e08ab0b36a218c4a1b1193268e3f50ee51621486f1d0ff4980c58085da32f1",
     "n57_zenon_papyri.py": "fe3caa362eeab0fc6e5a36ea2abba3c7dced37287b064c2482bed0faafb9a72e",
+    "n58_cmm_caroline.py": "41ed9112a104761dacbe829db1e1b249f96d7c9172c22828635bd8ddedb571cf",
     "n7_kokkaron.py": "1529ea50a96c83700927833c127f7c7082d041f4d203fcd7156bb41069524cc6",
     "n7_sol.py": "8daf3af9bc17c127d0ed4573b58908cec9b1a46cab4c09fa977fa8b203e7e34d",
     "open_sweep_collect.py": "b1a8084aa2744e8ee5e47d83a5f16cb3445b3256655d3d1ed737ff5aafa27ff0",
@@ -864,11 +879,6 @@
     "test_src_tapus.py": "6e89a875b7a1cb1301ee387f4663fd4a3e0ae37228e2ecc178ad5e27a9680243",
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
-    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
-    "l38_ehri_czech_typescripts.py": "c5e808df7c849ea51e126f5bef955fb7e3599ec29dbb15e03ecfb5601b7ebabd",
-    "e19_cremma_testaments.py": "88121d23b6ec4d1172def1a9a66e7f11ab9dc737a3aad359fdda57f0941727ae",
-    "l39_ehri_hungarian_typescripts.py": "fd226867e0f7a66458555d03216f63faff8a9f0598e661e4f1a0d59285adc42d",
-    "n58_cmm_caroline.py": "41ed9112a104761dacbe829db1e1b249f96d7c9172c22828635bd8ddedb571cf",
-    "l40_ehri_danish_typescripts.py": "d31ac492a29e09ba1cd3e471421cd53d383c38e9cb9ae6a2f7966ef334f80d86"
+    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb"
   }
 }

@@ -749,6 +749,13 @@
       "place": "Copenhagen, Denmark",
       "precision": "provenance",
       "basis": "Thirty-two full single-page Danish typewritten diplomatic reports and despatches (1941–1944) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0), held at the Danish National Archives (Rigsarkivet) in Copenhagen. The pin uses Copenhagen coordinates (GeoNames 2618425)."
+    },
+    "L41": {
+      "lon": 151.2093,
+      "lat": -33.8688,
+      "place": "Sydney, New South Wales, Australia",
+      "precision": "provenance",
+      "basis": "Forty handwritten vocabulary leaves from Vocabulary of New South Wales Aboriginal Dialects, Box 01 Volume 1 (A–CH, ca. 1908, Mitchell Library MLMSS 5677), compiled by Ida Leeson and Mitchell Library staff at the State Library of New South Wales in Sydney. The pin uses Sydney coordinates (GeoNames 2147714)."
     }
   }
 }
