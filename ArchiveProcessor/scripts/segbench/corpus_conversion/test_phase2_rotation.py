@@ -103,6 +103,52 @@ for n, (i, p) in enumerate(rows):
         self.assertEqual(R.decision(180, 0, None), {"clockwise": 0, "escalate": True})
         self.assertEqual(R.decision(0, 0, "render: x"), {"clockwise": 0, "escalate": True})
 
+    @unittest.skipUnless(sys.platform == "darwin", "sips HEIC fallback is macOS-only")
+    def test_heic_pixels_decoded_via_sips_fallback(self):
+        import subprocess
+        from unittest import mock
+        from PIL import UnidentifiedImageError
+        import pages as P
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            # 64x32 image with a red top-left corner and EXIF orientation 6 (90 CW).
+            # After one transpose, it must be 32x64 with red at top-right and white at top-left.
+            im = Image.new("RGB", (64, 32), (255, 255, 255))
+            for x in range(16):
+                for y in range(16):
+                    im.putpixel((x, y), (255, 0, 0))
+            exif = im.getexif()
+            exif[274] = 6
+            jpg = tmp / "sample.jpg"
+            heic = tmp / "sample.HEIC"
+            im.save(jpg, format="JPEG", quality=95, exif=exif)
+            enc = subprocess.run(["/usr/bin/sips", "-s", "format", "heic", str(jpg), "--out", str(heic)],
+                                 capture_output=True)
+            if enc.returncode != 0 or not heic.exists():
+                self.skipTest("sips HEIC encode unavailable in this environment")
+            # Force the fallback path even if a Pillow HEIF plugin is registered.
+            real_open = P.Image.open
+            calls = []
+            def open_with_fallback(path, *args, **kwargs):
+                calls.append(Path(path))
+                if len(calls) == 1:
+                    raise UnidentifiedImageError("forced fallback")
+                return real_open(path, *args, **kwargs)
+            with mock.patch.object(P.Image, "open", side_effect=open_with_fallback):
+                decoded = P.pixels(heic, 0)
+            self.assertEqual(len(calls), 2)
+            self.assertEqual(decoded.mode, "RGB")
+            self.assertEqual(decoded.size, (32, 64))
+            tl = decoded.getpixel((4, 4))
+            tr = decoded.getpixel((decoded.width - 5, 4))
+            self.assertGreater(tl[0], 220)
+            self.assertGreater(tl[1], 220)
+            self.assertGreater(tl[2], 220)
+            self.assertGreater(tr[0], 220)
+            self.assertLess(tr[1], 40)
+            self.assertLess(tr[2], 40)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, UnidentifiedImageError
 import pymupdf
 
 from inventory import atomic_json, finder, fingerprint, identity
@@ -92,10 +92,34 @@ def verify_source(manifest, entry):
     return pdf
 
 
+def _open_image(path):
+    try:
+        with Image.open(path) as image:
+            return ImageOps.exif_transpose(image).convert("RGB")
+    except UnidentifiedImageError:
+        if path.suffix.lower() not in {".heic", ".heif"} or sys.platform != "darwin":
+            raise
+        with tempfile.TemporaryDirectory(prefix="archive-heic-") as directory:
+            converted = Path(directory) / "page.png"
+            try:
+                subprocess.run(
+                    ["/usr/bin/sips", "-s", "format", "png", str(Path(path).resolve()), "--out", str(converted)],
+                    check=True,
+                    capture_output=True,
+                    timeout=120,
+                )
+            except subprocess.CalledProcessError as error:
+                detail = (error.stderr or error.stdout or b"").decode("utf-8", errors="replace").strip()[-200:]
+                raise RuntimeError(f"sips HEIC decode failed (rc={error.returncode}): {detail}") from error
+            except subprocess.TimeoutExpired as error:
+                raise RuntimeError("sips HEIC decode timed out after 120s") from error
+            with Image.open(converted) as image:
+                return ImageOps.exif_transpose(image).convert("RGB")
+
+
 def pixels(path, index, *, max_edge=None):
     if path.suffix.lower() != ".pdf":
-        with Image.open(path) as image:
-            image = ImageOps.exif_transpose(image).convert("RGB")
+        image = _open_image(path)
     else:
         with pymupdf.open(path) as document:
             page = document[index]
