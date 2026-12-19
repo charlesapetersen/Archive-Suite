@@ -1,0 +1,149 @@
+{
+  "stratum": "N68",
+  "draw_sha256": "c22801e8d42a23515c99629c94cde35823b45c03fcdb2404d3d8805d8095ff53",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 1406,
+  "anchor_len": 48,
+  "anchor_stride": 20,
+  "metadata_identifier_hits": [],
+  "text_identifier_hits": 40,
+  "text_identifier_samples": [
+    [
+      "train-00008-of-00101",
+      "dta",
+      "dta/dannhauer_catechismus08_1666_page_541"
+    ],
+    [
+      "train-00014-of-00101",
+      "dta",
+      "dta/huebner_staatslexicon_1704_page_6"
+    ],
+    [
+      "train-00019-of-00101",
+      "dta",
+      "dta/nn_conversationslexikon02_1854_page_107"
+    ],
+    [
+      "train-00020-of-00101",
+      "dta",
+      "dta/nn_conversationslexikon02_1854_page_614"
+    ],
+    [
+      "train-00020-of-00101",
+      "dta",
+      "dta/nn_conversationslexikon02_1854_page_678"
+    ],
+    [
+      "train-00020-of-00101",
+      "dta",
+      "dta/nn_conversationslexikon02_1854_page_723"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/nn_reichspost143_1900_page_5"
+    ],
+    [
+      "train-00023-of-00101",
+      "fraktur",
+      "fraktur/artl_002_00052"
+    ],
+    [
+      "train-00023-of-00101",
+      "fraktur",
+      "fraktur/thlblb_1866_00004"
+    ],
+    [
+      "train-00023-of-00101",
+      "fraktur",
+      "fraktur/thlblb_1866_00357"
+    ],
+    [
+      "train-00023-of-00101",
+      "fraktur",
+      "fraktur/thlblb_1866_00425"
+    ],
+    [
+      "train-00023-of-00101",
+      "germany",
+      "germany/Koelnische_Zeitung_1866-06_1866-09_0186"
+    ],
+    [
+      "train-00023-of-00101",
+      "germany",
+      "germany/Koelnische_Zeitung_1866-06_1866-09_0352"
+    ],
+    [
+      "train-00024-of-00101",
+      "newseye-aus",
+      "newseye-aus/ONB_nfp_18950706_005"
+    ],
+    [
+      "train-00035-of-00101",
+      "finlam",
+      "finlam/train_219"
+    ],
+    [
+      "train-00038-of-00101",
+      "laliberte",
+      "laliberte/test_129"
+    ],
+    [
+      "train-00038-of-00101",
+      "laliberte",
+      "laliberte/test_38"
+    ],
+    [
+      "train-00038-of-00101",
+      "laliberte",
+      "laliberte/test_88"
+    ],
+    [
+      "train-00039-of-00101",
+      "laliberte",
+      "laliberte/train_1132"
+    ],
+    [
+      "train-00040-of-00101",
+      "laliberte",
+      "laliberte/train_2100"
+    ]
+  ],
+  "passage_hits": [],
+  "passage_hit_count": 0,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [],
+  "intradraw_pairs": 780,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 1,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": false,
+  "heldout_perceptual": {
+    "checked": true,
+    "skipped": false,
+    "dir": "/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52.bench-lang-script-expand-20261214-n20/churro-dev-test"
+  },
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 93600,
+  "heldout_matches": [],
+  "heldout_borderline_count": 0,
+  "heldout_borderline_top": [],
+  "peak_rss_mb": 2980.17,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+  "old_english_language_records": 0
+}

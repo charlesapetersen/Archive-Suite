@@ -857,9 +857,17 @@
       "sha256": "27b8aa0bf2934c2b2745798f3e1240cf7661b4a98aef32fd866dea07d054e34f",
       "review_evidence": "40 full single-page scans across 5 non-canonical 16th-century Upper-Rhine Neo-Latin humanist print editions by Johann Sapidus (1514–1537) from FoNDUE-HTR/FONDUE-LA-PRINT-16 (CC BY 4.0, SegmOnto ALTO v4 XML, transcribed by M. Jeannot-Tirole, QC by S. Gabay): Ad_Leonem_1514 (6 pp., Strasbourg, Matthias Schürer), Ad_Sodales_1518 (4 pp., Basel, Johann Froben), In_Fabrum_1526 (2 pp., Strasbourg, Wolfgang Köpfel), Epigrammata_1520 (14 evenly spaced pp. of 58 qualifying, Sélestat, Lazare Schürer), and Apothesosis_Poculo_1536-7 (14 pp., Basel, Johann Froben). All biblical/religious commentaries in the repo (Daneau 1 Tim, Bucer Eph, Aretius 1 Tim, Cajetan Rom, Megander Eph) excluded. Visual inspection of 3 pages across 3 works (3_615f0_default.jpg, 10_1dff8_default.jpg, ...page_16.png) confirmed crisp humanist letterpress with long-s ſ, æ/œ/ę, combining tildes, and show-through, matching MainZone ALTO v4 XML. Deterministic extraction: MainZone lines ordered top-to-bottom tie-breaking left-to-right, NFC-normalized, NBSP→ASCII space, 2 MUFI PUA codepoints mapped deterministically (U+E8BF → qʒ, U+E68B → q̃ʒ; 0 PUA remaining, 0 manual edits). Pinned CHURRO-DS cbeaba69 audit: 0 metadata hits, 0 passage hits (1,579 anchors), 0 image SHA-256 hits (99,491 checked), 0 intra-draw matches (780 pairs), 0 heldout perceptual matches (93,600 pairs), 0 manifest duplicates. Exclude FoNDUE-LA-PRINT-16-trained Kraken models from scoring on L45.",
       "publisher_work": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16"
+    },
+    "N68": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Bilingual Rule of St. Benedict dataset (Malamatenia Vlachou Efstathiou, IRHT; Mark Faulkner & Elisabetta Magnanti, Trinity College Dublin; Zenodo 21242748)",
+      "url_field": "reference_url",
+      "host": "zenodo.org",
+      "sha256": "c22801e8d42a23515c99629c94cde35823b45c03fcdb2404d3d8805d8095ff53",
+      "review_evidence": "40 single-page, non-scriptural late-10th-century CE (c. 970-999 CE) Old English and Latin parchment folios of Oxford, Corpus Christi College, MS 197 (Digital Bodleian 5d0e482b-2222-455a-b75e-d8ca73e93c6b; oldest surviving witness of Aethelwold's Old English translation of the Regula Sancti Benedicti, interleaved with Latin chapters). Pulled from Zenodo 21242748 (DOI 10.5281/zenodo.21242748, published 2026-07-07, CC BY 4.0): pinned bilingual_RSB_GT.zip MD5 3f428eeac889e21b1a76e473f5ee6195 and BilingualRSB_metadata.csv MD5 e99d9d13a6a59068b76e04538dc3f5c9. Excludes CCCC178 and BL-CTAiv (mid-11th c., post-1000 CE), 14 partial folios (<15 lines), and 27 OCCC197 folios with MUFI PUA glyphs. Keeps all 10 bilingual, all 10 Latin-only, and top 20 Old English-only folios (944 lines: 616 OE + 328 LA; 37,499 chars; 5196x7520 JPEG Q92 from 300 dpi TIFFs; 0 PUA, 0 empty lines, 0 Leiden brackets). Extracted deterministically from eScriptorium ALTO v4 XML in reading order, NBSP/whitespace collapsed per line, NFC-normalized. Pinned CHURRO-DS cbeaba69 audit clean: 0 Old English records, 0 metadata hits, 0/1,406 passage hits, 0/99,491 image-byte hits, 0/780 intra-draw (1 borderline), 0 manifest duplicates, 0/93,600 heldout dev/test perceptual matches (0 borderline), 40 unrelated text_identifier_hits in dta/fraktur. Visual alignment verified on 8r, 32v, and 20r. Exclude models fine-tuned on Zenodo 21242748."
     }
   },
-  "readme_sha256": "1b591123cda224e7e9daa1109b99a886e98288976d91aaedb654575239639198",
+  "readme_sha256": "1f876c262eb68585d75782c7fa1f28c4e4db60b12a40f6b9667f2d21920cc7a1",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -882,6 +890,7 @@
     "e1_trade_print.py": "95d386b1ed194c6a1af525d04a35f09c30f98fbe41876a39107c014297e29f7b",
     "e20_ehri_german_typescripts.py": "cf20201003b04c39581e6c6410d492cf4947ea1d82b402a49c0dfc2e496d717c",
     "e21_htromance_italian.py": "69d975574c40ed6448a0c80e16fa182e483dd50b415bf546ed1de392e20cdb0c",
+    "e23_fondue_es_print.py": "47845d7316ae26305a9f66987d8e562bdc2b4b4878cb769f2bc4b7368d32df41",
     "enh_ocr_cluster.py": "200197cfc0efcfe5a9b5c27822b8adb1cee39b8e49353ff4f62df77205283a74",
     "ext_cloud_hydrogen.py": "2ee0c6852c20e30b6f4b495ee5042d5fb3366f387f9856eb21ab18c451f31656",
     "ext_colab_batch.py": "92ec938e513dcd3c4a3916a40536e316d72470d0feef65cc1f01d14ead200f50",
@@ -918,6 +927,8 @@
     "l40_ehri_danish_typescripts.py": "d31ac492a29e09ba1cd3e471421cd53d383c38e9cb9ae6a2f7966ef334f80d86",
     "l41_nsw_aboriginal_vocab.py": "af579850f9a48385a80c3eb420f951e1c4840ff040c5bc3404503bca31d79c20",
     "l42_dutch_caribbean_manuscripts.py": "5b6a67cc8a25bd82624efb8b8b05026a04af9fcdfaecfafac946f3e17ed431f2",
+    "l43_sagard_huron.py": "30c62c3cbca0e341f095baff92772f9c85e006db0802c0915716ed16c2cc6697",
+    "l44_hawaiian_alii_letters.py": "2a6ff0790adcea48af52a958b0c95c2b6b575c40551ed5bab5a93634dde8b8c5",
     "layout_photo_cluster.py": "2e8538aab7e31bd9ffccdfa6ed3e456ba91f8d2f49a63d046462c6d2a642d9e5",
     "logprob_cluster.py": "e59450ebb7c1dc4c4ac8ebcd765399b31551cfc6cf245b448aae0e6b5bcc3062",
     "logprob_setup.py": "34835093333357a9f52042ce78c12013a39f88c695699b18257a96ee86da563e",
@@ -965,6 +976,14 @@
     "n58_cmm_caroline.py": "41ed9112a104761dacbe829db1e1b249f96d7c9172c22828635bd8ddedb571cf",
     "n59_geniza_arabic.py": "2963756d9a3355f62908a1fac89c91f4ef5b2c37cdeafa495e74c0655e9aec58",
     "n60_rukopys_ukrainian.py": "8c649cc1a3802135b77b62645957ea2eac1229b459efb511e5dbc3f73978d64e",
+    "n61_nomikos_armenian.py": "575e619690f45841f645bef250e542fd814c983527eb55bfd1811b0586d76548",
+    "n62_onb473_liber_pontificalis.py": "cfa8a7ce16ecd6e78ca32239e75f3538a5dc79c7bf35a9e3334272ae3dab2447",
+    "n63_amsmb_catalan_notarial.py": "b05b928f28a84b7cff2d29e21326abca71b2264bbc8bcb1a50dad486a7ab5a9b",
+    "n64_geniza_hebrew_aramaic.py": "98c281c5102cff0f1079b9307c20487eb1ce1a9555242e9bbbffc7fb1877a709",
+    "n65_digitizing_vietnam_nom.py": "1d19c2a1c2666f2cd56691257e3ffa57da893fc8afc1a693397848539d89464d",
+    "n66_ro_wikisource_print.py": "5bfc3cd3817c74393a587d7f4b1802cf66cc4c8ba20443e807ec11c16456d007",
+    "n67_emufi_geez.py": "6bc415138b1b2eb23e88d6c6058f5122431fbf8287758a359bbf424fa5b86a84",
+    "n68_occc197_rsb.py": "6ed37e797ee5bd89823b3f8572cd6ad814fffe4c397aab83a49c3c1408e242f9",
     "n7_kokkaron.py": "1529ea50a96c83700927833c127f7c7082d041f4d203fcd7156bb41069524cc6",
     "n7_sol.py": "8daf3af9bc17c127d0ed4573b58908cec9b1a46cab4c09fa977fa8b203e7e34d",
     "open_sweep_collect.py": "b1a8084aa2744e8ee5e47d83a5f16cb3445b3256655d3d1ed737ff5aafa27ff0",
@@ -1047,16 +1066,6 @@
     "test_src_tapus.py": "6e89a875b7a1cb1301ee387f4663fd4a3e0ae37228e2ecc178ad5e27a9680243",
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
-    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
-    "n61_nomikos_armenian.py": "575e619690f45841f645bef250e542fd814c983527eb55bfd1811b0586d76548",
-    "n62_onb473_liber_pontificalis.py": "cfa8a7ce16ecd6e78ca32239e75f3538a5dc79c7bf35a9e3334272ae3dab2447",
-    "n63_amsmb_catalan_notarial.py": "b05b928f28a84b7cff2d29e21326abca71b2264bbc8bcb1a50dad486a7ab5a9b",
-    "n64_geniza_hebrew_aramaic.py": "98c281c5102cff0f1079b9307c20487eb1ce1a9555242e9bbbffc7fb1877a709",
-    "e23_fondue_es_print.py": "47845d7316ae26305a9f66987d8e562bdc2b4b4878cb769f2bc4b7368d32df41",
-    "l43_sagard_huron.py": "30c62c3cbca0e341f095baff92772f9c85e006db0802c0915716ed16c2cc6697",
-    "l44_hawaiian_alii_letters.py": "2a6ff0790adcea48af52a958b0c95c2b6b575c40551ed5bab5a93634dde8b8c5",
-    "n65_digitizing_vietnam_nom.py": "1d19c2a1c2666f2cd56691257e3ffa57da893fc8afc1a693397848539d89464d",
-    "n66_ro_wikisource_print.py": "5bfc3cd3817c74393a587d7f4b1802cf66cc4c8ba20443e807ec11c16456d007",
-    "n67_emufi_geez.py": "6bc415138b1b2eb23e88d6c6058f5122431fbf8287758a359bbf424fa5b86a84"
+    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb"
   }
 }

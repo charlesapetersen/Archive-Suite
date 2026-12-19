@@ -882,6 +882,13 @@
       "place": "Strasbourg, France (Upper-Rhine humanist triangle: Strasbourg, Sélestat, Basel)",
       "precision": "regional_anchor",
       "basis": "Forty full single-page scans of 16th-century Neo-Latin humanist letterpress prints by Johann Sapidus (1514–1537) from FoNDUE-HTR/FONDUE-LA-PRINT-16 (CC BY 4.0) across five editions printed in Strasbourg (Matthias Schürer 1514, 6 pp.; Wolfgang Köpfel 1526, 2 pp.), Sélestat (Lazare Schürer 1520, 14 pp.), and Basel (Johann Froben 1518, 4 pp.; 1536–1537, 14 pp.). Pinned to Strasbourg (GeoNames 2973783) as the regional anchor for the Upper-Rhine humanist print triangle."
+    },
+    "N68": {
+      "lon": -1.2577,
+      "lat": 51.752,
+      "place": "Oxford, England (Corpus Christi College, MS 197; Winchester/Worcester origin)",
+      "precision": "regional_anchor",
+      "basis": "Forty single-page late-10th-century CE (c. 970–999 CE) Old English and Latin parchment folios of Oxford, Corpus Christi College, MS 197 (Digital Bodleian 5d0e482b-2222-455a-b75e-d8ca73e93c6b; oldest surviving witness of Æthelwold's Old English translation of the Regula Sancti Benedicti), from the bilingual Rule of St. Benedict dataset (Malamatenia Vlachou Efstathiou, Mark Faulkner & Elisabetta Magnanti; Zenodo 21242748, DOI 10.5281/zenodo.21242748, CC BY 4.0). The pin anchors Oxford, the holding institution of MS 197 (GeoNames 2640729)."
     }
   }
 }

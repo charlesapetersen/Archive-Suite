@@ -3382,3 +3382,41 @@ text hits), **0** passage hits across 1,579 48-char anchors (stride 20), **0** e
 perceptual matches (`0` borderline). Exclude any `FONDUE-LA-PRINT-16`-trained Kraken model from scoring on `L45`.
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-depth-l45-fondue-la16-freeze.md).
+## N68 — OCCC MS 197 Bilingual Rule of St. Benedict (c. 970–999 CE, Old English + Latin)
+
+Forty single-page late-10th-century CE (`c. 970–999 CE`, `0_1000`, `Latn`, `handwritten`,
+`west_europe_americas`) parchment manuscript folios from **Oxford, Corpus Christi College, MS 197**
+(Digital Bodleian object `5d0e482b-2222-455a-b75e-d8ca73e93c6b`), the oldest surviving copy of
+Æthelwold's Old English translation of the *Regula Sancti Benedicti* interleaved with Latin chapters.
+Third `0–1000 CE` stratum (joining `N58` and `N62`) and first Old English stratum.
+
+- **Source:** *Dataset for the bilingual Rule of St. Benedict (manuscripts: OCCC197, CCCC178, BLCTaiv)*
+  (Malamatenia Vlachou Efstathiou, IRHT; Mark Faulkner & Elisabetta Magnanti, Trinity College Dublin;
+  [Zenodo 21242748](https://zenodo.org/records/21242748), DOI `10.5281/zenodo.21242748`, published
+  `2026-07-07`, **CC BY 4.0**; `publish_image: false`).
+- **Pinned archive:** `bilingual_RSB_GT.zip` (`7,055,398,671` bytes, MD5 `3f428eeac889e21b1a76e473f5ee6195`)
+  and `BilingualRSB_metadata.csv` (MD5 `e99d9d13a6a59068b76e04538dc3f5c9`).
+- **Selection (40 of 86 `OCCC197` folios):** Excludes `CCCC178` and `BL-CTAiv` (mid-11th c., post-1000 CE),
+  14 partial/chapter-end folios with `<15` non-empty lines, and 27 `OCCC197` folios containing Private Use Area
+  (MUFI) code points. From the 45 clean zero-PUA `>=15`-line folios, keeps **all 10 bilingual folios**,
+  **all 10 Latin-only folios**, and the **top 20 Old English-only folios** (preferring zero empty lines and
+  highest line count).
+- **Draw digest:** `c22801e8d42a23515c99629c94cde35823b45c03fcdb2404d3d8805d8095ff53` (**944 lines**: 616
+  Old English + 328 Latin; **37,499 chars**, 596–1,061 chars/page; full-res `5196 × 7520 px` JPEG Q92
+  from 300 dpi uncompressed RGB TIFFs; 0 PUA, 0 empty lines, 0 Leiden brackets). Graphemic diplomatic
+  transcription preserving `þ`, `ð`, `æ`, `ƿ`, `⁊`, `ꝥ`, `ꝑ`, `ꝓ`, `ꝰ`, combining tildes/macrons, and
+  `U+2E4E` punctus elevatus; whitespace/NBSP collapsed per line and NFC-normalized.
+- **Tier:** Tier 1 (`external-human-verified`).
+
+Pinned CHURRO-DS `cbeaba69` audit (`n68-occc197-churro-audit.json`, 107 shards / 99,491 rows, **0**
+`Old English` language records, **93,600** heldout dev/test perceptual pairs, peak RSS `2980.17` MB):
+**0** `metadata_identifier_hits`, **0** `passage_hits` across 1,406 48-char anchors (stride 20),
+**0/99,491** exact `image_byte_sha256_hits`, **0/780** `intradraw_matches` (1 borderline), **0**
+`manifest_duplicates`, **0/93,600** `heldout_matches` (0 borderline), and 40 unrelated
+`text_identifier_hits` (substring matches in `dta` and `fraktur`). Visual alignment verified on `8r`
+(Latin-only), `32v` (bilingual), and `20r` (Old English-only). Exclude any model fine-tuned on Zenodo
+21242748.
+
+Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/n68_occc197_rsb.py --zip <bilingual_RSB_GT.zip> --metadata <BilingualRSB_metadata.csv> --out <stage> --keep`.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-strata-ancient-n68-occc197-freeze.md).
