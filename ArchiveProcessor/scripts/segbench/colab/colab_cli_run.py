@@ -213,7 +213,11 @@ def run_remote_pack(cmd: list[str], *, timeout: int | None) -> None:
 # a session of that type ("precondition failed"). Both clear on their own: on 16 Dec 2026 L4 was refused at 13:57,
 # 14:11 and 14:53 and allocated at 14:34. Each refusal used to end the job, so queued jobs were spent one by one with
 # nothing run. Retry the allocation instead, for up to COLAB_ALLOC_RETRY_S seconds (default 45 minutes).
-ALLOC_REFUSED = re.compile(r"HTTP 503|Allocation refused|precondition failed", re.I)
+ALLOC_REFUSED = re.compile(
+    r"HTTP 503|Allocation refused|precondition failed|SSLError|SSLEOFError|"
+    r"UNEXPECTED_EOF_WHILE_READING|RemoteDisconnected|ConnectionResetError|Read timed out",
+    re.I,
+)
 ALLOC_RETRY_S = int(os.environ.get("COLAB_ALLOC_RETRY_S", "2700"))
 ALLOC_RETRY_WAIT_S = 120
 

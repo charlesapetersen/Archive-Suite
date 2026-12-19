@@ -144,6 +144,18 @@ raise SystemExit(0)
                 colab_cli_run.allocate_with_retry(["colab", "new"], sleep=lambda s: None, clock=lambda: next(ticks))
         self.assertLess(rc.call_count, 10)
 
+    def test_transient_transport_errors_during_allocation_are_retried(self) -> None:
+        ssl_err = subprocess.CompletedProcess(
+            [], 1, "", "Caused by SSLError(SSLEOFError(8, '[SSL: UNEXPECTED_EOF_WHILE_READING]'))\n"
+        )
+        disconnected = subprocess.CompletedProcess([], 1, "", "RemoteDisconnected('Remote end closed connection')\n")
+        ok = subprocess.CompletedProcess([], 0, "[colab] Session READY.\n", "")
+        sleeps: list[float] = []
+        with patch.object(colab_cli_run, "run_cmd", side_effect=[ssl_err, disconnected, ok]) as rc:
+            colab_cli_run.allocate_with_retry(["colab", "new"], sleep=sleeps.append, clock=lambda: 0.0)
+        self.assertEqual(rc.call_count, 3)
+        self.assertEqual(len(sleeps), 2)
+
     def test_stop_runs_even_on_remote_failure(self) -> None:
         self._write_stub(usage_rc=0, exec_fail_on="run_pack_remote.py")
         r = self._run("run", "demo-pack", "--gpu", "L4", "--dest", str(self.dest))
