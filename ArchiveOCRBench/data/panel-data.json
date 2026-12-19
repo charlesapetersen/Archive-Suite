@@ -40156,6 +40156,94 @@
     "pages": 24
    },
    {
+    "stratum": "E23",
+    "language": "Spanish",
+    "script": "Latn",
+    "era": "19th century (1816\u20131879 Spanish/Latin American print)",
+    "kind": "19th-century Spanish book print (Buenos Aires, 1879)",
+    "pages": 7
+   },
+   {
+    "stratum": "E23",
+    "language": "Spanish",
+    "script": "Latn",
+    "era": "19th century (1816\u20131879 Spanish/Latin American print)",
+    "kind": "19th-century Spanish book print (Lima, 1843)",
+    "pages": 7
+   },
+   {
+    "stratum": "E23",
+    "language": "Spanish",
+    "script": "Latn",
+    "era": "19th century (1816\u20131879 Spanish/Latin American print)",
+    "kind": "19th-century Spanish book print (London, 1829)",
+    "pages": 4
+   },
+   {
+    "stratum": "E23",
+    "language": "Spanish",
+    "script": "Latn",
+    "era": "19th century (1816\u20131879 Spanish/Latin American print)",
+    "kind": "19th-century Spanish political/economic periodical print (Buenos Aires, 1816)",
+    "pages": 13
+   },
+   {
+    "stratum": "E24",
+    "language": "French",
+    "script": "Latn",
+    "era": "20th century (1896\u20131984 French archival typescripts)",
+    "kind": "20th-century French literary typescript (prose poems, Gallica BnF)",
+    "pages": 11
+   },
+   {
+    "stratum": "E24",
+    "language": "French",
+    "script": "Latn",
+    "era": "20th century (1896\u20131984 French archival typescripts)",
+    "kind": "20th-century French theatrical/musical drama typescript (Gallica BnF)",
+    "pages": 3
+   },
+   {
+    "stratum": "E24",
+    "language": "French",
+    "script": "Latn",
+    "era": "20th century (1896\u20131984 French archival typescripts)",
+    "kind": "20th-century French typed archival letter copy (Gallica BnF)",
+    "pages": 1
+   },
+   {
+    "stratum": "E24",
+    "language": "French",
+    "script": "Latn",
+    "era": "20th century (1896\u20131984 French archival typescripts)",
+    "kind": "Interwar French literary typescript (BLJD Sorbonne, 1922\u20131945)",
+    "pages": 2
+   },
+   {
+    "stratum": "E24",
+    "language": "French",
+    "script": "Latn",
+    "era": "20th century (1896\u20131984 French archival typescripts)",
+    "kind": "Late 19th-century French literary play typescript (Gallica BnF, 1896)",
+    "pages": 1
+   },
+   {
+    "stratum": "E24",
+    "language": "French",
+    "script": "Latn",
+    "era": "20th century (1896\u20131984 French archival typescripts)",
+    "kind": "Late 20th-century French administrative report typescript (Gallica BnF, 1984)",
+    "pages": 4
+   },
+   {
+    "stratum": "E24",
+    "language": "French",
+    "script": "Latn",
+    "era": "20th century (1896\u20131984 French archival typescripts)",
+    "kind": "WWI French typed archival diary (Archives nationales, 1914\u20131917)",
+    "pages": 6
+   },
+   {
     "stratum": "E3",
     "language": "English",
     "script": "Latn",
@@ -40618,6 +40706,22 @@
     "era": "18th\u201319th century (1755\u20131845)",
     "kind": "Handwritten colonial archival manuscript",
     "pages": 32
+   },
+   {
+    "stratum": "L43",
+    "language": "Wendat (Huron) and French",
+    "script": "Latn",
+    "era": "Early Modern North America (1632 / 1865 reprint)",
+    "kind": "Printed bilingual dictionary",
+    "pages": 40
+   },
+   {
+    "stratum": "L44",
+    "language": "Hawaiian",
+    "script": "Latn",
+    "era": "19th century (1836\u20131850)",
+    "kind": "handwritten",
+    "pages": 21
    },
    {
     "stratum": "N10",
@@ -41626,6 +41730,30 @@
     "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
     "kind": "Medieval parchment notarial charter (\u00c0poca, 1277)",
     "pages": 1
+   },
+   {
+    "stratum": "N64",
+    "language": "Aramaic",
+    "script": "Hebr",
+    "era": "Medieval (11th\u201312th century)",
+    "kind": "Handwritten documentary manuscript",
+    "pages": 5
+   },
+   {
+    "stratum": "N64",
+    "language": "Aramaic, Hebrew",
+    "script": "Hebr",
+    "era": "Medieval (11th\u201312th century)",
+    "kind": "Handwritten documentary manuscript",
+    "pages": 2
+   },
+   {
+    "stratum": "N64",
+    "language": "Hebrew",
+    "script": "Hebr",
+    "era": "Medieval (11th\u201312th century)",
+    "kind": "Handwritten documentary manuscript",
+    "pages": 13
    },
    {
     "stratum": "N7",
@@ -42970,6 +43098,62 @@
     "report": "bench-corpus/ext-b27-paddle-l23-20261217.md"
    },
    {
+    "stratum": "L38",
+    "reader": "LightOnOCR-3-4B (Colab L4)",
+    "setting": "Whole page, no prompt, greedy (8,192 tok cap)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9627436915565598,
+    "word_f1": 0.9053970924226249,
+    "chars_read": 77082,
+    "truth_chars": 76432,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.949262771983282,
+     0.9726927136616915
+    ],
+    "word_f1_ci95": [
+     0.8957937431191224,
+     0.9146225449856136
+    ],
+    "median_nes": 0.9745042492917847,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.9627436915565598,
+    "non_cap_word_f1": 0.9053970924226249,
+    "wall_seconds": 353.0,
+    "report": "bench-corpus/ext-b28-lo-l38-n56-20261218.md"
+   },
+   {
+    "stratum": "N56",
+    "reader": "LightOnOCR-3-4B (Colab L4)",
+    "setting": "Whole page, no prompt, greedy (8,192 tok cap)",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.46161059318926984,
+    "word_f1": 0.4739533611587465,
+    "chars_read": 13785,
+    "truth_chars": 26269,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.3701983905717185,
+     0.5530665256982078
+    ],
+    "word_f1_ci95": [
+     0.39609140758620487,
+     0.5506657885813864
+    ],
+    "median_nes": 0.49766355140186913,
+    "cap_pages": 28,
+    "error_pages": 0,
+    "non_cap_nes": 0.7692272783972238,
+    "non_cap_word_f1": 0.7141662018916138,
+    "wall_seconds": 447.04,
+    "report": "bench-corpus/ext-b28-lo-l38-n56-20261218.md"
+   },
+   {
     "stratum": "E19",
     "reader": "OvisOCR3 (Colab T4)",
     "setting": "T4 High-RAM float16, vLLM whole page",
@@ -43612,6 +43796,146 @@
     "non_cap_word_f1": 0.021573313483678535,
     "wall_seconds": 90.11,
     "report": "bench-corpus/ext-b31-paddle-l41-n59-20261218.md"
+   },
+   {
+    "stratum": "N60",
+    "reader": "LightOnOCR-3-4B (Colab L4)",
+    "setting": "Whole page, no prompt, greedy (8,192 tok cap)",
+    "pages": 21,
+    "with_text": 21,
+    "nes": 0.7458723073387753,
+    "word_f1": 0.595759431688929,
+    "chars_read": 14972,
+    "truth_chars": 15019,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.6524396072683515,
+     0.8275180697796575
+    ],
+    "word_f1_ci95": [
+     0.47592505140721336,
+     0.7040588802670905
+    ],
+    "median_nes": 0.7767220902612827,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.7458723073387753,
+    "non_cap_word_f1": 0.595759431688929,
+    "wall_seconds": 106.0,
+    "report": "bench-corpus/ext-b32-lo-n60-20261218.md"
+   },
+   {
+    "stratum": "E21",
+    "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+    "setting": "vLLM greedy, max_new_tokens=8192, max_model_len=16384",
+    "pages": 30,
+    "with_text": 30,
+    "nes": 0.7445392676870293,
+    "word_f1": 0.38280977001220035,
+    "chars_read": 20321,
+    "truth_chars": 21525,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.7266261077221576,
+     0.7614401295317756
+    ],
+    "word_f1_ci95": [
+     0.3420240866500524,
+     0.42282625623578374
+    ],
+    "median_nes": 0.760032102728732,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.7445392676870293,
+    "non_cap_word_f1": 0.38280977001220035,
+    "wall_seconds": 253.29,
+    "report": "bench-corpus/ext-b35-paddle-n61-e21-20261218.md"
+   },
+   {
+    "stratum": "N61",
+    "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+    "setting": "vLLM greedy, max_new_tokens=8192, max_model_len=16384",
+    "pages": 21,
+    "with_text": 21,
+    "nes": 0.017418212982279233,
+    "word_f1": 0.0,
+    "chars_read": 178765,
+    "truth_chars": 13403,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.006568096138779215,
+     0.032369299125877216
+    ],
+    "word_f1_ci95": [
+     0.0,
+     0.0
+    ],
+    "median_nes": 0.008761132430671226,
+    "cap_pages": 19,
+    "error_pages": 0,
+    "non_cap_nes": 0.11039431290827939,
+    "non_cap_word_f1": 0.0,
+    "wall_seconds": 349.61,
+    "report": "bench-corpus/ext-b35-paddle-n61-e21-20261218.md"
+   },
+   {
+    "stratum": "N62",
+    "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+    "setting": "vLLM greedy, max_new_tokens=8192, max_model_len=16384",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.5073813345858007,
+    "word_f1": 0.10130953121320718,
+    "chars_read": 80332,
+    "truth_chars": 64598,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.4445894556683997,
+     0.5596202600472543
+    ],
+    "word_f1_ci95": [
+     0.07945690768830697,
+     0.12327865283111288
+    ],
+    "median_nes": 0.567216391804098,
+    "cap_pages": 5,
+    "error_pages": 0,
+    "non_cap_nes": 0.5737323079770139,
+    "non_cap_word_f1": 0.11555877670042887,
+    "wall_seconds": 219.76,
+    "report": "bench-corpus/ext-b37-paddle-n62-20261218.md"
+   },
+   {
+    "stratum": "E22",
+    "reader": "OvisOCR3 (Colab T4)",
+    "setting": "vLLM greedy, max_new_tokens=8192, max_model_len=16384",
+    "pages": 24,
+    "with_text": 24,
+    "nes": 0.9472371369843677,
+    "word_f1": 0.960990821484204,
+    "chars_read": 38905,
+    "truth_chars": 37634,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.9240158444227303,
+     0.9690347053071758
+    ],
+    "word_f1_ci95": [
+     0.9497960123441717,
+     0.970825515704159
+    ],
+    "median_nes": 0.9664401019541207,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.9472371369843677,
+    "non_cap_word_f1": 0.960990821484204,
+    "wall_seconds": 144.43,
+    "report": "bench-corpus/ext-b38-ov-e22-20261218.md"
    },
    {
     "stratum": "E17",
@@ -46240,6 +46564,40 @@
     "report": "bench-corpus/ext-e22-hydrogen-20261218.md"
    },
    {
+    "stratum": "E23",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 31,
+    "with_text": 31,
+    "nes": 0.973515272829373,
+    "nes_answered": 0.973515272829373,
+    "median_nes": 0.9786620530565168,
+    "word_f1": 0.970554167202546,
+    "chrf": 0.9842633002799376,
+    "cer": 0.02745787252547193,
+    "nes_ci95": [
+     0.9666742602778668,
+     0.9796850138745474
+    ],
+    "word_f1_ci95": [
+     0.9610384617039797,
+     0.9782360721194573
+    ],
+    "chrf_ci95": [
+     0.9807746675264067,
+     0.9873412338497684
+    ],
+    "chars_read": 39340,
+    "truth_chars": 38968,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 31,
+    "status_counts": {
+     "ok": 31
+    },
+    "report": "bench-corpus/ext-e23-hydrogen-20261218.md"
+   },
+   {
     "stratum": "E3",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Panel prompt, low effort",
@@ -48797,6 +49155,74 @@
      "ok": 40
     },
     "report": "bench-corpus/ext-n62-hydrogen-20261218.md"
+   },
+   {
+    "stratum": "N63",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 28,
+    "with_text": 28,
+    "nes": 0.6960114031972244,
+    "nes_answered": 0.6960114031972244,
+    "median_nes": 0.7719716012538858,
+    "word_f1": 0.5268442511531513,
+    "chrf": 0.5370263435123614,
+    "cer": 0.3052843621523319,
+    "nes_ci95": [
+     0.6093829217773183,
+     0.7701082480774483
+    ],
+    "word_f1_ci95": [
+     0.4411831703940152,
+     0.6123551833209725
+    ],
+    "chrf_ci95": [
+     0.461617462640144,
+     0.6093080271866725
+    ],
+    "chars_read": 104128,
+    "truth_chars": 153252,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 28,
+    "status_counts": {
+     "ok": 28
+    },
+    "report": "bench-corpus/ext-n63-hydrogen-20261218.md"
+   },
+   {
+    "stratum": "N64",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 20,
+    "with_text": 20,
+    "nes": 0.648135750296606,
+    "nes_answered": 0.648135750296606,
+    "median_nes": 0.7275137337896254,
+    "word_f1": 0.5333759967034217,
+    "chrf": 0.5824479434009855,
+    "cer": 0.4647114563499816,
+    "nes_ci95": [
+     0.5459168381395496,
+     0.7325361772216662
+    ],
+    "word_f1_ci95": [
+     0.4384153973339382,
+     0.6156999040679092
+    ],
+    "chrf_ci95": [
+     0.48940766073207176,
+     0.6568822407041857
+    ],
+    "chars_read": 11089,
+    "truth_chars": 9893,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 20,
+    "status_counts": {
+     "ok": 20
+    },
+    "report": "bench-corpus/ext-n64-hydrogen-20261218.md"
    },
    {
     "stratum": "N7",
@@ -74119,7 +74545,12 @@
       "completion": 1.0,
       "metric": "answered"
      },
-     "best_local": null,
+     "best_local": {
+      "nes": 74.45,
+      "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
@@ -74137,11 +74568,18 @@
         "metric": "answered"
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 74.45,
+        "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "cloud_local_gap": 15.47,
+     "verdict": "cloud_leads",
      "note": "Thirty full single-page scans from five non-canonical 14th\u201316th century Italian/Venetian BnF manuscripts (it. 912 merchant price lists, it. 783 Dandolo Cronica, it. 594 El Sinibaldo, it. 820 Vita di Cola di Rienzo, it. 1534 G.B. Strozzi Rime) from HTRomance (CC BY 4.0), excluding Dante/Boccaccio/Marco Polo/Virgil. Track 2 depth stratum; Tier 1 SegmOnto ALTO v4 truth. In CHURRO-DS as medieval-it (30/30 pages: 26 train, 2 dev, 2 test); CHURRO-3B, CHURRO-DS-trained, and HTRomance-trained models are excluded.",
      "source_links": [
       {
@@ -74331,8 +74769,18 @@
       "completion": 1.0,
       "metric": "answered"
      },
-     "best_local": null,
-     "best_app_local": null,
+     "best_local": {
+      "nes": 94.72,
+      "reader": "OvisOCR3 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 94.72,
+      "reader": "OvisOCR3 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -74349,11 +74797,18 @@
         "metric": "answered"
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 94.72,
+        "reader": "OvisOCR3 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "cloud_local_gap": 0.06,
+     "verdict": "local_ready",
      "note": "Twenty-four full single-page scans from six distinct non-canonical 18th\u201319th century Catalan two-column chapbooks (BCN_023, BCN_024, BCN_054, BCN_056, BCN_057, BCN_058) printed in Barcelona from FoNDUE / Desenrollando El Cordel (CORDEL-CA-PRINT-19 data/Barcelona/, CC BY-SA 4.0), excluding duplicate copies (BCN_055, BCN_059), scripture-adjacent items (BCN_060, BCN_065), and OCR-noisy data/Varios/. Track 2 depth stratum; Tier 1 SegmOnto ALTO v4 truth (MainZone column order, NFC). 0 CHURRO-DS image/passage/heldout hits; FoNDUE/CORDEL-CA-PRINT-19-trained Kraken models are excluded.",
      "source_links": [
       {
@@ -74551,6 +75006,408 @@
      ],
      "licences": [
       "FoNDUE / Desenrollando El Cordel \u2014 CORDEL-CA-PRINT-19 (Constance Carta, \u00c9lina Leblanc, Pauline Jacsont, Belinda Palacios, Luana Bermudez; University of Geneva): CC BY-SA 4.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "E23",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "south_america",
+     "region_label": "South America",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1816\u20131879",
+     "script": "Latin",
+     "languages": "Spanish",
+     "kind": "19th-century books and periodical print",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 31,
+     "countries": [
+      "AR",
+      "PE",
+      "GB"
+     ],
+     "place": "Buenos Aires, Argentina (with Lima, Peru & London, UK imprints)",
+     "place_precision": "regional_anchor",
+     "place_basis": "Thirty-one full single-page scans from four non-canonical 19th-century Spanish/Latin American printed works (1816\u20131879) from FoNDUE-HTR/FONDUE-ES-PRINT-19 (CC BY 4.0): 20 pages printed in Buenos Aires (Vald\u00e9s 1816 La Prensa Argentina 13 pp., Sioen 1879 Buenos Aires en el a\u00f1o 2080 7 pp.), 7 pages printed in Lima (Portillo 1843 Lima de aqu\u00ed a cien a\u00f1os), and 4 pages printed in London (Ega\u00f1a 1829 Ocios filos\u00f3ficos y po\u00e9ticos). The pin uses Buenos Aires coordinates (GeoNames 3435910) as a regional anchor for the majority imprint (20/31 pages).",
+     "lon": -58.37723,
+     "lat": -34.61315,
+     "x": 336.15,
+     "y": 352.75,
+     "best_cloud": {
+      "nes": 97.35,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 97.35,
+      "answered_pages": 31,
+      "refused_pages": 0,
+      "pages_scored": 31,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 97.35,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 97.35,
+        "answered_pages": 31,
+        "refused_pages": 0,
+        "pages_scored": 31,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Thirty-one full single-page scans across four non-canonical 19th-century Spanish/Latin American printed works (Vald\u00e9s 1816 La Prensa Argentina, Buenos Aires; Sioen 1879 Buenos Aires en el a\u00f1o 2080, Buenos Aires; Ega\u00f1a 1829 Ocios filos\u00f3ficos y po\u00e9ticos, London; Portillo 1843 Lima de aqu\u00ed a cien a\u00f1os, Lima) from FoNDUE-HTR/FONDUE-ES-PRINT-19 (CC BY 4.0), excluding canonical authors. Track 2 depth stratum; Tier 1 SegmOnto ALTO v4 truth. In CHURRO-DS; CHURRO-3B, CHURRO-DS-trained, and FoNDUE/FONDUE-ES-PRINT-19-trained Kraken models are excluded.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://catalogo.bn.gov.ar/F/?func=direct&doc_number=001197833"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/antonio_jose_valdes_delirio_1816/Delirio I, en La prensa argentina 18 jun 1816_page-0002.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/antonio_jose_valdes_delirio_1816/Delirio I, en La prensa argentina 18 jun 1816_page-0003.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/antonio_jose_valdes_delirio_1816/Delirio I, en La prensa argentina 18 jun 1816_page-0004.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/antonio_jose_valdes_delirio_1816/Delirio I, en La prensa argentina 18 jun 1816_page-0005.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/antonio_jose_valdes_delirio_1816/Delirio I, en La prensa argentina 18 jun 1816_page-0006.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/antonio_jose_valdes_delirio_1816/Delirio I, en La prensa argentina 18 jun 1816_page-0007.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/antonio_jose_valdes_delirio_1816/Delirio I, en La prensa argentina 18 jun 1816_page-0008.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/antonio_jose_valdes_delirio_1816/Delirio I, en La prensa argentina 18 jun 1816_page-0009.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/antonio_jose_valdes_delirio_ii/Delirio II, en La prensa argentina 18 jun 1816_page-0002.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/antonio_jose_valdes_delirio_ii/Delirio II, en La prensa argentina 18 jun 1816_page-0004.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/antonio_jose_valdes_delirio_ii/Delirio II, en La prensa argentina 18 jun 1816_page-0006.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/antonio_jose_valdes_delirio_ii/Delirio II, en La prensa argentina 18 jun 1816_page-0008.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/antonio_jose_valdes_delirio_ii/Delirio II, en La prensa argentina 18 jun 1816_page-0010.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://books.google.ch/books?id=9VARAQAAIAAJ"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/aquiles_sioen_buenos_aires_en_el/Buenos_Aires_en_el_ano_2080.pdf_page_112.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/aquiles_sioen_buenos_aires_en_el/Buenos_Aires_en_el_ano_2080.pdf_page_19.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/aquiles_sioen_buenos_aires_en_el/Buenos_Aires_en_el_ano_2080.pdf_page_24.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/aquiles_sioen_buenos_aires_en_el/Buenos_Aires_en_el_ano_2080.pdf_page_39.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/aquiles_sioen_buenos_aires_en_el/Buenos_Aires_en_el_ano_2080.pdf_page_48.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/aquiles_sioen_buenos_aires_en_el/Buenos_Aires_en_el_ano_2080.pdf_page_54.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/aquiles_sioen_buenos_aires_en_el/Buenos_Aires_en_el_ano_2080.pdf_page_69.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.memoriachilena.gob.cl/602/w3-article-9715.html"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/juan_egana_progresos_de_la_civilizacion/ocios_filosoficos_y_poeticos_IxE4BCu.pdf_page_80.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/juan_egana_progresos_de_la_civilizacion/ocios_filosoficos_y_poeticos_IxE4BCu.pdf_page_82.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/juan_egana_progresos_de_la_civilizacion/ocios_filosoficos_y_poeticos_IxE4BCu.pdf_page_83.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/juan_egana_progresos_de_la_civilizacion/ocios_filosoficos_y_poeticos_IxE4BCu.pdf_page_85.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repositorio.pucp.edu.pe/index/handle/123456789/172882"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/julian_m_del_portillo_lima_de/Lima_de_aqui_a_cien_anos.pdf_page_13.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/julian_m_del_portillo_lima_de/Lima_de_aqui_a_cien_anos.pdf_page_18.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/julian_m_del_portillo_lima_de/Lima_de_aqui_a_cien_anos.pdf_page_23.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/julian_m_del_portillo_lima_de/Lima_de_aqui_a_cien_anos.pdf_page_28.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/julian_m_del_portillo_lima_de/Lima_de_aqui_a_cien_anos.pdf_page_33.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/julian_m_del_portillo_lima_de/Lima_de_aqui_a_cien_anos.pdf_page_4.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-ES-PRINT-19/main/data/julian_m_del_portillo_lima_de/Lima_de_aqui_a_cien_anos.pdf_page_8.xml"
+      }
+     ],
+     "licences": [
+      "FoNDUE-ES-PRINT-19 (Carmen Carrasco Luj\u00e1n & Simon Gabay, University of Geneva; FoNDUE-HTR/FONDUE-ES-PRINT-19): annotations licensed under CC BY 4.0 (README badge lists CC BY 2.0; htr-united.yml specifies CC-BY 4.0). Page images belong to the respective digital libraries."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "E24",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "frozen_unscored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1896\u20131984",
+     "script": "Latin",
+     "languages": "French",
+     "kind": "Archival typescripts",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 28,
+     "countries": [
+      "FR"
+     ],
+     "place": "Paris, France",
+     "place_precision": "regional_anchor",
+     "place_basis": "Twenty-eight full single-page scans of 20th-century French archival typescripts (1896\u20131984) from HTR-United/tapuscorpus (CC BY 4.0) across seven works/dossiers held by Paris institutions: BnF Gallica (btv1b10581912k Toussaint Le Jardin des caresses 11 pp., btv1b10583038c Jammes Parall\u00e9lisme 1 p., btv1b52502601r Les Trois Vagues 3 pp., btv1b525062185 Del\u00e2tre letter copy 1 p., btv1b53097347b 1984 BN activity report 4 pp.), Archives nationales (96AP/1 dossier 1 1914\u20131917 typed diary 6 pp.), and BLJD Sorbonne (DSN 1922\u20131945 literary typescripts 2 pp.). Pinned to Paris (GeoNames 2988507) as the repository anchor.",
+     "lon": 2.35222,
+     "lat": 48.85661,
+     "x": 485.43,
+     "y": 100.73,
+     "best_cloud": null,
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Twenty-eight full single-page scans of 20th-century French archival typescripts across seven Paris-held works/dossiers (BnF Gallica, Archives nationales, BLJD Sorbonne) from HTR-United/tapuscorpus (CC BY 4.0). Track 2 depth stratum; Tier 1 SegmOnto ALTO v4 truth. In CHURRO-DS as tapus; CHURRO-3B, CHURRO-DS-trained, and Tapuscorpus-trained Kraken models are excluded.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://gallica.bnf.fr/ark:/12148/btv1b10581912k"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b10581912k/18_9f102_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b10581912k/20_21abf_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b10581912k/22_c266f_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b10581912k/24_3cb67_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b10581912k/26_5b4af_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b10581912k/28_674fd_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b10581912k/30_0f1b2_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b10581912k/32_80e8b_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b10581912k/34_585a1_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b10581912k/36_c6689_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b10581912k/38_8445a_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://gallica.bnf.fr/ark:/12148/btv1b10583038c"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b10583038c/32_3b05d_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://gallica.bnf.fr/ark:/12148/btv1b52502601r"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b52502601r/42_5ca0e_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b52502601r/43_61321_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b52502601r/44_5dd47_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://gallica.bnf.fr/ark:/12148/btv1b525062185"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b525062185/3_eac6a_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://gallica.bnf.fr/ark:/12148/btv1b53097347b"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b53097347b/13_3536f_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b53097347b/19_13cb6_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b53097347b/27_02656_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/12148-btv1b53097347b/3_757c9_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.siv.archives-nationales.culture.gouv.fr/siv/UD/FRAN_IR_050082/c-65dxt4cy4--yqhpaasluvz1"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/AN-96AP_1-dossier_1-pi\u00e8ces_1_\u00e0_202-d\u00e9but-du-journal-dactylographi\u00e9/FRAN_0150_0003_L-medium.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/AN-96AP_1-dossier_1-pi\u00e8ces_1_\u00e0_202-d\u00e9but-du-journal-dactylographi\u00e9/FRAN_0150_0004_L-medium.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/AN-96AP_1-dossier_1-pi\u00e8ces_1_\u00e0_202-d\u00e9but-du-journal-dactylographi\u00e9/FRAN_0150_0006_L-medium.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/AN-96AP_1-dossier_1-pi\u00e8ces_1_\u00e0_202-d\u00e9but-du-journal-dactylographi\u00e9/FRAN_0150_0104_L-medium.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/AN-96AP_1-dossier_1-pi\u00e8ces_1_\u00e0_202-d\u00e9but-du-journal-dactylographi\u00e9/FRAN_0150_0159_L-medium.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/AN-96AP_1-dossier_1-pi\u00e8ces_1_\u00e0_202-d\u00e9but-du-journal-dactylographi\u00e9/FRAN_0150_0160_L-medium.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "http://bljd.sorbonne.fr/ark:/naan/a011441804309XrO1fa/e3ff656f45"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/bljd-DSN390-DSN355-DSN113_(27)-DSN169/bljd_DSN113_00027.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTR-United/tapuscorpus/main/data/bljd-DSN390-DSN355-DSN113_(27)-DSN169/bljd_DSN355_00004.xml"
+      }
+     ],
+     "licences": [
+      "Tapuscorpus (Alix Chagu\u00e9, HTR-United, 2021; https://github.com/HTR-United/tapuscorpus): annotations licensed under CC BY 4.0. Source scans from BnF Gallica, Archives nationales de France, and BLJD Sorbonne."
      ],
      "has_sample": false,
      "sample_url": null,
@@ -79085,8 +79942,18 @@
       "completion": 1.0,
       "metric": "answered"
      },
-     "best_local": null,
-     "best_app_local": null,
+     "best_local": {
+      "nes": 96.27,
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 96.27,
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -79103,11 +79970,18 @@
         "metric": "answered"
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 96.27,
+        "reader": "LightOnOCR-3-4B (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "cloud_local_gap": -0.21,
+     "verdict": "local_ready",
      "note": "Forty full single-page Czech archival typescripts (17 March 1938 BeGrenzte Flucht border/police reports and 23 1945\u20131946 Jewish Museum in Prague Early Holocaust Testimony protocols) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0). Track 2 depth stratum; Tier 1 reference from EHRI Online Editions ALTO v4 XML. Not in CHURRO-DS; EHRI Kraken models trained on this repo are excluded.",
      "source_links": [
       {
@@ -80662,6 +81536,426 @@
      ],
      "licences": [
       "Nationaal Archief (The Hague) HTR Ground Truth (Zenodo 19450810), CC BY 4.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "L43",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "frozen_unscored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1500_1750",
+     "era_label": "1500\u20131750 (Early Modern)",
+     "period_detail": "1632 / 1865",
+     "script": "Latin",
+     "languages": "Wendat (Huron) / French",
+     "kind": "Printed bilingual dictionary",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "CA"
+     ],
+     "place": "Huronia (Wendake), Ontario, Canada",
+     "place_precision": "provenance",
+     "place_basis": "Forty bilingual French\u2013Wendat (Huron) dictionary and phrasebook pages from Gabriel Sagard, Dictionaire de la langue huronne (1632 text; Librairie Tross reprint, Paris, 1865), compiled from fieldwork in Huronia (present-day Simcoe County, Ontario, Canada). The pin sits at Huronia (Midland/Penetanguishene area, GeoNames 6073680).",
+     "lon": -79.9167,
+     "lat": 44.75,
+     "x": 291.49,
+     "y": 112.91,
+     "best_cloud": null,
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Forty two-column bilingual French\u2013Wendat (Huron) dictionary and phrasebook pages from Gabriel Sagard\u2019s Dictionaire de la langue huronne (1632 text; Librairie Tross reprint, Paris, 1865; leaves 322\u2013338 [12 q4, 5 q3] and 400\u2013422 [23 q3] on French Wikisource, CC BY-SA 4.0). Preserves historical long s (\u017f), u/v, i/j, and 17th-century Wendat orthography verbatim. Not in CHURRO-DS.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=322"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15183110"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=323"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13541148"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=324"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13536658"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=325"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13366505"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=326"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13536661"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=327"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13536663"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=328"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13536664"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=329"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13366533"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=330"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13366536"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=331"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13536665"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=332"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13536666"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=333"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13538278"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=334"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13541149"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=335"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13538678"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=336"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15180708"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=337"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13538676"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=338"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/13538717"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=400"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15167996"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=401"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15168002"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=402"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15168004"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=403"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15169206"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=404"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15169219"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=405"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15169239"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=406"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15176357"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=407"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15170814"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=408"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15170847"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=409"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15171067"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=410"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15171081"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=411"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15180713"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=412"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15171937"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=413"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15171971"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=414"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15172616"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=415"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15172617"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=416"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15172623"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=417"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15172621"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=418"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15172625"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=419"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15172627"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=420"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15173201"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=421"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15173223"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu?page=422"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://fr.wikisource.org/wiki/Special:PermanentLink/15174053"
+      }
+     ],
+     "licences": [
+      "Public Domain (1632 text; 1865 Librairie Tross reprint on Wikimedia Commons). French Wikisource contributors, pinned revision under CC BY-SA 4.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "L44",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "frozen_unscored",
+     "region": "oceania",
+     "region_label": "Oceania",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1836\u20131850",
+     "script": "Latin",
+     "languages": "Hawaiian",
+     "kind": "Handwritten royal correspondence",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 21,
+     "countries": [
+      "US"
+     ],
+     "place": "Honolulu, O\u02bbahu, Kingdom of Hawai\u02bbi (USA)",
+     "place_precision": "provenance",
+     "place_basis": "Twenty-one 19th-century handwritten Hawaiian letters (1836\u20131850) by ali\u02bbi (Kauikeaouli / King Kamehameha III, Governor M. Kek\u016bana\u014d\u02bba, and Queen Kalama), preserved in the Hawaiian Mission Houses Historic Site and Archives (Honolulu). Letters originate in Honolulu, Halekauila, Lahaina, and H\u0101li\u02bbimaile; the pin sits at Honolulu (GeoNames 5856195), the repository and majority origin.",
+     "lon": -157.8583,
+     "lat": 21.3069,
+     "x": 76.16,
+     "y": 183.49,
+     "best_cloud": null,
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Twenty-one 19th-century handwritten Hawaiian letters by ali\u02bbi (King Kamehameha III / Kauikeaouli, Governor M. Kek\u016bana\u014d\u02bba, and Queen Kalama, 1836\u20131850) from the Hawaiian Mission Houses Historic Site and Archives Ali\u02bbi Letters collection via the held-out test and validation splits of Jaxson123/Hawaiian-Alii-Letters-HTR (pinned revision 4b1e58b0). Tier 1 institutional human transcriptions (eScriptorium PAGE-XML, zero editorial brackets, original 19th-century orthography and handwritten insertion carets preserved verbatim). Not in CHURRO-DS.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://huggingface.co/datasets/Jaxson123/Hawaiian-Alii-Letters-HTR/tree/4b1e58b0631ff53f5e4840d1b15bbf3e2c8df324/pages"
+      }
+     ],
+     "licences": [
+      "HMHHSA Digital Archive terms: All Rights Reserved on digital objects (underlying 1836\u20131850 manuscripts predate modern copyright; Awaiaulu/HMHHSA transcriptions). Internal sealed evaluation only (publish_image: false; no redistribution, no training)."
      ],
      "has_sample": false,
      "sample_url": null,
@@ -90277,8 +91571,18 @@
       "completion": 1.0,
       "metric": "answered"
      },
-     "best_local": null,
-     "best_app_local": null,
+     "best_local": {
+      "nes": 46.16,
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 46.16,
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -90295,11 +91599,18 @@
         "metric": "answered"
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 46.16,
+        "reader": "LightOnOCR-3-4B (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "cloud_local_gap": 44.32,
+     "verdict": "cloud_leads",
      "note": "Forty full pages of handwritten Norwegian letters and diary entries (1830\u20131940, forty different writers) from the National Library of Norway\u2019s Digimanus collection, in the official NorHand v3 test split (Beyer & Solberg, National Library of Norway; curated by Teklia; CC BY 4.0). Track 2 depth stratum. CHURRO-DS draws on NorHand, so CHURRO-trained and NorHand-trained models are excluded here.",
      "source_links": [
       {
@@ -91186,8 +92497,18 @@
       "completion": 0.9524,
       "metric": "answered"
      },
-     "best_local": null,
-     "best_app_local": null,
+     "best_local": {
+      "nes": 74.59,
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 74.59,
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -91204,11 +92525,18 @@
         "metric": "answered"
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 74.59,
+        "reader": "LightOnOCR-3-4B (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "cloud_local_gap": 17.92,
+     "verdict": "cloud_leads",
      "note": "Twenty-one clean archival Ukrainian pages (1919\u20131935) from the Central State Archive of Supreme Bodies of Power and Government of Ukraine (\u0426\u0414\u0410\u0412\u041e, including Ukrainian \u00e9migr\u00e9 correspondence in Prague and Berlin): ten pure pen-and-ink handwritten pages, nine mixed typed/printed and handwritten documents, and two archival print/typescript pages, from the twice-human-verified RUKOPYS v3.0 test split (Ukrainian Catholic University, CC BY 4.0). First Ukrainian stratum. RUKOPYS-trained models are excluded here.",
      "source_links": [
       {
@@ -91344,7 +92672,12 @@
       "completion": 1.0,
       "metric": "answered"
      },
-     "best_local": null,
+     "best_local": {
+      "nes": 1.74,
+      "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
@@ -91362,11 +92695,18 @@
         "metric": "answered"
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 1.74,
+        "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "cloud_local_gap": 83.97,
+     "verdict": "cloud_leads",
      "note": "Twenty-one clean two-column handwritten Classical Armenian canon law manuscript pages (6 from BnF Arm\u00e9nien 172, ff. 215v\u2013223v; 15 from UCLA Armenian MS 72, ff. 64v\u201373v; 1,034 lines, 16,110 chars) from nomikos-project/armenian-manuscript-htr (NOMOS project, LMU Munich; transcriptions by Dr. Federico Alpi, CC BY 4.0; images under BnF/Gallica and UCLA Library Special Collections terms, private/non-redistributed). First handwritten Classical Armenian stratum. NOMIKOS-trained models are excluded here.",
      "source_links": [
       {
@@ -91426,7 +92766,12 @@
       "completion": 1.0,
       "metric": "answered"
      },
-     "best_local": null,
+     "best_local": {
+      "nes": 50.74,
+      "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
@@ -91444,11 +92789,18 @@
         "metric": "answered"
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 50.74,
+        "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "cloud_local_gap": 29.92,
+     "verdict": "cloud_leads",
      "note": "Forty single-page 9th-century CE (c. 869 CE) Latin Caroline Minuscule folios of the Liber Pontificalis from Vienna, \u00d6sterreichische Nationalbibliothek, Cod. 473 (Abbey of Saint-Amand historical compendium), from HTR Winter School 2023/2024 - Carolingian Latin (Grifoni, P\u00fcrstinger, Stein et al., IMAFO / \u00d6AW; Zenodo 10610704, CC BY 4.0). Transkribus CMM, CHURRO-3B, and CHURRO-DS-/CMM-trained models are excluded here.",
      "source_links": [
       {
@@ -91472,7 +92824,7 @@
      "corpus": "extension",
      "gt_origin": "external-human-verified",
      "gt_tier": "Tier 1",
-     "status": "frozen_unscored",
+     "status": "scored",
      "region": "west_europe_americas",
      "region_label": "Western Europe & Americas",
      "era": "1000_1500",
@@ -91494,17 +92846,41 @@
      "lat": 41.5159,
      "x": 485.09,
      "y": 122.55,
-     "best_cloud": null,
+     "best_cloud": {
+      "nes": 69.6,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 69.6,
+      "answered_pages": 28,
+      "refused_pages": 0,
+      "pages_scored": 28,
+      "completion": 1.0,
+      "metric": "answered"
+     },
      "best_local": null,
      "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [],
+      "cloud": [
+       {
+        "nes": 69.6,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 69.6,
+        "answered_pages": 28,
+        "refused_pages": 0,
+        "pages_scored": 28,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
       "local": []
      },
      "parent_stratum": null,
      "cloud_local_gap": null,
-     "verdict": "frozen_unscored",
+     "verdict": "both_struggle",
      "note": "Twenty-eight clean medieval parchment notarial charters (1208\u20131499 CE; 16 test + 12 validation splits, 938 lines, 179,975 chars; testaments, sales, emphyteuses, donations, marriage contracts) from the Arxiu dels Marquesos de Santa Maria de Barber\u00e0 (Catalonia, Spain), published in AMSMB HTR (Coll Ardanuy, Berganzo-Besga, Sarobe & Cuadrada, ICDAR 2025; BSC Dataverse perma:BSC/0VB0MC, CC BY-SA 4.0). Primarily Medieval Latin with Medieval Catalan vernacular clauses and names. 0 CHURRO-DS image/metadata hits; AMSMB-trained models are excluded here.",
      "source_links": [
       {
@@ -91626,6 +93002,240 @@
      ],
      "licences": [
       "AMSMB HTR (Mariona Coll Ardanuy, Coral Cuadrada, Ramon Sarobe; Barcelona Supercomputing Center, Arxiu dels Marquesos de Santa Maria de Barber\u00e0, Arxiu Municipal de Vilassar de Dalt; BSC Dataverse perma:BSC/0VB0MC, ICDAR 2025): Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "N64",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "mena",
+     "region_label": "Middle East & North Africa",
+     "era": "1000_1500",
+     "era_label": "1000\u20131500 CE (High & Late Medieval)",
+     "period_detail": "1007\u20131184 (11th\u201312th c.)",
+     "script": "Hebrew (medieval documentary & square hands)",
+     "languages": "Hebrew / Aramaic",
+     "kind": "Handwritten legal deeds, letters, poems & lists",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 20,
+     "countries": [
+      "EG"
+     ],
+     "place": "Cairo (Fustat), Egypt",
+     "place_precision": "regional_anchor",
+     "place_basis": "Twenty medieval Egyptian Hebrew- and Aramaic-language documentary and occasional leaves (7 legal deeds, 5 letters, 3 praise poems, 3 memorial/genealogical lists, 1 colophon, 1 legal responsum; dated 1007\u20131184 CE where dated) preserved in the Ben Ezra Synagogue Geniza in Fustat (Old Cairo), Egypt, now at Cambridge University Library (CUL/Mosseri, 17 leaves), the Bodleian Library (2 leaves), and the Jewish Theological Seminary (1 leaf), and transcribed in published scholarly editions mirrored by the Princeton Geniza Project (Gil, Mann, Friedman, Goitein, Goitein-Friedman, Ashur & Weiss). All 20 are disjoint from N51 (Judaeo-Arabic) and N59 (Arabic-script). The pin uses the Cairo city point in GeoNames record 360630 as a regional anchor for Fustat.",
+     "lon": 31.24967,
+     "lat": 30.06263,
+     "x": 558.18,
+     "y": 156.98,
+     "best_cloud": {
+      "nes": 64.81,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 64.81,
+      "answered_pages": 20,
+      "refused_pages": 0,
+      "pages_scored": 20,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 64.81,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 64.81,
+        "answered_pages": 20,
+        "refused_pages": 0,
+        "pages_scored": 20,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "both_struggle",
+     "note": "Twenty medieval Egyptian Hebrew- and Aramaic-language documentary and occasional leaves (7 legal deeds, 5 letters, 3 praise poems, 3 memorial/genealogical lists, 1 colophon, 1 legal responsum; 346 lines, 12,226 chars) from the Cairo Geniza (17 CUL/Mosseri via CUDL, 2 Bodleian, 1 JTS), paired with pinned scholarly diplomatic editions in the Princeton Geniza Project (Gil, Mann, Friedman, Goitein, Goitein-Friedman, Ashur & Weiss). All 20 are disjoint from N51 (Judaeo-Arabic) and N59 (Arabic-script).",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/744/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/00000/744/PGPID744_s3_gil_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/945/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/00000/945/PGPID945_s3_gil_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/1390/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/01000/1390/PGPID1390_s31_mann_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/1410/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/01000/1410/PGPID1410_s16_gil_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/1750/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/01000/1750/PGPID1750_s9_friedman_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/1882/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/01000/1882/PGPID1882_s737_goitein_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/2052/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/02000/2052/PGPID2052_s3_gil_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/2139/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/02000/2139/PGPID2139_s737_goitein_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/2242/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/02000/2242/PGPID2242_s30_goitein_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/3384/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/03000/3384/PGPID3384_s757_goitein_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/3611/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/03000/3611/PGPID3611_s742_goitein_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/3811/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/03000/3811/PGPID3811_s737_goitein_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/4101/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/04000/4101/PGPID4101_s745_goitein_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/4118/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/04000/4118/PGPID4118_s745_goitein_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/4749/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/04000/4749/PGPID4749_s7_ashur_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/5434/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/05000/5434/PGPID5434_s737_goitein_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/5546/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/05000/5546/PGPID5546_s1120_goitein-friedman_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/5746/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/05000/5746/PGPID5746_s11_gil_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/5883/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/05000/5883/PGPID5883_s11_gil_transcription.html"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://geniza.princeton.edu/documents/19385/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/princetongenizalab/pgp-text/blob/43092628a874bb1adeb08575ab383d177ef69963/19000/19385/PGPID19385_s166_weiss_transcription.html"
+      }
+     ],
+     "licences": [
+      "Images from JTS via IIIF (not published here). Transcriptions from the Princeton Geniza Project (CC BY-NC 4.0).",
+      "Images copyright Syndics of Cambridge University Library (CC BY-NC 3.0; not published here). Transcriptions from the Princeton Geniza Project (CC BY-NC 4.0).",
+      "Images from Bodl. via IIIF (not published here). Transcriptions from the Princeton Geniza Project (CC BY-NC 4.0)."
      ],
      "has_sample": false,
      "sample_url": null,
@@ -92266,16 +93876,16 @@
     }
    ],
    "summary": {
-    "captured_strata": 110,
-    "captured_pages": 4149,
+    "captured_strata": 115,
+    "captured_pages": 4289,
     "frozen_pages": 895,
-    "extension_pages": 3259,
-    "total_pages": 4154,
-    "local_ready": 29,
+    "extension_pages": 3399,
+    "total_pages": 4294,
+    "local_ready": 31,
     "open_ready": 7,
-    "cloud_leads": 22,
-    "both_struggle": 27,
-    "awaiting_local": 24,
+    "cloud_leads": 27,
+    "both_struggle": 29,
+    "awaiting_local": 18,
     "awaiting_cloud": 0
    }
   }
