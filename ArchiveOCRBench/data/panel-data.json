@@ -51133,6 +51133,40 @@
     "report": "bench-corpus/ext-n7-hydrogen-20261217.md"
    },
    {
+    "stratum": "N70",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 29,
+    "with_text": 29,
+    "nes": 0.038093416090746034,
+    "nes_answered": 0.038093416090746034,
+    "median_nes": 0.0024420024420024333,
+    "word_f1": 0.004475472967022409,
+    "chrf": 0.020911719091075667,
+    "cer": 0.9625403816541503,
+    "nes_ci95": [
+     0.009657177150731451,
+     0.0748724467136074
+    ],
+    "word_f1_ci95": [
+     0.0,
+     0.012257511829179443
+    ],
+    "chrf_ci95": [
+     0.00014532773725433034,
+     0.04568831218656535
+    ],
+    "chars_read": 4488,
+    "truth_chars": 20958,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 29,
+    "status_counts": {
+     "ok": 29
+    },
+    "report": "bench-corpus/ext-n70-hydrogen-20261219.md"
+   },
+   {
     "stratum": "N71",
     "reader": "Gemini Helium (Low, Antigravity subscription)",
     "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
@@ -98057,7 +98091,7 @@
      "corpus": "extension",
      "gt_origin": "external-human-verified",
      "gt_tier": "Tier 1",
-     "status": "frozen_unscored",
+     "status": "scored",
      "region": "mena",
      "region_label": "Middle East & North Africa",
      "era": "1500_1750",
@@ -98079,17 +98113,41 @@
      "lat": 48.2063,
      "x": 517.9,
      "y": 102.65,
-     "best_cloud": null,
+     "best_cloud": {
+      "nes": 3.81,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 3.81,
+      "answered_pages": 29,
+      "refused_pages": 0,
+      "pages_scored": 29,
+      "completion": 1.0,
+      "metric": "answered"
+     },
      "best_local": null,
      "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [],
+      "cloud": [
+       {
+        "nes": 3.81,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 3.81,
+        "answered_pages": 29,
+        "refused_pages": 0,
+        "pages_scored": 29,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
       "local": []
      },
      "parent_stratum": null,
      "cloud_local_gap": null,
-     "verdict": "frozen_unscored",
+     "verdict": "both_struggle",
      "note": "Twenty-nine clean single-page folio sides (527 MainZone lines, 25,565 chars) of \u00d6NB Cod. Syr. 1 (Syriac Gospels in Serto script, copied in 1545 AD by Moses of Mardin in Vienna), paired with manually corrected PAGE XML transcriptions from HTR Winter School 2024 (Aboud Ishac, Roughan et al.; Zenodo 14714089, CC BY 4.0). MainZone lines only in original-script Syriac Unicode (no vowel dots or qushoyo/rukokho). First Classical Syriac stratum. Exclude Vienna Syriac Gospels and models trained on \u00d6NB Cod. Syr. 1.",
      "source_links": [
       {
@@ -99328,7 +99386,7 @@
     "local_ready": 35,
     "open_ready": 10,
     "cloud_leads": 30,
-    "both_struggle": 32,
+    "both_struggle": 33,
     "awaiting_local": 22,
     "awaiting_cloud": 0
    }
