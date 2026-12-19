@@ -42678,6 +42678,126 @@ true,
 "pages":13
 },
 {
+"stratum":"N65",
+"language":"Vietnamese (Ch\u1eef N\u00f4m) / Literary Chinese",
+"script":"Hani",
+"era":"19th\u2013early 20th c. (Vietnamese H\u00e1n-N\u00f4m woodblock imprints; VNPF range 1667\u20131957)",
+"kind":"Historical Vietnamese H\u00e1n-N\u00f4m woodblock imprint (vertical RTL columns)",
+"pages":21
+},
+{
+"stratum":"N66",
+"language":"Romanian",
+"script":"Latn",
+"era":"1891\u20131945 (historical printed Romanian books)",
+"kind":"Historical printed Romanian book (essay, 1892)",
+"pages":3
+},
+{
+"stratum":"N66",
+"language":"Romanian",
+"script":"Latn",
+"era":"1891\u20131945 (historical printed Romanian books)",
+"kind":"Historical printed Romanian book (essay, 1906)",
+"pages":3
+},
+{
+"stratum":"N66",
+"language":"Romanian",
+"script":"Latn",
+"era":"1891\u20131945 (historical printed Romanian books)",
+"kind":"Historical printed Romanian book (essay, 1944)",
+"pages":2
+},
+{
+"stratum":"N66",
+"language":"Romanian",
+"script":"Latn",
+"era":"1891\u20131945 (historical printed Romanian books)",
+"kind":"Historical printed Romanian book (ethnography, 1925)",
+"pages":3
+},
+{
+"stratum":"N66",
+"language":"Romanian",
+"script":"Latn",
+"era":"1891\u20131945 (historical printed Romanian books)",
+"kind":"Historical printed Romanian book (history, 1915)",
+"pages":3
+},
+{
+"stratum":"N66",
+"language":"Romanian",
+"script":"Latn",
+"era":"1891\u20131945 (historical printed Romanian books)",
+"kind":"Historical printed Romanian book (history, 1930)",
+"pages":1
+},
+{
+"stratum":"N66",
+"language":"Romanian",
+"script":"Latn",
+"era":"1891\u20131945 (historical printed Romanian books)",
+"kind":"Historical printed Romanian book (history, 1940)",
+"pages":3
+},
+{
+"stratum":"N66",
+"language":"Romanian",
+"script":"Latn",
+"era":"1891\u20131945 (historical printed Romanian books)",
+"kind":"Historical printed Romanian book (history, 1945)",
+"pages":3
+},
+{
+"stratum":"N66",
+"language":"Romanian",
+"script":"Latn",
+"era":"1891\u20131945 (historical printed Romanian books)",
+"kind":"Historical printed Romanian book (lecture, 1939)",
+"pages":3
+},
+{
+"stratum":"N66",
+"language":"Romanian",
+"script":"Latn",
+"era":"1891\u20131945 (historical printed Romanian books)",
+"kind":"Historical printed Romanian book (literary criticism, 1891)",
+"pages":3
+},
+{
+"stratum":"N66",
+"language":"Romanian",
+"script":"Latn",
+"era":"1891\u20131945 (historical printed Romanian books)",
+"kind":"Historical printed Romanian book (novel, 1941)",
+"pages":2
+},
+{
+"stratum":"N66",
+"language":"Romanian",
+"script":"Latn",
+"era":"1891\u20131945 (historical printed Romanian books)",
+"kind":"Historical printed Romanian book (philosophy, 1918)",
+"pages":3
+},
+{
+"stratum":"N66",
+"language":"Romanian",
+"script":"Latn",
+"era":"1891\u20131945 (historical printed Romanian books)",
+"kind":"Historical printed Romanian book (travel, 1923)",
+"pages":3
+},
+{
+"stratum":"N66",
+"language":"Romanian",
+"script":"Latn",
+"era":"1891\u20131945 (historical printed Romanian books)",
+"kind":"Historical printed Romanian book (travel, 1928)",
+"pages":3
+},
+{
 "stratum":"N7",
 "language":"Japanese",
 "script":"Jpan",
@@ -44130,6 +44250,62 @@ true,
 "non_cap_word_f1":0.1253016882165287,
 "wall_seconds":118.99,
 "report":"bench-corpus/ext-b28-ov-e19-n53-20261218.md"
+},
+{
+"stratum":"L39",
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"setting":"vLLM greedy, max_new_tokens 8192, max_model_len 16384",
+"pages":30,
+"with_text":30,
+"nes":0.838664095436345,
+"word_f1":0.6315816806693294,
+"chars_read":81019,
+"truth_chars":63711,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.7682864050676965,
+0.8873523252505893
+],
+"word_f1_ci95":[
+0.5763657505903874,
+0.6711042301368254
+],
+"median_nes":0.8935546875,
+"cap_pages":1,
+"error_pages":0,
+"non_cap_nes":0.8674698189773709,
+"non_cap_word_f1":0.6533603593130993,
+"wall_seconds":234.23,
+"report":"bench-corpus/ext-b28-paddle-l39-n55-20261218.md"
+},
+{
+"stratum":"N55",
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"setting":"vLLM greedy, max_new_tokens 8192, max_model_len 16384",
+"pages":22,
+"with_text":22,
+"nes":0.04067210974429571,
+"word_f1":0.0013274123166521384,
+"chars_read":271671,
+"truth_chars":47458,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.028255180866700858,
+0.054557198842923246
+],
+"word_f1_ci95":[
+0.0005170468651460842,
+0.0022844645454913955
+],
+"median_nes":0.033351671021867646,
+"cap_pages":20,
+"error_pages":0,
+"non_cap_nes":0.010175620347521619,
+"non_cap_word_f1":0.006498130674737404,
+"wall_seconds":462.12,
+"report":"bench-corpus/ext-b28-paddle-l39-n55-20261218.md"
 },
 {
 "stratum":"N58",
@@ -81273,7 +81449,12 @@ true,
 "completion":0.9667,
 "metric":"answered"
 },
-"best_local":null,
+"best_local":{
+"nes":83.87,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "best_app_local":null,
 "score_scope":"stratum",
 "score_details":{
@@ -81291,11 +81472,18 @@ true,
 "metric":"answered"
 }
 ],
-"local":[]
+"local":[
+{
+"nes":83.87,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"awaiting_local",
+"cloud_local_gap":7.07,
+"verdict":"cloud_leads",
 "note":"Thirty full single-page Hungarian typewritten survivor-testimony protocols (DEGOB, 1945\u20131946, Hungarian Jewish Archives, Budapest) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0). Track 2 depth stratum; Tier 1 reference from EHRI Online Editions ALTO v4 XML. Not in CHURRO-DS; EHRI Kraken models trained on this repo are excluded.",
 "source_links":[
 {
@@ -92329,7 +92517,12 @@ true,
 "completion":0.9545,
 "metric":"answered"
 },
-"best_local":null,
+"best_local":{
+"nes":4.07,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "best_app_local":null,
 "score_scope":"stratum",
 "score_details":{
@@ -92347,10 +92540,17 @@ true,
 "metric":"answered"
 }
 ],
-"local":[]
+"local":[
+{
+"nes":4.07,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
+"cloud_local_gap":39.58,
 "verdict":"both_struggle",
 "note":"Twenty-two full pages from the seventeenth-century Frankfurt am Main Jewish community minute book (pinkas) in Ashkenazi cursive Hebrew script (with early modern Western Yiddish legal/communal terms), from The Pinkas Dataset (Kurar Barakat, Rabaev & El-Sana, ICDAR 2019; Zenodo 3569694, CC BY 4.0). Track 2 depth stratum. CHURRO-DS draws on Pinkas, so CHURRO-trained and Pinkas-trained models are excluded here.",
 "source_links":[
@@ -94164,6 +94364,322 @@ true,
 "sample_image_url":null
 },
 {
+"id":"N65",
+"corpus":"extension",
+"gt_origin":"external-human-verified",
+"gt_tier":"Tier 1",
+"status":"frozen_unscored",
+"region":"se_asia_other",
+"region_label":"Southeast Asia & Other",
+"era":"1750_1900",
+"era_label":"1750\u20131900 (18th\u201319th c.)",
+"period_detail":"19th\u2013early 20th c. (1901, 1905, 1923 dated colophons; VNPF range 1667\u20131957)",
+"script":"Han / Ch\u1eef N\u00f4m (vertical woodblock)",
+"languages":"Vietnamese (Ch\u1eef N\u00f4m) / Literary Chinese",
+"kind":"Historical H\u00e1n-N\u00f4m woodblock imprints",
+"medium":"print",
+"medium_label":"Print",
+"pages":21,
+"countries":[
+"VN"
+],
+"place":"Hanoi, Vietnam",
+"place_precision":"regional_anchor",
+"place_basis":"Twenty-one clean, high-resolution, watermark-free, standard-Unicode Vietnamese H\u00e1n-N\u00f4m woodblock imprint pages across five works (B\u1ea3o x\u00edch ti\u1ec7n ng\u00e2m 7 pp., Chi\u00eau Qu\u00e2n t\u00e2n truy\u1ec7n 1 p., C\u1ed5 Ch\u00e2u Ph\u1eadt b\u1ea3n h\u1ea1nh 7 pp., H\u01b0\u01a1ng S\u01a1n Quan Th\u1ebf \u00c2m ch\u00e2n kinh t\u00e2n d\u1ecbch 3 pp., L\u1ea1c thi\u1ec7n qu\u1ed1c \u00e2m ch\u00e2n kinh 3 pp.) from Aerbote88/nom-ocr-data (Digitizing Vietnam, Columbia University \u00d7 Fulbright University Vietnam), drawn primarily from VNPF/Columbia scans of holdings at the National Library of Vietnam (Hanoi), Th\u1eafng Nghi\u00eam Temple (Hanoi), and Ph\u1ed5 Nh\u00e2n Temple (H\u01b0ng Y\u00ean). Pinned to Hanoi as the regional/holding anchor.",
+"lon":105.84117,
+"lat":21.0245,
+"x":750.93,
+"y":184.35,
+"best_cloud":null,
+"best_local":null,
+"best_app_local":null,
+"score_scope":"stratum",
+"score_details":{
+"cloud":[],
+"local":[]
+},
+"parent_stratum":null,
+"cloud_local_gap":null,
+"verdict":"frozen_unscored",
+"note":"Twenty-one clean, high-resolution, watermark-free, standard-Unicode Vietnamese H\u00e1n-N\u00f4m woodblock pages (3,757 chars incl. newlines) across five works from Aerbote88/nom-ocr-data (Digitizing Vietnam, Columbia \u00d7 Fulbright; CC-BY-4.0 annotations over VNPF/NLV/Columbia scans, publish_image=false): B\u1ea3o x\u00edch ti\u1ec7n ng\u00e2m (7 pp.), Chi\u00eau Qu\u00e2n t\u00e2n truy\u1ec7n (1 p., 1923), C\u1ed5 Ch\u00e2u Ph\u1eadt b\u1ea3n h\u1ea1nh (7 pp.), H\u01b0\u01a1ng S\u01a1n Quan Th\u1ebf \u00c2m ch\u00e2n kinh t\u00e2n d\u1ecbch (3 pp.), and L\u1ea1c thi\u1ec7n qu\u1ed1c \u00e2m ch\u00e2n kinh (3 pp., 1905). Excludes Vatican-watermarked low-res scans, PUA/IDS/uncertain chars, and heavy interlinear commentary. First Ch\u1eef N\u00f4m stratum. Kandianguji, N\u00f4m Na Vi\u1ec7t, and nom-ocr-data-trained models are excluded here.",
+"source_links":[
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/Aerbote88/nom-ocr-data"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://huggingface.co/datasets/Aerbote88/nom-ocr-data/blob/main/README.md"
+}
+],
+"licences":[
+"CC-BY-4.0 annotations (credit: Albert Errickson, Digitizing Vietnam project, Columbia University \u00d7 Fulbright University Vietnam); source page images are from the H\u00e1n-N\u00f4m Sino-Vietnamese Digital Collection at Columbia University Libraries (originally digitized by the Vietnamese N\u00f4m Preservation Foundation, 1999\u20132018, with the National Library of Vietnam), redistributed with permission. publish_image=false and licence_permits_images=false set conservatively."
+],
+"has_sample":false,
+"sample_url":null,
+"sample_image_url":null
+},
+{
+"id":"N66",
+"corpus":"extension",
+"gt_origin":"external-human-verified",
+"gt_tier":"Tier 1",
+"status":"frozen_unscored",
+"region":"central_eastern_europe",
+"region_label":"Central & Eastern Europe",
+"era":"1900_present",
+"era_label":"1900\u2013Present (20th\u201321st c.)",
+"period_detail":"1891\u20131945",
+"script":"Latin (Romanian historical print)",
+"languages":"Romanian",
+"kind":"Historical printed books (ro.wikisource Validat)",
+"medium":"print",
+"medium_label":"Print",
+"pages":38,
+"countries":[
+"RO"
+],
+"place":"Bucharest, Romania (with V\u0103lenii de Munte imprint)",
+"place_precision":"regional_anchor",
+"place_basis":"Thirty-eight double-validated (ProofreadPage quality level 4 / Category:Validat) pages across fifteen distinct pre-1950 public-domain Romanian printed books (1891\u20131945, 65,599 chars, 960\u20131280 px wide) drawn from Romanian Wikisource (ro.wikisource.org) and Wikimedia Commons. Thirty-seven of thirty-eight pages are from Bucharest imprints (one page from Nicolae Iorga, America \u0219i rom\u00e2nii din America, 1930, V\u0103lenii de Munte), so the pin uses Bucharest coordinates (GeoNames 683506).",
+"lon":26.10626,
+"lat":44.43225,
+"x":541.68,
+"y":113.85,
+"best_cloud":null,
+"best_local":null,
+"best_app_local":null,
+"score_scope":"stratum",
+"score_details":{
+"cloud":[],
+"local":[]
+},
+"parent_stratum":null,
+"cloud_local_gap":null,
+"verdict":"frozen_unscored",
+"note":"Thirty-eight double-validated (ProofreadPage quality level 4 / Category:Validat) pages across fifteen distinct pre-1950 public-domain Romanian printed books (1891\u20131945; 65,599 chars, 960\u20131280 px wide; literary criticism, essays, history, philosophy, travel, ethnography, lectures, and novel) from Romanian Wikisource and Wikimedia Commons. First Romanian stratum; preserves historical orthography (incl. 1891 breve-i/u \u012d, \u016d, \u0115 and 1925 Megleno-Romanian phonetic glyphs) with canonical comma-below diacritics (\u0219, \u021b).",
+"source_links":[
+{
+"label":"Original archive / source \u2197",
+"url":"https://commons.wikimedia.org/wiki/File:Profile_literare.djvu"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/136125"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://commons.wikimedia.org/wiki/File:Concep%C8%9Bia_materialist%C4%83_a_istoriei_-_Constantin_Dobrogeanu-Gherea.pdf"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/136858"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://commons.wikimedia.org/wiki/File:%E2%80%9EDin_ideile_fundamentale_ale_socialismului_%C8%99tiin%C8%9Bific%E2%80%9D,_de_Constantin_Dobrogeanu-Gherea.pdf"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/136695"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://commons.wikimedia.org/wiki/File:Nicolae_Iorga_-_Albania_%C8%99i_Rom%C3%A2nia.pdf"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/132012"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://commons.wikimedia.org/wiki/File:Bakunin_-_Dumnezeu_%C8%99i_Statul.djvu"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/144993"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://commons.wikimedia.org/wiki/File:Pe_drumuri_de_ap%C4%83.djvu"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/148744"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://commons.wikimedia.org/wiki/File:Theodor_Capidan_-_Meglenorom%C3%A2nii,_vol._I_(Istoria_%C8%99i_graiul_lor).pdf"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/137203"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://commons.wikimedia.org/wiki/File:Nicolae_Iorga_-_%C5%A2ara_latin%C4%83_cea_mai_departat%C4%83_%C3%AEn_Europa_-_Portugalia_-_Note_de_drum_%C8%99i_conferin%C8%9Be.pdf"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/154005"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://commons.wikimedia.org/wiki/File:Nicolae_Iorga_-_America_%C8%99i_rom%C3%A2nii_din_America.djvu"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/145021"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://commons.wikimedia.org/wiki/File:Nicolae_Iorga_-_Tennyson_-_Conferin%C8%9B%C4%83_la_Societatea_Anglo-Rom%C3%A2n%C4%83.pdf"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/132057"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://commons.wikimedia.org/wiki/File:Teofil_Sidorovici_-_Carol_II_-_Din_culmea_unui_deceniu_de_glorioas%C4%83_domnie.djvu"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/144847"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://commons.wikimedia.org/wiki/File:I._Teodoreanu_-_Hotarul_nestatornic_(La_Medeleni,_vol._I).pdf"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/146972"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://commons.wikimedia.org/wiki/File:Ce_vor_sociali%C8%99tii_(C._Dobrogeanu-Gherea,_1944).pdf"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/152243"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://commons.wikimedia.org/wiki/File:Sub_trei_dictaturi_(Lucre%C8%9Biu_P%C4%83tr%C4%83%C8%99canu,_1945).pdf"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/146286"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://commons.wikimedia.org/wiki/File:Un_veac_de_fr%C4%83m%C3%A2nt%C4%83ri_sociale_(P%C4%83tr%C4%83%C8%99canu,_1945).pdf"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/148829"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/136122"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/136857"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/136685"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/132008"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/144991"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/149001"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/137316"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/153590"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/132055"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/145670"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/146958"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/152245"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/147090"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/136124"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/136816"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/136688"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/132024"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/144988"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/149939"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/138202"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/153752"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/132053"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://ro.wikisource.org/wiki/Special:PermanentLink/144866"
+}
+],
+"licences":[
+"Page scans: Public domain (pre-1950 Romanian editions on Wikimedia Commons). Transcriptions: Romanian Wikisource (ro.wikisource.org, ProofreadPage quality level 4 / Validat), CC BY-SA 4.0."
+],
+"has_sample":false,
+"sample_url":null,
+"sample_image_url":null
+},
+{
 "id":"N40",
 "corpus":"extension",
 "gt_origin":"external-human-verified",
@@ -94798,16 +95314,16 @@ true,
 }
 ],
 "summary":{
-"captured_strata":115,
-"captured_pages":4289,
+"captured_strata":117,
+"captured_pages":4348,
 "frozen_pages":895,
-"extension_pages":3399,
-"total_pages":4294,
+"extension_pages":3458,
+"total_pages":4353,
 "local_ready":31,
 "open_ready":7,
-"cloud_leads":27,
+"cloud_leads":28,
 "both_struggle":29,
-"awaiting_local":18,
+"awaiting_local":17,
 "awaiting_cloud":0
 }
 }
