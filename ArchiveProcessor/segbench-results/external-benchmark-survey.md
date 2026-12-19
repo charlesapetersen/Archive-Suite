@@ -2914,3 +2914,52 @@ extension ledger.
   already recorded. Nothing new to borrow.
 - **BullingerDB** (ICDAR 2026): the Springer page returned 403; the writer
   splits were already borrowed in an earlier pass.
+
+## December 19, 2026 · Daily watch: WildHandBench, OXR-1.0 specs, postwar Japanese Zenodo, UKTR Khmer, Editio-Bench
+
+A concise daily watch pass focused on newly surfaced Southeast Asian / East Asian
+datasets, open-weight OmniDocBench leaders, and the WildHandBench release watch.
+All external details below come from search summaries (no direct HTTP fetch in
+this session). No pages were frozen; $0 API spend, no Colab or heavy-lock use.
+
+- **WildHandBench (`arXiv:2608.22959`): still no public download.** Search
+  across GitHub and Hugging Face found only the arXiv paper, Hugging Face Papers
+  mirror, and aggregator listings pointing at `PaddlePaddle/PaddleOCR` — no
+  released dataset archive with paired page images and human-verified
+  annotations. Keep on watch.
+- **Lingee-OCR / SoMark `OXR-1.0` specs clarified (already tracked).** Resolves
+  the open size/weights question from the December 18 note: Hugging Face
+  [`SoMarkAI/OXR-1.0`](https://huggingface.co/SoMarkAI/OXR-1.0) is **1.3B**
+  parameters (SigLIP2-NaViT encoder + Qwen3-0.6B decoder), open-weight under
+  Apache-2.0 with additional commercial-revenue terms (already noted in
+  [`model-sweep-20261128.md`](bench-corpus/model-sweep-20261128.md) as 3.07 GB,
+  modified Apache terms, custom runtime). Sibling OmniDocBench open-weight
+  leaders **TeleOCR** (`XingChen-AGI/TeleOCR`, ~1.2–1.4B, Apache-2.0),
+  **OvisOCR2** (`ATH-MaaS/OvisOCR2`, ~0.85B on Qwen3.5-0.8B, Apache-2.0), and
+  **PaddleOCR-VL-1.6** (`PaddlePaddle/PaddleOCR-VL-1.6`, ~0.9B, Apache-2.0) are
+  all already logged in repo benchmark notes; no new `W46.eval-new-models` entry
+  needed.
+- **Lead — *Postwar Japanese Social Movement Documents: OCR/HTR and Lexical
+  Retrieval Evaluation Dataset* (Zenodo, JINMONCOM).** Paired upstream reference
+  transcriptions (`10.5281/zenodo.21798820`, v1.1.0), trained OCR/HTR models
+  (`10.5281/zenodo.23291038`), page-level outputs, and retrieval queries on
+  postwar Japanese pamphlets, periodicals, and activist archives. **Hold** pending
+  direct Zenodo verification of exact licence, page counts, image availability,
+  and CHURRO-DS check — potential future Japanese postwar print/mimeograph
+  stratum.
+- **Skip UKTR (*Towards Universal Khmer Text Recognition*, `arXiv:2603.00702`).**
+  Multi-modality Khmer benchmark (handwritten, printed, scene), but the paper is
+  CC BY-NC-ND 4.0 and the dataset repository is gated ("in review"). Revisit
+  only if an open-licence public release lands.
+- **Skip BHDD (Burmese Handwritten Digit Dataset, 2026)** — 87,561 isolated
+  digit images (MNIST-style), not page-level historical text.
+- **Skip Inksight benchmark (`inksight-app.com`)** as a new data source — its
+  205-page board reuses public sets already tracked in this survey (`RASAM`,
+  `Pinkas`, `EPARCHOS`) alongside internal pages.
+- **Already covered / no change:** `HIPE-OCRepair-2026` (`arXiv:2607.08143`),
+  `RUKOPYS` Ukrainian HTR (CC BY 4.0), and `MiDRASH` Cairo Geniza Zenodo
+  deposits (`17734473`, `18732245`) are already documented in earlier passes.
+- **Editio-Bench v2.1** (`hcommons.org`): December 2026 posts report adding
+  Meta's `muse-ember-1.1` to the Codex Marchalianus leaderboard; no new task
+  schema or benchmark version (v2.2/v3) observed. (`paleobench.com` in search
+  results is an unrelated legacy-Unix benchmark, not `d-flood.github.io/paleo-bench/`.)
