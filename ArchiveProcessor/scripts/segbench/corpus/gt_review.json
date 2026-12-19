@@ -775,9 +775,18 @@
       "host": "dataverse.bsc.es",
       "sha256": "3ed05ee4da2298974adcb591d04f88a7288e50030169daa888894a23041cb163",
       "review_evidence": "28 clean single-page medieval notarial charters on parchment (1208–1499 CE; 16 test + 12 validation splits, 938 lines, 179,975 chars) from the Arxiu dels Marquesos de Santa Maria de Barberà (Catalonia, Spain; CC BY-SA 4.0). Train split (60 charters) untouched. Excludes 11 test/val charters with editorial brackets and AMSMB_C1-F2-04 (stray U+1455). Tier 1 human-transcribed PAGE-XML (MainZone only, eScriptorium semi-diplomatic expanded abbreviations, NFC-normalized, 0 PUA, 0 empty lines). All 28 JPEGs verified by exact byte size, MD5, and PAGE-XML dimensions. Pinned CHURRO-DS cbeaba69 audit: 0 metadata ID hits, 0/99,491 exact image SHA-256 hits, 0/378 intra-draw matches, 0 manifest duplicates, 6 generic Latin date-formula passage hits, 41 unrelated text-identifier hits (place names). Visual alignment checked on amsmb-1-3-100 and amsmb-c1-f3-39. Exclude AMSMB-trained HTR models."
+    },
+    "N64": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Princeton Geniza Project (published scholarly editions by Gil, Mann, Friedman, Goitein, Goitein-Friedman, Ashur & Weiss)",
+      "url_field": "reference_url",
+      "host": "github.com",
+      "sha256": "eb95811c28a23fd8bf8efeb24c02ead40d8dcf91d0ff2ccd787fef5a74d3b263",
+      "review_evidence": "20 single-document Cairo Geniza Hebrew- and Aramaic-language leaves (17 CUL/Mosseri via CUDL, 2 Bodleian via Princeton/Bodleian IIIF v2, 1 JTS via Princeton Figgy IIIF v2; 7 legal deeds, 5 letters, 3 praise poems, 3 memorial/genealogical lists, 1 colophon, 1 legal responsum; dated 1007-1184 CE where dated) whose published scholarly transcriptions (Gil, Mann, Friedman, Goitein, Goitein-Friedman, Ashur & Weiss) are mirrored in princetongenizalab/pgp-text at pinned commit 43092628 (CC BY-NC 4.0) with explicit IIIF data-canvas alignment. Each kept canvas consists solely of <ol><li> Hebrew/Aramaic diplomatic lines with zero lang=\"jrb\", zero editorial brackets, slashes, parentheses, braces, angle brackets, ellipses, question marks, double-bracket strikethroughs, Arabic characters, or PUA glyphs, >= 9 lines, >= 250 characters, Hebrew-script ratio >= 0.88, and no contradictory/partial headings. All 20 are disjoint from N51 and N59. Mechanical extraction only; zero scan-based edits.",
+      "publisher_work": "https://doi.org/10.5281/zenodo.15839055"
     }
   },
-  "readme_sha256": "4780b98c8351c04de1608f7e698ae85b17a4b77fcf1530ed1d80b1448f9566dc",
+  "readme_sha256": "9f67f0ddb3427281708a96a946068c00af70f61cafcbbb78515d71a70c2ac338",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -967,6 +976,7 @@
     "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
     "n61_nomikos_armenian.py": "335e81e2f9eb237be7c73ba4c754e6c8dc44227f3e7089ad0ce8cd3f12de8738",
     "n62_onb473_liber_pontificalis.py": "cfa8a7ce16ecd6e78ca32239e75f3538a5dc79c7bf35a9e3334272ae3dab2447",
-    "n63_amsmb_catalan_notarial.py": "1e296700a387a21af531b2e13c0ee611809b13121a0784738cef41fdfbb7334b"
+    "n63_amsmb_catalan_notarial.py": "1e296700a387a21af531b2e13c0ee611809b13121a0784738cef41fdfbb7334b",
+    "n64_geniza_hebrew_aramaic.py": "98c281c5102cff0f1079b9307c20487eb1ce1a9555242e9bbbffc7fb1877a709"
   }
 }

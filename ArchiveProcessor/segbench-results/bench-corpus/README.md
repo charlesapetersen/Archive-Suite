@@ -3057,3 +3057,47 @@ etc.), and the 41 text-identifier hits are unrelated corpora (`lidi`, `europeana
 158 (disjoint from AMSMB). Exclude AMSMB-trained HTR models from scoring on `N63`.
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-europe-diaspora-n63-amsmb-freeze.md).
+
+## N64 — Medieval Egyptian Hebrew & Aramaic documentary leaves (Cairo Geniza; CUL/Mosseri/Bodleian/JTS & Princeton Geniza Project, 1007–1184)
+
+Twenty single-document medieval Egyptian Hebrew- and Aramaic-language (`Hebr`) documentary
+and occasional leaves (**346 lines, 12,226 reference characters**, draw digest
+`eb95811c28a23fd8bf8efeb24c02ead40d8dcf91d0ff2ccd787fef5a74d3b263`) from the Ben Ezra
+Synagogue Geniza in Fustat (Old Cairo), Egypt: **17** at Cambridge University Library
+(CUL/Mosseri via CUDL IIIF, server max 2000 px), **2** at the Bodleian Library (via
+Princeton/Bodleian IIIF v2, requested max width 2000 px), and **1** at the Jewish
+Theological Seminary (via Princeton Figgy IIIF v2, requested max width 2000 px). Paired
+with pinned published scholarly diplomatic editions in `princetongenizalab/pgp-text`
+(`43092628`, metadata `dd7c398a`, CC BY-NC 4.0): **7 legal deeds** (5 Aramaic: 1007, 1079,
+1126, 1157, 1176; 1 Aramaic/Hebrew: 1184; 1 Hebrew), **5 letters** (incl. Daniel b. Azarya
+ca. 1052, Eli ha-Mumhe ca. 1050, Shelomo b. Yehuda ca. 1025–1051), **3 non-canonical
+praise poems** (incl. two by Avraham Ibn Yiju), **3 memorial/genealogical lists**, **1
+colophon** (Evyatar ha-Kohen, 1067-07-16), and **1 Gaon's responsum**. Tagged
+`"track": "breadth"` (`W52.bench-expand-strata-africa-north-sahel`).
+
+All 20 leaves are strictly disjoint from `N51` (Judaeo-Arabic) and `N59` (Arabic-script):
+zero shared PGPIDs, shelfmarks, or IIIF manifests, and distinct languages (`Hebrew`,
+`Aramaic`).
+
+Transcription is Tier 1 (`external-human-verified`): published scholarly diplomatic
+editions in original-script Hebrew/Aramaic Unicode (Gil, Mann, Friedman, Goitein,
+Goitein-Friedman, Ashur & Weiss). Mechanical `<ol><li>` extraction, NFC-normalized and
+whitespace-collapsed; zero `lang="jrb"`, zero editorial brackets/slashes/parens/braces/
+angle-brackets/ellipses/question marks/double-bracket strikethroughs (`⟦⟧`), zero Arabic
+characters, zero PUA glyphs, `>= 9` lines, `>= 250` chars, Hebrew-script ratio `>= 0.88`,
+and no contradictory/partial headings. Byte-for-byte reproducible (`stage-1 == stage-2`).
+Visual alignment spot-checked on `pgpid1750_1r.jpg` (CUL Aramaic betrothal deed, 1007),
+`pgpid19385_39r.jpg` (Bodleian Aramaic bill of divorce, 1126), and `pgpid744_1r.jpg` (JTS
+Hebrew letter, ca. 1052). Images are non-redistributed (`publish_image: false`).
+
+Pinned CHURRO-DS `cbeaba69` audit (`n64-geniza-heb-arc-churro-audit.json`, 107 shards /
+99,491 records: 97,151 train / 1,170 dev / 1,170 test; peak RSS 2947.03 MB): **0** real
+Geniza/Taylor-Schechter/Mosseri/Bodleian-Hebrew/JTS/ENA metadata hits, **0/456** passage
+hits, **0/99,491** exact image SHA-256 hits, **0/190** intra-draw matches, **0** manifest
+duplicates, and **0/46,800** heldout dev/test perceptual matches (`Archive Test` online).
+The 613 broad substring hits are unrelated `castilian`/`dta`/`germany`/`greek-century`/
+`valais` records matching `mann`/`gil`/`bodleian`. **Excluded:** Hebrew/Geniza-specialized
+HTR models trained on Cambridge, Bodleian, or JTS Cairo Geniza leaves unless shelfmark
+exclusion is verified.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-africa-north-sahel-n64-geniza-heb-arc-freeze.md).

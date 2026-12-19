@@ -1,0 +1,77 @@
+{
+  "stratum": "N64",
+  "draw_sha256": "eb95811c28a23fd8bf8efeb24c02ead40d8dcf91d0ff2ccd787fef5a74d3b263",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 456,
+  "anchor_len": 48,
+  "anchor_stride": 20,
+  "metadata_identifier_hits": [],
+  "text_identifier_hits": 18327,
+  "text_identifier_samples": [
+    [
+      "dev-00000-of-00003",
+      "impact",
+      "impact/00664372"
+    ],
+    [
+      "dev-00000-of-00003",
+      "slovensky",
+      "slovensky/2386879_0250_70958039"
+    ],
+    [
+      "dev-00000-of-00003",
+      "ahisto",
+      "ahisto/822_180"
+    ]
+  ],
+  "passage_hits": [],
+  "passage_hit_count": 0,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [],
+  "intradraw_pairs": 190,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 0,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": false,
+  "heldout_perceptual": {
+    "checked": true,
+    "skipped": false,
+    "dir": "/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52.bench-lang-script-expand-20261214-n20/churro-dev-test"
+  },
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 46800,
+  "heldout_matches": [],
+  "heldout_borderline_count": 0,
+  "heldout_borderline_top": [],
+  "peak_rss_mb": 2947.03,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+  "hebrew_language_records": 155,
+  "script_regex_records": 379,
+  "metadata_identifier_raw_hits": 613,
+  "metadata_identifier_raw_datasets": [
+    "castilian",
+    "dta",
+    "germany",
+    "greek-century",
+    "valais"
+  ],
+  "metadata_identifier_filter_note": "Broad regex matched 613 unrelated records across castilian, dta, germany, greek-century, and valais (due to substrings 'mann', 'gil', and 'bodleian' in Barocci Greek manuscripts); 0 hits matched Geniza, Taylor-Schechter, Mosseri, Bodleian Hebrew, JTS, ENA, Princeton, CUDL, or Cairo.",
+  "text_identifier_raw_hits": 18327,
+  "audited_pre_renumber_draw_sha256": "76472c341d9969587c96e3c25b52b2dbfb72c50d27bcd4c492daa18feaace8a9",
+  "stratum_renumber_note": "Audited as N62; renumbered to N64 after origin/main claimed N62 (935a982f0) and N63 (ff3844f68). Identical 20 image/truth byte pairs."
+}

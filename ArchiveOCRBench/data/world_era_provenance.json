@@ -819,6 +819,13 @@
       "place": "Barberà del Vallès, Catalonia, Spain (AMSMB / AMVD)",
       "precision": "provenance",
       "basis": "Twenty-eight clean medieval parchment notarial charters (1208–1499 CE; 16 test + 12 validation splits, 938 lines, 179,975 chars) from the Arxiu dels Marquesos de Santa Maria de Barberà (AMSMB), digitized via Arxiu Municipal de Vilassar de Dalt (AMVD) and published in AMSMB HTR (Coll Ardanuy, Berganzo-Besga, Sarobe & Cuadrada, ICDAR 2025; BSC Dataverse perma:BSC/0VB0MC, CC BY-SA 4.0). Written primarily in Medieval Latin with Medieval Catalan vernacular clauses and names. The pin anchors Barberà del Vallès (Catalonia, Spain), provenance of the marquises archive."
+    },
+    "N64": {
+      "lon": 31.24967,
+      "lat": 30.06263,
+      "place": "Cairo (Fustat), Egypt",
+      "precision": "regional_anchor",
+      "basis": "Twenty medieval Egyptian Hebrew- and Aramaic-language documentary and occasional leaves (7 legal deeds, 5 letters, 3 praise poems, 3 memorial/genealogical lists, 1 colophon, 1 legal responsum; dated 1007–1184 CE where dated) preserved in the Ben Ezra Synagogue Geniza in Fustat (Old Cairo), Egypt, now at Cambridge University Library (CUL/Mosseri, 17 leaves), the Bodleian Library (2 leaves), and the Jewish Theological Seminary (1 leaf), and transcribed in published scholarly editions mirrored by the Princeton Geniza Project (Gil, Mann, Friedman, Goitein, Goitein-Friedman, Ashur & Weiss). All 20 are disjoint from N51 (Judaeo-Arabic) and N59 (Arabic-script). The pin uses the Cairo city point in GeoNames record 360630 as a regional anchor for Fustat."
     }
   }
 }
