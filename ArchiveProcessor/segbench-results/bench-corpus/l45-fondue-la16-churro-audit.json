@@ -1,0 +1,149 @@
+{
+  "stratum": "L45",
+  "draw_sha256": "27b8aa0bf2934c2b2745798f3e1240cf7661b4a98aef32fd866dea07d054e34f",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 1579,
+  "anchor_len": 48,
+  "anchor_stride": 20,
+  "metadata_identifier_hits": [],
+  "text_identifier_hits": 88,
+  "text_identifier_samples": [
+    [
+      "dev-00000-of-00003",
+      "berlioz",
+      "berlioz/donnees_Lettre05_05-02-1942_Lettre05_05-02-1842_ALTO_2"
+    ],
+    [
+      "test-00000-of-00003",
+      "ahisto",
+      "ahisto/119_118"
+    ],
+    [
+      "test-00000-of-00003",
+      "cremma-16-17-print",
+      "cremma-16-17-print/15_3ab84_default"
+    ],
+    [
+      "test-00001-of-00003",
+      "heidelberg",
+      "heidelberg/204_1d1df_default"
+    ],
+    [
+      "test-00001-of-00003",
+      "europeana",
+      "europeana/00761882"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00662902"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00663057"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00663810"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00663851"
+    ],
+    [
+      "train-00003-of-00101",
+      "dta",
+      "dta/508193_page_20"
+    ],
+    [
+      "train-00008-of-00101",
+      "dta",
+      "dta/dannhauer_catechismus08_1666_page_344"
+    ],
+    [
+      "train-00008-of-00101",
+      "dta",
+      "dta/dannhauer_catechismus08_1666_page_391"
+    ],
+    [
+      "train-00008-of-00101",
+      "dta",
+      "dta/dannhauer_catechismus08_1666_page_828"
+    ],
+    [
+      "train-00009-of-00101",
+      "dta",
+      "dta/fontane_brandenburg01_1862_page_150"
+    ],
+    [
+      "train-00009-of-00101",
+      "dta",
+      "dta/fontane_brandenburg01_1862_page_188"
+    ],
+    [
+      "train-00009-of-00101",
+      "dta",
+      "dta/fontane_brandenburg01_1862_page_187"
+    ],
+    [
+      "train-00010-of-00101",
+      "dta",
+      "dta/gessner_buchdruckerkunst03_1741_page_492"
+    ],
+    [
+      "train-00016-of-00101",
+      "dta",
+      "dta/kuczynski_tagebuch_1987_page_542"
+    ],
+    [
+      "train-00018-of-00101",
+      "dta",
+      "dta/mueller_kunst_1830_page_308"
+    ],
+    [
+      "train-00018-of-00101",
+      "dta",
+      "dta/mueller_kunst_1830_page_605"
+    ]
+  ],
+  "passage_hits": [],
+  "passage_hit_count": 0,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [],
+  "intradraw_pairs": 780,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 5,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": false,
+  "heldout_perceptual": {
+    "checked": true,
+    "skipped": false,
+    "dir": "/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52.bench-lang-script-expand-20261214-n20/churro-dev-test"
+  },
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 93600,
+  "heldout_matches": [],
+  "heldout_borderline_count": 0,
+  "heldout_borderline_top": [],
+  "peak_rss_mb": 3240.36,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+  "latin_language_records": 6754
+}

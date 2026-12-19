@@ -847,6 +847,16 @@
       "host": "github.com",
       "sha256": "bcaf6d6bf60a4720e0b56fce19e6ad2539d8e79c0e43ecf13f455121225a05db",
       "review_evidence": "20 two-column Classical Ethiopic (Geʼez) parchment manuscript folio sides (11 from BL Or 719, 1431-1434 Gadla Qeddus Lalibala; 9 from BL Or 699, 1746-1755 History of Baralam and Yewasef; 787 lines, 12,827 chars) from geezorg/emufi-training-set at pinned commit 205878a7 (GNU AGPL-3.0; BL Ethiopian manuscript usage statement, publish_image: false). PDF page 4 of OR-699.pdf duplicates f005r (PDF page 3) and is excluded; divider-only block index 3 of OR-699-EMUFI.docx is excluded. All 17 EMUFI PUA codepoints mapped deterministically to standard Unicode Ethiopic (full stop, comma, numerals 1-10; 4 ornamental borders dropped), verified visually against EMUFI-Simple-Inventory-v1_1.pdf, EMUFI PDFs, and manuscript scans. Zero residual PUA, Ethiopic ratio 0.995-1.000. Pinned CHURRO-DS cbeaba69 audit clean: 0 Geʼez records, 0 metadata hits, 0/441 passage hits, 0/99,491 image-byte hits, 0/190 intra-draw, 0 manifest duplicates, 0/46,800 heldout perceptual matches (1 borderline, r=0.0998). Disjoint from N14 and N41 (Amharic). Exclude Ethiopic models fine-tuned on BL Or 719/699 or EMUFI."
+    },
+    "L45": {
+      "gt_origin": "external-human-verified",
+      "track": "depth",
+      "publisher": "FoNDUE-HTR / University of Geneva (Simon Gabay, Marie Jeannot-Tirole, Floriane Goy; FONDUE-LA-PRINT-16, DOI 10.5281/zenodo.11526159)",
+      "url_field": "reference_url",
+      "host": "raw.githubusercontent.com",
+      "sha256": "27b8aa0bf2934c2b2745798f3e1240cf7661b4a98aef32fd866dea07d054e34f",
+      "review_evidence": "40 full single-page scans across 5 non-canonical 16th-century Upper-Rhine Neo-Latin humanist print editions by Johann Sapidus (1514–1537) from FoNDUE-HTR/FONDUE-LA-PRINT-16 (CC BY 4.0, SegmOnto ALTO v4 XML, transcribed by M. Jeannot-Tirole, QC by S. Gabay): Ad_Leonem_1514 (6 pp., Strasbourg, Matthias Schürer), Ad_Sodales_1518 (4 pp., Basel, Johann Froben), In_Fabrum_1526 (2 pp., Strasbourg, Wolfgang Köpfel), Epigrammata_1520 (14 evenly spaced pp. of 58 qualifying, Sélestat, Lazare Schürer), and Apothesosis_Poculo_1536-7 (14 pp., Basel, Johann Froben). All biblical/religious commentaries in the repo (Daneau 1 Tim, Bucer Eph, Aretius 1 Tim, Cajetan Rom, Megander Eph) excluded. Visual inspection of 3 pages across 3 works (3_615f0_default.jpg, 10_1dff8_default.jpg, ...page_16.png) confirmed crisp humanist letterpress with long-s ſ, æ/œ/ę, combining tildes, and show-through, matching MainZone ALTO v4 XML. Deterministic extraction: MainZone lines ordered top-to-bottom tie-breaking left-to-right, NFC-normalized, NBSP→ASCII space, 2 MUFI PUA codepoints mapped deterministically (U+E8BF → qʒ, U+E68B → q̃ʒ; 0 PUA remaining, 0 manual edits). Pinned CHURRO-DS cbeaba69 audit: 0 metadata hits, 0 passage hits (1,579 anchors), 0 image SHA-256 hits (99,491 checked), 0 intra-draw matches (780 pairs), 0 heldout perceptual matches (93,600 pairs), 0 manifest duplicates. Exclude FoNDUE-LA-PRINT-16-trained Kraken models from scoring on L45.",
+      "publisher_work": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16"
     }
   },
   "readme_sha256": "1b591123cda224e7e9daa1109b99a886e98288976d91aaedb654575239639198",

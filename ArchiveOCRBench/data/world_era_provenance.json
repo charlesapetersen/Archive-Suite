@@ -875,6 +875,13 @@
       "place": "Lalibela, Ethiopia (with Gondar/Ethiopia)",
       "precision": "regional_anchor",
       "basis": "Twenty two-column Classical Ethiopic (Geʼez) parchment manuscript folio sides from the British Library via geezorg/emufi-training-set (commit 205878a7): 11 folios of BL Or 719 (1431–1434, Gadla Qeddus Lālibalā, The Acts of Lālibalā, ff. 7r–12r) and 9 folios of BL Or 699 (1746–1755, Gadlōmu la-qeddusān Baralām wa-Yewāsef, The History of Baralam and Yewasef, ff. 4r–8r). Disjoint from N14 (BL Or 718, Amharic) and N41 (BnF Éth. 616, Amharic). The pin uses Lalibela coordinates (GeoNames 332746) as a regional anchor for the majority manuscript (11/20 pages, Or 719)."
+    },
+    "L45": {
+      "lon": 7.74553,
+      "lat": 48.58392,
+      "place": "Strasbourg, France (Upper-Rhine humanist triangle: Strasbourg, Sélestat, Basel)",
+      "precision": "regional_anchor",
+      "basis": "Forty full single-page scans of 16th-century Neo-Latin humanist letterpress prints by Johann Sapidus (1514–1537) from FoNDUE-HTR/FONDUE-LA-PRINT-16 (CC BY 4.0) across five editions printed in Strasbourg (Matthias Schürer 1514, 6 pp.; Wolfgang Köpfel 1526, 2 pp.), Sélestat (Lazare Schürer 1520, 14 pp.), and Basel (Johann Froben 1518, 4 pp.; 1536–1537, 14 pp.). Pinned to Strasbourg (GeoNames 2973783) as the regional anchor for the Upper-Rhine humanist print triangle."
     }
   }
 }

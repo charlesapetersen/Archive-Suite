@@ -3353,3 +3353,32 @@ Ethiopic-specialist HTR models fine-tuned on BL Or 719, Or 699, or EMUFI.
 Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/n67_emufi_geez.py fetch --raw <raw> && python3 ArchiveProcessor/scripts/segbench/corpus/n67_emufi_geez.py freeze --raw <raw> --stage <stage>`.
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-africa-n67-geez-freeze.md).
+
+### `L45` — 16th-century Upper-Rhine Neo-Latin humanist print (`FONDUE-LA-PRINT-16`, 1514–1537)
+
+**Track 2 (`"track": "depth"`):** `Latin · 1500_1750 · early/special print` (`publish_image: false`).
+Forty full single-page scans across 5 non-canonical 16th-century Neo-Latin humanist letterpress editions
+by Johann Sapidus (1514–1537) from [`FoNDUE-HTR/FONDUE-LA-PRINT-16`](https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16)
+(DOI `10.5281/zenodo.11526159`, CC BY 4.0 annotations; Simon Gabay, Marie Jeannot-Tirole, Floriane Goy):
+
+- `Ad_Leonem_1514` (6 pp., Strasbourg, Matthias Schürer, 1514; BSB `bsb11220220-4`)
+- `Ad_Sodales_1518` (4 pp., Basel, Johann Froben, 1518; ÖNB `+Z178332305`)
+- `Epigrammata_1520` (14 evenly spaced pp. of 58 qualifying, Sélestat, Lazare Schürer, 1520; BSB `bsb10203276-3`)
+- `In_Fabrum_1526` (2 pp., Strasbourg, Wolfgang Köpfel, 1526; BSB `bsb00027164-7`)
+- `Apothesosis_Poculo_1536-7` (14 pp., Basel, Johann Froben, 1536–1537; e-rara `10.3931/e-rara-3884`)
+
+All biblical/religious commentaries in the repository (`Daneau_1-Tim`, `T_M_Daneau_1_Tim_C1/C2`, `Bucer_Eph_b`,
+`Aretius_1-Tim`, `Cajetan_Rom`, `Megander_Eph`) are excluded. **1,024 lines, 40,843 characters** across 40 pages;
+canonical draw digest `27b8aa0bf2934c2b2745798f3e1240cf7661b4a98aef32fd866dea07d054e34f`
+(`source-pairs.jsonl` sha256 `50017f0c2a3b91bb46a6923696b8134634f6bda044e8cc386211bcda5eea5213`).
+Text extracted deterministically from SegmOnto ALTO v4 `MainZone` lines (top-to-bottom, tie-breaking left-to-right),
+NFC-normalized, NBSP mapped to ASCII space, and the 2 MUFI Private Use Area codepoints mapped deterministically to
+standard Unicode (`U+E8BF → qʒ`, `U+E68B → q̃ʒ`; 0 remaining PUA codepoints, 0 manual edits).
+
+Pinned CHURRO-DS `cbeaba69` audit (`l45-fondue-la16-churro-audit.json`, 107 shards / 99,491 rows, 6,754 Latin
+records, 93,600 heldout dev/test perceptual pairs, peak RSS `3240.36` MB): **0** metadata identifier hits (88 unrelated
+text hits), **0** passage hits across 1,579 48-char anchors (stride 20), **0** exact image-byte hits across 99,491 rows,
+**0** intra-draw matches across 780 pairs (`5` borderline), **0** manifest duplicates, and **0** heldout dev/test
+perceptual matches (`0` borderline). Exclude any `FONDUE-LA-PRINT-16`-trained Kraken model from scoring on `L45`.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-depth-l45-fondue-la16-freeze.md).
