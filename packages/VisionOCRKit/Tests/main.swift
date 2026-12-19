@@ -12474,6 +12474,31 @@ do {
         check("a cancelled recognition throws rather than returning a partial map",
               false, "\(error)")
     }
+    // S-358: a stop that lands inside a page's read cuts that read short (bands, passes and gutter fitting
+    // skipped, by design, so the stop is quick). That truncated page must never reach `onPageRecognised`,
+    // the host's crash-resume journal: a resumed run would take it as read and publish it short. Both
+    // in-process arms: the no-rebuild render and the rebuilt bitmaps without the helper.
+    let pages = dir.appendingPathComponent("pages")
+    try? FileManager.default.createDirectory(at: pages, withIntermediateDirectories: true)
+    let rebuilt = dir.appendingPathComponent("rebuilt.pdf")
+    let bitmaps = (try? Flattener.flatten(multi, to: rebuilt, mode: .blackAndWhite, pngDirectory: pages)) ?? []
+    check("S-358 fixture: three rebuilt bitmaps", bitmaps.count == 3, "\(bitmaps.count)")
+    for (arm, visible, maps) in [("no rebuild", multi, [Flattener.RebuiltPage]()), ("rebuilt", rebuilt, bitmaps)] {
+        var asked = 0
+        var journalled: [Int] = []
+        var thrown: Error?
+        do {
+            // The page loop's own check passes once; every later ask (inside the first page's read) says stop.
+            _ = try Recogniser.recogniseDocument(
+                visible: visible, bitmaps: maps, settings: .current(), useHelper: false,
+                isCancelled: { asked += 1; return asked > 1 },
+                onPageRecognised: { page, _ in journalled.append(page) })
+        } catch { thrown = error }
+        check("S-358 (\(arm)): a stop inside a page's read throws cancelled",
+              (thrown as? Recogniser.Failure) == .cancelled, "\(String(describing: thrown))")
+        check("S-358 (\(arm)): the page cut short by the stop is not handed to the journal",
+              journalled.isEmpty, "journalled \(journalled)")
+    }
     resetPrefs()
 }
 }  // end of section

@@ -4272,9 +4272,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `packages/VisionOCRKit/Sources/VisionOCRKit/Recogniser.swift` `recogniseDocument` (~L248–258, L286–290), `recognisePage` (~L1044–1064), `recogniseInBands` (~L3116); `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFEngine.swift` `writeSearchable` (~L599–610). Introduced by `380701408` (`W52.proc-pdf-resume-helper`).
 - **Would confirm it:** trigger `isCancelled() == true` during an in-process `Recogniser.recogniseDocument` page read (before `recognisePage` returns) and assert that `onPageRecognised` is NOT invoked for the cancelled page and no `page-<N>.json` is written to the checkpoint store.
 - **Would clear it:** check `if isCancelled() { throw Failure.cancelled }` immediately after `recognisePage` / `fittedToGutters` before storing into `byPage` and calling `onPageRecognised` on both in-process loops, and guard `onPageRecognised` in `ScannedPDFEngine.writeSearchable` with `!control.isCancelled`.
-- **Status:** `open` · queued `W49.proc-s358-verify` `(agent: !gemini)`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s358-verify` (2026-12-19).
 - **History:**
   - 2026-12-19 W49.proc-arch-review — raised.
+  - 2026-12-19 W49.proc-s358-verify (Codex gpt-6.2-sol) — confirmed failing-first at `2ac4d7846`: the scratch fixture in VisionOCRKit’s cancellation section recorded page 1 in both in-process arms after a mid-page stop. Both arms now check cancellation before invoking the callback, and the engine’s journal callback checks the run’s control.
 
 ### S-359 · `ScannedPDFEngine.readBuiltInPage` silently converts thrown Vision errors into blank pages, journals them as finished, and publishes `.succeeded`
 
@@ -4283,9 +4284,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFEngine.swift` `readBuiltInPage` (~L983–998); `packages/VisionOCRKit/Sources/VisionOCRKit/TextLayer.swift` `visionLines` (~L52–79). Introduced by `ca38f7669` (`W52.proc-pdf-resume-builtin`).
 - **Would confirm it:** force `TextLayer.visionLines` to return `nil` (a thrown Vision recognition failure, distinct from `Lines([])`) and run `readBuiltInPage` / `ScannedPDFEngine.readPages`; confirmed if `readBuiltInPage` returns `failure == nil` and `readPages` journals and publishes an empty page instead of failing the file.
 - **Would clear it:** `readBuiltInPage` returns a `ScannedPDFPageReading(text: nil, failure: ...)` (or throws) when `TextLayer.visionLines` returns `nil`, while still treating non-nil empty `Lines([])` as a legitimately blank page.
-- **Status:** `open` · queued `W49.proc-s358-verify` `(agent: !gemini)`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s358-verify` (2026-12-19).
 - **History:**
   - 2026-12-19 W49.proc-arch-review — raised.
+  - 2026-12-19 W49.proc-s358-verify (Codex gpt-6.2-sol) — confirmed failing-first at `2ac4d7846`: a scratch Extract text run whose second page returned nil from the Vision seam published JSON as succeeded. The engine now reports page 2 as failed, with no export. The test checks that a successfully blank first page stays in the journal and that retry reads only page 2.
 
 ### S-360 · `TextLayer.visionLines` runs inside `ScannedPDFEngine.blocking` without `control.isCancelled` on per-page-kind built-in reads and page-reader alignment
 
@@ -4294,9 +4296,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFProcessor.swift` `routingPageReader` / `readWithStage` (~L306, L340–399, specifically L385); `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFEngine.swift` `readPages` (~L719–742, specifically L721). Introduced by `b59708ee8` and `ca38f7669`.
 - **Would confirm it:** trigger `control.cancel()` while `readWithStage` (built-in branch) or `readPages` alignment calls `TextLayer.visionLines` inside `blocking`, and observe that `isCancelled()` stays `false` throughout the call (and that partial alignment would be journaled if not checked before `checkpoint.save`).
 - **Would clear it:** thread `control` into `routingPageReader` / `readWithStage` -> `readBuiltInPage(..., control: control)`, pass `isCancelled: { control.isCancelled }` into `TextLayer.visionLines` at `ScannedPDFEngine.swift:721`, and check `if control.isCancelled || Task.isCancelled { throw Stop.cancelled }` before journaling in `readPages`.
-- **Status:** `open` · queued `W49.proc-s358-verify` `(agent: !gemini)`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s358-verify` (2026-12-19).
 - **History:**
   - 2026-12-19 W49.proc-arch-review — raised.
+  - 2026-12-19 W49.proc-s358-verify (Codex gpt-6.2-sol) — confirmed failing-first at `2ac4d7846`: the routed built-in reader continued with a cancelled RunControl. In a separate scratch run the off-thread placement probe still saw false after cancellation and the journal held pages 1 and 2. The routed reader now passes RunControl to Vision, placement polls the same signal, and the engine checks cancellation before it saves a page.
 
 ### S-361 · Reader language hint (`generalRunLanguages`) is omitted from `ScannedPDFReaderRoute.identity` and `ScannedPDFCheckpointKey.fingerprint`
 

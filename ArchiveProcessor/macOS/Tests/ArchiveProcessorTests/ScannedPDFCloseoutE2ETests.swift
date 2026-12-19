@@ -682,9 +682,10 @@ final class ScannedPDFCloseoutE2ETests: XCTestCase {
         XCTAssertNil(firstJob.output, "cancelled run must not publish partial output")
         XCTAssertEqual(firstReads.all, [1, 2], "first run should stop after page 2")
         let pendingBeforeResume = await firstProcessor.unfinishedRuns()
-        XCTAssertFalse(pendingBeforeResume.isEmpty, "unfinished checkpoint must be discoverable")
+        XCTAssertEqual(pendingBeforeResume.map(\.pagesRead), [1],
+                       "only page 1 was complete when the run stopped")
 
-        // Resume run: skips pages 1-2 from journal, reads pages 3-4, publishes 4-page PDF, removes checkpoint.
+        // Resume run: reuses page 1, reads pages 2-4, publishes the four-page PDF and removes the checkpoint.
         let resumeReads = ReadTracker()
         let resumeProcessor = ScannedPDFProcessor(
             resolveRoute: { _ in
@@ -701,7 +702,7 @@ final class ScannedPDFCloseoutE2ETests: XCTestCase {
 
         let resumedJob = try XCTUnwrap(resumeProcessor.jobs.first)
         XCTAssertEqual(resumedJob.status, .succeeded, resumedJob.message)
-        XCTAssertEqual(resumeReads.all, [3, 4], "resume must skip already-journalled pages 1-2")
+        XCTAssertEqual(resumeReads.all, [2, 3, 4], "resume must retry the page interrupted by cancellation")
         let output = try XCTUnwrap(resumedJob.output)
         let outDoc = try XCTUnwrap(PDFDocument(url: output))
         XCTAssertEqual(outDoc.pageCount, 4, "3-page book with 1 facing spread becomes 4 pages")

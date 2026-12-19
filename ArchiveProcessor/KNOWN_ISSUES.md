@@ -2,6 +2,12 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-19) — Scanned PDFs saved incomplete OCR progress
+
+- Cancelling could save a partially recognised Vision page in a searchable PDF's resume journal. Retrying then reused the incomplete text. The in-process reader now checks for cancellation before handing a page to the journal.
+- A failed built-in Vision read could appear as a blank page in a successful export. The file now reports the failed page, keeps earlier completed pages for retry, and publishes only after the read succeeds. A page Vision successfully reads as blank still counts as complete.
+- Per-page-kind Vision reads and the Vision pass that places another reader's text now see the run's cancellation signal. Incomplete line placement is discarded before saving the page for resume. Journals written by older builds may still contain incomplete pages. See W49.proc-s358-verify (S-358–S-360).
+
 ## DEFERRED TO 2.0 (2026-12-18) — Scanned PDFs mode: rotated-page annotations and direct Zotero library sweep
 
 - **Annotations on rotated pages:** When *Keep highlights and notes* (`preserveAnnotations`) is enabled in Scanned PDFs mode, `Annotations.transplant` refuses PDFs carrying copiable marks on rotated pages (and split facing-page spreads carrying copiable marks) rather than risking silent misplacement (accepted: owner decision 2026-12-17, deferred to 2.0; `W52.proc-pdf-closeout`).

@@ -372,11 +372,13 @@ final class ScannedPDFSpreadsResumeTests: XCTestCase {
                                                   control: RunControl(), reader: reader(Calls()))
         XCTAssertEqual(straight.status, .succeeded, straight.message)
 
-        // Cancelled once page 2 is read.
+        // Cancelled once page 2 is read and journalled.
         let first = Calls()
         let control = RunControl()
         let stopped = await ScannedPDFEngine.run(try request(source, s), control: control,
-                                                 reader: reader(first, onRead: { if $0 == 2 { control.cancel() } }))
+                                                 reader: reader(first), progress: { _ in
+                                                     if first.all.count == 2 { control.cancel() }
+                                                 })
         XCTAssertEqual(stopped.status, .cancelled)
         XCTAssertEqual(first.all, [1, 2])
         XCTAssertEqual(journals().count, 1)
@@ -401,9 +403,12 @@ final class ScannedPDFSpreadsResumeTests: XCTestCase {
                                                                   journal: false),
                                                       control: RunControl(), reader: reader(Calls()))
         let jsonControl = RunControl()
+        let jsonFirst = Calls()
         _ = await ScannedPDFEngine.run(try request(source, json, folder: scratch.appendingPathComponent("j2")),
                                        control: jsonControl,
-                                       reader: reader(Calls(), onRead: { if $0 == 2 { jsonControl.cancel() } }))
+                                       reader: reader(jsonFirst), progress: { _ in
+                                           if jsonFirst.all.count == 2 { jsonControl.cancel() }
+                                       })
         let jsonCalls = Calls()
         let jsonResumed = await ScannedPDFEngine.run(try request(source, json, folder: scratch.appendingPathComponent("j2")),
                                                      control: RunControl(), reader: reader(jsonCalls))
@@ -527,6 +532,60 @@ final class ScannedPDFSpreadsResumeTests: XCTestCase {
     }
 
     // MARK: - (c) Built-in reader crash-resume (W52.proc-pdf-resume-builtin)
+
+    func testBuiltInVisionFailureLeavesOnlyTheSuccessfullyReadBlankPageInTheJournal() async throws {
+        let source = try scans("vision-failure.pdf", pages: 2)
+        let s = settings { $0.outputMode = .extractText; $0.textFormat = .json }
+        var req = try request(source, s)
+        let calls = Calls()
+        req.visionReader = { _, _, _, _, _ in
+            calls.add(1)
+            // A successful blank page yields empty lines. A thrown Vision read yields nil.
+            return calls.all.count == 1 ? TextLayer.lines([]) : nil
+        }
+        let outcome = await ScannedPDFEngine.run(req, control: RunControl(), reader: nil)
+        XCTAssertEqual(calls.all.count, 2)
+        XCTAssertEqual(outcome.status, .failed)
+        XCTAssertTrue(outcome.message.contains("Page 2 was not read"), outcome.message)
+        XCTAssertNil(outcome.output)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: req.destination.path))
+        let journal = try XCTUnwrap(journals().first)
+        XCTAssertEqual(ScannedPDFCheckpoint.pageNumbers(in: journal), [1])
+
+        // Retry with the live Vision reader. Only the failed page should be read again.
+        let retried = await ScannedPDFEngine.run(try request(source, s), control: RunControl(), reader: nil)
+        XCTAssertEqual(retried.status, .succeeded, retried.message)
+        XCTAssertTrue(retried.notes.contains { $0.contains("Page 1 was read in an earlier run") })
+        let output = try Data(contentsOf: XCTUnwrap(retried.output))
+        let pages = try XCTUnwrap(JSONSerialization.jsonObject(with: output) as? [[String: Any]])
+        XCTAssertEqual(pages.first?["text"] as? String, "")
+        XCTAssertTrue((pages.last?["text"] as? String ?? "").contains("committee"))
+        XCTAssertTrue(journals().isEmpty)
+    }
+
+    func testCancellationDuringVisionPlacementLeavesThePageUnjournalled() async throws {
+        let source = try scans("cancelled-placement.pdf", pages: 2)
+        var req = try request(source, settings())
+        let control = RunControl()
+        let placements = Calls()
+        req.visionReader = { _, _, _, _, isCancelled in
+            placements.add(1)
+            XCTAssertFalse(isCancelled())
+            if placements.all.count == 2 {
+                control.cancel()
+                XCTAssertTrue(isCancelled(), "Vision's off-thread read must see the run's cancellation")
+            }
+            return TextLayer.lines([])
+        }
+        let calls = Calls()
+        let stopped = await ScannedPDFEngine.run(req, control: control, reader: reader(calls))
+        XCTAssertEqual(calls.all, [1, 2])
+        XCTAssertEqual(placements.all.count, 2)
+        XCTAssertEqual(stopped.status, .cancelled, stopped.message)
+        XCTAssertNil(stopped.output)
+        let journal = try XCTUnwrap(journals().first)
+        XCTAssertEqual(ScannedPDFCheckpoint.pageNumbers(in: journal), [1])
+    }
 
     func testBuiltInReaderCancelledFourPageRunResumesFromJournal() async throws {
         let source = try scans("builtin-four.pdf", pages: 4)

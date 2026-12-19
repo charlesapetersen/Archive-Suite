@@ -794,6 +794,40 @@ final class ScannedPDFEngineTests: XCTestCase {
     // MARK: - Page-kind reader overrides (W52.proc-pdf-page-kind-readers)
 
     @MainActor
+    func testPageKindBuiltInRouteHonoursRunControl() async throws {
+        let source = try document("cancelled-kind-route.pdf", digital: false)
+        let image = try scanImage()
+        let processor = ScannedPDFProcessor(
+            resolveRoute: { tag in
+                ScannedPDFRunRoute(name: tag, builtIn: tag == "vision", pageReader: nil)
+            },
+            classifyPage: { _ in .handwritten },
+            runFile: { _, control, routed, _, _ in
+                // Cancel after the coordinator has created the per-page router.
+                control.cancel()
+                do {
+                    let reader = try XCTUnwrap(routed)
+                    _ = try await reader(image, 1)
+                    XCTFail("The routed Vision read completed after the run was cancelled")
+                } catch is CancellationError {
+                    return ScannedPDFEngine.Outcome(status: .cancelled)
+                } catch {
+                    XCTFail("Expected cancellation, got \(error)")
+                }
+                return ScannedPDFEngine.Outcome(status: .failed)
+            },
+            checkpoints: nil
+        )
+        var s = ScannedPDFSettings(readerTag: "other")
+        s.warnDigitalText = false
+        s.setPageKindReaderTag("vision", for: .handwritten)
+        processor.add([source])
+        processor.start(settings: s)
+        await processor.waitUntilFinished()
+        XCTAssertEqual(processor.jobs.first?.status, .cancelled)
+    }
+
+    @MainActor
     func testPageKindOverridesResolveEachTagOnceRoutePagesAndKeepOneModelResident() async throws {
         // 4 scanned pages in one PDF.
         let source = scratch.appendingPathComponent("four-kinds.pdf")

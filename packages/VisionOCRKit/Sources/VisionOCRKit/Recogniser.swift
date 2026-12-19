@@ -253,6 +253,8 @@ public enum Recogniser {
                                                    }) else {
                     throw Failure.unreadablePage(item.page)
                 }
+                // A cancelled page read can return partial lines. Only hand completed pages to the journal.
+                if isCancelled() { throw Failure.cancelled }
                 byPage[item.page] = read
                 onPageRecognised(item.page, read)
             }
@@ -285,6 +287,7 @@ public enum Recogniser {
             }
             let read = fittedToGutters(try recognisePage(image, settings: settings, isCancelled: isCancelled),
                                        of: image, isCancelled: isCancelled)
+            if isCancelled() { throw Failure.cancelled }
             byPage[index + 1] = read
             onPageRecognised(index + 1, read)
         }

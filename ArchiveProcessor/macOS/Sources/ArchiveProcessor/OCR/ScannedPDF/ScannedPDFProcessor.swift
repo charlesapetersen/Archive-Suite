@@ -317,7 +317,7 @@ final class ScannedPDFProcessor: ObservableObject {
                 name: defaultRoute.name, builtIn: false,
                 pageReader: Self.routingPageReader(defaultRoute: defaultRoute, overrides: overrideRoutes,
                                                    languageCorrection: settings.languageCorrection,
-                                                   classify: classifyPage),
+                                                   control: control, classify: classifyPage),
                 identity: defaultRoute.identity,
                 withStage: { body in await body() }
             )
@@ -353,6 +353,7 @@ final class ScannedPDFProcessor: ObservableObject {
         defaultRoute: ScannedPDFRunRoute,
         overrides: [PageKindName: ScannedPDFRunRoute],
         languageCorrection: Bool,
+        control: RunControl,
         classify: @escaping PageClassifier
     ) -> ScannedPDFEngine.PageReader {
         { image, page in
@@ -363,7 +364,7 @@ final class ScannedPDFProcessor: ObservableObject {
                 chosen = defaultRoute
             }
             var reading = try await readWithStage(chosen, image: image, page: page,
-                                                  languageCorrection: languageCorrection)
+                                                  languageCorrection: languageCorrection, control: control)
             reading.readerName = chosen.name
             return reading
         }
@@ -375,7 +376,7 @@ final class ScannedPDFProcessor: ObservableObject {
     }
 
     private static func readWithStage(_ route: ScannedPDFRunRoute, image: CGImage, page: Int,
-                                      languageCorrection: Bool) async throws
+                                      languageCorrection: Bool, control: RunControl) async throws
         -> ScannedPDFPageReading {
         final class Box: @unchecked Sendable {
             private let lock = NSLock()
@@ -394,7 +395,8 @@ final class ScannedPDFProcessor: ObservableObject {
                 if let reader = route.pageReader {
                     reading = try await reader(image, page)
                 } else if route.builtIn {
-                    reading = try await ScannedPDFEngine.readBuiltInPage(image, languageCorrection: languageCorrection)
+                    reading = try await ScannedPDFEngine.readBuiltInPage(
+                        image, languageCorrection: languageCorrection, control: control)
                 } else {
                     throw StageReaderError(message: "No page reader is configured for \(route.name).")
                 }
