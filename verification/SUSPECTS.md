@@ -4020,9 +4020,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Views/ScannedPDF/ScannedPDFView.swift` `body` (~L125–136), `resolveDigitalText` (~L468–473), `resolveSpread` (~L475–480), `wireCallbacks` (~L484–518). Introduced by `f18e56d18` (`W52.proc-pdf-ui`).
 - **Would confirm it:** drive `ScannedPDFView` on a scratch 2-spread PDF (or two born-digital PDFs clicking Skip on #1) and verify whether prompt #2 is silently skipped without user interaction; also call `processor.cancel()` while a prompt is suspended and check whether `isRunning` clears.
 - **Would clear it:** continuation #1 resumes only after dismissal settles (or `onDismiss` checks item identity and serializes the next presentation), both continuations cancel cleanly via `withTaskCancellationHandler` and `.onDisappear`, and a test covers 2-spread and 2-digital-text sequences plus cancel.
-- **Status:** `open` · `W49.proc-s337-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s337-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s337-verify (Claude Opus 5.5, independent of Gemini Neon; diff reviewed by a same-family adversarial subagent after cross-family `review-diff` timed out) — confirmed failing-first: with the view's prompt logic extracted verbatim into `ScannedPDFPromptSlot` (resume at the button, `onDismiss` answers the fallback with no identity check), `ScannedPDFInteractionTests.testSecondPromptIsNotAnsweredBySheetOnesDismissal` answered prompt 2 unseen (`["split", "fallback"]`). Fixed: the slot holds a sheet choice until `onDismiss` and only then resumes the run, so prompt 2 is presented after sheet 1 has closed; `ask` uses `withTaskCancellationHandler` (Cancel ends the wait with the fallback), and `ScannedPDFView.onDisappear` cancels the run and both slots. Unit tests cover two prompts in a row, dismissal without a choice, task cancellation and `cancel()`.
 
 ### S-338 · Clicking “Resume unfinished…” in `ScannedPDFView` silently does nothing when the interrupted PDF is already in `processor.jobs`
 
@@ -4031,9 +4032,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Views/ScannedPDF/ScannedPDFView.swift` `unfinishedBanner` (~L235–260), `resumeUnfinishedRuns` (~L598–609), `hasQueuedJobs` / `canStart` (~L59–69); `OCR/ScannedPDF/ScannedPDFProcessor.swift` `add(_:)` (~L92–97). Introduced by `f18e56d18` (`W52.proc-pdf-ui`).
 - **Would confirm it:** start a non-built-in Scanned PDFs run on a scratch multi-page PDF, cancel after page 1 is checkpointed, then click `"Resume unfinished…"` — confirmed if the banner vanishes while the job stays `.cancelled` and `isRunning` stays `false`.
 - **Would clear it:** `resumeUnfinishedRuns()` re-queues matching non-running jobs in `processor.jobs` (resetting `.cancelled`/`.failed` → `.queued`) before starting, and only dismisses the banner when a run starts (or explains why it could not).
-- **Status:** `open` · `W49.proc-s337-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s337-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s337-verify (Claude Opus 5.5) — confirmed failing-first: `testReAddingACancelledFileRequeuesItAndRuns` on unpatched `ScannedPDFProcessor.add` left the re-added file `.cancelled` (1 engine run, not 2). Fixed: `add` puts a listed `.cancelled`/`.failed` file that is added again back in the queue (a `.needsPassword`, finished or skipped file is left alone, `testReAddingLeavesPasswordAndFinishedFilesAlone`), and `resumeUnfinishedRuns()` hides the notice only when a run starts; otherwise the notice stays and the bottom bar says why.
 
 ### S-339 · Locked-PDF password field drops uncommitted input on mouse-click `Start`/`Retry Failed` and wipes `.needsPassword` error on untouched blur; `Retry Failed` lacks destination/reader guard
 
@@ -4042,9 +4044,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Views/ScannedPDF/ScannedPDFJobRow.swift` `SecureField` (~L102–117); `Views/ScannedPDF/ScannedPDFView.swift` `bottomActionBar` (~L401–421); `OCR/ScannedPDF/ScannedPDFProcessor.swift` `setPassword(_:for:)` (~L113–119). Introduced by `d4969a9da` and `f18e56d18`.
 - **Would confirm it:** type a password into a locked row's `SecureField` and click `Start` without pressing Return (fails as locked); focus and blur an errored locked row without editing (clears `.needsPassword` and its error text); uncheck `Save beside each original` with no folder chosen and observe `Retry Failed` still enabled while `Start` is disabled.
 - **Would clear it:** uncommitted password edits reach `processor` before `Start`/`Retry Failed`, `setPassword` resets `.needsPassword` only when the password actually changes to a different non-empty value, and `Retry Failed` carries `.disabled(!hasValidDestination || !readerOffered)`.
-- **Status:** `open` · `W49.proc-s337-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s337-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s337-verify (Claude Opus 5.5) — confirmed failing-first: `testUnchangedOrEmptyPasswordKeepsThePasswordQuestion` on unpatched `setPassword` flipped `.needsPassword` to `.queued` and cleared its message for an empty and for an unchanged password. Fixed: `setPassword` writes nothing for an unchanged value and re-queues only for a new non-empty password; `ScannedPDFJobRow`'s field applies the password as typed (no Return or blur needed; the field stays while text is in it); `Retry Failed` carries `.disabled(!hasValidDestination || !readerOffered)`. VM XCUITest `ScannedPDFViewUITests.testLockedPDFPasswordAppliesAsTypedAndRetryFailedNeedsAFolder` (locked sample `-APUITestScannedPDFLockedSample`) passed in the Tart VM: Start without a password → `Password needed`; no folder → `Retry Failed` disabled; focus + leave untouched keeps the question; typing the password and clicking Start without Return finishes the run without `Password needed`.
 
 ### S-340 · Hidden `OCRView` and `ContentView` global menu/shortcut handlers leak Archival Photos chrome & settings mutations into Scanned PDFs mode, while Scanned PDFs ignores menu shortcuts including `⌘.`
 

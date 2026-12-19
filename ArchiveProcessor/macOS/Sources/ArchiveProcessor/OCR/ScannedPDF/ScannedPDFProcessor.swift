@@ -104,16 +104,19 @@ final class ScannedPDFProcessor: ObservableObject {
     /// (S-338); a file waiting for its password, finished or skipped is left as it is.
     func add(_ urls: [URL]) {
         guard !isRunning else { return }
-        let intake = ScannedPDFIntake.collect(urls, existing: jobs.map(\.source))
-        let readded = Set(ScannedPDFIntake.collect(urls).files.map(ScannedPDFIntake.key))
-        for i in jobs.indices where jobs[i].status == .cancelled || jobs[i].status == .failed {
-            guard readded.contains(ScannedPDFIntake.key(jobs[i].source)) else { continue }
+        let intake = ScannedPDFIntake.collect(urls)
+        let added = Set(intake.files.map(ScannedPDFIntake.key))
+        var listed = Set<String>()
+        for i in jobs.indices {
+            let key = ScannedPDFIntake.key(jobs[i].source)
+            listed.insert(key)
+            guard added.contains(key), jobs[i].status == .cancelled || jobs[i].status == .failed else { continue }
             jobs[i].status = .queued
             jobs[i].fraction = 0
             jobs[i].message = ""
             jobs[i].notes = []
         }
-        jobs += intake.files.map { ScannedPDFJob(source: $0) }
+        jobs += intake.files.filter { !listed.contains(ScannedPDFIntake.key($0)) }.map { ScannedPDFJob(source: $0) }
         ignored = intake.ignored
     }
 

@@ -29,7 +29,8 @@ struct ScannedPDFJobRow: View {
     }
 
     private var needsPasswordField: Bool {
-        job.status == .needsPassword || isLocked
+        // A typed password keeps the field: the first keystroke takes the file out of `.needsPassword`.
+        job.status == .needsPassword || isLocked || !passwordText.isEmpty
     }
 
     var body: some View {
