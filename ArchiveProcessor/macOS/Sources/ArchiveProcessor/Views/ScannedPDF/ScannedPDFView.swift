@@ -185,7 +185,8 @@ struct ScannedPDFView: View {
             .disabled(processor.isRunning)
             .accessibilityIdentifier("ap.scannedPDF.optionsButton")
             .popover(isPresented: $showsOptions, arrowEdge: .bottom) {
-                ScannedPDFOptionsPopover(settings: $settings, isRunning: processor.isRunning)
+                ScannedPDFOptionsPopover(settings: $settings, isRunning: processor.isRunning,
+                                         readerSections: readerSections)
             }
         }
         .padding(.horizontal, 14)

@@ -91,6 +91,17 @@ struct ScannedPDFReaderSection: Identifiable {
         Set(LLMProvider.allCases.filter { $0 != .appleVision && KeychainHelper.exists(account: $0.rawValue) })
     }
 
+    /// Offered sections from `base`, plus a fallback section when `selected` is non-empty and not among them.
+    static func sections(including selected: String, base: [ScannedPDFReaderSection]) -> [ScannedPDFReaderSection] {
+        var sections = base.filter(\.offered)
+        if !selected.isEmpty, !sections.contains(where: { $0.options.contains { $0.tag == selected } }) {
+            sections.append(ScannedPDFReaderSection(title: "No longer available",
+                                                    options: [Option(tag: selected, label: unavailableLabel(selected))],
+                                                    offered: false))
+        }
+        return sections
+    }
+
     private static func unavailableLabel(_ tag: String) -> String {
         switch ReaderChoice(tag: tag) {
         case .managed(let m):

@@ -1,4 +1,5 @@
 import Combine
+import CoreGraphics
 import Foundation
 import ProcessorCore
 import VisionOCRKit
@@ -41,6 +42,9 @@ final class ScannedPDFProcessor: ObservableObject {
     }
 
     typealias RouteResolver = @MainActor (String) throws -> ScannedPDFRunRoute
+    /// Returns the page's confident routing kind (one of `ScannedPDFSettings.overridablePageKinds`), or nil when
+    /// unclassified or below `PageKindRouting.minimumConfidence`.
+    typealias PageClassifier = @Sendable (CGImage) async -> PageKindName?
     typealias LinkerFactory = @Sendable (ScannedPDFSettings, RunControl) -> ScannedPDFEngine.Linker?
     typealias EngineRunner = @Sendable (
         ScannedPDFEngine.Request, RunControl, ScannedPDFEngine.PageReader?, ScannedPDFEngine.Linker?,
@@ -62,6 +66,8 @@ final class ScannedPDFProcessor: ObservableObject {
     private var control: RunControl?
     private var runTask: Task<Void, Never>?
     private let resolveRoute: RouteResolver
+    private let classifyPage: PageClassifier
+    private let pageKindVersion: String?
     private let makeLinker: LinkerFactory
     private let runFile: EngineRunner
     private let helperAvailable: () -> Bool
@@ -70,6 +76,8 @@ final class ScannedPDFProcessor: ObservableObject {
     let checkpoints: ScannedPDFCheckpointStore?
 
     init(resolveRoute: @escaping RouteResolver,
+         classifyPage: @escaping PageClassifier = { _ in nil },
+         pageKindVersion: String? = nil,
          makeLinker: @escaping LinkerFactory = { _, _ in nil },
          runFile: @escaping EngineRunner = { request, control, reader, linker, progress in
              await ScannedPDFEngine.run(request, control: control, reader: reader, linker: linker, progress: progress)
@@ -78,6 +86,8 @@ final class ScannedPDFProcessor: ObservableObject {
          reveal: @escaping ([URL]) -> Void = { _ in },
          checkpoints: ScannedPDFCheckpointStore? = .standard) {
         self.resolveRoute = resolveRoute
+        self.classifyPage = classifyPage
+        self.pageKindVersion = pageKindVersion
         self.makeLinker = makeLinker
         self.runFile = runFile
         self.helperAvailable = helperAvailable
@@ -176,9 +186,23 @@ final class ScannedPDFProcessor: ObservableObject {
 
     private func run(settings: ScannedPDFSettings, control: RunControl) async {
         let queued = jobs.filter { $0.status == .queued }.map(\.id)
-        let route: ScannedPDFRunRoute
+        let defaultRoute: ScannedPDFRunRoute
+        var overrideRoutes: [PageKindName: ScannedPDFRunRoute] = [:]
+        var pageKindReaders: [String: String] = [:]
         do {
-            route = try resolveRoute(settings.readerTag)
+            defaultRoute = try resolveRoute(settings.readerTag)
+            var resolvedByTag: [String: ScannedPDFRunRoute] = [settings.readerTag: defaultRoute]
+            for (kind, tag) in settings.activePageKindReaderTags.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+                let resolved: ScannedPDFRunRoute
+                if let cached = resolvedByTag[tag] {
+                    resolved = cached
+                } else {
+                    resolved = try resolveRoute(tag)
+                    resolvedByTag[tag] = resolved
+                }
+                overrideRoutes[kind] = resolved
+                pageKindReaders[kind.rawValue] = "\(tag)|\(resolved.identity)"
+            }
         } catch {
             for id in queued { update(id) { $0.status = .failed; $0.message = error.localizedDescription } }
             return
@@ -198,8 +222,22 @@ final class ScannedPDFProcessor: ObservableObject {
             }
             folder = opened
         }
-        // Several files side by side only for the built-in reader, whose recognition runs in its helper process; a
-        // model or a cloud reader reads one file, and one page, at a time.
+        let hasOverrides = !overrideRoutes.isEmpty
+        let route: ScannedPDFRunRoute
+        if hasOverrides {
+            route = ScannedPDFRunRoute(
+                name: defaultRoute.name, builtIn: false,
+                pageReader: Self.routingPageReader(defaultRoute: defaultRoute, overrides: overrideRoutes,
+                                                   languageCorrection: settings.languageCorrection,
+                                                   classify: classifyPage),
+                identity: defaultRoute.identity,
+                withStage: { body in await body() }
+            )
+        } else {
+            route = defaultRoute
+        }
+        // Several files side by side only for the built-in reader with no per-page-kind overrides, whose recognition
+        // runs in its helper process; a model, cloud or per-page-kind run reads one file, and one page, at a time.
         let width = route.builtIn ? settings.concurrency : 1
         let useHelper = route.builtIn && queued.count > 1 && width > 1 && helperAvailable()
         let folderURL = folder?.url
@@ -207,14 +245,79 @@ final class ScannedPDFProcessor: ObservableObject {
         if let store = checkpoints { _ = try? await ScannedPDFEngine.blocking { store.prune() } }
         // A split copy outlives its run only if the app stopped mid-file; no other run is going in this process.
         _ = try? await ScannedPDFEngine.blocking { ScannedPDFSpreads.removeLeftoverWork() }
+        let frozenPageKindReaders = pageKindReaders
         await route.withStage {
             await self.drainQueue(queued, settings: settings, folderURL: folderURL, width: width,
-                                  useHelper: useHelper, route: route, control: control, sink: sink)
+                                  useHelper: useHelper, route: route, pageKindReaders: frozenPageKindReaders,
+                                  control: control, sink: sink)
         }
         if settings.openWhenDone, !sink.urls.isEmpty, !control.isCancelled, !Task.isCancelled {
             reveal(sink.urls)
         }
         withExtendedLifetime(folder) {}
+    }
+
+    /// Per-page router for `pageKindReaderTags`: classifies each page, selects the override route when confident, and
+    /// enters only the chosen route's `withStage` for that page so at most one managed model is resident at a time.
+    private static func routingPageReader(
+        defaultRoute: ScannedPDFRunRoute,
+        overrides: [PageKindName: ScannedPDFRunRoute],
+        languageCorrection: Bool,
+        classify: @escaping PageClassifier
+    ) -> ScannedPDFEngine.PageReader {
+        { image, page in
+            let chosen: ScannedPDFRunRoute
+            if let kind = await classify(image), let overrideRoute = overrides[kind] {
+                chosen = overrideRoute
+            } else {
+                chosen = defaultRoute
+            }
+            var reading = try await readWithStage(chosen, image: image, page: page,
+                                                  languageCorrection: languageCorrection)
+            reading.readerName = chosen.name
+            return reading
+        }
+    }
+
+    private struct StageReaderError: LocalizedError {
+        let message: String
+        var errorDescription: String? { message }
+    }
+
+    private static func readWithStage(_ route: ScannedPDFRunRoute, image: CGImage, page: Int,
+                                      languageCorrection: Bool) async throws
+        -> ScannedPDFPageReading {
+        final class Box: @unchecked Sendable {
+            private let lock = NSLock()
+            private var value: Result<ScannedPDFPageReading, Error>?
+            func set(_ result: Result<ScannedPDFPageReading, Error>) {
+                lock.lock(); value = result; lock.unlock()
+            }
+            func get() -> Result<ScannedPDFPageReading, Error>? {
+                lock.lock(); defer { lock.unlock() }; return value
+            }
+        }
+        let box = Box()
+        await route.withStage {
+            do {
+                let reading: ScannedPDFPageReading
+                if let reader = route.pageReader {
+                    reading = try await reader(image, page)
+                } else if route.builtIn {
+                    reading = try await ScannedPDFEngine.readBuiltInPage(image, languageCorrection: languageCorrection)
+                } else {
+                    throw StageReaderError(message: "No page reader is configured for \(route.name).")
+                }
+                box.set(.success(reading))
+            } catch {
+                box.set(.failure(error))
+            }
+        }
+        guard let result = box.get() else {
+            if Task.isCancelled { throw CancellationError() }
+            throw StageReaderError(message: "\(route.name) did not run for page \(page).")
+        }
+        return try result.get()
     }
 
     @MainActor
@@ -223,7 +326,8 @@ final class ScannedPDFProcessor: ObservableObject {
     }
 
     private func drainQueue(_ queued: [UUID], settings: ScannedPDFSettings, folderURL: URL?, width: Int,
-                            useHelper: Bool, route: ScannedPDFRunRoute, control: RunControl,
+                            useHelper: Bool, route: ScannedPDFRunRoute, pageKindReaders: [String: String],
+                            control: RunControl,
                             sink: PublishedSink) async {
         var reserved = Set<String>()
         var rememberedDigitalText: DigitalTextChoice?
@@ -238,6 +342,7 @@ final class ScannedPDFProcessor: ObservableObject {
                 if control.isCancelled || Task.isCancelled { break }
                 guard let request = await self.prepare(id, settings: settings, folder: folderURL,
                                                        reserved: &reserved, route: route, useHelper: useHelper,
+                                                       pageKindReaders: pageKindReaders,
                                                        rememberedDigitalText: &rememberedDigitalText,
                                                        control: control) else { continue }
                 if control.isCancelled || Task.isCancelled { break }
@@ -250,7 +355,7 @@ final class ScannedPDFProcessor: ObservableObject {
 
     /// The file's request, after the selectable-text question; nil when the file is skipped or cancelled.
     private func prepare(_ id: UUID, settings: ScannedPDFSettings, folder: URL?, reserved: inout Set<String>,
-                         route: ScannedPDFRunRoute, useHelper: Bool,
+                         route: ScannedPDFRunRoute, useHelper: Bool, pageKindReaders: [String: String],
                          rememberedDigitalText: inout DigitalTextChoice?,
                          control: RunControl) async -> ScannedPDFEngine.Request? {
         if control.isCancelled || Task.isCancelled { return nil }
@@ -308,7 +413,10 @@ final class ScannedPDFProcessor: ObservableObject {
         return ScannedPDFEngine.Request(source: job.source, destination: destination, password: password,
                                         settings: settings, useHelper: useHelper, readerName: route.name,
                                         destinationSuffix: suffix, spreads: spreads?.isEmpty == false ? spreads : nil,
-                                        checkpoints: checkpoints, readerIdentity: route.identity, notes: notes)
+                                        checkpoints: checkpoints, readerIdentity: route.identity,
+                                        pageKindReaders: pageKindReaders,
+                                        pageKindVersion: pageKindReaders.isEmpty ? nil : pageKindVersion,
+                                        notes: notes)
     }
 
     /// Runs one file and records its outcome; the published URL on success.

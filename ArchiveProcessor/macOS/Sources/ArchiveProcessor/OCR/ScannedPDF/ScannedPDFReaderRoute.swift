@@ -15,6 +15,12 @@ extension ScannedPDFProcessor {
             resolveRoute: { tag in
                 try ScannedPDFReaderRoute.resolve(tag, defaults: defaults).asRunRoute()
             },
+            classifyPage: { image in
+                guard let kind = await PageKindClassifier.classify(image),
+                      kind.confidence >= PageKindRouting.minimumConfidence else { return nil }
+                return kind.routingKind
+            },
+            pageKindVersion: "\(PageKindModel.bundled?.measured ?? "none")|\(PageKindRouting.minimumConfidence)",
             makeLinker: { settings, control in
                 { staged in
                     let pages = PDFDocument(url: staged)?.pageCount ?? 1

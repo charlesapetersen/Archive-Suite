@@ -170,11 +170,18 @@ struct ScannedPDFPageReading: Sendable {
     /// The reader's own words for a page it did not read (a refusal, a cut-off reply). Fails the file: a published
     /// book never silently lacks a page.
     var failure: String?
+    /// Pre-placed Vision lines when the built-in reader read this page directly, avoiding a second Vision pass.
+    var visionLines: TextLayer.Lines?
+    /// The reader that produced this page's reading when per-page-kind routing is active.
+    var readerName: String?
 
-    init(text: String?, handwritten: Bool = false, failure: String? = nil) {
+    init(text: String?, handwritten: Bool = false, failure: String? = nil, visionLines: TextLayer.Lines? = nil,
+         readerName: String? = nil) {
         self.text = text
         self.handwritten = handwritten
         self.failure = failure
+        self.visionLines = visionLines
+        self.readerName = readerName
     }
 }
 
@@ -205,6 +212,10 @@ enum ScannedPDFEngine {
         var checkpoints: ScannedPDFCheckpointStore? = nil
         /// What picks the model behind `readerName` (`ScannedPDFRunRoute.identity`), for the journal's key.
         var readerIdentity = ""
+        /// Active per-page-kind reader overrides (kind raw value → tag and route identity), for the journal's key.
+        var pageKindReaders: [String: String] = [:]
+        /// Classifier version and confidence threshold when `pageKindReaders` is non-empty, for the journal's key.
+        var pageKindVersion: String? = nil
         /// Notes the coordinator made before the run (a spread search that could not run), reported with the file's.
         var notes: [String] = []
     }
@@ -311,6 +322,8 @@ enum ScannedPDFEngine {
                     sourceSHA256: hashed.sha256, sourceBytes: hashed.bytes,
                     fingerprint: ScannedPDFCheckpointKey.fingerprint(settings: s, readerName: request.readerName,
                                                                      readerIdentity: request.readerIdentity,
+                                                                     pageKindReaders: request.pageKindReaders,
+                                                                     pageKindVersion: request.pageKindVersion,
                                                                      spreads: request.spreads, rebuild: rebuild))
                 let count = opened.pageCount
                 do {
@@ -485,6 +498,7 @@ enum ScannedPDFEngine {
         var lines: [Int: TextLayer.Lines]?
         var inkBoxes: [Int: TextLayer.Lines] = [:]
         var textPages: [CompressedDocument.TextPage] = []
+        var textPageReaders: [String] = []
         var notes: [String] = []
         var allDigitalKeptAsIs = false
         let readShare = reader == nil ? 0.0 : 0.7
@@ -511,6 +525,8 @@ enum ScannedPDFEngine {
                 }
                 if page.reading.handwritten || page.aligned == nil {
                     textPages.append(CompressedDocument.TextPage(page: page.number, text: text))
+                    let name = page.reading.readerName ?? request.readerName
+                    if !name.isEmpty, !textPageReaders.contains(name) { textPageReaders.append(name) }
                 }
             }
             lines = placed
@@ -523,12 +539,13 @@ enum ScannedPDFEngine {
         let staged = try await blocking { try makeStaged() }
         markStagingCreated()
         let hostLines = lines, ink = inkBoxes.isEmpty ? nil : inkBoxes, extra = textPages
+        let textPageReader = textPageReaders.isEmpty ? request.readerName : textPageReaders.joined(separator: " / ")
         let result = try await blocking {
             try CompressedDocument.write(file: input.url, output: staged, rebuild: s.rebuildImages,
                                          rebuildMode: s.rebuildMode, password: input.password, options: snapshot,
                                          control: control, useHelper: reader == nil && request.useHelper,
                                          lines: hostLines, inkBoxes: ink, textPages: extra,
-                                         textPageReader: request.readerName,
+                                         textPageReader: textPageReader,
                                          progress: { _, fraction in
                                              progress(readShare + (1 - readShare) * 0.95 * min(max(fraction, 0), 1))
                                          })
@@ -589,7 +606,8 @@ enum ScannedPDFEngine {
             if control.isCancelled || Task.isCancelled { throw Stop.cancelled }
             if let checkpoint, let saved = try await blocking({ checkpoint.page(number) }) {
                 out.append(ReadPage(number: number,
-                                    reading: ScannedPDFPageReading(text: saved.text, handwritten: saved.handwritten),
+                                    reading: ScannedPDFPageReading(text: saved.text, handwritten: saved.handwritten,
+                                                                   readerName: saved.readerName),
                                     width: saved.width, height: saved.height, aligned: saved.aligned,
                                     vision: saved.vision))
                 resumed.append(number)
@@ -615,12 +633,16 @@ enum ScannedPDFEngine {
             let text = reading.text
             let placed: (TextLayer.Lines?, TextLayer.Lines?)
             if placeLines {
-                placed = try await blocking { () -> (TextLayer.Lines?, TextLayer.Lines?) in
-                    guard let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return (nil, nil) }
-                    let vision = autoreleasepool { TextLayer.visionLines(of: image, reading: text) }
-                    let aligned = TextLayer.aligned(vision ?? TextLayer.lines([]), reading: text,
-                                                    aspect: Double(image.height) / Double(max(image.width, 1)))
-                    return (aligned.placement == .aligned && !aligned.isEmpty ? aligned : nil, vision)
+                if let preplaced = reading.visionLines {
+                    placed = (preplaced.isEmpty ? nil : preplaced, preplaced)
+                } else {
+                    placed = try await blocking { () -> (TextLayer.Lines?, TextLayer.Lines?) in
+                        guard let text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return (nil, nil) }
+                        let vision = autoreleasepool { TextLayer.visionLines(of: image, reading: text) }
+                        let aligned = TextLayer.aligned(vision ?? TextLayer.lines([]), reading: text,
+                                                        aspect: Double(image.height) / Double(max(image.width, 1)))
+                        return (aligned.placement == .aligned && !aligned.isEmpty ? aligned : nil, vision)
+                    }
                 }
             } else {
                 placed = (nil, nil)
@@ -631,7 +653,7 @@ enum ScannedPDFEngine {
             if let checkpoint, journalFailure == nil {
                 let saved = ScannedPDFCheckpointPage(number: number, text: reading.text, handwritten: reading.handwritten,
                                                      width: page.width, height: page.height, aligned: page.aligned,
-                                                     vision: page.vision)
+                                                     vision: page.vision, readerName: reading.readerName)
                 do {
                     try await blocking { try checkpoint.save(saved) }
                 } catch {
@@ -866,6 +888,21 @@ enum ScannedPDFEngine {
     }
 
     // MARK: Helpers
+
+    /// Reads one rendered page with Vision OCR's own line recogniser off the main thread, returning both the joined
+    /// text and the pre-placed lines so `readPages` does not run Vision twice.
+    static func readBuiltInPage(_ image: CGImage, languageCorrection: Bool = true) async throws -> ScannedPDFPageReading {
+        if Task.isCancelled { throw CancellationError() }
+        let lines = try await blocking {
+            autoreleasepool { TextLayer.visionLines(of: image, languageCorrection: languageCorrection) }
+        }
+        guard let lines else {
+            if Task.isCancelled { throw CancellationError() }
+            return ScannedPDFPageReading(text: nil, failure: "Apple Vision could not read this page.")
+        }
+        let text = lines.lines.map(\.text).joined(separator: "\n")
+        return ScannedPDFPageReading(text: text, handwritten: false, visionLines: lines)
+    }
 
     /// Runs a synchronous engine call on a global queue, so the cooperative pool is never held for minutes.
     static func blocking<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {

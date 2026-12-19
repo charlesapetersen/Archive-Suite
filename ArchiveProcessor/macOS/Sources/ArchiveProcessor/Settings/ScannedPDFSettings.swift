@@ -21,7 +21,7 @@ struct ScannedPDFSettings: Equatable, Sendable {
     /// The reader for every page, as a `ReaderChoice` tag.
     var readerTag: String
     /// Optional readers for particular kinds of page (page-kind raw value → `ReaderChoice` tag); empty means the reader
-    /// above reads everything. Nothing sets it yet and the engine does not consult it (W52.proc-pdf-page-kind-readers).
+    /// above reads everything (W52.proc-pdf-page-kind-readers).
     var pageKindReaderTags: [String: String] = [:]
     var outputMode: OutputMode = .searchablePDF
     var textFormat: Prefs.TextFormat = .text
@@ -55,6 +55,29 @@ struct ScannedPDFSettings: Equatable, Sendable {
     static func clampConcurrency(_ value: Int) -> Int { min(max(value, 1), Prefs.maxConcurrency) }
 
     mutating func setConcurrency(_ value: Int) { concurrency = Self.clampConcurrency(value) }
+
+    /// The page kinds offered for per-kind reader overrides (matching `PageKindName.classifierKinds`).
+    static let overridablePageKinds: [PageKindName] = [.typewritten, .printed, .handwritten, .forms]
+
+    /// Active per-page-kind reader overrides: non-empty tags for classifier kinds that differ from `readerTag`.
+    var activePageKindReaderTags: [PageKindName: String] {
+        var out: [PageKindName: String] = [:]
+        for kind in Self.overridablePageKinds {
+            if let tag = pageKindReaderTags[kind.rawValue], !tag.isEmpty, tag != readerTag {
+                out[kind] = tag
+            }
+        }
+        return out
+    }
+
+    /// Sets or clears the override reader tag for `kind`. Clearing or matching `readerTag` removes the entry.
+    mutating func setPageKindReaderTag(_ tag: String, for kind: PageKindName) {
+        if tag.isEmpty || tag == readerTag {
+            pageKindReaderTags.removeValue(forKey: kind.rawValue)
+        } else {
+            pageKindReaderTags[kind.rawValue] = tag
+        }
+    }
 
     // MARK: Presets
 

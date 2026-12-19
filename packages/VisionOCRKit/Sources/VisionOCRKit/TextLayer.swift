@@ -41,14 +41,15 @@ public enum TextLayer {
 
     /// Vision's lines on `image` as the engine reads them (in bands, split at column gutters).
     /// Synchronous and seconds a page: call it off the main thread.
-    public static func visionLines(of image: CGImage) -> Lines? {
-        visionLines(of: image, reading: nil)
+    public static func visionLines(of image: CGImage, languageCorrection: Bool = true) -> Lines? {
+        visionLines(of: image, reading: nil, languageCorrection: languageCorrection)
     }
 
     /// When a reading is available, use Vision's model for its predominant script where supported.
-    public static func visionLines(of image: CGImage, reading: String?) -> Lines? {
+    public static func visionLines(of image: CGImage, reading: String?, languageCorrection: Bool = true) -> Lines? {
         assert(!Thread.isMainThread, "TextLayer.visionLines on the main thread")
         var settings = EnginePageKind.settings
+        settings.languageCorrection = languageCorrection
         let script = reading.flatMap(OCRScriptLayout.Script.predominant)
         if let reading, let script {
             let language = script.language(for: reading)

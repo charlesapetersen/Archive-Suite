@@ -7,15 +7,20 @@ import VisionOCRKit
 struct ScannedPDFOptionsPopover: View {
     @Binding var settings: ScannedPDFSettings
     let isRunning: Bool
+    let readerSections: [ScannedPDFReaderSection]
     @State private var presetNote: String?
     @State private var showsExtras: Bool
+    @State private var showsPageKindReaders: Bool
 
-    init(settings: Binding<ScannedPDFSettings>, isRunning: Bool) {
+    init(settings: Binding<ScannedPDFSettings>, isRunning: Bool, readerSections: [ScannedPDFReaderSection] = []) {
         _settings = settings
         self.isRunning = isRunning
+        self.readerSections = readerSections
         let s = settings.wrappedValue
+        let hasPageKindOverrides = !s.activePageKindReaderTags.isEmpty
         _showsExtras = State(initialValue: s.preserveAnnotations || s.linkPrintedNotes
-                             || s.linkPrintedNavigation || s.splitFacingSpreads)
+                             || s.linkPrintedNavigation || s.splitFacingSpreads || hasPageKindOverrides)
+        _showsPageKindReaders = State(initialValue: hasPageKindOverrides)
     }
 
     var body: some View {
@@ -85,6 +90,31 @@ struct ScannedPDFOptionsPopover: View {
                             }
                             .accessibilityIdentifier("ap.scannedPDF.options.facingSpreadOrder")
                         }
+                        if !readerSections.isEmpty {
+                            FormDisclosure(title: "Reader by page kind",
+                                           identifier: "ap.scannedPDF.options.pageKindReaders",
+                                           isExpanded: $showsPageKindReaders) {
+                                Text("Leave a kind on Default reader to use the main reader.")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                ForEach(PageKindName.classifierKinds, id: \.self) { kind in
+                                    let selected = settings.activePageKindReaderTags[kind] ?? ""
+                                    Picker(kind.label, selection: pageKindBinding(for: kind)) {
+                                        Text("Default reader").tag("")
+                                        Divider()
+                                        ForEach(ScannedPDFReaderSection.sections(including: selected, base: readerSections)) { section in
+                                            Section(section.title) {
+                                                ForEach(section.options) { option in
+                                                    Text(option.label).tag(option.tag)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    .accessibilityIdentifier("ap.scannedPDF.options.pageKind.\(kind.rawValue)")
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -94,5 +124,12 @@ struct ScannedPDFOptionsPopover: View {
         .frame(width: 440, height: 480)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ap.scannedPDF.optionsPopover")
+    }
+
+    private func pageKindBinding(for kind: PageKindName) -> Binding<String> {
+        Binding(
+            get: { settings.activePageKindReaderTags[kind] ?? "" },
+            set: { settings.setPageKindReaderTag($0, for: kind) }
+        )
     }
 }

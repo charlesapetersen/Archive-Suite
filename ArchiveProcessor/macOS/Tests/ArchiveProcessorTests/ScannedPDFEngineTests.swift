@@ -663,5 +663,230 @@ final class ScannedPDFEngineTests: XCTestCase {
         XCTAssertEqual(recorded.all.last?.useHelper, false, "single remaining file does not need helper")
         XCTAssertEqual(revealed.count, 2)
     }
+
+    // MARK: - Page-kind reader overrides (W52.proc-pdf-page-kind-readers)
+
+    @MainActor
+    func testPageKindOverridesResolveEachTagOnceRoutePagesAndKeepOneModelResident() async throws {
+        // 4 scanned pages in one PDF.
+        let source = scratch.appendingPathComponent("four-kinds.pdf")
+        var box = CGRect(origin: .zero, size: Self.pageSize)
+        let ctx = try XCTUnwrap(CGContext(source as CFURL, mediaBox: &box, nil))
+        for _ in 1...4 {
+            ctx.beginPDFPage(nil)
+            ctx.draw(try scanImage(), in: box)
+            ctx.endPDFPage()
+        }
+        ctx.closePDF()
+
+        final class Tracker: @unchecked Sendable {
+            private let lock = NSLock()
+            var resolvedTags: [String] = []
+            var classified = 0
+            var reads: [(page: Int, reader: String)] = []
+            var activeStages = 0
+            var maxActiveStages = 0
+
+            func recordResolve(_ tag: String) { lock.lock(); resolvedTags.append(tag); lock.unlock() }
+            func nextClassification() -> Int { lock.lock(); defer { lock.unlock() }; classified += 1; return classified }
+            func recordRead(page: Int, reader: String) { lock.lock(); reads.append((page, reader)); lock.unlock() }
+            func enterStage() {
+                lock.lock()
+                activeStages += 1
+                maxActiveStages = max(maxActiveStages, activeStages)
+                lock.unlock()
+            }
+            func leaveStage() { lock.lock(); activeStages -= 1; lock.unlock() }
+        }
+        let tracker = Tracker()
+
+        let processor = ScannedPDFProcessor(
+            resolveRoute: { tag in
+                tracker.recordResolve(tag)
+                if tag == "hand-model" {
+                    return ScannedPDFRunRoute(
+                        name: "Hand Reader", builtIn: false,
+                        pageReader: { _, page in
+                            tracker.recordRead(page: page, reader: "hand")
+                            return ScannedPDFPageReading(text: Self.scanLines.joined(separator: "\n"),
+                                                         handwritten: page == 2)
+                        },
+                        identity: "id-hand",
+                        withStage: { body in
+                            tracker.enterStage()
+                            await body()
+                            tracker.leaveStage()
+                        }
+                    )
+                }
+                return ScannedPDFRunRoute(
+                    name: "Default Reader", builtIn: false,
+                    pageReader: { _, page in
+                        tracker.recordRead(page: page, reader: "default")
+                        return ScannedPDFPageReading(text: Self.scanLines.joined(separator: "\n"))
+                    },
+                    identity: "id-default",
+                    withStage: { body in
+                        tracker.enterStage()
+                        await body()
+                        tracker.leaveStage()
+                    }
+                )
+            },
+            classifyPage: { _ in
+                switch tracker.nextClassification() {
+                case 1: return .printed
+                case 2: return .handwritten
+                case 3: return .forms
+                default: return nil // unclassified or below minimumConfidence
+                }
+            },
+            checkpoints: nil
+        )
+
+        var s = ScannedPDFSettings(readerTag: "default-model")
+        s.warnDigitalText = false
+        // handwritten and forms share one override tag; printed matches default and should be ignored.
+        s.setPageKindReaderTag("hand-model", for: .handwritten)
+        s.setPageKindReaderTag("hand-model", for: .forms)
+        s.setPageKindReaderTag("default-model", for: .printed)
+        XCTAssertEqual(s.activePageKindReaderTags, [.handwritten: "hand-model", .forms: "hand-model"])
+
+        processor.add([source])
+        processor.start(settings: s)
+        await processor.waitUntilFinished()
+
+        XCTAssertEqual(processor.jobs.first?.status, .succeeded, processor.jobs.first?.message ?? "")
+        XCTAssertEqual(tracker.resolvedTags, ["default-model", "hand-model"],
+                       "each distinct tag must be resolved once")
+        XCTAssertEqual(tracker.maxActiveStages, 1,
+                       "at most one managed model stage may be active at a time")
+        XCTAssertEqual(tracker.reads.map(\.page), [1, 2, 3, 4])
+        XCTAssertEqual(tracker.reads.map(\.reader), ["default", "hand", "hand", "default"],
+                       "confident handwritten/forms route to override; printed and low-confidence stay on default")
+        let output = try XCTUnwrap(processor.jobs.first?.output)
+        let pdf = try XCTUnwrap(PDFDocument(url: output))
+        XCTAssertEqual(pdf.pageCount, 5, "4 scanned pages + 1 handwritten text page for page 2")
+        let textPage = pdf.page(at: 2)?.string ?? ""
+        XCTAssertTrue(textPage.contains("Hand Reader"),
+                      "handwritten text page should name the handwritten override reader: \(textPage)")
+
+        // Without overrides, classifier is never called.
+        let noOverrideClassified = Calls()
+        let plainSource = try document("plain-no-override.pdf", digital: false)
+        let plainProcessor = ScannedPDFProcessor(
+            resolveRoute: { _ in
+                ScannedPDFRunRoute(name: "Default", builtIn: false,
+                                   pageReader: { _, _ in ScannedPDFPageReading(text: Self.scanLines.joined(separator: "\n")) })
+            },
+            classifyPage: { _ in
+                noOverrideClassified.add(1)
+                return .handwritten
+            },
+            checkpoints: nil
+        )
+        var plainSettings = ScannedPDFSettings(readerTag: "default-model")
+        plainSettings.warnDigitalText = false
+        plainProcessor.add([plainSource])
+        plainProcessor.start(settings: plainSettings)
+        await plainProcessor.waitUntilFinished()
+        XCTAssertEqual(plainProcessor.jobs.first?.status, .succeeded)
+        XCTAssertTrue(noOverrideClassified.all.isEmpty, "classifier must not run when no overrides are configured")
+    }
+
+    @MainActor
+    func testPageKindOverrideResolutionFailureAndCheckpointFingerprint() async throws {
+        let source = try document("override-fail.pdf", digital: false)
+        struct MissingKey: LocalizedError { var errorDescription: String? { "No OpenAI key is saved." } }
+        let processor = ScannedPDFProcessor(
+            resolveRoute: { tag in
+                if tag == "missing-key" {
+                    throw MissingKey()
+                }
+                return ScannedPDFRunRoute(name: "Default", builtIn: false,
+                                          pageReader: { _, _ in ScannedPDFPageReading(text: "ok") })
+            },
+            checkpoints: nil
+        )
+        var s = ScannedPDFSettings(readerTag: "default-model")
+        s.warnDigitalText = false
+        s.setPageKindReaderTag("missing-key", for: .handwritten)
+        processor.add([source])
+        processor.start(settings: s)
+        await processor.waitUntilFinished()
+
+        XCTAssertEqual(processor.jobs.first?.status, .failed)
+        XCTAssertTrue(processor.jobs.first?.message.contains("No OpenAI key") == true)
+
+        let fpNone = ScannedPDFCheckpointKey.fingerprint(settings: s, readerName: "Default", readerIdentity: "id-a",
+                                                         pageKindReaders: [:], spreads: nil, rebuild: false)
+        let fpHand = ScannedPDFCheckpointKey.fingerprint(settings: s, readerName: "Default", readerIdentity: "id-a",
+                                                         pageKindReaders: ["handwritten": "hand-model|id-h"],
+                                                         spreads: nil, rebuild: false)
+        let fpHandChanged = ScannedPDFCheckpointKey.fingerprint(settings: s, readerName: "Default", readerIdentity: "id-a",
+                                                                pageKindReaders: ["handwritten": "hand-model|id-h2"],
+                                                                spreads: nil, rebuild: false)
+        let fpVersionChanged = ScannedPDFCheckpointKey.fingerprint(settings: s, readerName: "Default", readerIdentity: "id-a",
+                                                                   pageKindReaders: ["handwritten": "hand-model|id-h"],
+                                                                   pageKindVersion: "v2|0.8",
+                                                                   spreads: nil, rebuild: false)
+        XCTAssertNotEqual(fpNone, fpHand)
+        XCTAssertNotEqual(fpHand, fpHandChanged)
+        XCTAssertNotEqual(fpHand, fpVersionChanged)
+
+        // Built-in Apple Vision default with a handwritten override: printed page uses Vision, handwritten uses override.
+        let mixedSrc = scratch.appendingPathComponent("vision-plus-override.pdf")
+        var box = CGRect(origin: .zero, size: Self.pageSize)
+        let ctx = try XCTUnwrap(CGContext(mixedSrc as CFURL, mediaBox: &box, nil))
+        for _ in 1...2 {
+            ctx.beginPDFPage(nil)
+            ctx.draw(try scanImage(), in: box)
+            ctx.endPDFPage()
+        }
+        ctx.closePDF()
+
+        let overrideCalls = Calls()
+        let classifyCalls = Calls()
+        let visionProcessor = ScannedPDFProcessor(
+            resolveRoute: { tag in
+                if tag == "hand-override" {
+                    return ScannedPDFRunRoute(
+                        name: "Hand Override", builtIn: false,
+                        pageReader: { _, page in
+                            overrideCalls.add(page)
+                            return ScannedPDFPageReading(text: "Handwritten note on page \(page)", handwritten: true)
+                        },
+                        identity: "id-ho"
+                    )
+                }
+                return ScannedPDFRunRoute(name: "Apple Vision", builtIn: true, pageReader: nil, identity: "vision")
+            },
+            classifyPage: { _ in
+                classifyCalls.add(1)
+                return classifyCalls.all.count == 2 ? .handwritten : .printed
+            },
+            checkpoints: nil
+        )
+        var vs = ScannedPDFSettings(readerTag: "vision")
+        vs.warnDigitalText = false
+        vs.setPageKindReaderTag("hand-override", for: .handwritten)
+        visionProcessor.add([mixedSrc])
+        visionProcessor.start(settings: vs)
+        await visionProcessor.waitUntilFinished()
+
+        XCTAssertEqual(visionProcessor.jobs.first?.status, .succeeded, visionProcessor.jobs.first?.message ?? "")
+        XCTAssertEqual(overrideCalls.all, [2], "only the handwritten page should use the override")
+        let outPDF = try XCTUnwrap(PDFDocument(url: try XCTUnwrap(visionProcessor.jobs.first?.output)))
+        XCTAssertEqual(outPDF.pageCount, 3, "2 scanned pages + 1 handwritten text page")
+        XCTAssertTrue((outPDF.page(at: 0)?.string ?? "").contains("committee"),
+                      "page 1 must be read by Apple Vision")
+        let handTextPage = outPDF.page(at: 2)?.string ?? ""
+        XCTAssertTrue(handTextPage.contains("Hand Override"), handTextPage)
+        XCTAssertTrue(handTextPage.contains("Handwritten note on page 2"), handTextPage)
+
+        // Clearing an override removes it from pageKindReaderTags.
+        s.setPageKindReaderTag("", for: .handwritten)
+        XCTAssertTrue(s.pageKindReaderTags.isEmpty)
+    }
 }
 #endif

@@ -23,6 +23,7 @@ struct ScannedPDFCheckpointPage: Codable, Sendable {
     let width: Int, height: Int
     let aligned: TextLayer.Lines?
     let vision: TextLayer.Lines?
+    var readerName: String? = nil
 }
 
 /// What a journal is for: the source's bytes and the settings its readings depend on.
@@ -43,12 +44,16 @@ struct ScannedPDFCheckpointKey: Equatable, Sendable {
     /// which also turns on JBIG2 and the picture settings) or as shown. Destination, output folder, file-size and extras settings are left out: changing
     /// them does not change a reading, so it does not cost the journal.
     static func fingerprint(settings s: ScannedPDFSettings, readerName: String,
-                            readerIdentity: String = "", spreads: ScannedPDFSpreadPlan?, rebuild: Bool) -> String {
+                            readerIdentity: String = "", pageKindReaders: [String: String] = [:],
+                            pageKindVersion: String? = nil,
+                            spreads: ScannedPDFSpreadPlan?, rebuild: Bool) -> String {
         struct Fingerprint: Encodable {
             let schema: Int
             let readerTag: String
             let readerName: String
             let readerIdentity: String
+            let pageKindReaders: [String: String]?
+            let pageKindVersion: String?
             let languageCorrection: Bool
             let splitFacingSpreads: Bool
             let spreads: ScannedPDFSpreadPlan?
@@ -61,6 +66,8 @@ struct ScannedPDFCheckpointKey: Equatable, Sendable {
         }
         let value = Fingerprint(schema: ScannedPDFCheckpointPage.version, readerTag: s.readerTag, readerName: readerName,
                                 readerIdentity: readerIdentity,
+                                pageKindReaders: pageKindReaders.isEmpty ? nil : pageKindReaders,
+                                pageKindVersion: pageKindReaders.isEmpty ? nil : pageKindVersion,
                                 languageCorrection: s.languageCorrection, splitFacingSpreads: s.splitFacingSpreads,
                                 spreads: spreads?.isEmpty == false ? spreads : nil, rebuildImages: s.rebuildImages,
                                 rebuildMode: String(describing: s.rebuildMode), joinHyphenated: s.joinHyphenated,
