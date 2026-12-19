@@ -648,11 +648,8 @@ final class ScannedPDFEngineTests: XCTestCase {
         // Setting empty password keeps nil; setting "secret" unlocks and retryFailed runs only file b.
         let idB = processor.jobs[1].id
         processor.setPassword("", for: idB)
-        XCTAssertEqual(processor.jobs[1].status, .queued)
-        processor.start(settings: s)
-        await processor.waitUntilFinished()
-        XCTAssertEqual(processor.jobs[1].status, .needsPassword)
-        XCTAssertNil(recorded.all.last?.password, "empty password must store nil, not empty string")
+        XCTAssertEqual(processor.jobs[1].status, .needsPassword, "an empty password writes nothing (S-339)")
+        XCTAssertNil(processor.password(for: idB), "empty password must store nil, not empty string")
 
         processor.setPassword("secret", for: idB)
         processor.retryFailed(settings: s)

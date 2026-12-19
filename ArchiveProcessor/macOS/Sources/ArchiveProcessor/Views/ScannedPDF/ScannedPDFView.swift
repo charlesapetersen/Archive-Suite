@@ -25,10 +25,10 @@ struct ScannedPDFView: View {
     @State private var lockedJobIDs: Set<UUID> = []
 
     // Interactive run prompts (contextual sheets only when needed).
-    @State private var digitalTextJob: ScannedPDFJob?
-    @State private var digitalTextContinuation: CheckedContinuation<ScannedPDFProcessor.DigitalTextChoice, Never>?
-    @State private var spreadProposal: FacingSpreadProposal?
-    @State private var spreadContinuation: CheckedContinuation<FacingSpreadProposal.Choice, Never>?
+    @StateObject private var digitalTextPrompt =
+        ScannedPDFPromptSlot<ScannedPDFJob, ScannedPDFProcessor.DigitalTextChoice>(fallback: .skip)
+    @StateObject private var spreadPrompt =
+        ScannedPDFPromptSlot<FacingSpreadProposal, FacingSpreadProposal.Choice>(fallback: .keepWhole)
 
     // Observed so the reader summary updates if the user installs a model or changes Settings meanwhile.
     @ObservedObject private var managedOCR = ManagedLocalOCR.shared
@@ -101,6 +101,13 @@ struct ScannedPDFView: View {
             wireCallbacks()
             refreshUnfinished()
         }
+        .onDisappear {
+            // The window is closing and takes this list with it: stop the run rather than leave it waiting on a
+            // prompt nobody can answer (S-337).
+            processor.cancel()
+            digitalTextPrompt.cancel()
+            spreadPrompt.cancel()
+        }
         .onReceive(NotificationCenter.default.publisher(for: .apiKeyChanged)) { _ in
             keyed = ScannedPDFReaderSection.keyedProviders()
         }
@@ -122,16 +129,16 @@ struct ScannedPDFView: View {
         .onChange(of: processor.ignored) { _, ignored in
             if !ignored.isEmpty { dismissedIgnored = false }
         }
-        .sheet(item: $digitalTextJob, onDismiss: {
-            resolveDigitalText(.skip)
+        .sheet(item: $digitalTextPrompt.item, onDismiss: {
+            digitalTextPrompt.didDismiss()
         }) { job in
             digitalTextSheet(for: job)
         }
-        .sheet(item: $spreadProposal, onDismiss: {
-            resolveSpread(.keepWhole)
+        .sheet(item: $spreadPrompt.item, onDismiss: {
+            spreadPrompt.didDismiss()
         }) { proposal in
             FacingSpreadReviewView(proposal: proposal) { choice in
-                resolveSpread(choice)
+                spreadPrompt.choose(choice)
             }
         }
     }
@@ -403,6 +410,7 @@ struct ScannedPDFView: View {
                 Button("Retry Failed") {
                     processor.retryFailed(settings: settings)
                 }
+                .disabled(!hasValidDestination || !readerOffered)
                 .accessibilityIdentifier("ap.scannedPDF.retryFailed")
             }
 
@@ -467,27 +475,16 @@ struct ScannedPDFView: View {
     }
 
     private func resolveDigitalText(_ choice: ScannedPDFProcessor.DigitalTextChoice) {
-        let cont = digitalTextContinuation
-        digitalTextContinuation = nil
-        digitalTextJob = nil
-        cont?.resume(returning: choice)
-    }
-
-    private func resolveSpread(_ choice: FacingSpreadProposal.Choice) {
-        let cont = spreadContinuation
-        spreadContinuation = nil
-        spreadProposal = nil
-        cont?.resume(returning: choice)
+        digitalTextPrompt.choose(choice)
     }
 
     // MARK: - Actions & Callbacks
 
     private func wireCallbacks() {
+        let digitalTextPrompt = digitalTextPrompt
+        let spreadPrompt = spreadPrompt
         processor.digitalTextPrompt = { job in
-            await withCheckedContinuation { cont in
-                digitalTextContinuation = cont
-                digitalTextJob = job
-            }
+            await digitalTextPrompt.ask(job)
         }
         processor.spreadReview = { job, plan in
             var approved = Set<Int>()
@@ -506,10 +503,8 @@ struct ScannedPDFView: View {
                     crop: spread.crop,
                     isPDFPage: true
                 )
-                let choice = await withCheckedContinuation { cont in
-                    spreadContinuation = cont
-                    spreadProposal = proposal
-                }
+                let choice = await spreadPrompt.ask(proposal)
+                if Task.isCancelled { break }
                 if choice == .split {
                     approved.insert(pageIndex)
                 }
@@ -602,11 +597,12 @@ struct ScannedPDFView: View {
             refreshUnfinished()
             return
         }
+        // A file still in the list as cancelled or failed is queued again by add (S-338). If the run cannot start,
+        // the notice stays and the bar below says why (no reader or no output folder).
         processor.add(urls)
+        guard canStart else { return }
         dismissedUnfinished = true
-        if canStart {
-            processor.start(settings: settings)
-        }
+        processor.start(settings: settings)
     }
 
     private func inspectLockedJobs() {

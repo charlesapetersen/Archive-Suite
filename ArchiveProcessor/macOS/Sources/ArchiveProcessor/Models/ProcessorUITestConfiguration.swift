@@ -394,9 +394,16 @@ enum ProcessorUITestConfiguration {
     }
 
     /// W52.proc-pdf-ui: a scratch two-page PDF for Scanned PDFs mode's Choose Files… button in the VM UI suite.
+    /// W49.proc-s337-verify: with `-APUITestScannedPDFLockedSample`, the same pages locked with the password `uitest`.
     static var scannedPDFSampleURL: URL? {
         guard isActive, arguments.contains("-APUITestScannedPDFSample") else { return nil }
-        return syntheticMultiPagePDF()
+        guard arguments.contains("-APUITestScannedPDFLockedSample") else { return syntheticMultiPagePDF() }
+        guard let plain = syntheticMultiPagePDF(), let document = PDFDocument(url: plain) else { return nil }
+        let locked = FileManager.default.temporaryDirectory
+            .appendingPathComponent("archive-processor-uitest-locked.pdf")
+        try? FileManager.default.removeItem(at: locked)
+        let options: [PDFDocumentWriteOption: Any] = [.userPasswordOption: "uitest", .ownerPasswordOption: "uitest"]
+        return document.write(to: locked, withOptions: options) ? locked : nil
     }
 
     /// W40.e12: realistic volume for the visual review — 60 synthetic page images, some with long archival

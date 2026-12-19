@@ -99,9 +99,20 @@ final class ScannedPDFProcessor: ObservableObject {
 
     // MARK: The list
 
+    /// Adds the PDFs in `urls`. A file already in the list that was cancelled or failed goes back in the queue, so
+    /// "Resume unfinished…" (which adds the stopped files again) resumes it rather than dropping it as a duplicate
+    /// (S-338); a file waiting for its password, finished or skipped is left as it is.
     func add(_ urls: [URL]) {
         guard !isRunning else { return }
         let intake = ScannedPDFIntake.collect(urls, existing: jobs.map(\.source))
+        let readded = Set(ScannedPDFIntake.collect(urls).files.map(ScannedPDFIntake.key))
+        for i in jobs.indices where jobs[i].status == .cancelled || jobs[i].status == .failed {
+            guard readded.contains(ScannedPDFIntake.key(jobs[i].source)) else { continue }
+            jobs[i].status = .queued
+            jobs[i].fraction = 0
+            jobs[i].message = ""
+            jobs[i].notes = []
+        }
         jobs += intake.files.map { ScannedPDFJob(source: $0) }
         ignored = intake.ignored
     }
@@ -119,10 +130,14 @@ final class ScannedPDFProcessor: ObservableObject {
         passwords = [:]
     }
 
-    /// The password for a locked file; kept for this list only, never saved. An empty string clears it.
+    /// The password for a locked file; kept for this list only, never saved. An empty string clears it. A file that
+    /// asked for its password goes back in the queue only when given a new, non-empty one: leaving the field untouched
+    /// or empty writes nothing and keeps the question and its message (S-339).
     func setPassword(_ password: String, for id: UUID) {
-        passwords[id] = password.isEmpty ? nil : password
-        if let i = jobs.firstIndex(where: { $0.id == id }), jobs[i].status == .needsPassword {
+        let new = password.isEmpty ? nil : password
+        guard new != passwords[id] else { return }
+        passwords[id] = new
+        if new != nil, let i = jobs.firstIndex(where: { $0.id == id }), jobs[i].status == .needsPassword {
             jobs[i].status = .queued
             jobs[i].message = ""
         }

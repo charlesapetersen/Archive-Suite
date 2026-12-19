@@ -13,12 +13,12 @@ final class ScannedPDFViewUITests: XCTestCase {
         try? FileManager.default.removeItem(at: root)
     }
 
-    private func launch(reset: Bool) -> XCUIApplication {
+    private func launch(reset: Bool, extra: [String] = []) -> XCUIApplication {
         continueAfterFailure = false
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let app = XCUIApplication.archiveProcessorUITestApp()
         app.launchArguments = UITestLaunch.arguments(
-            ["-APUITestMode", "-APUITestScannedPDFSample"] + (reset ? [] : ["-APUITestKeepScannedPDF"]))
+            ["-APUITestMode", "-APUITestScannedPDFSample"] + (reset ? [] : ["-APUITestKeepScannedPDF"]) + extra)
         app.launchEnvironment = [
             "ARCHIVEPROC_HEADLESS": "1",
             "ARCHIVEPROC_TEST_STATE_ROOT": root.appendingPathComponent("state").path,
@@ -137,6 +137,64 @@ final class ScannedPDFViewUITests: XCTestCase {
                        "setup wizard must not reopen once completed")
         XCTAssertTrue(element(app, "ap.scannedPDF.fileCount").waitForExistence(timeout: 10))
         XCTAssertTrue(label(element(app, "ap.scannedPDF.fileCount")).contains("1 PDF"))
+    }
+
+    /// W49.proc-s337-verify (S-339): a locked PDF's password applies as typed, so clicking Start without pressing Return
+    /// uses it; focusing and leaving the field untouched keeps the password question; Retry Failed is unavailable
+    /// with no output folder, like Start.
+    func testLockedPDFPasswordAppliesAsTypedAndRetryFailedNeedsAFolder() throws {
+        let app = launch(reset: true, extra: ["-APUITestScannedPDFLockedSample"])
+        defer { app.terminate() }
+
+        let workspacePicker = element(app, "ap.workspace.picker")
+        XCTAssertTrue(workspacePicker.waitForExistence(timeout: 30), app.debugDescription)
+        workspacePicker.radioButtons["Scanned PDFs"].firstMatch.click()
+        let wizard = element(app, "ap.scannedPDF.wizard")
+        XCTAssertTrue(wizard.waitForExistence(timeout: 15), app.debugDescription)
+        element(app, "ap.scannedPDF.wizard.next").click()
+        element(app, "ap.scannedPDF.wizard.next").click()
+        element(app, "ap.scannedPDF.wizard.done").click()
+        XCTAssertTrue(wizard.waitForNonExistence(timeout: 10))
+
+        element(app, "ap.scannedPDF.chooseFiles").click()
+        let password = element(app, "ap.scannedPDF.row.password")
+        XCTAssertTrue(password.waitForExistence(timeout: 15), "a locked PDF shows its password field")
+
+        // 1. Start without a password: the file asks for it.
+        let start = element(app, "ap.scannedPDF.start")
+        XCTAssertTrue(start.isEnabled, app.debugDescription)
+        start.click()
+        let needsPassword = app.staticTexts["Password needed"].firstMatch
+        XCTAssertTrue(needsPassword.waitForExistence(timeout: 60), app.debugDescription)
+        let retry = element(app, "ap.scannedPDF.retryFailed")
+        XCTAssertTrue(retry.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(retry.isEnabled)
+        takeShot(app, name: "s339-1-needs-password")
+
+        // 2. No output folder: Retry Failed is unavailable, as Start is.
+        let beside = element(app, "ap.scannedPDF.besideOriginal")
+        beside.click()
+        XCTAssertTrue(element(app, "ap.scannedPDF.chooseFolder").waitForExistence(timeout: 5))
+        XCTAssertFalse(retry.isEnabled, "Retry Failed needs an output folder or Save beside each original")
+        takeShot(app, name: "s339-2-retry-needs-folder")
+        beside.click()
+        XCTAssertTrue(element(app, "ap.scannedPDF.chooseFolder").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(retry.isEnabled)
+
+        // 3. Focus the field and leave it untouched: the password question stays.
+        password.click()
+        element(app, "ap.scannedPDF.fileCount").click()
+        XCTAssertTrue(needsPassword.exists, "an untouched field writes nothing")
+
+        // 4. Type the password and click Start without pressing Return (the field keeps focus): the run uses it.
+        password.click()
+        password.typeText("uitest")
+        XCTAssertTrue(needsPassword.waitForNonExistence(timeout: 10), "a new password queues the file again")
+        XCTAssertTrue(start.isEnabled, app.debugDescription)
+        start.click()
+        XCTAssertTrue(element(app, "ap.scannedPDF.cancel").waitForNonExistence(timeout: 300), "the run finishes")
+        XCTAssertFalse(app.staticTexts["Password needed"].exists, app.debugDescription)
+        takeShot(app, name: "s339-3-password-applied")
     }
 }
 #endif

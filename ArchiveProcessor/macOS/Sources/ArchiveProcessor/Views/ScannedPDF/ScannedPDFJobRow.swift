@@ -14,7 +14,6 @@ struct ScannedPDFJobRow: View {
 
     @State private var passwordText: String
     @State private var showsNotes = false
-    @FocusState private var passwordFocused: Bool
 
     init(job: ScannedPDFJob, isLocked: Bool, isRunning: Bool, initialPassword: String,
          onPasswordCommit: @escaping (String) -> Void, onRemove: @escaping () -> Void,
@@ -104,14 +103,13 @@ struct ScannedPDFJobRow: View {
                     Image(systemName: "lock.fill")
                         .font(.caption)
                         .foregroundStyle(.orange)
-                    SecureField("Password (press Return to apply)", text: $passwordText)
+                    // Applied as typed: clicking Start or Retry Failed does not take focus from the field on macOS, so
+                    // a password applied only on Return or on leaving the field was lost (S-339). Untouched, the field
+                    // writes nothing.
+                    SecureField("Password", text: $passwordText)
                         .textFieldStyle(.roundedBorder)
                         .frame(maxWidth: 260)
-                        .focused($passwordFocused)
-                        .onSubmit { onPasswordCommit(passwordText) }
-                        .onChange(of: passwordFocused) { _, focused in
-                            if !focused { onPasswordCommit(passwordText) }
-                        }
+                        .onChange(of: passwordText) { _, typed in onPasswordCommit(typed) }
                         .accessibilityIdentifier("ap.scannedPDF.row.password")
                 }
             }
