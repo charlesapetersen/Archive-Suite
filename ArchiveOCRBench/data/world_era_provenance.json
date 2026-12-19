@@ -729,6 +729,13 @@
       "precision": "provenance",
       "basis": "Forty single-page 9th–10th century CE Latin Caroline Minuscule manuscript pages across four non-scriptural works: 21 pages from Stiftsbibliothek St. Gallen (Cod. Sang. 231, Isidore Etymologiae; Cod. Sang. 614, Ratpert Casus Sancti Galli) and 19 pages from Bayerische Staatsbibliothek Munich (Clm 6417, Eutyches Ars de Verbo; Clm 19437, Alcuin Dialogus de dialectica), from the CMM dataset (Geelhaar & Pürstinger, Zenodo 16613534, CC BY 4.0). The pin anchors St. Gallen (the largest share, 21/40 pages)."
     },
+    "N59": {
+      "lon": 31.24967,
+      "lat": 30.06263,
+      "place": "Cairo (Fustat), Egypt",
+      "precision": "regional_anchor",
+      "basis": "Twenty-one medieval Egyptian Arabic-script documentary leaves (12 Fatimid/Ayyubid state documents, 3 legal deeds, and 6 letters, dated 1012–1259 where dated) preserved in the Ben Ezra Synagogue Geniza in Fustat (Old Cairo), Egypt, now in Cambridge University Library (CUDL) and transcribed in published scholarly editions mirrored by the Princeton Geniza Project (Khan, Aodeh, Zinger, Umrethwala & Elbaum). All 21 are disjoint from N51 (Judaeo-Arabic). The pin uses the Cairo city point in GeoNames record 360630 as a regional anchor for Fustat."
+    },
     "L38": {
       "lon": 14.42076,
       "lat": 50.08804,

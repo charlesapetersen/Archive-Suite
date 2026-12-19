@@ -695,9 +695,18 @@
       "sha256": "173f21542b83ce4664eaf7677f36572ebaad584052f3a76c619cfe1890593cca",
       "review_evidence": "Publisher marks all 40 pages Status: Complete. Each published IIIF transcription annotation lists two to four individual human contributors (in addition to the State Library of New South Wales account) and links the matching manuscript canvas; pages with bracketed editorial notes were excluded.",
       "publisher_work": "https://collection.sl.nsw.gov.au/search?search=1001172&scopes=cep"
+    },
+    "N59": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Princeton Geniza Project (published scholarly editions by Khan, Aodeh, Zinger, Umrethwala & Elbaum)",
+      "url_field": "reference_url",
+      "host": "github.com",
+      "sha256": "6d62c5e095eef158f33765eca81f1c0edf80d8cba7be3b89ca64222dc47a5f0a",
+      "review_evidence": "21 single-document, two-canvas (1r/1v) Cambridge University Library Cairo Geniza Arabic-script leaves (12 Fatimid/Ayyubid state documents, 3 legal deeds, 6 letters; dated 1012-1259 where dated) whose published scholarly transcriptions (Geoffrey Khan, Sabih Aodeh, Oded Zinger, Yusuf Umrethwala & Alan Elbaum) are mirrored in princetongenizalab/pgp-text at pinned commit 89c72c65 (CC BY-NC 4.0) with explicit IIIF data-canvas alignment. Each kept canvas consists solely of <ol><li> Arabic-script diplomatic lines with zero editorial brackets, slashes, parentheses, braces, angle brackets, ellipses, question marks, Hebrew characters, or PUA glyphs, >= 7 lines, >= 250 characters, Arabic ratio >= 0.88, and no cross-canvas side leakage. All 21 are disjoint from N51. Mechanical extraction only; zero scan-based edits.",
+      "publisher_work": "https://doi.org/10.5281/zenodo.15839055"
     }
   },
-  "readme_sha256": "19b85e60e310db461a793e8d81be627afffc15dea4a8d8be40b7d2d4de292ed3",
+  "readme_sha256": "c7440fc15818d5fe6d7f9767a9a236275be61ad7d718a5c2978386e752306dd7",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -879,6 +888,7 @@
     "test_src_tapus.py": "6e89a875b7a1cb1301ee387f4663fd4a3e0ae37228e2ecc178ad5e27a9680243",
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
-    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb"
+    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
+    "n59_geniza_arabic.py": "2963756d9a3355f62908a1fac89c91f4ef5b2c37cdeafa495e74c0655e9aec58"
   }
 }

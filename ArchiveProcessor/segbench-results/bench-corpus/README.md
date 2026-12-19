@@ -2702,3 +2702,39 @@ python3 ArchiveProcessor/scripts/segbench/corpus/l41_nsw_aboriginal_vocab.py \
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-oceania-pacific-l41-nsw-vocab-freeze.md).
+## N59 — Medieval Egyptian Arabic-script documentary leaves (Cairo Geniza, CUDL / Princeton Geniza Project, 1012–1259)
+
+Twenty-one single-document, two-canvas (`1r`/`1v`) medieval Egyptian Arabic-script
+documentary leaves (12 Fatimid/Ayyubid state documents, 3 legal deeds, and 6 letters;
+252 lines, 9,597 characters, draw digest
+`6d62c5e095eef158f33765eca81f1c0edf80d8cba7be3b89ca64222dc47a5f0a`) from the Cairo
+Geniza at Cambridge University Library (CUDL IIIF, server max 2000 px), paired with
+pinned published scholarly diplomatic editions in
+[`princetongenizalab/pgp-text`](https://github.com/princetongenizalab/pgp-text/tree/89c72c6537125c6ee46824684781b9fae106c50f)
+(Geoffrey Khan, Sabih Aodeh, Oded Zinger, Yusuf Umrethwala, and Alan Elbaum; metadata
+revision `dd7c398ad6a26e21f4ac28b332fc5d9ea8a61f9e`). All 21 leaves are disjoint from
+`N51` (Judaeo-Arabic, Hebrew script). Images are copyright Syndics of Cambridge
+University Library (`CC BY-NC 3.0`; `publish_image: false`); transcriptions are from
+the Princeton Geniza Project (`CC BY-NC 4.0`).
+
+Each kept canvas contains pure `<ol><li>` diplomatic Arabic-script lines with zero
+editorial brackets, slashes, parentheses, braces, angle brackets, ellipses, question
+marks, Hebrew characters, or PUA code points, `>= 7` lines, `>= 250` characters, Arabic
+script ratio `>= 0.88`, no `<p>` inside the canvas block, and no cross-canvas side
+leakage. Mechanical NFC normalization and whitespace collapsing only; zero scan-based
+edits.
+
+Not a CHURRO-DS upstream corpus; the pinned CHURRO-DS `cbeaba69` streaming audit record
+is [`n59-geniza-arabic-churro-audit.json`](n59-geniza-arabic-churro-audit.json) (107
+shards, 99,491 records: 0 metadata ID hits, 0/338 passage hits, 0/99,491 image SHA-256
+hits, 0/210 intra-draw matches, 0 manifest duplicates, 0/49,140 heldout dev/test
+perceptual matches; the single `text_identifier_samples` match is an unrelated
+`castilian/partidas` record). Exclude Arabic/Geniza-specialized HTR models trained on
+Cambridge Cairo Geniza leaves unless shelfmark exclusion is verified.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n59_geniza_arabic.py fetch --raw /tmp/n59-raw
+python3 ArchiveProcessor/scripts/segbench/corpus/n59_geniza_arabic.py freeze --raw /tmp/n59-raw --stage /tmp/n59-stage
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-africa-north-sahel-n59-geniza-arabic-freeze.md).
