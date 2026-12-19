@@ -1,8 +1,17 @@
 #!/usr/bin/env python3
-"""Reusable Gemini 4 Hydrogen (low effort) collector & scorer for frozen extension strata.
+"""Reusable Gemini Helium / 4 Hydrogen (low effort) collector & scorer for frozen extension strata.
+
+Supports the 2026-12-18 owner-adopted benchmark routing split (`--routing auto`, CLI default):
+  - `gemini-helium-low` for clean/ceiling (>=90%), routine print/typescript/East–SE Asian print,
+    and mid-difficulty archival sweeps (70–90%)
+  - `gemini-4-hydrogen-low` for hard (<70%), Hebrew, multi-column tabular handwriting,
+    low-resource non-Latin manuscripts, plus Armenian/faint Persian when word fidelity matters
+  - `Low` default; `Medium` paleography-only (`--model gemini-4-hydrogen-medium` /
+    `gemini-helium-medium`); `High`/`XHigh` disallowed by policy.
 
 Supports batching 1–5 frozen extension strata in a single session with:
   - `--strata N53,L19,...` or `--next N` (auto-selects unscored strata from manifest-ext-v1.jsonl)
+  - `--routing auto|hydrogen|helium` (default `auto`) or explicit `--model <id>`
   - Single `agy usage --json` check before and after the batch
   - Pilot-page check (page 0 of each stratum) before parallel fan-out (`--workers`, default 5)
   - Per-page reply caching under `~/Library/Caches/ArchiveSuiteRehearsal/W52.bench-expand-cloud-hydrogen-cache/<stratum>/`
@@ -46,9 +55,49 @@ import ocr_panel                  # noqa: E402
 import ocr_panel_score as scorer  # noqa: E402
 from ocr_truth import parse_draft  # noqa: E402
 
-MODEL = "gemini-4-hydrogen-low"
+HYDROGEN_MODEL = "gemini-4-hydrogen-low"
+HELIUM_MODEL = "gemini-helium-low"
+HYDROGEN_MEDIUM_MODEL = "gemini-4-hydrogen-medium"
+HELIUM_MEDIUM_MODEL = "gemini-helium-medium"
+
+MODEL_PROFILES: dict[str, dict[str, str]] = {
+    HYDROGEN_MODEL: {
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "short_name": "Gemini 4 Hydrogen Low",
+        "card_slug": "hydrogen",
+        "effort": "low",
+    },
+    HELIUM_MODEL: {
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "short_name": "Gemini Helium Low",
+        "card_slug": "helium",
+        "effort": "low",
+    },
+    HYDROGEN_MEDIUM_MODEL: {
+        "reader": "Gemini 4 Hydrogen (Medium, Antigravity subscription)",
+        "short_name": "Gemini 4 Hydrogen Medium",
+        "card_slug": "hydrogen-medium",
+        "effort": "medium",
+    },
+    HELIUM_MEDIUM_MODEL: {
+        "reader": "Gemini Helium (Medium, Antigravity subscription)",
+        "short_name": "Gemini Helium Medium",
+        "card_slug": "helium-medium",
+        "effort": "medium",
+    },
+}
+
+HIGH_EFFORT_RE = re.compile(r"(?:^|-)(?:high|xhigh)(?:$|-)", re.I)
+HEBREW_RE = re.compile(r"\bhebr\b|hebrew|judaeo|yiddish", re.I)
+ARMENIAN_PERSIAN_RE = re.compile(r"\barmn\b|armenian|persian|farsi|\bfa\b", re.I)
+EAST_SE_ASIAN_SCRIPTS = {"Hani", "Hans", "Hant", "Jpan", "Kore", "Thai", "Laoo", "Mymr", "Khmr"}
+MANUSCRIPT_KIND_RE = re.compile(r"hand|manuscript|\bms\b|letter|diary|codex|papyrus|scroll|pinkas|ledger|register", re.I)
+TABULAR_RE = re.compile(r"table|tabular|multi.?column|multicolumn|column|ledger|register|vocabulary", re.I)
+
+# Backwards-compatible defaults for existing imports and tests.
+MODEL = HYDROGEN_MODEL
 ROUTE = "agy-subscription"
-READER = "Gemini 4 Hydrogen (Low, Antigravity subscription)"
+READER = MODEL_PROFILES[HYDROGEN_MODEL]["reader"]
 DEFAULT_WORKERS = 5
 MAX_BATCH_STRATA = 5
 DEFAULT_TIME_LIMIT_S = 60 * 35
@@ -137,6 +186,90 @@ def extract_text(raw: str) -> str:
     return text
 
 
+def resolve_model(model: str) -> tuple[str, str, str]:
+    """Validate and resolve a benchmark Gemini model ID to (model_id, reader_label, card_slug)."""
+    if HIGH_EFFORT_RE.search(model):
+        raise ValueError(
+            f"Model {model!r} is disallowed by benchmark policy (2026-12-18): "
+            "use Low (default) or Medium (paleography only), never High/XHigh."
+        )
+    profile = MODEL_PROFILES.get(model)
+    if profile is None:
+        allowed = ", ".join(sorted(MODEL_PROFILES))
+        raise ValueError(f"Unsupported benchmark Gemini model {model!r}; allowed: {allowed}")
+    return model, profile["reader"], profile["card_slug"]
+
+
+def recommended_model_for_stratum(
+    stratum_rows: list[dict],
+    *,
+    prior_nes: float | None = None,
+    word_fidelity_priority: bool = False,
+) -> tuple[str, str]:
+    """Apply the 2026-12-18 owner-adopted Helium/Hydrogen benchmark routing split.
+
+    Returns (model_id, reason).
+    """
+    if prior_nes is not None and prior_nes < 0.70:
+        return HYDROGEN_MODEL, f"hard (<70% prior NES: {prior_nes * 100:.1f}%)"
+
+    first = stratum_rows[0] if stratum_rows else {}
+    lang = str(first.get("language", ""))
+    script = str(first.get("script", ""))
+    kind = str(first.get("kind", ""))
+    convention = str(first.get("convention", ""))
+    lang_script = f"{lang} {script}"
+    kind_conv = f"{kind} {convention}"
+
+    if HEBREW_RE.search(lang_script):
+        return HYDROGEN_MODEL, "Hebrew script"
+
+    is_manuscript = bool(MANUSCRIPT_KIND_RE.search(kind))
+    if is_manuscript and TABULAR_RE.search(kind_conv):
+        return HYDROGEN_MODEL, "multi-column tabular handwriting"
+
+    script_tokens = {tok.strip() for tok in re.split(r"[,;/\s]+", script) if tok.strip()}
+    is_latin = not script_tokens or script_tokens == {"Latn"}
+    is_east_se_asian = bool(script_tokens) and script_tokens.issubset(EAST_SE_ASIAN_SCRIPTS | {"Latn"}) and bool(script_tokens & EAST_SE_ASIAN_SCRIPTS)
+    if is_manuscript and not is_latin and not is_east_se_asian:
+        return HYDROGEN_MODEL, "low-resource non-Latin manuscript"
+
+    if word_fidelity_priority and ARMENIAN_PERSIAN_RE.search(lang_script):
+        return HYDROGEN_MODEL, "Armenian/faint Persian word-fidelity priority"
+
+    return HELIUM_MODEL, "clean/ceiling/print/typescript/East-SE Asian/mid sweep"
+
+
+def best_known_nes(stratum: str, results_dir: Path, panel_data_path: Path | None) -> float | None:
+    """Return the highest known non-diagnostic cloud NES for a stratum, if any."""
+    scores: list[float] = []
+    if panel_data_path and panel_data_path.exists():
+        try:
+            doc = json.loads(panel_data_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            doc = {}
+        for row in (doc.get("public") or {}).get("extension_scores") or []:
+            if row.get("stratum") != stratum or row.get("eligibility") == "recall-diagnostic":
+                continue
+            label = f"{row.get('reader', '')} {row.get('report', '')}"
+            if CLOUD_READER_RE.search(label) and isinstance(row.get("nes"), (int, float)):
+                scores.append(float(row["nes"]))
+    if results_dir.exists():
+        pattern = f"ext-{stratum.lower()}-*.json"
+        for card_path in sorted(results_dir.glob(pattern)):
+            try:
+                doc = json.loads(card_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            for row in doc.get("rows") or []:
+                if row.get("stratum") != stratum or row.get("eligibility") == "recall-diagnostic":
+                    continue
+                label = f"{row.get('reader', '')} {row.get('report', '')}"
+                if CLOUD_READER_RE.search(label) and isinstance(row.get("nes"), (int, float)):
+                    scores.append(float(row["nes"]))
+    return max(scores) if scores else None
+
+
 def prompt_for_stratum(stratum: str, *, generic: bool = False) -> tuple[str, str, str]:
     """Return (prompt_text, prompt_name, setting_label) for a stratum."""
     if not generic:
@@ -154,13 +287,13 @@ def prompt_for_stratum(stratum: str, *, generic: bool = False) -> tuple[str, str
     )
 
 
-def build_fingerprint(row: dict, prompt_sha256: str) -> dict:
+def build_fingerprint(row: dict, prompt_sha256: str, *, model: str = MODEL) -> dict:
     return {
         "stratum": row["stratum"],
         "page_id": row["page_id"],
         "image_sha256": row["image_sha256"],
         "truth_sha256": row["truth_sha256"],
-        "model": MODEL,
+        "model": model,
         "route": ROUTE,
         "prompt_sha256": prompt_sha256,
         "attachment_instruction": WRAPPER,
@@ -231,24 +364,60 @@ def scored_strata_index(results_dir: Path, panel_data_path: Path | None) -> tupl
     return hydrogen_scored, any_cloud
 
 
+def _gemini_scored_strata(results_dir: Path, panel_data_path: Path | None) -> set[str]:
+    """Return strata scored by either Gemini 4 Hydrogen or Gemini Helium."""
+    scored: set[str] = set()
+    if panel_data_path and panel_data_path.exists():
+        doc = json.loads(panel_data_path.read_text(encoding="utf-8"))
+        for row in (doc.get("public") or {}).get("extension_scores") or []:
+            if row.get("eligibility") == "recall-diagnostic":
+                continue
+            sid = row.get("stratum")
+            label = f"{row.get('reader', '')} {row.get('report', '')}".lower()
+            if sid and ("hydrogen" in label or "helium" in label):
+                scored.add(sid)
+    if results_dir.exists():
+        for card_path in sorted(results_dir.glob("ext-*.json")):
+            try:
+                doc = json.loads(card_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            is_g_doc = doc.get("model") in MODEL_PROFILES or "hydrogen" in card_path.name.lower() or "helium" in card_path.name.lower()
+            for row in doc.get("rows") or []:
+                if row.get("eligibility") == "recall-diagnostic":
+                    continue
+                sid = row.get("stratum")
+                label = f"{row.get('reader', '')} {row.get('report', '')}".lower()
+                if sid and (is_g_doc or "hydrogen" in label or "helium" in label):
+                    scored.add(sid)
+    return scored
+
+
 def select_next_strata(
     manifest_rows: list[dict],
     results_dir: Path,
     panel_data_path: Path | None,
     count: int,
+    *,
+    include_helium: bool = False,
 ) -> list[str]:
-    """Select the next `count` frozen extension strata without a gemini-4-hydrogen-low score.
+    """Select the next `count` frozen extension strata without a Gemini comparator score.
 
-    Prioritizes strata with no cloud score yet, then strata missing a Hydrogen comparator.
+    Prioritizes strata with no cloud score yet, then strata missing a Hydrogen/Helium comparator.
     """
     if count <= 0:
         return []
     all_strata = sorted({r["stratum"] for r in manifest_rows}, key=_stratum_sort_key)
     hydrogen_scored, any_cloud = scored_strata_index(results_dir, panel_data_path)
-    unscored = [s for s in all_strata if s not in hydrogen_scored]
+    already_scored = (
+        hydrogen_scored | _gemini_scored_strata(results_dir, panel_data_path)
+        if include_helium
+        else hydrogen_scored
+    )
+    unscored = [s for s in all_strata if s not in already_scored]
     no_cloud = [s for s in unscored if s not in any_cloud]
-    missing_hydrogen = [s for s in unscored if s in any_cloud]
-    ordered = no_cloud + missing_hydrogen
+    missing_comparator = [s for s in unscored if s in any_cloud]
+    ordered = no_cloud + missing_comparator
     return ordered[:count]
 
 
@@ -418,13 +587,15 @@ def decode_agy_stdout(
     prompt_sha256: str,
     wall_s: float,
     attempt: int,
+    *,
+    model: str = MODEL,
 ) -> dict:
     events = [json.loads(line) for line in stdout.splitlines() if line.startswith("{")]
     init = next(event["init"] for event in events if "init" in event)
     result = next(event["result"] for event in reversed(events) if "result" in event)
     if result.get("status") != "SUCCESS":
         raise ValueError("CLI did not report SUCCESS.")
-    if init.get("model") != MODEL:
+    if init.get("model") != model:
         raise RuntimeError(f"CLI initialized different model: {init.get('model')}")
     tools = [
         event["step_update"]
@@ -444,7 +615,7 @@ def decode_agy_stdout(
     cleaned = extract_text(raw)
     status = "copyright_refusal" if REFUSAL_RE.search(cleaned) else ("ok" if cleaned else "empty")
     return {
-        "fingerprint": build_fingerprint(row, prompt_sha256),
+        "fingerprint": build_fingerprint(row, prompt_sha256, model=model),
         "raw": raw,
         "usage": result.get("usage") or {},
         "wall_s": wall_s or result.get("duration_seconds"),
@@ -456,8 +627,15 @@ def decode_agy_stdout(
     }
 
 
-def make_agy_runner(cli: Path, tmp_root: Path, env: dict[str, str]) -> Callable[[dict, Path, str, str, int], dict]:
-    """Create the live subprocess runner calling `ops/autonomous/bin/agy --model gemini-4-hydrogen-low`."""
+def make_agy_runner(
+    cli: Path,
+    tmp_root: Path,
+    env: dict[str, str],
+    *,
+    model: str = MODEL,
+) -> Callable[[dict, Path, str, str, int], dict]:
+    """Create the live subprocess runner calling `ops/autonomous/bin/agy --model <model>`."""
+    resolve_model(model)
     tmp_root.mkdir(parents=True, exist_ok=True)
 
     def _run(row: dict, image: Path, prompt: str, prompt_sha256: str, attempt: int) -> dict:
@@ -465,14 +643,14 @@ def make_agy_runner(cli: Path, tmp_root: Path, env: dict[str, str]) -> Callable[
         image_bytes = image.read_bytes()
         if sha256_bytes(image_bytes) != row["image_sha256"]:
             raise RuntimeError(f"Scan digest changed after preflight for {page_slug(row)}.")
-        with tempfile.TemporaryDirectory(prefix="hydrogen-ocr-", dir=tmp_root) as scratch:
+        with tempfile.TemporaryDirectory(prefix="gemini-ocr-", dir=tmp_root) as scratch:
             page = Path(scratch, "page" + image.suffix)
             page.write_bytes(image_bytes)
             instruction = WRAPPER.format(page=page) + prompt
             cmd = [
                 str(cli),
                 "--model",
-                MODEL,
+                model,
                 "--sandbox",
                 "--mode",
                 "auto",
@@ -500,7 +678,7 @@ def make_agy_runner(cli: Path, tmp_root: Path, env: dict[str, str]) -> Callable[
         wall = round(time.monotonic() - started, 3)
         if rc == 0:
             try:
-                return decode_agy_stdout(stdout, row, page, prompt_sha256, wall, attempt)
+                return decode_agy_stdout(stdout, row, page, prompt_sha256, wall, attempt, model=model)
             except ImageReadError:
                 raise
             except (ValueError, KeyError, StopIteration) as exc:
@@ -520,16 +698,18 @@ def make_agy_runner(cli: Path, tmp_root: Path, env: dict[str, str]) -> Callable[
     return _run
 
 
-def receipt_path(cache_dir: Path, row: dict) -> Path:
-    return cache_dir / row["stratum"] / f"{page_slug(row)}.jsonl"
+def receipt_path(cache_dir: Path, row: dict, *, model: str = MODEL) -> Path:
+    if model == HYDROGEN_MODEL:
+        return cache_dir / row["stratum"] / f"{page_slug(row)}.jsonl"
+    return cache_dir / model / row["stratum"] / f"{page_slug(row)}.jsonl"
 
 
-def load_cached_receipt(cache_dir: Path, row: dict, prompt_sha256: str) -> dict | None:
-    path = receipt_path(cache_dir, row)
+def load_cached_receipt(cache_dir: Path, row: dict, prompt_sha256: str, *, model: str = MODEL) -> dict | None:
+    path = receipt_path(cache_dir, row, model=model)
     if not path.exists():
         return None
     rec = json.loads(path.read_text(encoding="utf-8"))
-    expected = build_fingerprint(row, prompt_sha256)
+    expected = build_fingerprint(row, prompt_sha256, model=model)
     if rec.get("fingerprint") != expected:
         raise RuntimeError(f"Cached receipt fingerprint differs for {row['stratum']} {page_slug(row)}.")
     return rec
@@ -542,6 +722,7 @@ def collect_stratum(
     prompt_sha256: str,
     cache_dir: Path,
     *,
+    model: str = MODEL,
     runner: Callable[[dict, Path, str, str, int], dict],
     workers: int = DEFAULT_WORKERS,
     time_limit_s: float = DEFAULT_TIME_LIMIT_S,
@@ -582,7 +763,7 @@ def collect_stratum(
 
     def process_one(job: tuple[dict, Path, Path]) -> dict:
         row, image, _truth = job
-        cached = load_cached_receipt(cache_dir, row, prompt_sha256)
+        cached = load_cached_receipt(cache_dir, row, prompt_sha256, model=model)
         if cached is not None:
             with stats_lock:
                 stats["cached_reused"] += 1
@@ -600,7 +781,7 @@ def collect_stratum(
                 with stats_lock:
                     stats["new_requests"] += 1
                 receipt = runner(row, image, prompt, prompt_sha256, attempt)
-                save_json_atomic(receipt_path(cache_dir, row), receipt)
+                save_json_atomic(receipt_path(cache_dir, row, model=model), receipt)
                 print(
                     f"{stratum} {page_slug(row)}: {receipt.get('status', 'ok')}, "
                     f"{receipt.get('wall_s', 0):.1f}s, attempt {attempt}.",
@@ -633,11 +814,11 @@ def collect_stratum(
 
     # Step 1: Pilot check on page 0 before fanning out remaining pages.
     pilot_job = jobs[0]
-    pilot_was_cached = load_cached_receipt(cache_dir, pilot_job[0], prompt_sha256) is not None
+    pilot_was_cached = load_cached_receipt(cache_dir, pilot_job[0], prompt_sha256, model=model) is not None
     pilot_receipt = process_one(pilot_job)
     if not pilot_was_cached:
         stats["pilot_ran"] = True
-        if pilot_receipt.get("model_reported") != MODEL or pilot_receipt.get("image_reads") != 1:
+        if pilot_receipt.get("model_reported") != model or pilot_receipt.get("image_reads") != 1:
             raise RuntimeError(f"{stratum} pilot failed verification: {pilot_receipt}")
 
     # Step 2: Fan out remaining pages in parallel.
@@ -711,6 +892,7 @@ def score_stratum(
     cache_dir: Path,
     results_dir: Path,
     *,
+    model: str = MODEL,
     date_tag: str,
     workers: int = DEFAULT_WORKERS,
     collection_stats: dict | None = None,
@@ -720,6 +902,7 @@ def score_stratum(
     bootstrap_rounds: int = 10_000,
 ) -> tuple[dict, Path, Path]:
     """Deterministically score cached replies and emit JSON + Markdown measurement cards."""
+    model, reader_label, card_slug = resolve_model(model)
     manifest_rows = [row for row, _, _ in jobs]
     selected_manifest_sha256 = hashlib.sha256(
         "".join(json.dumps(r, sort_keys=True, ensure_ascii=False) + "\n" for r in manifest_rows).encode("utf-8")
@@ -728,10 +911,10 @@ def score_stratum(
     per_page: list[dict] = []
     receipts: list[dict] = []
     for row, _img, txt_path in jobs:
-        rec = load_cached_receipt(cache_dir, row, prompt_sha256)
+        rec = load_cached_receipt(cache_dir, row, prompt_sha256, model=model)
         if rec is None:
             raise FileNotFoundError(f"Missing cached reply for {stratum} {page_slug(row)}")
-        if rec.get("model_reported") != MODEL:
+        if rec.get("model_reported") != model:
             raise RuntimeError(f"Unexpected model_reported for {page_slug(row)}: {rec.get('model_reported')}")
         if rec.get("image_reads") != 1:
             raise RuntimeError(f"Unexpected image_reads for {page_slug(row)}: {rec.get('image_reads')}")
@@ -764,14 +947,14 @@ def score_stratum(
     walls = [r["wall_s"] for r in receipts if r.get("wall_s") is not None]
     out_tokens = sum((r.get("usage") or {}).get("output_tokens", 0) or 0 for r in receipts)
 
-    card_stem = f"ext-{stratum.lower()}-hydrogen-{date_tag}"
+    card_stem = f"ext-{stratum.lower()}-{card_slug}-{date_tag}"
     report_rel = f"bench-corpus/{card_stem}.md"
     json_path = results_dir / f"{card_stem}.json"
     md_path = results_dir / f"{card_stem}.md"
 
     row_entry = {
         "stratum": stratum,
-        "reader": READER,
+        "reader": reader_label,
         "setting": setting,
         "pages": agg["n"],
         "with_text": agg["ok"],
@@ -800,7 +983,7 @@ def score_stratum(
 
     card = {
         "report": report_rel,
-        "model": MODEL,
+        "model": model,
         "route": ROUTE,
         "selected_pages": len(per_page),
         "selected_manifest_sha256": selected_manifest_sha256,
@@ -849,8 +1032,8 @@ def score_stratum(
         },
     }
 
-    # Save private per-page records in cache_dir/<stratum>/ (outside git).
-    stratum_cache = cache_dir / stratum
+    # Save private per-page records in cache_dir/<stratum>/ (or cache_dir/<model>/<stratum>/, outside git).
+    stratum_cache = cache_dir / stratum if model == HYDROGEN_MODEL else cache_dir / model / stratum
     stratum_cache.mkdir(parents=True, exist_ok=True)
     (stratum_cache / "responses.jsonl").write_text(
         "".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n" for r in receipts),
@@ -894,13 +1077,14 @@ def render_markdown_card(
         if q_delta
         else "offline/cached"
     )
+    short_name = MODEL_PROFILES.get(card["model"], {}).get("short_name", card["model"])
     lines = [
-        f"# Gemini 4 Hydrogen Low on {era} {lang} {kind} ({stratum})",
+        f"# {short_name} on {era} {lang} {kind} ({stratum})",
         "",
         f"{date_tag} · {stratum} · {lang} (`{script}`) · {era} · {kind} ({row['pages']} pages)",
         "",
         (
-            f"Gemini 4 Hydrogen Low returned parseable text on **{row['with_text']}/{row['pages']}** frozen "
+            f"{short_name} returned parseable text on **{row['with_text']}/{row['pages']}** frozen "
             f"{stratum} pages using `{sc['prompt_name']}` (`{sc['prompt_sha256'][:8]}…`), scoring "
             f"**{row['nes']*100:.2f}% strict NES** (95% CI {row['nes_ci95'][0]*100:.2f}%–{row['nes_ci95'][1]*100:.2f}%, "
             f"median **{row['median_nes']*100:.2f}%**, range {diag['min_nes']*100:.2f}%–{diag['max_nes']*100:.2f}%), "
@@ -935,6 +1119,7 @@ def run_batch(
     manifest_rows: list[dict],
     cache_dir: Path,
     results_dir: Path,
+    panel_data_path: Path | None = None,
     cli: Path = CLI_DEFAULT,
     search_dirs: list[Path] | None = None,
     workers: int = DEFAULT_WORKERS,
@@ -942,6 +1127,9 @@ def run_batch(
     score_only: bool = False,
     generic_prompt: bool = False,
     date_tag: str | None = None,
+    model: str | None = None,
+    routing: str = "fixed",
+    word_fidelity_priority: bool = False,
     runner: Callable[[dict, Path, str, str, int], dict] | None = None,
     usage_fn: Callable[[bool], dict] | None = None,
     skip_usage_check: bool = False,
@@ -954,20 +1142,44 @@ def run_batch(
         raise ValueError("No strata selected.")
     if date_tag is None:
         date_tag = datetime.datetime.now().strftime("%Y%m%d")
+    if model is not None:
+        resolve_model(model)
 
-    prepared: list[tuple[str, list[tuple[dict, Path, Path]], str, str, str, str]] = []
+    prepared: list[tuple[str, list[tuple[dict, Path, Path]], str, str, str, str, str, str]] = []
     for sid in strata:
         jobs = load_verified_jobs(sid, manifest_rows, search_dirs=search_dirs)
+        stratum_rows = [r for r, _, _ in jobs]
+        if model is not None:
+            sid_model, route_reason = model, "explicit --model"
+        elif routing == "auto":
+            prior_nes = best_known_nes(sid, results_dir, panel_data_path)
+            sid_model, route_reason = recommended_model_for_stratum(
+                stratum_rows,
+                prior_nes=prior_nes,
+                word_fidelity_priority=word_fidelity_priority,
+            )
+        elif routing == "helium":
+            sid_model, route_reason = HELIUM_MODEL, "--routing helium"
+        else:
+            sid_model, route_reason = HYDROGEN_MODEL, "default hydrogen"
+        resolve_model(sid_model)
         prompt_text, prompt_name, setting = prompt_for_stratum(sid, generic=generic_prompt)
+        effort = MODEL_PROFILES[sid_model]["effort"]
+        if effort != "low":
+            setting = setting.replace("low effort", f"{effort} effort")
         p_sha = sha256_bytes(prompt_text.encode("utf-8"))
-        prepared.append((sid, jobs, prompt_text, prompt_name, setting, p_sha))
+        prepared.append((sid, jobs, prompt_text, prompt_name, setting, p_sha, sid_model, route_reason))
 
     if dry_run:
         summary = []
-        for sid, jobs, _prompt, prompt_name, _setting, p_sha in prepared:
-            cached = sum(1 for r, _, _ in jobs if load_cached_receipt(cache_dir, r, p_sha) is not None)
+        for sid, jobs, _prompt, prompt_name, _setting, p_sha, sid_model, route_reason in prepared:
+            cached = sum(
+                1 for r, _, _ in jobs if load_cached_receipt(cache_dir, r, p_sha, model=sid_model) is not None
+            )
             item = {
                 "stratum": sid,
+                "model": sid_model,
+                "route_reason": route_reason,
                 "pages": len(jobs),
                 "cached": cached,
                 "remaining": len(jobs) - cached,
@@ -987,7 +1199,6 @@ def run_batch(
         tmp_dir = cache_dir / "tmp"
         tmp_dir.mkdir(parents=True, exist_ok=True)
         env = build_agy_env(tmp_dir)
-        active_runner = runner or make_agy_runner(cli, tmp_dir, env)
         active_usage = usage_fn or (
             lambda dispatch: check_usage(cli, env, cache_dir / "quota.jsonl", dispatch=dispatch)
         )
@@ -997,13 +1208,16 @@ def run_batch(
             if not skip_usage_check:
                 quota_start = active_usage(True)
                 quota_checks += 1
-            for sid, jobs, prompt_text, _prompt_name, _setting, p_sha in prepared:
+            for sid, jobs, prompt_text, _prompt_name, _setting, p_sha, sid_model, route_reason in prepared:
+                print(f"Routing {sid} -> {sid_model} ({route_reason})", flush=True)
+                active_runner = runner or make_agy_runner(cli, tmp_dir, env, model=sid_model)
                 collection_by_stratum[sid] = collect_stratum(
                     sid,
                     jobs,
                     prompt_text,
                     p_sha,
                     cache_dir,
+                    model=sid_model,
                     runner=active_runner,
                     workers=workers,
                     retry_base_delay_s=retry_base_delay_s,
@@ -1014,7 +1228,7 @@ def run_batch(
                 quota_checks += 1
 
     cards: list[dict] = []
-    for sid, jobs, _prompt_text, prompt_name, setting, p_sha in prepared:
+    for sid, jobs, _prompt_text, prompt_name, setting, p_sha, sid_model, _route_reason in prepared:
         card, json_path, md_path = score_stratum(
             sid,
             jobs,
@@ -1023,6 +1237,7 @@ def run_batch(
             p_sha,
             cache_dir,
             results_dir,
+            model=sid_model,
             date_tag=date_tag,
             workers=workers,
             collection_stats=collection_by_stratum.get(sid),
@@ -1033,7 +1248,7 @@ def run_batch(
         )
         row = card["rows"][0]
         print(
-            f"Scored {sid}: NES {row['nes']*100:.2f}% (median {row['median_nes']*100:.2f}%), "
+            f"Scored {sid} ({sid_model}): NES {row['nes']*100:.2f}% (median {row['median_nes']*100:.2f}%), "
             f"WF1 {row['word_f1']*100:.2f}%, chrF {row['chrf']*100:.2f}%, CER {row['cer']*100:.2f}% -> "
             f"{json_path.name}, {md_path.name}",
             flush=True,
@@ -1044,11 +1259,27 @@ def run_batch(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Reusable Gemini 4 Hydrogen (low) batch collector & scorer for frozen extension strata."
+        description="Reusable Gemini Helium / 4 Hydrogen batch collector & scorer for frozen extension strata."
     )
     sel = parser.add_mutually_exclusive_group(required=True)
     sel.add_argument("--strata", help="Comma-separated frozen extension strata (1–5, e.g. N53,L19,L27)")
     sel.add_argument("--next", type=int, metavar="N", help="Auto-select next N unscored frozen extension strata (1–5)")
+    parser.add_argument(
+        "--routing",
+        choices=["auto", "hydrogen", "helium"],
+        default="auto",
+        help="Model routing policy (default: auto = 2026-12-18 Helium/Hydrogen split)",
+    )
+    parser.add_argument(
+        "--model",
+        default=None,
+        help="Explicit Gemini model ID override (Low default; Medium paleography-only; High/XHigh rejected)",
+    )
+    parser.add_argument(
+        "--word-fidelity",
+        action="store_true",
+        help="Prefer Hydrogen on Armenian/faint Persian when word-level fidelity matters",
+    )
     parser.add_argument("--workers", type=int, default=DEFAULT_WORKERS, help=f"Parallel workers (default {DEFAULT_WORKERS})")
     parser.add_argument("--max-strata", type=int, default=MAX_BATCH_STRATA, help=f"Max strata per batch (default {MAX_BATCH_STRATA})")
     parser.add_argument("--dry-run", action="store_true", help="Verify staged pages and cache state without calling agy")
@@ -1067,15 +1298,24 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     os.umask(0o077)
     args = parse_args(argv)
+    if args.model is not None:
+        resolve_model(args.model)
     manifest_rows = load_extension_manifest(args.results_dir)
     if args.strata:
         strata = [s.strip() for s in args.strata.split(",") if s.strip()]
     else:
         if args.next <= 0:
             raise SystemExit("--next must be >= 1")
-        strata = select_next_strata(manifest_rows, args.results_dir, args.panel_data, args.next)
+        include_helium = args.routing in ("auto", "helium") and args.model != HYDROGEN_MODEL
+        strata = select_next_strata(
+            manifest_rows,
+            args.results_dir,
+            args.panel_data,
+            args.next,
+            include_helium=include_helium,
+        )
         if not strata:
-            print("All frozen extension strata already have a gemini-4-hydrogen-low score.", flush=True)
+            print("All frozen extension strata already have a Gemini comparator score.", flush=True)
             return 0
     if len(strata) > args.max_strata:
         raise SystemExit(
@@ -1086,6 +1326,7 @@ def main(argv: list[str] | None = None) -> int:
         manifest_rows=manifest_rows,
         cache_dir=args.cache_dir,
         results_dir=args.results_dir,
+        panel_data_path=args.panel_data,
         cli=args.cli,
         search_dirs=args.search,
         workers=args.workers,
@@ -1093,6 +1334,9 @@ def main(argv: list[str] | None = None) -> int:
         score_only=args.score_only,
         generic_prompt=args.generic_prompt,
         date_tag=args.date,
+        model=args.model,
+        routing=args.routing,
+        word_fidelity_priority=args.word_fidelity,
         skip_usage_check=args.skip_usage_check,
     )
     return 0
