@@ -2829,3 +2829,36 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e20_ehri_german_typescripts.py 
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-e20-ehri-german-freeze.md).
+
+### L42 — Handwritten Dutch Caribbean archival manuscripts (Curaçao, Bonaire, Aruba, St. Eustatius, St. Maarten, Saba, 1755–1845)
+
+Thirty-two archival pages (62,786 reference characters) from four Nationaal
+Archief Dutch Caribbean island inventories in Zenodo `19450810`
+(`GT_misc_totaal.zip`, CC BY 4.0): `1.05.12.02` (*Archieven van Curaçao,
+Bonaire en Aruba, 1828–1845*, 15 pages), `1.05.13.01` (*Archieven van
+St. Eustatius, St. Maarten en Saba, 1709–1828*, 12 pages), `1.05.13.02`
+(*St. Eustatius en Saba, 1828–1845*, 1 page), and `1.05.13.03` (*St. Maarten,
+1828–1845*, 4 pages). All 32 pages meeting the mechanical `>= 200`-character
+floor across these four inventories are included; 6 blank or page-number-only
+scans (0–3 chars) are excluded. Draw digest
+`36eaf7362194117afb9cf77af30face0828aa9153d6bd6066741ede1707ce63e`.
+
+The reference text is Tier 1 (`external-human-verified`): human-transcribed
+PAGE XML published by the Nationaal Archief under CC BY 4.0, extracted
+deterministically in `TextLine` order and NFC-normalized with zero amendments.
+Nationaal Archief, Loghi, and Transkribus Dutch specialist models trained on
+Zenodo `19450810` are excluded from scoring on `L42`. The pinned CHURRO-DS
+audit (`l42-dutch-caribbean-churro-audit.json`) found 0 metadata-identifier
+hits, 0 passage hits across 2,426 anchors, 0 exact image-byte matches across
+99,491 shards, 0 heldout dev/test perceptual matches across 74,880 pairs, and
+0 intra-draw or manifest duplicates.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/l42_dutch_caribbean_manuscripts.py \
+  fetch ~/Library/Caches/ArchiveSuiteRehearsal/W52.bench-expand-strata-americas-oceania/na-caribbean
+python3 ArchiveProcessor/scripts/segbench/corpus/l42_dutch_caribbean_manuscripts.py \
+  freeze ~/Library/Caches/ArchiveSuiteRehearsal/W52.bench-expand-strata-americas-oceania/na-caribbean \
+  ~/Library/Caches/ArchiveSuiteRehearsal/W52.bench-expand-strata-americas-oceania/stage-l42
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-americas-oceania-l42-dutch-caribbean-freeze.md).

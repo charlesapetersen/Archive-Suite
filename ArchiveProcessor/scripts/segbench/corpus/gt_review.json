@@ -722,9 +722,18 @@
       "sha256": "56210b6d258c3ff485a19c924551e979b045a33831a6473095739d91ebfa4b7f",
       "review_evidence": "40 full pages (9 German WWII & postwar archival documents, 1938–1946, across BeGrenzte Flucht, Die Nisko-Deportationen, and Early Holocaust Testimony) from FloChiff/ehri-dataset (data/german, CC BY 4.0): edited human transcriptions from EHRI Online Editions with named institutional scholars/archivists in htr-united.yml. Draw: 41 of 56 German pages in the repository meet a fixed completeness and Latin-script-purity rule (>=12 lines, >=500 chars, <=140 chars/line, no empty lines, pure Latin alphabetic characters — skipping 2 short trailing pages and 13 pages whose XML carries Cyrillic homoglyphs Ӓ/ӓ/ӧ); 40 pages drawn evenly across the 41 qualifying pages. Text extracted deterministically from ALTO v4 XML (TextLines ordered top-to-bottom tie-breaking left-to-right; NFC; zero text edits; marginal handwriting and struck-out text excluded per EHRI guidelines). Not a CHURRO-DS upstream corpus (0 passage hits, 0 image SHA-256 hits, 0 heldout perceptual matches across 93,600 pairs); exclude german_nfd_9791.mlmodel, ehri_nfd_9720.mlmodel, and any other EHRI-dataset-trained model.",
       "publisher_work": "https://github.com/FloChiff/ehri-dataset"
+    },
+    "L42": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Nationaal Archief (The Hague), Zenodo 19450810",
+      "url_field": "reference_url",
+      "host": "zenodo.org",
+      "sha256": "36eaf7362194117afb9cf77af30face0828aa9153d6bd6066741ede1707ce63e",
+      "review_evidence": "32 Dutch Caribbean archival manuscript pages (1755–1845) across Nationaal Archief inventories 1.05.12.02 (Curaçao, Bonaire, Aruba; 15 pages), 1.05.13.01 (St. Eustatius, St. Maarten, Saba, 1709–1828; 12 pages), 1.05.13.02 (St. Eustatius and Saba, 1828–1845; 1 page), and 1.05.13.03 (St. Maarten, 1828–1845; 4 pages) from Zenodo 19450810 (GT_misc_totaal.zip, CC BY 4.0). Mechanical rule: all 32 pages with >= 200 characters across the four Dutch Antilles inventories (6 blank/page-number-only scans of 0–3 chars excluded). Human-transcribed PAGE XML ground truth extracted deterministically in TextLine order and NFC-normalized with zero amendments; two independent staging builds produced byte-identical outputs. Nationaal Archief, Loghi, and Transkribus Dutch models trained on Zenodo 19450810 are excluded from scoring on L42.",
+      "publisher_work": "https://zenodo.org/records/19450810"
     }
   },
-  "readme_sha256": "edf6292de0fe8a7ba7cda83b9210096562fc489607c03740d0ef318fb8b966af",
+  "readme_sha256": "8411b3d74075fc24987b33a1fa00933d40a80d372eb7140974f84009b407ac26",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -745,6 +754,7 @@
     "e18_paris_dispatches.py": "46734d256fddf8c8d35ae9878bd7ecb3434d91ce3cbb4e904edbf6a36227f5ca",
     "e19_cremma_testaments.py": "88121d23b6ec4d1172def1a9a66e7f11ab9dc737a3aad359fdda57f0941727ae",
     "e1_trade_print.py": "95d386b1ed194c6a1af525d04a35f09c30f98fbe41876a39107c014297e29f7b",
+    "e20_ehri_german_typescripts.py": "cf20201003b04c39581e6c6410d492cf4947ea1d82b402a49c0dfc2e496d717c",
     "enh_ocr_cluster.py": "200197cfc0efcfe5a9b5c27822b8adb1cee39b8e49353ff4f62df77205283a74",
     "ext_cloud_hydrogen.py": "2ee0c6852c20e30b6f4b495ee5042d5fb3366f387f9856eb21ab18c451f31656",
     "ext_colab_batch.py": "00707609aa5e515bc499876b75c214ef5e900d1d8c580094625962caec9e3c12",
@@ -779,6 +789,7 @@
     "l39_ehri_hungarian_typescripts.py": "fd226867e0f7a66458555d03216f63faff8a9f0598e661e4f1a0d59285adc42d",
     "l40_ehri_danish_typescripts.py": "d31ac492a29e09ba1cd3e471421cd53d383c38e9cb9ae6a2f7966ef334f80d86",
     "l41_nsw_aboriginal_vocab.py": "af579850f9a48385a80c3eb420f951e1c4840ff040c5bc3404503bca31d79c20",
+    "l42_dutch_caribbean_manuscripts.py": "5b6a67cc8a25bd82624efb8b8b05026a04af9fcdfaecfafac946f3e17ed431f2",
     "layout_photo_cluster.py": "2e8538aab7e31bd9ffccdfa6ed3e456ba91f8d2f49a63d046462c6d2a642d9e5",
     "logprob_cluster.py": "e59450ebb7c1dc4c4ac8ebcd765399b31551cfc6cf245b448aae0e6b5bcc3062",
     "logprob_setup.py": "34835093333357a9f52042ce78c12013a39f88c695699b18257a96ee86da563e",
@@ -824,6 +835,8 @@
     "n56_norhand_norwegian.py": "65e08ab0b36a218c4a1b1193268e3f50ee51621486f1d0ff4980c58085da32f1",
     "n57_zenon_papyri.py": "fe3caa362eeab0fc6e5a36ea2abba3c7dced37287b064c2482bed0faafb9a72e",
     "n58_cmm_caroline.py": "41ed9112a104761dacbe829db1e1b249f96d7c9172c22828635bd8ddedb571cf",
+    "n59_geniza_arabic.py": "2963756d9a3355f62908a1fac89c91f4ef5b2c37cdeafa495e74c0655e9aec58",
+    "n60_rukopys_ukrainian.py": "f9c7f2b155fb47a4930a6635269654a817ec50c0d2d9ec397248c15643f1657a",
     "n7_kokkaron.py": "1529ea50a96c83700927833c127f7c7082d041f4d203fcd7156bb41069524cc6",
     "n7_sol.py": "8daf3af9bc17c127d0ed4573b58908cec9b1a46cab4c09fa977fa8b203e7e34d",
     "open_sweep_collect.py": "b1a8084aa2744e8ee5e47d83a5f16cb3445b3256655d3d1ed737ff5aafa27ff0",
@@ -906,9 +919,6 @@
     "test_src_tapus.py": "6e89a875b7a1cb1301ee387f4663fd4a3e0ae37228e2ecc178ad5e27a9680243",
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
-    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
-    "n59_geniza_arabic.py": "2963756d9a3355f62908a1fac89c91f4ef5b2c37cdeafa495e74c0655e9aec58",
-    "n60_rukopys_ukrainian.py": "f9c7f2b155fb47a4930a6635269654a817ec50c0d2d9ec397248c15643f1657a",
-    "e20_ehri_german_typescripts.py": "cf20201003b04c39581e6c6410d492cf4947ea1d82b402a49c0dfc2e496d717c"
+    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb"
   }
 }

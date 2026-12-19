@@ -777,6 +777,13 @@
       "place": "Vienna, Austria (with Prague & London archival holdings)",
       "precision": "regional_anchor",
       "basis": "Forty full single-page German archival typescripts (1938–1946: 5 BeGrenzte Flucht reports, 5 Die Nisko-Deportationen reports, 4 Jewish Museum in Prague protocols, and 26 Wiener Holocaust Library eyewitness testimonies) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0). The pin uses Vienna coordinates (GeoNames 2761369) as a regional anchor for the Austrian/Central European provenance of the drawn reports and testimonies."
+    },
+    "L42": {
+      "lon": -68.9317,
+      "lat": 12.1091,
+      "place": "Willemstad, Curaçao",
+      "precision": "provenance",
+      "basis": "Thirty-two Dutch Caribbean archival pages (1755–1845) from Nationaal Archief inventories 1.05.12.02 (Curaçao, Bonaire, Aruba; 15 pages) and 1.05.13.01–03 (St. Eustatius, St. Maarten, Saba; 17 pages), Zenodo 19450810 (CC BY 4.0). The pin sits at Willemstad, Curaçao (GeoNames 3513090), seat of the Dutch Caribbean colonial administration and largest single island group in the draw."
     }
   }
 }

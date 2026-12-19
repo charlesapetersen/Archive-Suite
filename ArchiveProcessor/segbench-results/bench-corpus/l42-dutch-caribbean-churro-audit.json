@@ -1,0 +1,330 @@
+{
+  "stratum": "L42",
+  "draw_sha256": "36eaf7362194117afb9cf77af30face0828aa9153d6bd6066741ede1707ce63e",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 2426,
+  "anchor_len": 48,
+  "anchor_stride": 20,
+  "metadata_identifier_hits": [],
+  "text_identifier_hits": 1415,
+  "text_identifier_samples": [
+    [
+      "dev-00000-of-00003",
+      "aldicam",
+      "aldicam/ALDICAM-0430"
+    ],
+    [
+      "dev-00000-of-00003",
+      "fondue-cat",
+      "fondue-cat/IMAGO_Cat_Refuses_1863_52_fcb26_default"
+    ],
+    [
+      "dev-00000-of-00003",
+      "celestino",
+      "celestino/28"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00673251"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00673470"
+    ],
+    [
+      "dev-00001-of-00003",
+      "fondue-chapbooks",
+      "fondue-chapbooks/Moreno_279_3"
+    ],
+    [
+      "dev-00001-of-00003",
+      "fondue-chapbooks",
+      "fondue-chapbooks/Moreno_180_1"
+    ],
+    [
+      "dev-00002-of-00003",
+      "iehhr2017",
+      "iehhr2017/Volum_069_Registres_0082"
+    ],
+    [
+      "dev-00002-of-00003",
+      "iehhr2017",
+      "iehhr2017/Volum_069_Registres_0010"
+    ],
+    [
+      "dev-00002-of-00003",
+      "iehhr2017",
+      "iehhr2017/Volum_069_Registres_0014"
+    ],
+    [
+      "dev-00002-of-00003",
+      "iehhr2017",
+      "iehhr2017/Volum_069_Registres_0016"
+    ],
+    [
+      "dev-00002-of-00003",
+      "iehhr2017",
+      "iehhr2017/Volum_069_Registres_0131"
+    ],
+    [
+      "dev-00002-of-00003",
+      "iehhr2017",
+      "iehhr2017/Volum_069_Registres_0012"
+    ],
+    [
+      "dev-00002-of-00003",
+      "iehhr2017",
+      "iehhr2017/Volum_069_Registres_0040"
+    ],
+    [
+      "dev-00002-of-00003",
+      "iehhr2017",
+      "iehhr2017/Volum_069_Registres_0052"
+    ],
+    [
+      "dev-00002-of-00003",
+      "iehhr2017",
+      "iehhr2017/Volum_069_Registres_0122"
+    ],
+    [
+      "dev-00002-of-00003",
+      "iehhr2017",
+      "iehhr2017/Volum_069_Registres_0141"
+    ],
+    [
+      "test-00000-of-00003",
+      "ahisto",
+      "ahisto/119_118"
+    ],
+    [
+      "test-00000-of-00003",
+      "impact",
+      "impact/00433159"
+    ],
+    [
+      "test-00000-of-00003",
+      "liber",
+      "liber/020-Trevet Lisboa 2 482"
+    ]
+  ],
+  "passage_hits": [],
+  "passage_hit_count": 0,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [],
+  "intradraw_pairs": 496,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 2,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": false,
+  "heldout_perceptual": {
+    "checked": true,
+    "skipped": false,
+    "dir": "/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52.bench-lang-script-expand-20261214-n20/churro-dev-test"
+  },
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 74880,
+  "heldout_matches": [],
+  "heldout_borderline_count": 29,
+  "heldout_borderline_top": [
+    [
+      "dev-00000-of-00003.parquet",
+      364,
+      "1-05-13-01_471_0213",
+      "borderline",
+      4,
+      109,
+      0.5199
+    ],
+    [
+      "dev-00000-of-00003.parquet",
+      204,
+      "1-05-12-02_855_0067",
+      "borderline",
+      6,
+      84,
+      0.3571
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      646,
+      "1-05-12-02_331_0017",
+      "borderline",
+      5,
+      99,
+      0.3058
+    ],
+    [
+      "dev-00002-of-00003.parquet",
+      886,
+      "1-05-13-03_40_0003",
+      "borderline",
+      6,
+      102,
+      0.2903
+    ],
+    [
+      "test-00002-of-00003.parquet",
+      1075,
+      "1-05-12-02_414_0005",
+      "borderline",
+      6,
+      121,
+      0.2689
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      753,
+      "1-05-13-03_40_0003",
+      "borderline",
+      6,
+      121,
+      0.2091
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      177,
+      "1-05-13-01_307_0085",
+      "borderline",
+      4,
+      94,
+      0.2029
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      649,
+      "1-05-13-02_12_0203",
+      "borderline",
+      5,
+      118,
+      0.188
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      177,
+      "1-05-12-02_331_0017",
+      "borderline",
+      3,
+      102,
+      0.1753
+    ],
+    [
+      "test-00002-of-00003.parquet",
+      1077,
+      "1-05-12-02_331_0017",
+      "borderline",
+      3,
+      90,
+      0.1534
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      639,
+      "1-05-12-02_331_0017",
+      "borderline",
+      6,
+      111,
+      0.1464
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      650,
+      "1-05-13-02_12_0203",
+      "borderline",
+      6,
+      138,
+      0.1103
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      177,
+      "1-05-13-01_454_0030",
+      "borderline",
+      4,
+      103,
+      0.106
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      162,
+      "1-05-13-02_12_0203",
+      "borderline",
+      6,
+      110,
+      0.1049
+    ],
+    [
+      "dev-00002-of-00003.parquet",
+      1068,
+      "1-05-12-02_414_0005",
+      "borderline",
+      6,
+      121,
+      0.0737
+    ],
+    [
+      "test-00002-of-00003.parquet",
+      1077,
+      "1-05-13-01_454_0030",
+      "borderline",
+      6,
+      121,
+      0.0673
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      634,
+      "1-05-13-01_458_0359",
+      "borderline",
+      6,
+      115,
+      0.0665
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      642,
+      "1-05-12-02_331_0017",
+      "borderline",
+      4,
+      90,
+      0.0627
+    ],
+    [
+      "test-00002-of-00003.parquet",
+      1077,
+      "1-05-13-01_307_0085",
+      "borderline",
+      6,
+      114,
+      0.0536
+    ],
+    [
+      "test-00002-of-00003.parquet",
+      1069,
+      "1-05-13-03_31A_0002",
+      "borderline",
+      5,
+      125,
+      0.0192
+    ]
+  ],
+  "peak_rss_mb": 3267.28,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+  "dutch_language_records": 6278
+}
