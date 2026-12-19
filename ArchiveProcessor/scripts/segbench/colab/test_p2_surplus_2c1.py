@@ -16,6 +16,14 @@ import p2_surplus_2c1_remote as remote
 
 
 class P2Surplus2C1Tests(unittest.TestCase):
+    def test_strip_uocr2_markup(self):
+        raw = "<PAGE><BLOCK>header[262, 77, 366, 94]<FORK>SEPTEMBER\n<BLOCK>text[87, 147, 501, 295]<FORK>Line one\n<BLOCK>image[1, 2, 3, 4]<FORK>"
+        got = m.strip_uocr2_markup(raw)
+        self.assertEqual(got, "SEPTEMBER\n\nLine one")
+        self.assertNotIn("<BLOCK>", got)
+        self.assertNotIn("<FORK>", got)
+        self.assertNotIn("<PAGE>", got)
+
     def test_html_to_plain_text(self):
         html = "<h1>Title</h1><p>Line one<br>Line two</p><table><tr><td>A</td><td>B</td></tr></table>"
         got = remote.html_to_plain_text(html)

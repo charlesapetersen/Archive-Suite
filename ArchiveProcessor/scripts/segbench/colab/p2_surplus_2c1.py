@@ -13,6 +13,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import random
+import re
 import shutil
 import sys
 import time
@@ -34,17 +35,6 @@ ITEM_TAG = "W52.colab-jan15-p2-surplus"
 
 CANDIDATES = [
     {
-        "slug": "unlimited-ocr-2",
-        "name": "Unlimited-OCR-2",
-        "repo": "baidu/Unlimited-OCR-2",
-        "revision": "cb16b920ec2249c4b280f3aa67942e00b5099122",
-        "license": "MIT",
-        "weights_gb": 6.69,
-        "runtime": "transformers-uocr2",
-        "incumbent": "lightonocr3-4b",
-        "max_new_tokens": 8192,
-    },
-    {
         "slug": "surya-ocr-2.5",
         "name": "Surya OCR 2.5",
         "repo": "datalab-to/surya-ocr-2.5",
@@ -55,7 +45,29 @@ CANDIDATES = [
         "incumbent": "lightonocr3-0.8b",
         "max_new_tokens": 8192,
     },
+    {
+        "slug": "unlimited-ocr-2",
+        "name": "Unlimited-OCR-2",
+        "repo": "baidu/Unlimited-OCR-2",
+        "revision": "cb16b920ec2249c4b280f3aa67942e00b5099122",
+        "license": "MIT",
+        "weights_gb": 6.69,
+        "runtime": "transformers-uocr2",
+        "incumbent": "lightonocr3-4b",
+        "max_new_tokens": 8192,
+    },
 ]
+
+
+_UOCR2_BLOCK_RE = re.compile(r"<BLOCK>[^<]*<FORK>")
+
+
+def strip_uocr2_markup(text: str) -> str:
+    """Strip Unlimited-OCR-2 layout tags (<PAGE>, <BLOCK>type[bbox]<FORK>) before OCR scoring."""
+    cleaned = (text or "").replace("<PAGE>", "")
+    cleaned = _UOCR2_BLOCK_RE.sub("\n", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
 
 
 def file_sha256(path: Path) -> str:
@@ -286,11 +298,16 @@ def score_results(
     }
 
     for cand in CANDIDATES:
-        key = cand["slug"]
-        cdir = results_dir / key
+        slug = cand["slug"]
+        cdir = results_dir / slug
         status_path = cdir / "status.json"
         status_obj = json.loads(status_path.read_text(encoding="utf-8")) if status_path.is_file() else {}
-        cand_rep: dict = {"candidate": cand, "remote_status": status_obj, "splits": {}}
+        cand_rep: dict = {
+            "candidate": cand,
+            "remote_status": status_obj,
+            "markup_stripped": slug == "unlimited-ocr-2",
+            "splits": {},
+        }
         for split_name, split_rows in (("pilot", pilot_rows), ("screen", screen_rows)):
             jpath = cdir / f"{split_name}.jsonl"
             if not jpath.is_file():
@@ -303,9 +320,11 @@ def score_results(
                 if not rec:
                     continue
                 if rec.get("image_sha256") != row["image_sha256"]:
-                    raise ValueError(f"{key} {split_name} image_sha256 mismatch on {row['id']}")
-                ok = rec.get("status") == "ok" and bool((rec.get("text") or "").strip())
-                sc = panel_score(truth_by_id[row["id"]], rec.get("text", "") if ok else "", row["stratum"])
+                    raise ValueError(f"{slug} {split_name} image_sha256 mismatch on {row['id']}")
+                raw_text = rec.get("text", "")
+                scored_text = strip_uocr2_markup(raw_text) if slug == "unlimited-ocr-2" else raw_text
+                ok = rec.get("status") == "ok" and bool((scored_text or "").strip())
+                sc = panel_score(truth_by_id[row["id"]], scored_text if ok else "", row["stratum"])
                 nes_pct = (sc["nes"] * 100.0) if ok else 0.0
                 scored_pages.append({
                     "id": row["id"],
@@ -370,7 +389,7 @@ def score_results(
                     "verdict": "PROMOTE" if promote else "STOP_AT_DEV_SCREEN",
                 }
             cand_rep["splits"][split_name] = split_summary
-        report["candidates"][key] = cand_rep
+        report["candidates"][slug] = cand_rep
 
     out_prefix.parent.mkdir(parents=True, exist_ok=True)
     json_path = out_prefix.with_suffix(".json")
@@ -383,12 +402,19 @@ def main() -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
     p_stage = sub.add_parser("stage")
     p_stage.add_argument("--out", type=Path, required=True)
+    p_stage.add_argument("--only", default="", help="Comma-separated candidate slugs to include")
     p_score = sub.add_parser("score")
     p_score.add_argument("--results", type=Path, required=True)
     p_score.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     if args.cmd == "stage":
-        freeze = stage_pack(args.out)
+        cands = None
+        if args.only.strip():
+            wanted = {s.strip() for s in args.only.split(",") if s.strip()}
+            cands = [c for c in CANDIDATES if c["slug"] in wanted]
+            if not cands:
+                raise SystemExit(f"No matching candidates for --only={args.only!r}")
+        freeze = stage_pack(args.out, candidates=cands)
         print(json.dumps({k: freeze[k] for k in ("pack_name", "pilot_count", "screen_count", "candidates")}, indent=2))
         return 0
     rep = score_results(args.results, args.out)
