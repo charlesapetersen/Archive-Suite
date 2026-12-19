@@ -3318,3 +3318,38 @@ dev/test perceptual check skipped via `--skip-heldout-perceptual` (plain `python
 Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/n66_ro_wikisource_print.py <meta_dir> <out_dir>`.
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-europe-diaspora-n66-ro-wikisource-freeze.md).
+
+## N67 — British Library Or 719 & Or 699 Classical Ethiopic (Geʾez) manuscripts (1431–1434 & 1746–1755)
+
+Twenty two-column Classical Ethiopic (Geʾez, `gez`, `Ethi`, `handwritten`, `east_africa`)
+parchment manuscript folio sides from the British Library via `geezorg/emufi-training-set`
+(pinned commit `205878a7b80902a61777d39bc14dc075f9655990`, 2023-05-11):
+- **BL Or 719** (`1431–1434`, *Gadla Qeddus Lālibalā* / *The Acts of Lālibalā*): 11 folio sides
+  (`ff. 7r–12r`, PDF pp. 1–11; 375 lines, 4,392 chars).
+- **BL Or 699** (`1746–1755`, *Gadlōmu la-qeddusān Baralām wa-Yewāsef* / *The History of Baralam
+  and Yewasef*): 9 folio sides (`ff. 4r–8r`, PDF pp. 1–3, 5–10; 412 lines, 8,435 chars). PDF page
+  4 duplicates physical `f005r` (PDF page 3) and is excluded; the single divider-only paragraph
+  block (`U+F4DD` × 23) at index 3 of `OR-699-EMUFI.docx` is excluded.
+
+Draw digest `bcaf6d6bf60a4720e0b56fce19e6ad2539d8e79c0e43ecf13f455121225a05db` (787 lines, 12,827
+chars, 381–997 chars/page, `2119–2628 × 2361–2717 px` at 150 DPI, Ethiopic ratio `0.995–1.000`,
+0 residual PUA). Disjoint from `N14` (BL Or 718, 1837–1839 Amharic) and `N41` (BnF Éth. 616, 1932
+Amharic). Tier 1 `external-human-verified` diplomatic transcriptions from EMUFI `.docx` files
+(GNU AGPL-3.0; BL Ethiopian manuscript usage statement, `publish_image: false`). The 17 EMUFI
+Private Use Area codepoints occurring in these two manuscripts are mapped deterministically to
+standard Unicode Ethiopic (`።` for 7 bichromatic full-stop variants, `፣` for `U+F4EF`, `፩`–`፲`
+for 5 rubricated numeral codepoints; 4 ornamental border/line-filler marks dropped), verified
+against `EMUFI-Simple-Inventory-v1_1.pdf`, `OR-719-EMUFI.pdf`, `OR-699-EMUFI.pdf`, and the scans.
+
+Pinned CHURRO-DS `cbeaba69` audit (`n67-emufi-geez-churro-audit.json`, 107 shards / 99,491 rows,
+**0** Geʾez-language records, 1 unrelated Ethiopic-script record, 46,800 heldout dev/test perceptual
+pairs, peak RSS `3034.5` MB): **0** metadata identifier hits (1 unrelated VOC text hit:
+`arletta/NL-HaNA_1.04.02_8961_0682_proc_rewrite`), **0** passage hits across 441 48-char anchors
+(stride 20), **0** exact image-byte hits across 99,491 records (including both source PDFs), **0**
+intra-draw matches across 190 pairs (`0` borderline), **0** manifest duplicates, and **0** heldout
+dev/test perceptual matches (1 borderline, Hamming `100`, Pearson `r = 0.0998`). Exclude
+Ethiopic-specialist HTR models fine-tuned on BL Or 719, Or 699, or EMUFI.
+
+Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/n67_emufi_geez.py fetch --raw <raw> && python3 ArchiveProcessor/scripts/segbench/corpus/n67_emufi_geez.py freeze --raw <raw> --stage <stage>`.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-africa-n67-geez-freeze.md).

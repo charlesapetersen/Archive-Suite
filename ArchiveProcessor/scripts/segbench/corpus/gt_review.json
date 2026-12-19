@@ -839,9 +839,17 @@
       "host": "ro.wikisource.org",
       "sha256": "007c8ed828ac1fcb87de61473c2e994090339315b125d950f7178e3d123afaa7",
       "review_evidence": "38 double-validated (ProofreadPage quality level 4 / Category:Validat) pages across 15 distinct pre-1950 public-domain Romanian printed books (1891–1945; 65,599 chars, 960–1280 px wide; literary criticism, essays, history, philosophy, travel, ethnography, lectures, novel). Excludes scripture, post-1950 party texts, and 2 low-res 330x531 scans from Din Anglia. Strict template allowlist, NFC-normalized, canonical comma-below diacritics (ș, ț; 0 cedilla ş/ţ), running headers excluded via <noinclude>. Preserves historical orthography (1891 breve-i/u ĭ, ŭ, ĕ; 1925 Megleno-Romanian phonetic glyphs). Pinned CHURRO-DS cbeaba69 audit: 0 metadata ID hits, 0/2,566 passage hits, 0/99,491 exact image SHA-256 hits, 0/703 intradraw matches (1 borderline), 0 manifest duplicates, 19 unrelated text_identifier_hits. Visual spot-checks on profile-literare-p013 (1891 DjVu) and theodor-capidan-meglenoromanii-vol-i-ist-p032 (1925 PDF). Bumped from N65 after 676afb196 claimed N65 concurrently."
+    },
+    "N67": {
+      "gt_origin": "external-human-verified",
+      "publisher": "EMUFI project (geezorg/emufi-training-set) / British Library Ethiopian manuscripts",
+      "url_field": "reference_url",
+      "host": "github.com",
+      "sha256": "bcaf6d6bf60a4720e0b56fce19e6ad2539d8e79c0e43ecf13f455121225a05db",
+      "review_evidence": "20 two-column Classical Ethiopic (Geʼez) parchment manuscript folio sides (11 from BL Or 719, 1431-1434 Gadla Qeddus Lalibala; 9 from BL Or 699, 1746-1755 History of Baralam and Yewasef; 787 lines, 12,827 chars) from geezorg/emufi-training-set at pinned commit 205878a7 (GNU AGPL-3.0; BL Ethiopian manuscript usage statement, publish_image: false). PDF page 4 of OR-699.pdf duplicates f005r (PDF page 3) and is excluded; divider-only block index 3 of OR-699-EMUFI.docx is excluded. All 17 EMUFI PUA codepoints mapped deterministically to standard Unicode Ethiopic (full stop, comma, numerals 1-10; 4 ornamental borders dropped), verified visually against EMUFI-Simple-Inventory-v1_1.pdf, EMUFI PDFs, and manuscript scans. Zero residual PUA, Ethiopic ratio 0.995-1.000. Pinned CHURRO-DS cbeaba69 audit clean: 0 Geʼez records, 0 metadata hits, 0/441 passage hits, 0/99,491 image-byte hits, 0/190 intra-draw, 0 manifest duplicates, 0/46,800 heldout perceptual matches (1 borderline, r=0.0998). Disjoint from N14 and N41 (Amharic). Exclude Ethiopic models fine-tuned on BL Or 719/699 or EMUFI."
     }
   },
-  "readme_sha256": "9114f3e4d028fab54545fcd1961993569ec1cec9e7fc576124a82a413190a570",
+  "readme_sha256": "1b591123cda224e7e9daa1109b99a886e98288976d91aaedb654575239639198",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -1038,6 +1046,7 @@
     "l43_sagard_huron.py": "30c62c3cbca0e341f095baff92772f9c85e006db0802c0915716ed16c2cc6697",
     "l44_hawaiian_alii_letters.py": "2a6ff0790adcea48af52a958b0c95c2b6b575c40551ed5bab5a93634dde8b8c5",
     "n65_digitizing_vietnam_nom.py": "1d19c2a1c2666f2cd56691257e3ffa57da893fc8afc1a693397848539d89464d",
-    "n66_ro_wikisource_print.py": "5bfc3cd3817c74393a587d7f4b1802cf66cc4c8ba20443e807ec11c16456d007"
+    "n66_ro_wikisource_print.py": "5bfc3cd3817c74393a587d7f4b1802cf66cc4c8ba20443e807ec11c16456d007",
+    "n67_emufi_geez.py": "6bc415138b1b2eb23e88d6c6058f5122431fbf8287758a359bbf424fa5b86a84"
   }
 }

@@ -868,6 +868,13 @@
       "place": "Bucharest, Romania (with Vălenii de Munte imprint)",
       "precision": "regional_anchor",
       "basis": "Thirty-eight double-validated (ProofreadPage quality level 4 / Category:Validat) pages across fifteen distinct pre-1950 public-domain Romanian printed books (1891–1945, 65,599 chars, 960–1280 px wide) drawn from Romanian Wikisource (ro.wikisource.org) and Wikimedia Commons. Thirty-seven of thirty-eight pages are from Bucharest imprints (one page from Nicolae Iorga, America și românii din America, 1930, Vălenii de Munte), so the pin uses Bucharest coordinates (GeoNames 683506)."
+    },
+    "N67": {
+      "lon": 39.04756,
+      "lat": 12.03194,
+      "place": "Lalibela, Ethiopia (with Gondar/Ethiopia)",
+      "precision": "regional_anchor",
+      "basis": "Twenty two-column Classical Ethiopic (Geʼez) parchment manuscript folio sides from the British Library via geezorg/emufi-training-set (commit 205878a7): 11 folios of BL Or 719 (1431–1434, Gadla Qeddus Lālibalā, The Acts of Lālibalā, ff. 7r–12r) and 9 folios of BL Or 699 (1746–1755, Gadlōmu la-qeddusān Baralām wa-Yewāsef, The History of Baralam and Yewasef, ff. 4r–8r). Disjoint from N14 (BL Or 718, Amharic) and N41 (BnF Éth. 616, Amharic). The pin uses Lalibela coordinates (GeoNames 332746) as a regional anchor for the majority manuscript (11/20 pages, Or 719)."
     }
   }
 }
