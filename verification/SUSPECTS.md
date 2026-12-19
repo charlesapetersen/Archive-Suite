@@ -4224,9 +4224,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Settings/SetupProcessEstimate.swift` `hours` (~L76–85); `Views/Settings/SettingsEstimateFooter.swift` `headline` (~L210); `Models/LocalAgentConfig.swift` (~L36, L73–79); `OCR/LocalAgentClient.swift` (~L236–239). Introduced by `346eff0fb` (`W49.proc-s321-verify`), compounded by `7db2a76f4` (`W46.p24-wizard-estimate-receipts`).
 - **Would confirm it:** compute `SetupProcessEstimate.hours` for a subscription route (e.g. `gemini4-hydrogen-app` at `11.47 s/page`) and compare against sequential `concurrencyCap = 1` reading time; also read `SettingsEstimateFooter.headline` for `useLocalAgent = true`.
 - **Would clear it:** `SetupProcessEstimate.hours` and `SettingsEstimateFooter` copy match the live `effectiveConcurrencyCap` (concurrency 1 unless/until an explicit setting enables 2).
-- **Status:** `open` · `W49.proc-s354-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s354-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s354-verify (Claude Opus 5.5) — confirmed failing-first: a new `SettingsSheetTestDriver` check estimated 1.59 h of subscription reading for 1,000 pages at 11.47 s/page against 3.19 h sequential. Fixed: `SetupProcessEstimate.hours` divides by `LocalAgentConfig.defaultConcurrencyCap` (1); the footer says "one page at a time" and the Advanced workers row "1, set by the CLI cap". The check then passes.
 
 ### S-355 · `LocalAgentDiscovery.directoryCache` is non-observable on Finder launch, and `OCRRetrySheet` async scan overwrites an explicit “Original reader” pick
 

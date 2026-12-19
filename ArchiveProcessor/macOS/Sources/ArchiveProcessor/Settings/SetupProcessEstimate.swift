@@ -74,14 +74,16 @@ struct SetupProcessEstimate {
                                         readSeconds: readSeconds, table: table, models: models,
                                         visionShare: visionShare)
         case .subscription, .cloudAPI:
-            // The comparison table uses three overlapping requests. The subscription CLI limits
-            // in-flight OCR to two. Keep the local filing component separate from network time.
-            seconds = (mode == .subscription ? readSeconds * 1.5 : readSeconds) + pages * Self.visionOutputSeconds
+            // The comparison table uses three overlapping requests. The subscription CLI reads
+            // `LocalAgentConfig.defaultConcurrencyCap` pages at a time (S-354). Keep the local filing
+            // component separate from network time.
+            let cliCalls = Double(LocalAgentConfig.defaultConcurrencyCap)
+            seconds = (mode == .subscription ? readSeconds * 3 / cliCalls : readSeconds) + pages * Self.visionOutputSeconds
             if features.groupsDocuments {
                 // Use the measured gateway date path as a proxy for the document metadata pass.
                 // Provider latency and which fields run will vary.
                 let metadataSeconds = table.stage("dating")?.route("gemini3.7-flash-route")?.secondsPerUnit ?? 5.64
-                seconds += documents * metadataSeconds / (mode == .subscription ? 2 : 3)
+                seconds += documents * metadataSeconds / (mode == .subscription ? cliCalls : 3)
                 if mode == .subscription, let tool, pages > 1 {
                     // Gemini adds no grouping time: the app's Gemini grouping voter needs an API key
                     // (`RunSegmentation` route(for: .gemini)), so a plan reached only through `agy` proposes no groups

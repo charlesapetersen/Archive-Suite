@@ -1321,6 +1321,17 @@ enum SettingsSheetTestDriver {
                   && abs(wizardVisionHours - footerVisionHours) < 1e-9
                   && footerVisionHours > 0.5)
 
+            // S-354: the subscription CLI reads one page at a time (LocalAgentConfig's default cap), so the wizard's
+            // subscription reading time is the route's full per-page time, not the comparison table's three-at-once hours.
+            let tableReadHours = 1000 * 11.47 / 3 / 3600   // SettingsSolver.hours for a `.plan` route at 11.47 s/page
+            let subscriptionHours = SetupProcessEstimate(features: .off, visionWorkers: 6, chip: "Apple M3 Pro")
+                .hours(readerHours: tableReadHours, mode: .subscription, tool: .claude, answers: s310Answers,
+                       table: table, models: [])
+            let subscriptionReadHours = subscriptionHours - 1000 * SetupProcessEstimate.visionOutputSeconds / 3600
+            let sequentialHours = 1000 * 11.47 / Double(LocalAgentConfig(tool: .claude).effectiveConcurrencyCap) / 3600
+            check("S-354 subscription reading time follows the CLI's one-page-at-a-time cap (got \(String(format: "%.2f", subscriptionReadHours))h, want \(String(format: "%.2f", sequentialHours))h)",
+                  abs(subscriptionReadHours - sequentialHours) < 1e-6)
+
             // S-315: Review cards derive from the selected/frontier plan so figures never disagree.
             var mixedAnswers = s310Answers
             mixedAnswers.mix = ["handwritten": 0.5, "typewritten": 0.5]

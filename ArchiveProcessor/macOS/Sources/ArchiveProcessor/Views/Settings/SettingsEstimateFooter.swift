@@ -207,7 +207,7 @@ struct SettingsEstimateFooter: View {
         if useLocalAgent {
             return claudeUsage.costHeadline(binary: localAgentBinary, tool: localAgentTool) + " "
                 + claudeUsage.costDetail(binary: localAgentBinary, tool: localAgentTool)
-                + " Runs one CLI agent turn per page, at most two pages at a time."
+                + " Runs one CLI agent turn per page, " + LocalAgentConfig.pacingPhrase + "."
         }
         if !useGateway, selectedProvider == .openrouter, openRouterPricesRead >= 0, OpenRouterRoute.isUnpriced(selectedModel) {
             return OpenRouterRoute.unpricedEstimateMessage

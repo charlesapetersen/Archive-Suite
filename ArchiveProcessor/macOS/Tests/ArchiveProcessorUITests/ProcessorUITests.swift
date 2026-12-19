@@ -940,12 +940,12 @@ final class ProcessorUITests: XCTestCase {
                       "the Local CLI Agent must say batch mode is not used: \(renderedText(of: batchReason))")
         XCTAssertFalse(element("ap.settings.batchMode").isEnabled, "the Local CLI Agent must not offer batch mode")
         XCTAssertTrue(app.showSettingsPanel("Advanced"))
-        XCTAssertTrue(renderedText(of: element("ap.settings.ocrWorkersFixed")).contains("At most 2"),
+        XCTAssertTrue(renderedText(of: element("ap.settings.ocrWorkersFixed")).hasPrefix("1, set by the CLI cap"),
                       "the Local CLI Agent's worker row must match its cap")
         scrollUntilHittable(element("ap.settings.ocrWorkersFixed"), in: settings)
         attachScreenshot("processor-settings-local-cli-backend-match")
         XCTAssertTrue(app.showSettingsPanel("Processing"))
-        XCTAssertTrue(renderedText(of: element("ap.settings.costPane")).contains("at most two pages at a time"),
+        XCTAssertTrue(renderedText(of: element("ap.settings.costPane")).contains("one page at a time"),
                       "the pacing pane must state the same cap")
 
         chooseBackend("Direct API", in: settings)

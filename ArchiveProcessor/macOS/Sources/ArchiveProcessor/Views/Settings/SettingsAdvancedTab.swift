@@ -558,14 +558,14 @@ struct SettingsAdvancedTab: View {
         }
     }
 
-    /// Apple Vision sizes its workers from the Mac's performance cores and the Local Agent never runs more than two CLI
-    /// calls at once, so neither reads the stepper; show what the run will use.
+    /// Apple Vision sizes its workers from the Mac's performance cores and the Local Agent runs
+    /// `LocalAgentConfig.defaultConcurrencyCap` CLI calls at once, so neither reads the stepper; show what the run will use.
     @ViewBuilder private var workersRow: some View {
         if useAppleVision {
             LabeledContent("Parallel OCR workers", value: "\(VisionClient.recommendedConcurrency), one per performance core")
                 .accessibilityIdentifier("ap.settings.ocrWorkersFixed")
         } else if useLocalAgent {
-            LabeledContent("Parallel OCR workers", value: "At most 2, set by the CLI cap")
+            LabeledContent("Parallel OCR workers", value: "\(LocalAgentConfig.defaultConcurrencyCap), set by the CLI cap")
                 .accessibilityIdentifier("ap.settings.ocrWorkersFixed")
         } else {
             HStack {

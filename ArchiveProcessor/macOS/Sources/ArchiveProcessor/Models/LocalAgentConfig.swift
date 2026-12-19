@@ -33,7 +33,15 @@ struct LocalAgentConfig: Codable, Equatable, Sendable {
         case tool, binaryPath, modelOverride, concurrencyCap
     }
 
-    init(tool: LocalAgentTool, binaryPath: String = "", modelOverride: String? = nil, concurrencyCap: Int = 1) {
+    /// The cap every app-built config uses: no setting raises it, so estimates and pacing copy read this (S-354).
+    static let defaultConcurrencyCap = 1
+    /// "one page at a time", for copy that states the cap.
+    static var pacingPhrase: String {
+        defaultConcurrencyCap == 1 ? "one page at a time" : "at most \(defaultConcurrencyCap) pages at a time"
+    }
+
+    init(tool: LocalAgentTool, binaryPath: String = "", modelOverride: String? = nil,
+         concurrencyCap: Int = LocalAgentConfig.defaultConcurrencyCap) {
         self.tool = tool
         self.binaryPath = binaryPath
         self.modelOverride = modelOverride
