@@ -1083,10 +1083,10 @@ class PublicPageTests(unittest.TestCase):
         we = panel["public"]["world_era"]
         by_id = {it["id"]: it for it in we["items"]}
         # Strata whose only >=85/within-5 local score comes from unshipped open-weight models must be open_ready.
-        for sid in ("N5", "N6", "E2", "E12", "E15", "N22", "N39"):
+        for sid in ("N5", "N6", "E2", "E12", "E15", "N22"):
             self.assertEqual(by_id[sid]["verdict"], "open_ready", f"{sid} should be open_ready, not local_ready")
         # Strata where a Processor-offered local reader meets the bar remain local_ready.
-        for sid in ("L1", "E4a", "E6", "E7", "E8", "E17", "E18", "L10", "L14", "L24", "L26", "L36", "N7", "N11"):
+        for sid in ("L1", "E4a", "E6", "E7", "E8", "E17", "E18", "L10", "L14", "L24", "L26", "L36", "N7", "N11", "N39"):
             self.assertEqual(by_id[sid]["verdict"], "local_ready", f"{sid} should be local_ready")
             self.assertIsNotNone(by_id[sid]["best_app_local"])
         # Filter and legend labels must match in both site and public global templates.
