@@ -31,10 +31,12 @@ public struct PDFChildBudget {
 
     /// Starts a configured process whose output goes to regular files or the null device.
     /// Waiting for a pipe's EOF instead could strand the caller behind a child or a descendant.
-    public func run(_ process: Process) throws {
+    /// `onLaunch` sees the child as soon as it is running (to adopt it on a `RunControl`).
+    public func run(_ process: Process, onLaunch: (Process) -> Void = { _ in }) throws {
         try check()
         try process.run()
         let group = Runner.processGroup(of: process)
+        onLaunch(process)
         do {
             while process.isRunning {
                 try check()
@@ -76,7 +78,7 @@ public struct PDFChildBudget {
         process.standardInput = FileHandle.nullDevice
 
         if let budget {
-            try budget.run(process)
+            try budget.run(process, onLaunch: register)
         } else {
             try process.run()
             register(process)

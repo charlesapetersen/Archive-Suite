@@ -4056,9 +4056,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/ContentView.swift` (~L300–305, L362–389); `Views/OCRView.swift` `controlPanel` (~L997–1004); `Views/ScannedPDF/ScannedPDFView.swift` `bottomActionBar` (~L409–413). Introduced by `f18e56d18` (with unguarded `OCRView` receivers from `f903bbdd1`).
 - **Would confirm it:** switch to `Scanned PDFs`, invoke `Processing ▸ Setup Wizard…` (opens `SettingsAdvisorSheet`), press `⌘⌥P` (changes `selectedProvider`), and start a Scanned PDFs run then press `⌘.` (does not cancel).
 - **Would clear it:** `OCRView` receivers check `isActive && !isInReviewMode && !isReviewWindowOpen`, `ContentView` guards `cycleProviderRequested` on `workspace == .archivalPhotos`, and `ScannedPDFView` handles the file/processing/setup menu notifications when `isActive`.
-- **Status:** `open` · `W49.proc-s340-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s340-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s340-verify (Claude Opus 5.5) — confirmed failing-first in the Tart VM: `ScannedPDFViewUITests.testMenuCommandsActOnScannedPDFs` on unpatched code failed at step 1 (Processing ▸ Setup Wizard… in Scanned PDFs did not open the Scanned PDFs wizard). Fixed: `OCRView` takes `inArchivalPhotos` and its Setup Wizard / Import Institutional Compute receivers stand down in Scanned PDFs (still answering from Live Capture); `ContentView`'s ⌘⌥P cycles only in Archival Photos; `ScannedPDFView` answers ⌘R, ⌘., ⌘O, ⇧⌘O and Setup Wizard… while shown, each only when its button is on screen and enabled with no sheet up. The same test passed on the patched build (Setup Wizard… opens the Scanned PDFs wizard, ⌘O adds the sample, ⌘R starts and ⌘. stops the run).
 
 ### S-341 · `ProcessorAppDelegate` ignores active `ScannedPDFProcessor` runs at quit, `ScannedPDFSpreads` does not adopt `qpdf` on `control`, and switching to Archival Photos mid-run fires sheets from a `.disabled(true)` hidden view
 
@@ -4067,9 +4068,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/ProcessorAppDelegate.swift` `applicationWillTerminate` / `runsAllowQuit` (~L56–126); `OCR/ScannedPDF/ScannedPDFProcessor.swift` `start` / `cancel` (~L126–141); `OCR/ScannedPDF/ScannedPDFSpreads.swift` `writeSplitCopy` (~L201–208); `ContentView.swift` (~L376–389). Introduced by `d4969a9da`, `0769df3eb`, `f18e56d18`.
 - **Would confirm it:** start a `ScannedPDFProcessor` run on a scratch PDF and test `applicationShouldTerminate` / `applicationWillTerminate` (returns `.terminateNow` with no prompt and leaves child processes/staging dirs), and switch workspace mid-run before a digital-text/spread prompt fires.
 - **Would clear it:** active `ScannedPDFProcessor` instances register for quit prompt + synchronous `cancel()` (including `qpdf` process-group termination in `ScannedPDFSpreads`), and interactive Scanned PDFs prompts switch workspace or present outside `.disabled(!pdfsActive)`.
-- **Status:** `open` · `W49.proc-s340-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s340-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s340-verify (Claude Opus 5.5) — confirmed by reading (`runsAllowQuit` consulted only `OCRProcessor.processorsStillRunning`; `RunControl.cancelAll` is compiled out under `SWIFT_PACKAGE`) and failing-first for (2): `ScannedPDFQuitTests.testBudgetedChildIsAdoptedSoCancelStopsIt` on the old `budget.capture(process)` path left the child running its full 31 s after `control.cancel()` (exit, not signal). The root cause was wider: `PDFChildBudget`'s static capture ignored `register` whenever a budget was given, so budgeted JBIG2/qpdf children were never adopted. Fixed: `PDFChildBudget.run(_:onLaunch:)` adopts after launch, new `capture(_:adoptingOn:)` used for `ScannedPDFSpreads.writeSplitCopy`'s qpdf; `ScannedPDFProcessor` keeps a weak list registry, and a quit during a run asks ("Stop and Quit"), cancels, waits up to 10 s for the run to wind down (staging and split copy removed), then quits; `applicationWillTerminate` cancels any run left; run prompts present only while Scanned PDFs is shown and a prompt asked while hidden brings the mode back (unless an Archival Photos sheet is up); a dismissal caused by leaving the mode does not answer the prompt. Unit tests `ScannedPDFQuitTests` 3/3.
 
 ### S-342 · Dead `Photographed pages` picker, Apple-Vision-only `languageCorrection` UI & checkpoint fingerprint, and 9 PDF-only controls shown in `Extract text` mode
 

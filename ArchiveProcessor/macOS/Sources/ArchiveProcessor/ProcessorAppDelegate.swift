@@ -6,6 +6,9 @@ import ArchiveCoreUI
 /// that moment, which would be read (and paid for) again. So it offers to wait for them first.
 final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
     private var navigationMonitor: Any?
+    /// Set as the Scanned PDFs runs a confirmed quit stopped have ended; the quit asked again then goes ahead without
+    /// asking about them or the waiting queue a second time. Read once, by that quit.
+    @MainActor private var scannedPDFQuitConfirmed = false
 #if DEBUG
     nonisolated static var launchesWindowlessTest: Bool {
         LocalModelsTestDriver.isWindowlessLaunch || ProcessFilesTestDriver.isWindowlessSmokeLaunch || USBMuxBridgeTestDriver.AOA.requested
@@ -61,6 +64,9 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
         ManagedGemma.shared.stop()
         LocalModelSupervisor.shared.stopAll()
         LocalAgentClient.stopAllRunningProcesses(shuttingDown: true)
+        // S-341: a Scanned PDFs run that is still going (a Files run's Quit Now, or a wait that ran out) stops its
+        // children now; `RunControl.cancelAll` is compiled out of the VisionOCRKit package.
+        MainActor.assumeIsolated { ScannedPDFProcessor.running.forEach { $0.cancel() } }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
@@ -71,13 +77,20 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
 
     @MainActor
     private func runsAllowQuit(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let scannedPDFsConfirmed = scannedPDFQuitConfirmed
+        scannedPDFQuitConfirmed = false
         if OCRProcessor.quitApproved { return .terminateNow }
         let running = OCRProcessor.processorsStillRunning
 #if DEBUG
         // A headless test launch has no one to answer; its scripts end it with a signal anyway.
         if ProcessInfo.processInfo.environment["ARCHIVEPROC_HEADLESS"] == "1" { return .terminateNow }
 #endif
-        guard !running.isEmpty else { return terminateWithWaitingQueue() }
+        guard !running.isEmpty else {
+            if scannedPDFsConfirmed { return .terminateNow }
+            // A Stop and Quit already under way quits once its runs have ended.
+            if ScannedPDFProcessor.isStoppingForQuit { return .terminateCancel }
+            return ScannedPDFProcessor.running.isEmpty ? terminateWithWaitingQueue() : askToStopScannedPDFRuns()
+        }
         let canWait = running.allSatisfy(\.ocrPhaseActive)
         let alert = NSAlert()
         alert.messageText = "A run is still processing files"
@@ -123,6 +136,27 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
         default:
             return .terminateCancel
         }
+    }
+
+    /// S-341: a quit while Scanned PDFs works. Quitting at once would orphan its children (Vision OCR's reader, jbig2,
+    /// qpdf) and leave its staging folder and split copy behind, so Quit stops the run, waits for it to clean up, and
+    /// then quits.
+    @MainActor private func askToStopScannedPDFRuns() -> NSApplication.TerminateReply {
+        let alert = NSAlert()
+        alert.messageText = "Scanned PDFs are still being processed"
+        alert.informativeText = "Finished files are kept. Quitting stops the file being written now, and nothing is "
+            + "saved for it; if its pages were recorded, Scanned PDFs offers to resume it after you open the app again."
+        if let queued = Self.waitingQueueNote { alert.informativeText += "\n\n" + queued }
+        alert.addButton(withTitle: "Stop and Quit")
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
+        // Asked again once the runs have ended (or the wait ran out), so a Files run started meanwhile and Manual
+        // Review's pending save still have their say; willTerminate stops any run still going.
+        ScannedPDFProcessor.stopAllForQuit { [weak self] _ in
+            self?.scannedPDFQuitConfirmed = true
+            NSApp.terminate(nil)
+        }
+        return .terminateCancel
     }
 
     /// The batches waiting in all windows, with any save warning.

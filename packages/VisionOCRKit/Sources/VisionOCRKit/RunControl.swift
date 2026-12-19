@@ -196,3 +196,14 @@ public final class RunControl: @unchecked Sendable {
         }
     }
 }
+
+// Here rather than in PDFChildBudget.swift, which the recognition helper compiles without this file.
+extension PDFChildBudget {
+    /// `capture(_:)` with the child adopted on `control` while it runs, so Cancel, or a quit, stops it at once rather
+    /// than leaving it to this budget's next poll (S-341: the poll dies with the app, the child does not).
+    public func capture(_ process: Process, adoptingOn control: RunControl) throws -> (out: Data, err: Data) {
+        try control.adopting { adopt in
+            try Self.capture(process, stdout: true, stderr: true, budget: self, register: adopt)
+        }
+    }
+}

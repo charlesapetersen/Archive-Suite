@@ -7,6 +7,18 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
 - **Annotations on rotated pages:** When *Keep highlights and notes* (`preserveAnnotations`) is enabled in Scanned PDFs mode, `Annotations.transplant` refuses PDFs carrying copiable marks on rotated pages (and split facing-page spreads carrying copiable marks) rather than risking silent misplacement (accepted: owner decision 2026-12-17, deferred to 2.0; `W52.proc-pdf-closeout`).
 - **Direct Zotero library sweep / attachment replacement:** Scanned PDFs mode writes outputs beside originals or into a chosen folder without modifying Zotero's storage directly (queued: W49.zotero-library-sweep).
 
+## FIXED (2026-12-18) — Scanned PDFs: Archival Photos menu commands, quitting mid-run and hidden run prompts
+
+- In Scanned PDFs, Processing ▸ Setup Wizard… opened Archival Photos' setup questions, Import Institutional Compute
+  Text… opened its folder picker and ⌘⌥P changed its provider, while ⌘R, ⌘., ⌘O and ⇧⌘O did nothing; quitting
+  mid-run quit at once, leaving Vision OCR's reader, jbig2 and qpdf running and the staging folder behind; a run's
+  question could appear over Archival Photos from the hidden view (S-340, S-341). Fixed by `W49.proc-s340-verify`:
+  the menus act on the mode shown, a quit asks, stops the run and waits for it to clean up, budgeted children are
+  adopted on the run's control, and run questions show only in Scanned PDFs (bringing it back when asked).
+- Left over: Import Institutional Compute Text… stays enabled but does nothing in Scanned PDFs; a quit while a Files
+  run and a Scanned PDFs run both work stops the Scanned PDFs run without waiting for its cleanup; a question asked
+  while an Archival Photos sheet is up waits unseen until Scanned PDFs is opened. (queued: W49.proc-s340-residuals)
+
 ## FIXED (2026-12-18) — Scanned PDFs mode cannot resume a file the built-in reader was reading
 
 - Built-in reader runs without the multi-file helper (`useHelper == false`: single-file, concurrency-1, or

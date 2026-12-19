@@ -12,6 +12,9 @@ struct OCRView: View {
     @ObservedObject var processor: OCRProcessor
     @ObservedObject var capture: CaptureSession
     let isActive: Bool
+    /// False while Scanned PDFs is shown: this view stays mounted underneath, and the menu commands it answers even
+    /// from Live Capture (Setup Wizard…, Import Institutional Compute Text…) are then Scanned PDFs' to handle (S-340).
+    let inArchivalPhotos: Bool
 
     // Persisted via @AppStorage (UserDefaults)
     @AppStorage(DefaultsKeys.hideSetupWizardCard) private var hideSetupWizardCard = false
@@ -278,8 +281,9 @@ struct OCRView: View {
     @ObservedObject private var settingsStore = SettingsLayerStore.shared
     private var localAI = LocalAIObservation()
 
-    init(processor: OCRProcessor, capture: CaptureSession, isActive: Bool = true) {
+    init(processor: OCRProcessor, capture: CaptureSession, isActive: Bool = true, inArchivalPhotos: Bool = true) {
         self.isActive = isActive
+        self.inArchivalPhotos = inArchivalPhotos
         _processor = ObservedObject(wrappedValue: processor)
         _capture = ObservedObject(wrappedValue: capture)
 #if DEBUG
@@ -995,11 +999,11 @@ struct OCRView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .importInstitutionalComputeRequested)) { _ in
-            guard !SheetGuard.sheetIsUp, !processor.isProcessing, !isImportingClusterText else { return }
+            guard inArchivalPhotos, !SheetGuard.sheetIsUp, !processor.isProcessing, !isImportingClusterText else { return }
             pickInstitutionalComputeFolder()
         }
         .onReceive(NotificationCenter.default.publisher(for: .openAdvisorRequested)) { _ in
-            guard !SheetGuard.sheetIsUp, !processor.isProcessing else { return }
+            guard inArchivalPhotos, !SheetGuard.sheetIsUp, !processor.isProcessing else { return }
             collectionInterview = outputDirectory.map { .collection($0) } ?? .general
         }
     }

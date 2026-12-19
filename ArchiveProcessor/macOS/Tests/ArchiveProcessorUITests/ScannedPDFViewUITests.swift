@@ -139,6 +139,59 @@ final class ScannedPDFViewUITests: XCTestCase {
         XCTAssertTrue(label(element(app, "ap.scannedPDF.fileCount")).contains("1 PDF"))
     }
 
+    /// W49.proc-s340-verify (S-340): in Scanned PDFs the menu commands act on this mode, not the hidden Archival Photos
+    /// view: Processing ▸ Setup Wizard… opens the Scanned PDFs wizard, File ▸ Add Files… (⌘O) adds a PDF here, and
+    /// ⌘R starts the run and ⌘. stops it.
+    func testMenuCommandsActOnScannedPDFs() throws {
+        let app = launch(reset: true)
+        defer { app.terminate() }
+
+        let workspacePicker = element(app, "ap.workspace.picker")
+        XCTAssertTrue(workspacePicker.waitForExistence(timeout: 30), app.debugDescription)
+        workspacePicker.radioButtons["Scanned PDFs"].firstMatch.click()
+        let wizard = element(app, "ap.scannedPDF.wizard")
+        XCTAssertTrue(wizard.waitForExistence(timeout: 15), app.debugDescription)
+        element(app, "ap.scannedPDF.wizard.next").click()
+        element(app, "ap.scannedPDF.wizard.next").click()
+        element(app, "ap.scannedPDF.wizard.done").click()
+        XCTAssertTrue(wizard.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(element(app, "ap.scannedPDF.view").waitForExistence(timeout: 10), app.debugDescription)
+
+        // 1. Processing ▸ Setup Wizard… opens this mode's wizard, not Archival Photos' setup questions.
+        let processing = app.menuBars.menuBarItems["Processing"]
+        XCTAssertTrue(processing.waitForExistence(timeout: 10), app.debugDescription)
+        processing.click()
+        let setupItem = app.menuBars.menuItems["Setup Wizard\u{2026}"]
+        XCTAssertTrue(setupItem.waitForExistence(timeout: 5), app.debugDescription)
+        setupItem.click()
+        XCTAssertTrue(wizard.waitForExistence(timeout: 10),
+                      "Setup Wizard… in Scanned PDFs opens the Scanned PDFs wizard\n" + app.debugDescription)
+        takeShot(app, name: "s340-1-setup-wizard-menu")
+        element(app, "ap.scannedPDF.wizard.cancel").click()
+        XCTAssertTrue(wizard.waitForNonExistence(timeout: 10))
+
+        // 2. ⌘O adds a PDF to this list (intercepted by -APUITestScannedPDFSample).
+        app.typeKey("o", modifierFlags: .command)
+        let fileCount = element(app, "ap.scannedPDF.fileCount")
+        XCTAssertTrue(fileCount.waitForExistence(timeout: 10), "⌘O adds a PDF in Scanned PDFs\n" + app.debugDescription)
+        XCTAssertTrue(label(fileCount).contains("1 PDF"), label(fileCount))
+        takeShot(app, name: "s340-2-add-files-shortcut")
+
+        // 3. ⌘R starts the run; ⌘. stops it, unless it has already finished.
+        app.typeKey("r", modifierFlags: .command)
+        let cancel = element(app, "ap.scannedPDF.cancel")
+        let start = element(app, "ap.scannedPDF.start")
+        let started = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in cancel.exists || app.staticTexts["Cancelled"].exists
+                || app.staticTexts["Done"].exists || !start.exists || !start.isEnabled }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [started], timeout: 10), .completed, "⌘R starts the run\n" + app.debugDescription)
+        if cancel.exists {
+            app.typeKey(".", modifierFlags: .command)
+            XCTAssertTrue(cancel.waitForNonExistence(timeout: 60), "⌘. stops the run\n" + app.debugDescription)
+        }
+        takeShot(app, name: "s340-3-run-shortcuts")
+    }
+
     /// W49.proc-s337-verify (S-339): a locked PDF's password applies as typed, so clicking Start without pressing Return
     /// uses it; focusing and leaving the field untouched keeps the password question; Retry Failed is unavailable
     /// with no output folder, like Start.

@@ -14,6 +14,8 @@ struct ScannedPDFView: View {
     @Binding var settings: ScannedPDFSettings
     let isActive: Bool
     let onOpenSetup: () -> Void
+    /// Asked to bring this mode on screen when a run needs an answer while Archival Photos is shown.
+    var onNeedsAttention: () -> Void = {}
 
     @State private var keyed: Set<LLMProvider> = []
     @State private var isDropTargeted = false
@@ -71,6 +73,37 @@ struct ScannedPDFView: View {
     }
 
     var body: some View {
+        answeringMenuCommands(modeContent)
+    }
+
+    /// The Processing and File menus act on this mode while it is shown (S-340), each only when its button here is on
+    /// screen and enabled, with no sheet over it, as in Process Files (W40.fix-suite-shortcuts). Apart from `modeContent`
+    /// so the type checker takes the two chains one at a time.
+    private func answeringMenuCommands(_ content: some View) -> some View {
+        content
+        .onReceive(NotificationCenter.default.publisher(for: .startProcessingRequested)) { _ in
+            guard isActive, !TextEditingGuard.isEditingText, !SheetGuard.sheetIsUp, canStart else { return }
+            processor.start(settings: settings)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .stopProcessingRequested)) { _ in
+            guard isActive, !TextEditingGuard.isEditingText, !SheetGuard.sheetIsUp, processor.isRunning else { return }
+            processor.cancel()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .addFilesRequested)) { _ in
+            guard isActive, !SheetGuard.sheetIsUp, !processor.isRunning else { return }
+            chooseFiles()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .chooseOutputFolderRequested)) { _ in
+            guard isActive, !SheetGuard.sheetIsUp, !processor.isRunning, !settings.besideOriginal else { return }
+            chooseOutputFolder()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .openAdvisorRequested)) { _ in
+            guard isActive, !SheetGuard.sheetIsUp, !processor.isRunning else { return }
+            onOpenSetup()
+        }
+    }
+
+    private var modeContent: some View {
         VStack(spacing: 0) {
             topControlBar
             Divider()
@@ -131,13 +164,15 @@ struct ScannedPDFView: View {
         .onChange(of: processor.ignored) { _, ignored in
             if !ignored.isEmpty { dismissedIgnored = false }
         }
-        .sheet(item: $digitalTextPrompt.item, onDismiss: {
-            digitalTextPrompt.didDismiss()
+        // Presented only while this mode is on screen (S-341): hidden, the question waits, and leaving this mode with it
+        // up does not answer it; it comes back on return. Only a choice, or the sheet's own Escape, answers it.
+        .sheet(item: shownWhileActive($digitalTextPrompt.item), onDismiss: {
+            if digitalTextPrompt.item == nil { digitalTextPrompt.didDismiss() }
         }) { job in
             digitalTextSheet(for: job)
         }
-        .sheet(item: $spreadPrompt.item, onDismiss: {
-            spreadPrompt.didDismiss()
+        .sheet(item: shownWhileActive($spreadPrompt.item), onDismiss: {
+            if spreadPrompt.item == nil { spreadPrompt.didDismiss() }
         }) { proposal in
             FacingSpreadReviewView(proposal: proposal) { choice in
                 spreadPrompt.choose(choice)
@@ -476,6 +511,12 @@ struct ScannedPDFView: View {
         .frame(width: 460)
     }
 
+    /// `item` while this mode is on screen, else nil; a nil set (the sheet's Escape) still reaches `item`.
+    private func shownWhileActive<Item>(_ item: Binding<Item?>) -> Binding<Item?> {
+        // Hidden, a nil written back as SwiftUI closes the sheet is not the user's Escape, so it does not reach `item`.
+        Binding(get: { isActive ? item.wrappedValue : nil }, set: { if isActive || $0 != nil { item.wrappedValue = $0 } })
+    }
+
     private func resolveDigitalText(_ choice: ScannedPDFProcessor.DigitalTextChoice) {
         digitalTextPrompt.choose(choice)
     }
@@ -485,8 +526,10 @@ struct ScannedPDFView: View {
     private func wireCallbacks() {
         let digitalTextPrompt = digitalTextPrompt
         let spreadPrompt = spreadPrompt
+        let onNeedsAttention = onNeedsAttention
         processor.digitalTextPrompt = { job in
-            await digitalTextPrompt.ask(job)
+            onNeedsAttention()
+            return await digitalTextPrompt.ask(job)
         }
         processor.spreadReview = { job, plan in
             var approved = Set<Int>()
@@ -505,6 +548,7 @@ struct ScannedPDFView: View {
                     crop: spread.crop,
                     isPDFPage: true
                 )
+                onNeedsAttention()
                 let choice = await spreadPrompt.ask(proposal)
                 if Task.isCancelled { break }
                 if choice == .split {

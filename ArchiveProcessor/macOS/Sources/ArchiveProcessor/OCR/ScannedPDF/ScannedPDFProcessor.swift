@@ -95,6 +95,40 @@ final class ScannedPDFProcessor: ObservableObject {
         self.helperAvailable = helperAvailable
         self.reveal = reveal
         self.checkpoints = checkpoints
+        Self.lists.append(WeakList(self))
+    }
+
+    // MARK: Quitting (S-341)
+
+    private final class WeakList {
+        weak var value: ScannedPDFProcessor?
+        init(_ value: ScannedPDFProcessor) { self.value = value }
+    }
+    /// Weak, so a closed window's list is not kept alive for the life of the app.
+    private static var lists: [WeakList] = []
+    /// True from a quit's Stop and Quit until its runs have ended, so a second ⌘Q meanwhile is not asked again.
+    private(set) static var isStoppingForQuit = false
+
+    /// Every list with a run going, for the quit gate.
+    static var running: [ScannedPDFProcessor] {
+        lists.removeAll { $0.value == nil }
+        return lists.compactMap(\.value).filter(\.isRunning)
+    }
+
+    /// Stops every run for a quit, then calls `done` once each has wound down (its staging folder and split copy
+    /// removed, its children stopped), with true, or with false once `timeout` has passed.
+    static func stopAllForQuit(timeout: Duration = .seconds(10), done: @escaping @MainActor (Bool) -> Void) {
+        let runs = running
+        isStoppingForQuit = true
+        runs.forEach { $0.cancel() }
+        Task { @MainActor in
+            let deadline = ContinuousClock.now + timeout
+            while runs.contains(where: \.isRunning), ContinuousClock.now < deadline {
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            isStoppingForQuit = false
+            done(!runs.contains(where: \.isRunning))
+        }
     }
 
     var hasRetryable: Bool { !isRunning && jobs.contains { $0.status.isRetryable } }

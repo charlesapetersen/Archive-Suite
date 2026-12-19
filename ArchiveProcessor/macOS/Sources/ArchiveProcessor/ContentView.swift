@@ -298,9 +298,11 @@ struct ContentView: View {
             mode = .files
         }
         .onReceive(NotificationCenter.default.publisher(for: .cycleProviderRequested)) { _ in
-            // ⌘⌥P: cycle the provider app-wide (works from any tab), but stand down while a text field is
+            // ⌘⌥P: cycle the provider from either Archival Photos tab, but stand down while a text field is
             // being edited so the shortcut never fires mid-typing.
-            guard !TextEditingGuard.isEditingText else { return }
+            // Archival Photos only: Scanned PDFs picks its reader in its own Setup, so the shortcut must not change
+            // this mode's provider unseen from there (S-340).
+            guard workspace == .archivalPhotos, !TextEditingGuard.isEditingText else { return }
             ProviderCycler.advance()
         }
     }
@@ -362,7 +364,8 @@ struct ContentView: View {
                 if (workspace == .archivalPhotos && mode == .files) || hasShownFiles {
                     // Keep the file list and any in-flight intake alive when looking at Live Capture or Scanned PDFs.
                     let filesActive = workspace == .archivalPhotos && mode == .files
-                    OCRView(processor: processor, capture: capture, isActive: filesActive)
+                    OCRView(processor: processor, capture: capture, isActive: filesActive,
+                            inArchivalPhotos: workspace == .archivalPhotos)
                         .opacity(filesActive ? 1 : 0)
                         .accessibilityHidden(!filesActive)
                         .disabled(!filesActive)
@@ -379,7 +382,10 @@ struct ContentView: View {
                         processor: scannedPDFProcessor,
                         settings: $scannedPDFSettings,
                         isActive: pdfsActive,
-                        onOpenSetup: { showsScannedPDFWizard = true }
+                        onOpenSetup: { showsScannedPDFWizard = true },
+                        // A run's question (already selectable text, a facing-page spread) needs this mode on screen:
+                        // a sheet from the hidden, disabled view would appear over Archival Photos (S-341).
+                        onNeedsAttention: { if !SheetGuard.sheetIsUp { workspace = .scannedPDFs } }
                     )
                     .opacity(pdfsActive ? 1 : 0)
                     .accessibilityHidden(!pdfsActive)

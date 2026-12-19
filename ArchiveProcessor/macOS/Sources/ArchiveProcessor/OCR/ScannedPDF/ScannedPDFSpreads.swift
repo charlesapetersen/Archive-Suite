@@ -205,7 +205,8 @@ enum ScannedPDFSpreads {
         process.arguments = ["@" + argFile.path]
         let message: Data
         do {
-            message = try budget.capture(process).err
+            // Adopted on `control`, so Cancel or a quit stops qpdf at once rather than at the budget's next poll (S-341).
+            message = try budget.capture(process, adoptingOn: control).err
         } catch is CancellationError {
             throw CancellationError()
         } catch {
