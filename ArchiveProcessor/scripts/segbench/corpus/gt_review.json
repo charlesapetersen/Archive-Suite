@@ -822,9 +822,18 @@
       "sha256": "383bd19062fc787480713f98dec0f48419b59b4ac3bbb1406bf36b434cc750b3",
       "review_evidence": "28 full single-page scans of 20th-century French archival typescripts (1896-1984) across 7 documented Paris-held works/dossiers from HTR-United/tapuscorpus (CC BY 4.0): bnf_toussaint (11 pp., btv1b10581912k), an_96ap1 (6 pp., AN 96AP/1 dossier 1; dropped FRAN_0150_0005_L-medium overlapping baseline L3), bnf_rapport1984 (4 pp., btv1b53097347b), bnf_troisvagues (3 pp., btv1b52502601r), bljd_dsn (2 pp., BLJD Sorbonne), bnf_jammes (1 p., btv1b10583038c), and bnf_delatre (1 p., btv1b525062185). Visual inspection of 3 pages across 3 sub-corpora confirmed clean diplomatic match with SegmOnto ALTO v4 MainZone lines. Excludes europeana-random-selection (missing URLs), 20130043_87 (tabular recording catalogue), cover page 0_f546b_default, cropped strip 0_4a125_default, and any page with ~~~, _, ^, or bracket markup. Pinned CHURRO-DS cbeaba69 audit: tapuscorpus IS in CHURRO-DS as upstream `tapus` (26/28 retained pages exact image_byte_sha256 hits: 25 train-00049, 1 dev-00000; 2 non-exact SHA pages; 0 intra-draw duplicates across 378 pairs; 0 manifest duplicates after L3 drop; 67,860 heldout perceptual pairs checked). Exclude CHURRO-3B, any CHURRO-DS-trained model, and any Tapuscorpus-trained Kraken model from scoring on E24.",
       "publisher_work": "https://github.com/HTR-United/tapuscorpus"
+    },
+    "N65": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Digitizing Vietnam project (Albert Errickson, Columbia University × Fulbright University Vietnam)",
+      "url_field": "reference_url",
+      "host": "huggingface.co",
+      "sha256": "8386312967e1ab1eec9f79ad150ef066490e8b035d8fd3f102f42d8ab817e615",
+      "review_evidence": "First Chữ Nôm (Hani) stratum in ArchiveOCRBench (se_asia_mainland): 21 clean, high-resolution, watermark-free, standard-Unicode Vietnamese Hán-Nôm woodblock pages (3,757 chars incl. newlines) across 5 works from Aerbote88/nom-ocr-data (pages/train-00000-of-00001.parquet, SHA-256 88d74e66a9d54e9fd2bd77e0617d8ca1cceceb313896669993ec82d927007dc6). CC-BY-4.0 annotations over Columbia/VNPF/NLV scans redistributed with permission (publish_image=false, licence_permits_images=false). Fixed non-text filter excludes Vatican-watermarked low-res thanh-giao-yeu-ly-quoc-ngu-mtr7trnm, requires min(w,h)>=600, len(chars)>=30, 0 uncertain/empty/IDS/ASCII/PUA, and len(raw_no_ws)/len(chars)>=0.90. Visual inspection verified across all 5 kept works plus excluded Vatican scan. Pinned CHURRO-DS cbeaba69 audit: 0/383 passage hits, 0/99,491 image SHA-256 hits, 0/49,140 heldout dev/test perceptual matches, 0/210 intra-draw matches, 0 manifest duplicates. Exclude Kandianguji, Nôm Na Việt, and nom-ocr-data-trained models from scoring on N65.",
+      "publisher_work": "https://huggingface.co/datasets/Aerbote88/nom-ocr-data"
     }
   },
-  "readme_sha256": "676c3eb5b5012106de126ef622994143ca5e287848a9c6124ee38d8f4c7da987",
+  "readme_sha256": "7ef48561a71e36df8f712bf79a76ea81a4f28718c6b0c5b5b287eb5aa27c5e1c",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -1019,6 +1028,7 @@
     "n64_geniza_hebrew_aramaic.py": "98c281c5102cff0f1079b9307c20487eb1ce1a9555242e9bbbffc7fb1877a709",
     "e23_fondue_es_print.py": "47845d7316ae26305a9f66987d8e562bdc2b4b4878cb769f2bc4b7368d32df41",
     "l43_sagard_huron.py": "30c62c3cbca0e341f095baff92772f9c85e006db0802c0915716ed16c2cc6697",
-    "l44_hawaiian_alii_letters.py": "2a6ff0790adcea48af52a958b0c95c2b6b575c40551ed5bab5a93634dde8b8c5"
+    "l44_hawaiian_alii_letters.py": "2a6ff0790adcea48af52a958b0c95c2b6b575c40551ed5bab5a93634dde8b8c5",
+    "n65_digitizing_vietnam_nom.py": "618be06f9a8289228db2d54088fa3822482e058028554adc552889cb5d6c9cef"
   }
 }

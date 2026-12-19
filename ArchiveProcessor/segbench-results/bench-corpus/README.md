@@ -3234,3 +3234,51 @@ Pinned CHURRO-DS `cbeaba69` audit (`e24-tapuscorpus-churro-audit.json`, 107 shar
 **Exclude `CHURRO-3B`, any CHURRO-DS-trained model, and any Tapuscorpus-trained Kraken model from scoring on `E24`.**
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-e24-tapuscorpus-freeze.md).
+
+### N65 — Vietnamese Hán-Nôm woodblock imprints (`Aerbote88/nom-ocr-data`)
+
+Twenty-one clean, high-resolution, watermark-free, standard-Unicode Vietnamese
+Hán-Nôm (`vie`, `Hani` / Chữ Nôm) woodblock pages (3,757 reference characters
+incl. newlines) across five works from
+[`Aerbote88/nom-ocr-data`](https://huggingface.co/datasets/Aerbote88/nom-ocr-data)
+(Digitizing Vietnam project, Columbia University × Fulbright University Vietnam;
+`pages/train-00000-of-00001.parquet`, SHA-256
+`88d74e66a9d54e9fd2bd77e0617d8ca1cceceb313896669993ec82d927007dc6`):
+
+- `bao-xich-tien-ngam-molosajc`: **7 pages** (pp. 1, 2, 3, 4, 6, 9, 11; NLV `R.1954`, colophon `龍飛辛丑冬`, c. 1901)
+- `chieu-quan-tan-truyen-momaux37`: **1 page** (p. 1; colophon `啓定癸亥夏`, 1923)
+- `co-chau-phat-ban-hanh-mpckmzer`: **7 pages** (pp. 1, 4, 8, 10, 14, 21, 22)
+- `huong-son-quan-the-am-chan-kinh-tan-dich-mtppsqf5`: **3 pages** (pp. 2, 3, 4)
+- `lac-thien-quoc-am-chan-kinh-mozyhxsd`: **3 pages** (pp. 1, 5, 6; colophon `皇朝成泰乙巳年六月望降著`, 1905)
+
+Fixed non-text filter: exclude `thanh-giao-yeu-ly-quoc-ngu-mtr7trnm` (260×413 px
+scans with Biblioteca Apostolica Vaticana watermarks), require
+`min(width, height) >= 600` px, `len(chars) >= 30`, zero `uncertain` chars, zero
+empty labels, zero IDS placeholders (`ids` field or U+2FF0–U+2FFF), zero ASCII
+letters, zero PUA codepoints (U+E000–U+F8FF, U+F0000–U+10FFFF), and
+`len(raw_text_no_ws) / len(chars) >= 0.90` (drops interlinear commentary pages
+where `raw_text` omits commentary). Reading order is traditional right-to-left,
+top-to-bottom vertical columns, omitting narrow center-fold binding/running-title
+strips on double-folio spreads. Draw digest
+`8386312967e1ab1eec9f79ad150ef066490e8b035d8fd3f102f42d8ab817e615`.
+
+Annotations are **CC-BY-4.0** (credit: Albert Errickson, Digitizing Vietnam);
+source scans come from Columbia University Libraries' Hán-Nôm Sino-Vietnamese
+Digital Collection (VNPF 1999–2018 / National Library of Vietnam), redistributed
+with permission; `publish_image: false` and `licence_permits_images: false` are
+set conservatively. Not a CHURRO-DS upstream corpus; the pinned CHURRO-DS
+`cbeaba69` audit record is `n65-nom-ocr-churro-audit.json` (0/383 passage hits,
+0/99,491 image SHA-256 hits, 0/49,140 heldout dev/test perceptual matches,
+0/210 intra-draw matches, 0 manifest duplicates; 14 substring hits on `vnpf` in
+`nomnaocr/Pages_nlvnpf-0059-*` and 1 text identifier hit, with zero overlap).
+Because labels are human-corrected from Kandianguji and Nôm Na Việt first-pass
+OCR, exclude Kandianguji, Nôm Na Việt, and any specialist fine-tuned on
+`Aerbote88/nom-ocr-data` from scoring on `N65`.
+
+```sh
+/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/kraken-venv/bin/python \
+  ArchiveProcessor/scripts/segbench/corpus/n65_digitizing_vietnam_nom.py \
+  /path/to/train-00000-of-00001.parquet /tmp/w52-n65-stage --keep
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-asia-mena-n65-nom-freeze.md).
