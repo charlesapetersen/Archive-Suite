@@ -767,9 +767,17 @@
       "sha256": "d8aafb01be611309aab037009d93bc6d28c3f076614de607d3a258dc47096e7f",
       "review_evidence": "24 full pages (6 distinct non-canonical 18th–19th century Catalan two-column chapbooks / pliegos de cordel printed in Barcelona: BCN_023, BCN_024, BCN_054, BCN_056, BCN_057, BCN_058, 4 pp. each) from FoNDUE-HTR/CORDEL-CA-PRINT-19 data/Barcelona/ (CC BY-SA 4.0). Visual inspection confirmed Barcelona/ matches the published SegmOnto ALTO v4 XML cleanly (whereas data/Varios/ was rejected after Varios_201_1.jpg revealed uncorrected OCR errors in display headers). Excludes duplicate copies (BCN_055, BCN_059) and scripture-adjacent items (BCN_060, BCN_065). MainZone (MainZone:columns) lines only in left-to-right column order, top-to-bottom, NFC-normalized, no-break spaces mapped to ASCII spaces, zero text edits. Pinned CHURRO-DS cbeaba69 audit: 0 exact image_byte_sha256 hits (99,491 checked), 0 passage hits, 0 heldout perceptual matches (56,160 pairs), 0 intra-draw duplicates (276 pairs), 0 manifest duplicates. Exclude any FoNDUE / Desenrollando El Cordel / CORDEL-CA-PRINT-19-trained Kraken model from scoring on E22.",
       "publisher_work": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19"
+    },
+    "N63": {
+      "gt_origin": "external-human-verified",
+      "publisher": "AMSMB HTR (Mariona Coll Ardanuy, Coral Cuadrada, Ramon Sarobe; BSC Dataverse perma:BSC/0VB0MC, ICDAR 2025)",
+      "url_field": "reference_url",
+      "host": "dataverse.bsc.es",
+      "sha256": "3ed05ee4da2298974adcb591d04f88a7288e50030169daa888894a23041cb163",
+      "review_evidence": "28 clean single-page medieval notarial charters on parchment (1208–1499 CE; 16 test + 12 validation splits, 938 lines, 179,975 chars) from the Arxiu dels Marquesos de Santa Maria de Barberà (Catalonia, Spain; CC BY-SA 4.0). Train split (60 charters) untouched. Excludes 11 test/val charters with editorial brackets and AMSMB_C1-F2-04 (stray U+1455). Tier 1 human-transcribed PAGE-XML (MainZone only, eScriptorium semi-diplomatic expanded abbreviations, NFC-normalized, 0 PUA, 0 empty lines). All 28 JPEGs verified by exact byte size, MD5, and PAGE-XML dimensions. Pinned CHURRO-DS cbeaba69 audit: 0 metadata ID hits, 0/99,491 exact image SHA-256 hits, 0/378 intra-draw matches, 0 manifest duplicates, 6 generic Latin date-formula passage hits, 41 unrelated text-identifier hits (place names). Visual alignment checked on amsmb-1-3-100 and amsmb-c1-f3-39. Exclude AMSMB-trained HTR models."
     }
   },
-  "readme_sha256": "a8b625a6cdcd007555c3aaa027ea35bfc8594f9a0a6d17dc5debcde209e4cd94",
+  "readme_sha256": "4780b98c8351c04de1608f7e698ae85b17a4b77fcf1530ed1d80b1448f9566dc",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -958,6 +966,7 @@
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
     "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
     "n61_nomikos_armenian.py": "335e81e2f9eb237be7c73ba4c754e6c8dc44227f3e7089ad0ce8cd3f12de8738",
-    "n62_onb473_liber_pontificalis.py": "cfa8a7ce16ecd6e78ca32239e75f3538a5dc79c7bf35a9e3334272ae3dab2447"
+    "n62_onb473_liber_pontificalis.py": "cfa8a7ce16ecd6e78ca32239e75f3538a5dc79c7bf35a9e3334272ae3dab2447",
+    "n63_amsmb_catalan_notarial.py": "1e296700a387a21af531b2e13c0ee611809b13121a0784738cef41fdfbb7334b"
   }
 }

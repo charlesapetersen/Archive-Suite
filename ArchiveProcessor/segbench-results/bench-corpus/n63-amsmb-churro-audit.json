@@ -1,0 +1,152 @@
+{
+  "stratum": "N63",
+  "draw_sha256": "96a9f6d16a9238121d22e3499e49f7c69e26e48bf02e6bae9beb8d68dce1f702",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 2753,
+  "anchor_len": 32,
+  "anchor_stride": 54,
+  "metadata_identifier_hits": [],
+  "text_identifier_hits": 41,
+  "text_identifier_samples": [
+    [
+      "dev-00000-of-00003",
+      "lidi",
+      "lidi/PirroLigorio_Ja_III_3_025a"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00674486"
+    ],
+    [
+      "dev-00002-of-00003",
+      "iehhr2017",
+      "iehhr2017/Volum_069_Registres_0082"
+    ],
+    [
+      "dev-00002-of-00003",
+      "iehhr2017",
+      "iehhr2017/Volum_069_Registres_0010"
+    ],
+    [
+      "test-00002-of-00003",
+      "iehhr2017",
+      "iehhr2017/Volum_069_Registres_0067"
+    ],
+    [
+      "test-00002-of-00003",
+      "iehhr2017",
+      "iehhr2017/Volum_069_Registres_0127"
+    ],
+    [
+      "test-00002-of-00003",
+      "iehhr2017",
+      "iehhr2017/Volum_069_Registres_0028"
+    ],
+    [
+      "train-00025-of-00101",
+      "impact",
+      "impact/00443437"
+    ],
+    [
+      "train-00031-of-00101",
+      "codea",
+      "codea/CODEA-0768"
+    ],
+    [
+      "train-00035-of-00101",
+      "finlam",
+      "finlam/train_364"
+    ],
+    [
+      "train-00035-of-00101",
+      "finlam",
+      "finlam/train_478"
+    ],
+    [
+      "train-00040-of-00101",
+      "laliberte",
+      "laliberte/train_2506"
+    ],
+    [
+      "train-00041-of-00101",
+      "laliberte",
+      "laliberte/train_3674"
+    ],
+    [
+      "train-00041-of-00101",
+      "laliberte",
+      "laliberte/train_3730"
+    ],
+    [
+      "train-00042-of-00101",
+      "laliberte",
+      "laliberte/train_4897"
+    ],
+    [
+      "train-00044-of-00101",
+      "laliberte",
+      "laliberte/train_6962"
+    ],
+    [
+      "train-00044-of-00101",
+      "laliberte",
+      "laliberte/train_6972"
+    ],
+    [
+      "train-00046-of-00101",
+      "newseye-fre",
+      "newseye-fre/18960115_1-0003"
+    ],
+    [
+      "train-00050-of-00101",
+      "arletta",
+      "arletta/NL-HlmNHA_1617_1649_0529_proc_rewrite"
+    ],
+    [
+      "train-00057-of-00101",
+      "codea",
+      "codea/CODEA-0799"
+    ]
+  ],
+  "passage_hits": [
+    "dominimillesimoquadringentesimot",
+    "iannodominimillesimotrecentesimo",
+    "illesimoquadringentesimotricesim",
+    "imillesimoquadringentesimononage",
+    "issimiinchristopatrisetdominidom",
+    "itatedominimillesimoquadringente"
+  ],
+  "passage_hit_count": 6,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [],
+  "intradraw_pairs": 378,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 0,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": true,
+  "heldout_perceptual": {
+    "checked": false,
+    "skipped": true,
+    "reason": "skipped by --skip-heldout-perceptual"
+  },
+  "heldout_pages": {},
+  "heldout_pairs": 0,
+  "heldout_matches": [],
+  "heldout_borderline_count": 0,
+  "peak_rss_mb": 1603.03,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 32-char passage anchors (stride 54).",
+  "catalan_language_records": 158
+}

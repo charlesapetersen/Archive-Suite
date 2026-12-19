@@ -3022,3 +3022,38 @@ Exclude any FoNDUE / Desenrollando El Cordel / `CORDEL-CA-PRINT-19`-trained Krak
 from scoring on `E22`.
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-e22-cordel-catalan-freeze.md).
+
+## N63 — Medieval Latin & Catalan parchment notarial charters (AMSMB, 1208–1499)
+
+Twenty-eight clean single-page medieval notarial charters on parchment (1208–1499 CE;
+938 lines, 179,975 chars, draw digest
+`96a9f6d16a9238121d22e3499e49f7c69e26e48bf02e6bae9beb8d68dce1f702`) from the
+*Arxiu dels Marquesos de Santa Maria de Barberà* (Catalonia, Spain; digitized via AMVD),
+published in **AMSMB HTR** (Coll Ardanuy, Berganzo-Besga, Sarobe & Cuadrada, ICDAR 2025;
+BSC Dataverse `perma:BSC/0VB0MC`, **CC BY-SA 4.0**). Tagged `"track": "breadth"`
+(`W52.bench-expand-strata-europe-diaspora`).
+
+Only the official `test` (16) and `validation` (12) splits are drawn; the 60-page `train`
+split is untouched. Document types span testaments, sales (`Venda`), emphyteuses
+(`Establiment`), donations, infeudations, homages, arbitrations, and bilingual
+Latin/Medieval Catalan marriage contracts (e.g. `AMSMB_C1-F3-39`, `AMSMB_C1-F1-18`).
+Twelve `test`/`validation` charters were excluded by the fixed non-text clean rule:
+11 carrying bracketed editorial lacunae/restorations (`[` / `]`) in `MainZone`, and
+`AMSMB_C1-F2-04` carrying a stray `U+1455` (`ᑕ`) glyph.
+
+Transcription is Tier 1 human-transcribed and aligned in eScriptorium (semi-diplomatic,
+abbreviations expanded, `MainZone` regions ordered `(min_y, min_x)` and lines by
+baseline/bbox `(center_y, min_x)`, excluding later endorsement stamps in `MarginTextZone`,
+NFC-normalized, 0 PUA chars, 0 empty lines). All 28 JPEGs passed exact byte-size, MD5, and
+PAGE-XML dimension checks. Visual alignment checked on `amsmb-1-3-100` (1220 CE Latin
+testament) and `amsmb-c1-f3-39` (1454 CE bilingual Latin/Catalan marriage contract).
+
+Pinned CHURRO-DS `cbeaba69` audit (`n63-amsmb-churro-audit.json`, 107 shards / 99,491 rows,
+peak RSS 1603.03 MB): **0** metadata identifier hits, **0/99,491** exact image SHA-256 hits,
+**0/378** intra-draw matches (0 borderline), **0** manifest duplicates. The 6 passage hits
+are generic medieval Latin date/salutation boilerplate (`dominimillesimoquadringentesimot`,
+etc.), and the 41 text-identifier hits are unrelated corpora (`lidi`, `europeana`,
+`iehhr2017`, `impact`, `codea`, `finlam`) hitting place names. `catalan_language_records`:
+158 (disjoint from AMSMB). Exclude AMSMB-trained HTR models from scoring on `N63`.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-europe-diaspora-n63-amsmb-freeze.md).
