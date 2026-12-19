@@ -3282,3 +3282,39 @@ OCR, exclude Kandianguji, Nôm Na Việt, and any specialist fine-tuned on
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-asia-mena-n65-nom-freeze.md).
+
+### N66 — Romanian historical printed books (`ro.wikisource.org` `Category:Validat`, 1891–1945)
+
+Thirty-eight double-validated (ProofreadPage quality level 4 / `Category:Validat`) pages across
+fifteen distinct pre-1950 public-domain Romanian printed books (1891–1945; 65,599 chars, 960–1280 px
+wide; literary criticism, essays, history, philosophy, travel, ethnography, lectures, and novel;
+excluding scripture and post-1950 party texts). First Romanian stratum (largest uncovered European
+language, ~24M speakers), tagged `"track": "breadth"` (`W52.bench-expand-strata-europe-diaspora`).
+*(Bumped from `N65` after `W52.bench-expand-strata-asia-mena` claimed `N65` concurrently in `676afb196`.)*
+
+Fixed non-text draw: `Category:Validat` pages shuffled deterministically by
+`sha256(f"N65:{file}:{page}")` within 16 candidate books, filtered for pure prose (no `<ref>`,
+tables, poems, galleries, images, complex layout templates, or leftover markup; >= 500 NFC chars),
+and drawn round-robin (1–3 pp. per book). Excluding the 2 low-resolution (`width < 800 px`) scans
+from *Din Anglia* (330×531 px) leaves 38 high-resolution pages across 15 books.
+
+Transcriptions preserve original historical orthography (incl. 1891 breve-i/u `ĭ`, `ŭ`, `ĕ` and
+1925 Megleno-Romanian phonetic glyphs `tš`, `i̯`, `u̯`, `ł`, `ǫ`), punctuation (`„”`, `«»`, `–`, `—`),
+and canonical Unicode comma-below diacritics (`ș`, `ț`; 0 legacy cedilla `ş`/`ţ`). Running headers
+and page numbers (`<noinclude>`) excluded. Draw digest
+`007c8ed828ac1fcb87de61473c2e994090339315b125d950f7178e3d123afaa7` (`source-pairs.jsonl` sha256
+`720e2fb074e7c8c8a0d9da142d90ad8e987cd8a608094e78efe27ac056a3e997`, byte-for-byte reproducible).
+Page scans are Public domain (Wikimedia Commons); transcriptions are CC BY-SA 4.0 (pinned
+`Special:PermanentLink` revisions on `ro.wikisource.org`). `publish_image: false`.
+
+Pinned CHURRO-DS `cbeaba69` audit (`n66-ro-wikisource-churro-audit.json`, 107 shards / 99,491 rows,
+peak RSS 93.77 MB): **0** `metadata_identifier_hits`, **0** `passage_hits` across 2,566 48-char
+anchors (stride 20), **0/99,491** exact `image_byte_sha256_hits`, **0/703** `intradraw_matches`
+(1 borderline), **0** `manifest_duplicates`, and 19 unrelated `text_identifier_hits` (false-positive
+substring matches in `dta`, `germany`, `newseye-aus`, `ocrd`, `laliberte`, `codea`,
+`fondue-it-print-20`, `europeana`, `impact`). `romanian_language_records`: 154 (disjoint). Heldout
+dev/test perceptual check skipped via `--skip-heldout-perceptual` (plain `python3` lacks `pyarrow`).
+
+Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/n66_ro_wikisource_print.py <meta_dir> <out_dir>`.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-europe-diaspora-n66-ro-wikisource-freeze.md).

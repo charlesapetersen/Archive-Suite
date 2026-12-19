@@ -861,6 +861,13 @@
       "place": "Hanoi, Vietnam",
       "precision": "regional_anchor",
       "basis": "Twenty-one clean, high-resolution, watermark-free, standard-Unicode Vietnamese Hán-Nôm woodblock imprint pages across five works (Bảo xích tiện ngâm 7 pp., Chiêu Quân tân truyện 1 p., Cổ Châu Phật bản hạnh 7 pp., Hương Sơn Quan Thế Âm chân kinh tân dịch 3 pp., Lạc thiện quốc âm chân kinh 3 pp.) from Aerbote88/nom-ocr-data (Digitizing Vietnam, Columbia University × Fulbright University Vietnam), drawn primarily from VNPF/Columbia scans of holdings at the National Library of Vietnam (Hanoi), Thắng Nghiêm Temple (Hanoi), and Phổ Nhân Temple (Hưng Yên). Pinned to Hanoi as the regional/holding anchor."
+    },
+    "N66": {
+      "lon": 26.10626,
+      "lat": 44.43225,
+      "place": "Bucharest, Romania (with Vălenii de Munte imprint)",
+      "precision": "regional_anchor",
+      "basis": "Thirty-eight double-validated (ProofreadPage quality level 4 / Category:Validat) pages across fifteen distinct pre-1950 public-domain Romanian printed books (1891–1945, 65,599 chars, 960–1280 px wide) drawn from Romanian Wikisource (ro.wikisource.org) and Wikimedia Commons. Thirty-seven of thirty-eight pages are from Bucharest imprints (one page from Nicolae Iorga, America și românii din America, 1930, Vălenii de Munte), so the pin uses Bucharest coordinates (GeoNames 683506)."
     }
   }
 }

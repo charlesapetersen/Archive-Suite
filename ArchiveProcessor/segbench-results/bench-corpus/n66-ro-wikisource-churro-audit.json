@@ -1,0 +1,142 @@
+{
+  "stratum": "N66",
+  "draw_sha256": "b8a38a1cf78e2cb6329db3b1c402ebd730f22e29956c709ca3c591658a1a13f6",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 2566,
+  "anchor_len": 48,
+  "anchor_stride": 20,
+  "metadata_identifier_hits": [],
+  "text_identifier_hits": 19,
+  "text_identifier_samples": [
+    [
+      "train-00016-of-00101",
+      "dta",
+      "dta/kuczynski_tagebuch_1987_page_883"
+    ],
+    [
+      "train-00019-of-00101",
+      "dta",
+      "dta/nn_badener026_1904_page_2"
+    ],
+    [
+      "train-00020-of-00101",
+      "dta",
+      "dta/nn_maehrisches40_1889_page_3"
+    ],
+    [
+      "train-00020-of-00101",
+      "dta",
+      "dta/nn_maehrisches6_1887_page_4"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/oberwinder_buschoff_1892_page_1"
+    ],
+    [
+      "train-00023-of-00101",
+      "germany",
+      "germany/Koelnische_Zeitung_1924_0015"
+    ],
+    [
+      "train-00023-of-00101",
+      "germany",
+      "germany/Koelnische_Zeitung_1924_0056"
+    ],
+    [
+      "train-00024-of-00101",
+      "newseye-aus",
+      "newseye-aus/ONB_nfp_19110701_003"
+    ],
+    [
+      "train-00024-of-00101",
+      "ocrd",
+      "ocrd/praetorius_syntagma02_1619_0021"
+    ],
+    [
+      "train-00039-of-00101",
+      "laliberte",
+      "laliberte/train_1162"
+    ],
+    [
+      "train-00042-of-00101",
+      "laliberte",
+      "laliberte/train_4170"
+    ],
+    [
+      "train-00042-of-00101",
+      "laliberte",
+      "laliberte/train_5008"
+    ],
+    [
+      "train-00057-of-00101",
+      "codea",
+      "codea/CODEA-0321"
+    ],
+    [
+      "train-00057-of-00101",
+      "codea",
+      "codea/CODEA-0369"
+    ],
+    [
+      "train-00057-of-00101",
+      "codea",
+      "codea/CODEA-0362"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/le_mie_disavventure_come_oratore_come_pubblicista_come_vescovo_phd_sources_facchinetti_le_mie_disavventure_come_oratore_pubblicista_e_vescovo_pdf_page_4"
+    ],
+    [
+      "train-00069-of-00101",
+      "europeana",
+      "europeana/00675273"
+    ],
+    [
+      "train-00070-of-00101",
+      "impact",
+      "impact/00435132"
+    ],
+    [
+      "train-00071-of-00101",
+      "impact",
+      "impact/00435563"
+    ]
+  ],
+  "passage_hits": [],
+  "passage_hit_count": 0,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [],
+  "intradraw_pairs": 703,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 1,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": true,
+  "heldout_perceptual": {
+    "checked": false,
+    "skipped": true,
+    "reason": "skipped by --skip-heldout-perceptual"
+  },
+  "heldout_pages": {},
+  "heldout_pairs": 0,
+  "heldout_matches": [],
+  "heldout_borderline_count": 0,
+  "peak_rss_mb": 93.77,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+  "romanian_language_records": 154,
+  "bumped_from": "N65",
+  "bump_reason": "N65 claimed concurrently by W52.bench-expand-strata-asia-mena (676afb196, Vietnamese Hán-Nôm woodblock imprints)."
+}
