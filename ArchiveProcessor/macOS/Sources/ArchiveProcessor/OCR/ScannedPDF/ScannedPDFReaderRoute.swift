@@ -14,7 +14,10 @@ extension ScannedPDFProcessor {
     convenience init(defaults: UserDefaults = .standard) {
         self.init(
             resolveRoute: { tag in
-                try ScannedPDFReaderRoute.resolve(tag, defaults: defaults).asRunRoute()
+#if DEBUG
+                if let route = ProcessorUITestConfiguration.scannedPDFSlowReaderRoute { return route }
+#endif
+                return try ScannedPDFReaderRoute.resolve(tag, defaults: defaults).asRunRoute()
             },
             classifyPage: { image in
                 guard let kind = await PageKindClassifier.classify(image),

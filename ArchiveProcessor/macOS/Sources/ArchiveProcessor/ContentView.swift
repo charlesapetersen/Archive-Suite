@@ -247,7 +247,8 @@ struct ContentView: View {
             if currentWorkspace == .scannedPDFs {
                 hasShownScannedPDFs = true
                 scannedPDFSettings = ScannedPDFSettings.load()
-                if !scannedPDFSettings.hasCompletedSetup {
+                if ScannedPDFSetupWizardPolicy.opensOnArrival(hasCompletedSetup: scannedPDFSettings.hasCompletedSetup,
+                                                              isRunning: scannedPDFProcessor.isRunning) {
                     showsScannedPDFWizard = true
                 }
             } else if mode == .files {

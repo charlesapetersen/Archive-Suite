@@ -1,5 +1,6 @@
 #if DEBUG
 import CoreGraphics
+import CoreText
 import XCTest
 
 /// W49.proc-s337-verify: Scanned PDFs mode's run prompts (S-337), "Resume unfinished…" (S-338) and the locked-PDF
@@ -213,6 +214,115 @@ final class ScannedPDFInteractionTests: XCTestCase {
         processor.start(settings: settings())
         await processor.waitUntilFinished()
         XCTAssertEqual(processor.jobs[0].status, .succeeded)
+    }
+
+    // MARK: - S-368, S-369 (W49.proc-s368-verify)
+
+    /// A born-digital file, so the run asks its selectable-text question.
+    private func bornDigital(_ name: String) throws -> URL {
+        let url = scratch.appendingPathComponent(name)
+        var box = CGRect(x: 0, y: 0, width: 360, height: 288)
+        let ctx = try XCTUnwrap(CGContext(url as CFURL, mediaBox: &box, nil))
+        let text = "This page was born digital: its words are real text, drawn by a word processor rather than "
+            + "photographed, and there are well over one hundred and twenty letters on it."
+        for _ in 0..<2 {
+            ctx.beginPDFPage(nil)
+            let frame = CTFramesetterCreateFrame(
+                CTFramesetterCreateWithAttributedString(NSAttributedString(string: text, attributes: [
+                    NSAttributedString.Key(kCTFontAttributeName as String):
+                        CTFontCreateWithName("Helvetica" as CFString, 14, nil)])),
+                CFRange(location: 0, length: 0), CGPath(rect: box.insetBy(dx: 36, dy: 36), transform: nil), nil)
+            CTFrameDraw(frame, ctx)
+            ctx.endPDFPage()
+        }
+        ctx.closePDF()
+        return url
+    }
+
+    private final class Count: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = 0
+        func next() { lock.lock(); value += 1; lock.unlock() }
+        var current: Int { lock.lock(); defer { lock.unlock() }; return value }
+    }
+
+    /// S-368: a run waiting on its selectable-text question brings Scanned PDFs forward (`onNeedsAttention`) with that
+    /// question's sheet. Arriving there, or coming back by hand, must not open the Setup Wizard over the run, even
+    /// though setup was never completed: the wizard would take the question's place and allow settings changes mid-run.
+    func testSetupWizardStaysClosedWhileARunWaitsOnItsQuestion() async throws {
+        let born = try bornDigital("question.pdf")
+        let processor = ScannedPDFProcessor(
+            resolveRoute: { _ in ScannedPDFRunRoute(name: "Fake", builtIn: false, pageReader: nil) },
+            runFile: { req, _, _, _, _ in
+                ScannedPDFEngine.Outcome(status: .succeeded, output: req.destination, message: "Done.")
+            },
+            checkpoints: nil
+        )
+        let question = ScannedPDFPromptSlot<ScannedPDFJob, ScannedPDFProcessor.DigitalTextChoice>(fallback: .skip)
+        processor.digitalTextPrompt = { job in await question.ask(job) }
+        processor.add([born])
+        var s = settings()
+        s.warnDigitalText = true
+        XCTAssertTrue(ScannedPDFSetupWizardPolicy.opensOnArrival(hasCompletedSetup: false,
+                                                                 isRunning: processor.isRunning),
+                      "first use, nothing running: the wizard opens")
+        XCTAssertFalse(ScannedPDFSetupWizardPolicy.opensOnArrival(hasCompletedSetup: true, isRunning: false))
+
+        processor.start(settings: s)
+        await settle({ question.isWaiting && question.item != nil }, "the run asks its question")
+        XCTAssertTrue(processor.isRunning)
+        XCTAssertFalse(ScannedPDFSetupWizardPolicy.opensOnArrival(hasCompletedSetup: false,
+                                                                  isRunning: processor.isRunning),
+                       "a run going in Scanned PDFs keeps the wizard closed")
+
+        question.choose(.proceed)
+        question.didDismiss()
+        await processor.waitUntilFinished()
+        XCTAssertEqual(processor.jobs.map(\.status), [.succeeded], "the user's answer, not the fallback, ran the file")
+        XCTAssertTrue(ScannedPDFSetupWizardPolicy.opensOnArrival(hasCompletedSetup: false,
+                                                                 isRunning: processor.isRunning),
+                      "once the run has ended, the next arrival offers setup again")
+    }
+
+    /// S-369: a file stopped partway (its journal kept) and then skipped at the selectable-text question in a later run
+    /// stays listed as skipped, and the "Unfinished run" notice offers it. "Resume unfinished…" must queue it again and
+    /// run it, not leave it skipped and do nothing, or run only another file that happened to be queued.
+    func testResumingASkippedUnfinishedFileQueuesItAgainAndRuns() async throws {
+        let unfinished = try bornDigital("unfinished.pdf")
+        let other = try pdf("other.pdf")
+        let ran = Count()
+        let processor = ScannedPDFProcessor(
+            resolveRoute: { _ in ScannedPDFRunRoute(name: "Fake", builtIn: false, pageReader: nil) },
+            runFile: { req, _, _, _, _ in
+                ran.next()
+                return ScannedPDFEngine.Outcome(status: .succeeded, output: req.destination, message: "Done.")
+            },
+            checkpoints: nil
+        )
+        var answers: [ScannedPDFProcessor.DigitalTextChoice] = [.skip, .proceed]
+        processor.digitalTextPrompt = { _ in answers.isEmpty ? .skip : answers.removeFirst() }
+        var s = settings()
+        s.warnDigitalText = true
+        processor.add([unfinished])
+        processor.start(settings: s)
+        await processor.waitUntilFinished()
+        XCTAssertEqual(processor.jobs.map(\.status), [.skipped])
+        XCTAssertEqual(ran.current, 0)
+
+        // A plain add (a drop, Add…) leaves the user's skip as it is (S-338); another file is waiting in the queue.
+        processor.add([unfinished, other])
+        XCTAssertEqual(processor.jobs.map(\.status), [.skipped, .queued])
+
+        // What resumeUnfinishedRuns() does.
+        let added = await processor.resumeCollecting([unfinished])
+        XCTAssertTrue(added)
+        XCTAssertEqual(processor.jobs.count, 2, "no duplicate row")
+        XCTAssertEqual(processor.jobs.map(\.status), [.queued, .queued], "the skipped unfinished file is queued again")
+        XCTAssertEqual(processor.jobs[0].message, "", "its skip message is cleared")
+        processor.start(settings: s)
+        await processor.waitUntilFinished()
+        XCTAssertEqual(ran.current, 2, "the unfinished file runs, not only the other one")
+        XCTAssertEqual(processor.jobs.map(\.status), [.succeeded, .succeeded])
     }
 }
 #endif

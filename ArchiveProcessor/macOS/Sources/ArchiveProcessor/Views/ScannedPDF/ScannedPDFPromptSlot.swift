@@ -79,6 +79,16 @@ final class ScannedPDFPromptSlot<Item: Identifiable & Sendable, Choice: Sendable
     }
 }
 
+/// Whether arriving in Scanned PDFs opens its Setup Wizard by itself: on first use, and never while a run is going
+/// (W49.proc-s368-verify, S-368). A run's question brings this mode forward with its own sheet; a wizard opened then
+/// took that sheet's place, so the run waited on a question nobody could see or took its fallback unseen, and the
+/// wizard let the settings change mid-run, which `Setup…` (disabled while running) never allows.
+enum ScannedPDFSetupWizardPolicy {
+    static func opensOnArrival(hasCompletedSetup: Bool, isRunning: Bool) -> Bool {
+        !hasCompletedSetup && !isRunning
+    }
+}
+
 /// Tracks a Scanned PDFs run question asked while another workspace had a sheet or modal panel up
 /// (W49.proc-s340-residuals). Once that sheet closes, switches to Scanned PDFs if the question is still waiting.
 @MainActor

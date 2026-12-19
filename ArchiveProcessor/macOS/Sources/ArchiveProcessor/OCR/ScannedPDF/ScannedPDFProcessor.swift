@@ -137,7 +137,8 @@ final class ScannedPDFProcessor: ObservableObject {
 
     /// Adds the PDFs in `urls`. A file already in the list that was cancelled or failed goes back in the queue, so
     /// "Resume unfinished…" (which adds the stopped files again) resumes it rather than dropping it as a duplicate
-    /// (S-338); a file waiting for its password, finished or skipped is left as it is.
+    /// (S-338); a file waiting for its password, finished or skipped is left as it is (`resumeCollecting` also queues a
+    /// skipped one, S-369).
     func add(_ urls: [URL]) {
         add(ScannedPDFIntake.collect(urls))
     }
@@ -147,26 +148,37 @@ final class ScannedPDFProcessor: ObservableObject {
     /// Returns false when nothing was added because the list was cleared, the run cancelled (the window closing) or a
     /// run started while the walk was under way: a late walk never refills a cleared list or starts a run (S-337).
     @discardableResult
-    func addCollecting(_ urls: [URL], fileManager: FileManager = .default) async -> Bool {
+    func addCollecting(_ urls: [URL], requeueSkipped: Bool = false, fileManager: FileManager = .default) async -> Bool {
         guard !isRunning else { return false }
         let generation = intakeGeneration
         let box = UncheckedFileManager(fm: fileManager)
         guard let intake = try? await ScannedPDFEngine.blocking({ ScannedPDFIntake.collect(urls, fileManager: box.fm) }),
               generation == intakeGeneration, !isRunning, !Task.isCancelled else { return false }
-        add(intake)
+        add(intake, requeueSkipped: requeueSkipped)
         return true
+    }
+
+    /// "Resume unfinished…": adds the stopped files as `addCollecting` does, and a listed file that was skipped at the
+    /// selectable-text question goes back in the queue too (W49.proc-s368-verify, S-369). Its journal still waits, and
+    /// asking to resume it is asking to process it; left skipped, the button did nothing, or ran only another queued
+    /// file. A plain add still leaves a skipped file as it is.
+    @discardableResult
+    func resumeCollecting(_ urls: [URL], fileManager: FileManager = .default) async -> Bool {
+        await addCollecting(urls, requeueSkipped: true, fileManager: fileManager)
     }
 
     private struct UncheckedFileManager: @unchecked Sendable { let fm: FileManager }
 
-    private func add(_ intake: ScannedPDFIntake.Result) {
+    private func add(_ intake: ScannedPDFIntake.Result, requeueSkipped: Bool = false) {
         guard !isRunning else { return }
         let added = Set(intake.files.map(ScannedPDFIntake.key))
         var listed = Set<String>()
         for i in jobs.indices {
             let key = ScannedPDFIntake.key(jobs[i].source)
             listed.insert(key)
-            guard added.contains(key), jobs[i].status == .cancelled || jobs[i].status == .failed else { continue }
+            let status = jobs[i].status
+            guard added.contains(key),
+                  status == .cancelled || status == .failed || (requeueSkipped && status == .skipped) else { continue }
             jobs[i].status = .queued
             jobs[i].fraction = 0
             jobs[i].message = ""

@@ -611,8 +611,8 @@ struct ScannedPDFView: View {
     private func chooseFiles() {
         guard !processor.isRunning else { return }
 #if DEBUG
-        if let sample = ProcessorUITestConfiguration.scannedPDFSampleURL {
-            processor.add([sample])
+        if let samples = ProcessorUITestConfiguration.scannedPDFSampleURLs {
+            processor.add(samples)
             return
         }
 #endif
@@ -693,10 +693,10 @@ struct ScannedPDFView: View {
             refreshUnfinished()
             return
         }
-        // A file still in the list as cancelled or failed is queued again by add (S-338). If the run cannot start,
-        // the notice stays and the bar below says why (no reader or no output folder).
+        // A file still in the list as cancelled, failed or skipped is queued again (S-338, S-369). If the run cannot
+        // start, the notice stays and the bar below says why (no reader or no output folder).
         Task {
-            guard await processor.addCollecting(urls), canStart else { return }
+            guard await processor.resumeCollecting(urls), canStart else { return }
             dismissedUnfinished = true
             processor.start(settings: settings)
         }

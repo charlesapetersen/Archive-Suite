@@ -406,6 +406,62 @@ enum ProcessorUITestConfiguration {
         return document.write(to: locked, withOptions: options) ? locked : nil
     }
 
+    /// What Scanned PDFs mode's Choose Files… adds in the VM UI suite: the sample above, or with
+    /// `-APUITestScannedPDFDigitalPair` (W49.proc-s368-verify) that two-page scan followed by a six-page PDF that asks the
+    /// selectable-text question.
+    static var scannedPDFSampleURLs: [URL]? {
+        guard isActive, arguments.contains("-APUITestScannedPDFDigitalPair") else { return scannedPDFSampleURL.map { [$0] } }
+        guard let scan = syntheticMultiPagePDF(), let digital = syntheticDigitalPDF() else { return nil }
+        return [scan, digital]
+    }
+
+    /// W49.proc-s368-verify: `-APUITestScannedPDFSlowReader` reads every Scanned PDFs page with a stand-in reader, not
+    /// a real one: a file's first page at once and each later page after 30 seconds (cancellable), so a UI test can act
+    /// while a run is going and stop one with a page journalled. No model, key or network.
+    static var scannedPDFSlowReaderRoute: ScannedPDFRunRoute? {
+        guard isActive, arguments.contains("-APUITestScannedPDFSlowReader") else { return nil }
+        return ScannedPDFRunRoute(name: "UI test reader", builtIn: false, pageReader: { _, page in
+            if page > 1 { try await Task.sleep(for: .seconds(30)) }
+            return ScannedPDFPageReading(text: "Scratch page \(page)")
+        })
+    }
+
+    /// A scratch six-page PDF whose four sampled pages (2–5) are born digital, so a run asks whether to process it,
+    /// while pages 1 and 6 are scans the run reads (born-digital pages pass through unread): a run stopped on page 6
+    /// keeps a journal of page 1, and the mode offers "Resume unfinished…".
+    private static func syntheticDigitalPDF() -> URL? {
+        let output = FileManager.default.temporaryDirectory
+            .appendingPathComponent("archive-processor-uitest-digital.pdf")
+        try? FileManager.default.removeItem(at: output)
+        var box = CGRect(x: 0, y: 0, width: 360, height: 288)
+        guard let scan = CGContext(data: nil, width: 750, height: 600, bitsPerComponent: 8, bytesPerRow: 0,
+                                   space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+        else { return nil }
+        scan.setFillColor(gray: 0.95, alpha: 1)
+        scan.fill(CGRect(x: 0, y: 0, width: 750, height: 600))
+        scan.setFillColor(gray: 0.1, alpha: 1)
+        for row in 0..<8 { scan.fill(CGRect(x: 60, y: 80 + row * 55, width: 520 + (row % 3) * 40, height: 18)) }
+        guard let scanImage = scan.makeImage(), let pdf = CGContext(output as CFURL, mediaBox: &box, nil) else { return nil }
+        let text = "This page was born digital: its words are real text, drawn by a word processor rather than "
+            + "photographed, and there are well over one hundred and twenty letters on it."
+        let attributed = NSAttributedString(string: text, attributes: [.font: NSFont(name: "Helvetica", size: 14)
+                                                                          ?? NSFont.systemFont(ofSize: 14)])
+        for index in 0..<6 {
+            pdf.beginPDFPage(nil)
+            if index == 0 || index == 5 {
+                pdf.draw(scanImage, in: box)
+            } else {
+                let frame = CTFramesetterCreateFrame(CTFramesetterCreateWithAttributedString(attributed),
+                                                     CFRange(location: 0, length: 0),
+                                                     CGPath(rect: box.insetBy(dx: 36, dy: 36), transform: nil), nil)
+                CTFrameDraw(frame, pdf)
+            }
+            pdf.endPDFPage()
+        }
+        pdf.closePDF()
+        return output
+    }
+
     /// W40.e12: realistic volume for the visual review — 60 synthetic page images, some with long archival
     /// file names, built in this app's own temporary directory and admitted like a drop. Never a corpus file.
     static var droppedVolume: [URL]? {
