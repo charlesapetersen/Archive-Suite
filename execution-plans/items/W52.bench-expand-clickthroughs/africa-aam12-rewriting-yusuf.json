@@ -1,0 +1,14 @@
+{
+  "id": "africa-aam12-rewriting-yusuf",
+  "stratum": "new (Swahili Ajami / Arabic script)",
+  "language_script": "Swahili (Arabic script / Ajami)",
+  "title": "Rewriting Yusuf: A Philological and Intertextual Study of a Swahili Islamic Manuscript Poem",
+  "url": "https://www.koeppe.de/titel_rewriting-yusuf",
+  "access": "library-database",
+  "blocker": "Commercial scholarly monograph (print/e-book via library); no open PDF download",
+  "what_to_download": "Obtain PDF/scans of the manuscript facsimile plates (81 colour, 32 b/w) and paired Arabic-script transcriptions of Utendi wa Yusufu (ISBN 978-3-89645-177-4) and save to ~/Library/Caches/ArchiveSuiteRehearsal/clickthroughs/africa-aam12-rewriting-yusuf/",
+  "status": "pending",
+  "added_by": "W52.bench-expand-strata-africa",
+  "added_date": "2026-12-18",
+  "notes": "Author: Annachiara Raia (foreword Farouk Topan). Series: Archiv afrikanistischer Manuskripte (AAM), Vol. 12, Rüdiger Köppe Verlag, Cologne, 2020, 664 pp., ISBN 978-3-89645-177-4. Includes 81 colour and 32 b/w facsimile reproductions of Swahili Islamic epic manuscript poem Utendi wa Yusufu with Roman and Arabic script text. Distinct from E17 (Steere 1870 Latin print) and N52 (Utendi wa Ja'fari)."
+}

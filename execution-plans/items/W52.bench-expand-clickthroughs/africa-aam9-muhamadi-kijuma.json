@@ -1,0 +1,14 @@
+{
+  "id": "africa-aam9-muhamadi-kijuma",
+  "stratum": "new (Swahili Ajami / Arabic script)",
+  "language_script": "Swahili (Arabic script / Ajami)",
+  "title": "Muhamadi Kijuma: Texts from the Dammann Papers and other Collections",
+  "url": "https://www.koeppe.de/titel_muhamadi-kijuma",
+  "access": "library-database",
+  "blocker": "Commercial scholarly monograph (print/e-book via library); no open PDF download",
+  "what_to_download": "Obtain PDF/scans of the 40 facsimile plates and their paired Arabic-script Swahili transcriptions (ISBN 978-3-89645-174-3) and save to ~/Library/Caches/ArchiveSuiteRehearsal/clickthroughs/africa-aam9-muhamadi-kijuma/",
+  "status": "pending",
+  "added_by": "W52.bench-expand-strata-africa",
+  "added_date": "2026-12-18",
+  "notes": "Editors: Gudrun Miehe & Clarissa Vierke (in collaboration with Sauda A. Barwani & Ahmed Nabahany). Series: Archiv afrikanistischer Manuskripte (AAM), Vol. 9, Rüdiger Köppe Verlag, 2010, 532 pp., ISBN 978-3-89645-174-3. Features 40 manuscript facsimile reproductions following transcribed texts in Arabic script (Lamu poet Muhamadi Kijuma). Distinct from E17 (Steere 1870 Latin print) and N52 (Utendi wa Ja'fari)."
+}
