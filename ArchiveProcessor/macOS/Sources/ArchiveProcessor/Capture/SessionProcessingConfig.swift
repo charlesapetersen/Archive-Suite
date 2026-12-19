@@ -1,4 +1,5 @@
 import Foundation
+import ProcessorCore
 
 /// The settings a run reads plus the keys it needs (W49.proc-settings-config-unify). Every setting is in `config`, the
 /// one `ResolvedRunConfig` resolved at Start (Process Files) or at session start (Live Capture) and then locked; the
@@ -265,12 +266,19 @@ struct SessionProcessingConfig: Sendable {
     /// The five sizing/concurrency values come from `runSizing(_:)` — the same single normalization the
     /// Process Files run start uses (W16.cfg6-fu2). This matters because **Live Capture snapshots its
     /// whole session config here**, so this is the only clamp an out-of-range default meets on that path.
+    ///
+    /// The custom prompt carries the reader-language hint (S-351): `languages` when the caller resolved them from the
+    /// settings layers, else the reader setting. Process Files replaces it with its own resolved prompt at run start.
     static func fromDefaults(_ d: UserDefaults = .standard,
                              allowCredentialInteraction: Bool = true,
                              primaryAPIKey: String? = nil,
                              visionTextAPIKey: String? = nil,
-                             keepPreservationCopies: Bool = true) -> SessionProcessingConfig {
-        let config = ResolvedRunConfig.fromDefaults(d, keepPreservationCopies: keepPreservationCopies)
+                             keepPreservationCopies: Bool = true,
+                             languages: [String]? = nil) -> SessionProcessingConfig {
+        var config = ResolvedRunConfig.fromDefaults(d, keepPreservationCopies: keepPreservationCopies)
+        config.customOCRPrompt = ReaderLanguageSettings.effectiveCustomPrompt(
+            userPrompt: config.customOCRPrompt,
+            languages: languages ?? ReaderLanguageSettings.runLanguages(nil, defaults: d)) ?? ""
         return SessionProcessingConfig(
             config: config,
             credentials: credentials(for: config, d, allowInteraction: allowCredentialInteraction,
@@ -335,5 +343,20 @@ struct SessionProcessingConfig: Sendable {
     /// the gateway route and omit the Local Agent, so a stale snapshot was not visible.
     var summary: String {
         "\(retryBackendDescription) · \(config.taggingMode.subjectMode.displayName) · Dating \(config.datingEnabled ? "on" : "off")"
+    }
+}
+
+extension ReaderLanguageSettings {
+    /// The languages a run's readers are told to expect (S-351): a settings layer's answer when one holds the key,
+    /// else the reader setting in Settings › Processing. The resolver fills an unset key with its empty built-in
+    /// default, so a bare `value.strings ?? readerLanguages` never reached the reader setting.
+    static func runLanguages(_ resolved: ResolvedSetting?, defaults d: UserDefaults = .standard) -> [String] {
+        if let resolved, resolved.layer != nil, let layered = resolved.value.strings { return layered }
+        return d.stringArray(forKey: DefaultsKeys.readerLanguages) ?? []
+    }
+
+    /// `runLanguages` for a run with no collection of its own yet (Live Capture, Scanned PDFs): the general layer.
+    @MainActor static func generalRunLanguages(defaults d: UserDefaults = .standard) -> [String] {
+        runLanguages(SettingsLayerStore.shared.resolver(at: nil).resolve(.languages), defaults: d)
     }
 }

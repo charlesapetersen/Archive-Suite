@@ -4036,6 +4036,15 @@ extension OCRProcessor {
                 activeClaudeWindowRoute = WindowStageTransport.claudeRouteAtStart(in: spec)
             }
         }
+        // S-351: the language hint joins the prompt before the run's config is kept, so retries, the local fallback
+        // pass and the collection's run record read with it. OCR correction stays keyed to the user's own prompt; a
+        // resumed PDF run's journal kept the hinted prompt, so it keeps the correction its first start decided.
+        let userPrompt = segmentationContext.customPrompt
+        segmentationContext.customPrompt = ReaderLanguageSettings.effectiveCustomPrompt(
+            userPrompt: userPrompt,
+            languages: ReaderLanguageSettings.runLanguages(frozen.values[SettingsKey.languages.rawValue])
+        )
+        runConfig.customOCRPrompt = segmentationContext.customPrompt ?? ""
         activeRunConfig = runConfig
         localFallbackPassPending = !preOCRedInput && !(autoReOCR && !mixedReOCR) && !useBatch
             && !OCRRetryBackend.localFallbackOrder(for: runConfig).isEmpty
@@ -4043,7 +4052,7 @@ extension OCRProcessor {
         activePostCorrection = Self.makePostCorrection(
             requested: wantsCorrection && !runConfig.dateLocalImage && !preOCRedInput && !(autoReOCR && !mixedReOCR)
                 && !useBatch
-                && segmentationContext.customPrompt?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false,
+                && (resumingMixedPDF != nil || userPrompt?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false),
             gateway: gatewayConfig, localAgent: localAgent, outputDirectory: outputDirectory, frozen: frozen.values)
         // W49.proc-settings-config-unify: the record keeps the config the run goes on with, now that it is final.
         var recordedConfig = runConfig.config
@@ -4051,14 +4060,6 @@ extension OCRProcessor {
         recordedConfig.postCorrection = activePostCorrection != nil
         frozen.run = recordedConfig.forRecord
         activeResolvedSettings = frozen
-        let resolvedLanguages = frozen.values[SettingsKey.languages.rawValue]?.value.strings
-            ?? UserDefaults.standard.stringArray(forKey: DefaultsKeys.readerLanguages)
-            ?? []
-        segmentationContext.customPrompt = ReaderLanguageSettings.effectiveCustomPrompt(
-            userPrompt: segmentationContext.customPrompt,
-            languages: resolvedLanguages
-        )
-        runConfig.customOCRPrompt = segmentationContext.customPrompt ?? ""
         if let resumingMixedPDF {
             guard autoReOCR && pdfIndices == resumingMixedPDF.pdfIndices else {
                 isProcessing = false

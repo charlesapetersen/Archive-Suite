@@ -232,6 +232,7 @@ extension OCRProcessor {
         skippedTaggingSegmentCount = 0
         outputsOutsideTheirTree = []
         facingSpreadSkipNotice = nil
+        containerLabelStageWarning = nil   // S-352: a run cancelled before `completeRun` must not leave its warning
     }
 
     /// W42.int-s5 — a page whose image page got no searchable layer, and why, for the run log (05-placement.md §3:

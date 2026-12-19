@@ -149,6 +149,29 @@ enum ProcessFilesTagWarningTestDriver {
         recorder.clearOutputWarnings()
         check("a new run starts with both records empty",
               recorder.untaggedOutputs.isEmpty && recorder.placeholderOutputs.isEmpty)
+        // S-352: a container-label warning left by a run cancelled before `completeRun` is not carried into the next.
+        recorder.containerLabelStageWarning = "Box and folder labels were not read."
+        recorder.clearOutputWarnings()
+        check("S-352 a new run starts without the last run's container-label warning",
+              recorder.containerLabelStageWarning == nil)
+
+        // S-351: Live Capture's session snapshot carries the reader-language hint with the user's own prompt.
+        let langSuite = "ap-tagwarn-langs-\(UUID().uuidString)"
+        if let d = UserDefaults(suiteName: langSuite) {
+            d.set(["ja"], forKey: DefaultsKeys.readerLanguages)
+            d.set("Keep marginalia.", forKey: DefaultsKeys.customOCRPrompt)
+            d.set(true, forKey: DefaultsKeys.useAppleVision)
+            let live = SessionProcessingConfig.fromDefaults(d, allowCredentialInteraction: false).customOCRPrompt
+            check("S-351 Live Capture's snapshot carries the language hint and the user's prompt",
+                  live.contains("Japanese") && live.contains("Keep marginalia."))
+            d.removeObject(forKey: DefaultsKeys.readerLanguages)
+            check("S-351 with no languages Live Capture keeps the user's prompt unchanged",
+                  SessionProcessingConfig.fromDefaults(d, allowCredentialInteraction: false).customOCRPrompt
+                    == "Keep marginalia.")
+            UserDefaults.standard.removePersistentDomain(forName: langSuite)
+        } else {
+            check("S-351 a scratch defaults suite opens", false)
+        }
 
         // S-120: exercise the completion summary's formatter and the actual opt-in run log.
         let firstFolder = tmp.appendingPathComponent("dirA", isDirectory: true)

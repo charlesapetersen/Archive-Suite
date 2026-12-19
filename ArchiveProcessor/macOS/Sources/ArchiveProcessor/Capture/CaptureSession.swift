@@ -431,7 +431,9 @@ final class CaptureSession: ObservableObject {
             return
         }
         if liveModeEnabled {
-            var cfg = SessionProcessingConfig.fromDefaults(allowCredentialInteraction: allowCredentialInteraction)
+            var cfg = SessionProcessingConfig.fromDefaults(
+                allowCredentialInteraction: allowCredentialInteraction,
+                languages: ReaderLanguageSettings.generalRunLanguages())
             cfg.keepPreservationCopies = SettingsLayerStore.shared.keepsPreservationCopies
             config = cfg
             processingMode = .live
@@ -502,7 +504,8 @@ final class CaptureSession: ObservableObject {
     /// Also used when the operator asks to read Settings again before approving the first external call.
     @discardableResult
     func refreshLiveSettings() -> SessionProcessingConfig {
-        var cfg = recoveryTestSettings ?? SessionProcessingConfig.fromDefaults()
+        var cfg = recoveryTestSettings
+            ?? SessionProcessingConfig.fromDefaults(languages: ReaderLanguageSettings.generalRunLanguages())
         if recoveryTestSettings == nil, let previous = config {
             cfg.keepPreservationCopies = previous.keepPreservationCopies
         }

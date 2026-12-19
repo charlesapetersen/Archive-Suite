@@ -3,6 +3,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import PDFKit
+import ProcessorCore
 import UniformTypeIdentifiers
 import VisionOCRKit
 
@@ -81,6 +82,7 @@ struct ScannedPDFReaderRoute: Sendable {
                                       + "away cannot read them. Choose a reader on this Mac in Setup, or turn it off.")
         }
         let vision = LLMProvider.appleVision.models[0]
+        let prompt = languagePrompt(defaults: d)
         switch choice {
         case .appleVision:
             return ScannedPDFReaderRoute(name: "Apple Vision", builtIn: true, worker: nil, pageReader: nil)
@@ -94,21 +96,21 @@ struct ScannedPDFReaderRoute: Sendable {
                 throw Failure.unavailable("The macOS on-device model is not available on this Mac.")
             }
             return try route(model.displayName, provider: .appleVision, model: model, apiKey: "", worker: nil,
-                             identity: "on-device|\(model.id)")
+                             customPrompt: prompt, identity: "on-device|\(model.id)")
         case .localAgent:
             // Scanned PDFs mode is independent of Archival Photos' active backend flag (`DefaultsKeys.useLocalAgent`),
             // so read the configured subscription CLI directly, just as `.gateway` reads `customFromDefaults`.
             let agent = LocalAgentConfig.configured(d)
             return try route(agent.tool.displayName, provider: .appleVision, model: vision, apiKey: "", worker: nil,
                              localAgent: agent,
-                             identity: "cli|\(agent.tool.binaryName)|\(agent.binaryPath)|\(agent.modelOverride ?? "")")
+                             customPrompt: prompt, identity: "cli|\(agent.tool.binaryName)|\(agent.binaryPath)|\(agent.modelOverride ?? "")")
         case .gateway:
             guard let gateway = GatewayConfig.customFromDefaults(d) else {
                 throw Failure.unavailable("The gateway is not set up. Set it up in Settings › Advanced.")
             }
             return try route(gateway.displayName, provider: .appleVision, model: vision,
                              apiKey: "", worker: nil, gateway: gateway,
-                             identity: "gateway|\(gateway.baseURL)|\(gateway.modelID)")
+                             customPrompt: prompt, identity: "gateway|\(gateway.baseURL)|\(gateway.modelID)")
         case .managed(let m):
             guard m.canBeDefaultReader else {
                 throw Failure.unavailable("\(m.pick.displayName) is not offered as a page reader. Choose another reader in Setup.")
@@ -119,7 +121,7 @@ struct ScannedPDFReaderRoute: Sendable {
             }
             return try route(m.pick.displayName, provider: .appleVision, model: vision,
                              apiKey: "", worker: gateway.managedWorkerModel, gateway: gateway,
-                             identity: "managed|\(gateway.managedModel ?? "")|\(gateway.modelID)")
+                             customPrompt: prompt, identity: "managed|\(gateway.managedModel ?? "")|\(gateway.modelID)")
         case .direct(let provider, let id):
             guard provider != .appleVision, let model = provider.models.first(where: { $0.id == id }) else {
                 throw Failure.unavailable("The reader chosen in Setup is no longer offered. Choose another in Setup.")
@@ -128,13 +130,22 @@ struct ScannedPDFReaderRoute: Sendable {
                 throw Failure.unavailable("No \(provider.rawValue) key is saved. Add it in Settings › APIs.")
             }
             return try route("\(provider.rawValue) · \(model.displayName)", provider: provider, model: model,
-                             apiKey: key, worker: nil, identity: "direct|\(provider.rawValue)|\(model.id)")
+                             apiKey: key, worker: nil, customPrompt: prompt, identity: "direct|\(provider.rawValue)|\(model.id)")
         }
+    }
+
+    /// S-351: a prompt-based reader is told the languages the reader setting expects, as in Process Files; nil when
+    /// none are set. Scanned PDFs keeps the reader's own prompt otherwise.
+    @MainActor static func languagePrompt(defaults d: UserDefaults = .standard) -> String? {
+        ReaderLanguageSettings.effectiveCustomPrompt(
+            userPrompt: nil,
+            languages: ReaderLanguageSettings.generalRunLanguages(defaults: d))
     }
 
     private static func route(_ name: String, provider: LLMProvider, model: LLMModel, apiKey: String,
                               worker: LocalModelSupervisor.Model?, gateway: GatewayConfig? = nil,
-                              localAgent: LocalAgentConfig? = nil, identity: String) throws -> ScannedPDFReaderRoute {
+                              localAgent: LocalAgentConfig? = nil, customPrompt: String? = nil,
+                              identity: String) throws -> ScannedPDFReaderRoute {
         // Scanned PDFs never shows the read-poorly flag, so its Vision comparison passes are skipped (S-344).
         let reader = try ReadQualityDisagreement.$enabled.withValue(false) {
             try PageReaders.reader(provider: provider, model: model, apiKey: apiKey, thinkingLevel: nil,
@@ -142,7 +153,8 @@ struct ScannedPDFReaderRoute: Sendable {
         }
         return ScannedPDFReaderRoute(name: name, builtIn: false, worker: worker,
                                      pageReader: { image, number in
-                                         try await read(image, page: number, with: reader, detectionTurn: detectionTurn)
+                                         try await read(image, page: number, with: reader, detectionTurn: detectionTurn,
+                                                        customPrompt: customPrompt)
                                      },
                                      identity: identity)
     }
@@ -161,7 +173,8 @@ struct ScannedPDFReaderRoute: Sendable {
     /// One page through the reader: the render handed over as a JPEG in a private scratch folder (removed after), and
     /// the reply's page kind (or, when the reader names none, the page-kind check) deciding whether it is handwriting.
     static func read(_ image: CGImage, page: Int, with reader: any PageReader<OCRResult>,
-                     detectionTurn: NewspaperPageReader.DetectionTurn?) async throws -> ScannedPDFPageReading {
+                     detectionTurn: NewspaperPageReader.DetectionTurn?,
+                     customPrompt: String? = nil) async throws -> ScannedPDFPageReading {
         let fm = FileManager.default
         let dir = fm.temporaryDirectory.appendingPathComponent("ap-scannedpdf-" + UUID().uuidString, isDirectory: true)
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -174,7 +187,7 @@ struct ScannedPDFReaderRoute: Sendable {
         guard CGImageDestinationFinalize(dest) else { throw Failure.unavailable("the page could not be prepared for the reader") }
         let result = try await NewspaperPageReader.$detectionTurn.withValue(detectionTurn) {
             try await ReadQualityDisagreement.$enabled.withValue(false) {
-                try await reader.read(PageReaderInput(imageURL: url)).detail
+                try await reader.read(PageReaderInput(imageURL: url, customPrompt: customPrompt)).detail
             }
         }
         guard let text = result.text else {

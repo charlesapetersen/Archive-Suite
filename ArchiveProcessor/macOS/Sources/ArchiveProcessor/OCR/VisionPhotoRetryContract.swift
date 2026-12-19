@@ -2,6 +2,7 @@
 import AppKit
 import Foundation
 import PDFKit
+import ProcessorCore
 
 /// Scratch Process Files run with saved Vision replies and the existing stand-in managed worker.
 @MainActor
@@ -198,6 +199,18 @@ enum VisionPhotoRetryContract {
         let expected = enabled ? VisionPhotoRetry.limit : 0
         check(fresh.jobs.allSatisfy { $0.status == .succeeded } && attempts() - beforeFresh == expected,
               "A fresh run should start exactly \(expected) rereads with opt-in \(enabled). Found \(attempts() - beforeFresh)")
+        // S-351: the config retries read and the run's record keep the language hint the first reads were sent with
+        // (the settings layers' languages, else the reader setting, which the script sets to Japanese).
+        let hint = ReaderLanguageSettings.effectiveCustomPrompt(
+            userPrompt: nil,
+            languages: ReaderLanguageSettings.runLanguages(fresh.activeResolvedSettings?.values[SettingsKey.languages.rawValue]))
+        let live = fresh.activeRunConfig?.customOCRPrompt
+        let recorded = fresh.activeResolvedSettings?.run?.customOCRPrompt
+        // Nil only when a settings layer answers "no languages"; the script's Japanese is the fallback otherwise.
+        check(live == (hint ?? "") && recorded == (hint ?? "")
+              && (hint != nil || fresh.activeResolvedSettings?.values[SettingsKey.languages.rawValue]?.layer != nil),
+              "Retries and the run record should keep the language hint '\(hint ?? "")'. "
+              + "Retry: '\(live ?? "")', record: '\(recorded ?? "")'")
         return failures
     }
 }

@@ -21,6 +21,7 @@ for enabled in NO YES; do
         VISION_PHOTO_RETRY_TEST=1 VISION_PHOTO_RETRY_TEST_STATE="$run/state" VISION_PHOTO_RETRY_TEST_OUT="$report" \
         processor_test_start pid "$bin" -visionPhotoRetry "$enabled" -visionUseLLMJudgment NO \
             -visionLanguages en-US -visionFastRecognition NO -visionMinimumConfidence 0 -visionCustomVocabulary "" \
+            -readerLanguages "(ja)" \
         >"$log" 2>&1
 
     wait_for_test_report "$report" "$log" "$pid" "Vision photo retry ($enabled)" "VISION_PHOTO_RETRY" 120

@@ -4188,9 +4188,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/OCRProcessor+Pipeline.swift` `startProcessing` (~L4039–4061); `Settings/ResolvedRunConfig.swift` `fromDefaults` (~L162); `Capture/LiveCaptureProcessor.swift` (~L1282); `OCR/ScannedPDF/ScannedPDFReaderRoute.swift` `read` (~L139). Introduced by `6b233fcaa` (`W49.proc-s313-verify`) and `d4969a9da` (`W52.proc-pdf-engine`).
 - **Would confirm it:** set `DefaultsKeys.readerLanguages = ["ja"]` with a prompt-based reader and inspect `activeRunConfig?.customOCRPrompt`, `activeResolvedSettings?.run?.customOCRPrompt`, `SessionProcessingConfig.fromDefaults().customOCRPrompt` (Live Capture), and `PageReaderInput.customPrompt` in `ScannedPDFReaderRoute.read`; confirmed if all are empty/`nil`.
 - **Would clear it:** `activeRunConfig` and `frozen.run` carry the language hint (while keeping `activePostCorrection` gated on the user's raw custom prompt), and Live Capture and `ScannedPDFReaderRoute` apply `ReaderLanguageSettings.effectiveCustomPrompt`.
-- **Status:** `open` · `W49.proc-s351-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s351-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s351-verify (Claude Opus 5.5) — confirmed failing-first (empty retry and run-record prompts in `VisionPhotoRetryContract`, no hint in Live Capture's `fromDefaults` in `ProcessFilesTagWarningTestDriver`; Scanned PDFs by reading). Fixed: hint joined before the run config is kept, Live Capture and `ScannedPDFReaderRoute` apply it, `ReaderLanguageSettings.runLanguages` falls back to the reader setting when no layer answers.
 
 ### S-352 · `containerLabelStageWarning` is not reset in `clearOutputWarnings()`, leaking across runs after a cancellation
 
@@ -4199,9 +4200,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/OCRProcessor+Containers.swift` `prepareLocalContainerLabels` (~L13–25); `OCR/OCRProcessor+Tagging.swift` `clearOutputWarnings` (~L221–236); `OCR/OCRProcessor+PostOCRFinalizer.swift` `completeRun` (~L512–515, L556–557). Introduced by `8d81dcf5e` (`W49.proc-s302-verify`).
 - **Would confirm it:** set `containerLabelStageWarning`, cancel before `completeRun`, then run a clean non-collection or cloud run through `completeRun`; confirmed if the stale warning appears in Run 2's `statusMessage`.
 - **Would clear it:** `clearOutputWarnings()` resets `containerLabelStageWarning = nil` at the start of every run.
-- **Status:** `open` · `W49.proc-s351-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s351-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s351-verify (Claude Opus 5.5) — confirmed failing-first in `ProcessFilesTagWarningTestDriver`; fixed: `clearOutputWarnings()` resets `containerLabelStageWarning`.
 
 ### S-353 · `DefaultsKeys.boxFolderAllTurns` in `SettingsProcessingTab` is missing from `SettingsTabOwnership.owners`, breaking `scripts/test-settings-tabs.sh`
 

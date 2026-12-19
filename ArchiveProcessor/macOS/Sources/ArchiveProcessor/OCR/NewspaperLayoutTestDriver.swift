@@ -3,6 +3,7 @@ import AppKit
 import CoreGraphics
 import CoreText
 import Foundation
+import ProcessorCore
 import SwiftUI
 import VisionOCRKit
 
@@ -15,13 +16,17 @@ enum NewspaperLayoutTestDriver {
         final class Seen: @unchecked Sendable {
             private let lock = NSLock()
             private var values: [[Bool]] = []
-            func add(_ v: [Bool]) { lock.lock(); values.append(v); lock.unlock() }
+            private var prompts: [String?] = []
+            func add(_ v: [Bool], prompt: String?) {
+                lock.lock(); values.append(v); prompts.append(prompt); lock.unlock()
+            }
             var all: [[Bool]] { lock.lock(); defer { lock.unlock() }; return values }
+            var allPrompts: [String?] { lock.lock(); defer { lock.unlock() }; return prompts }
         }
         let seen: Seen
         var route: String { "Test|reader" }
         func read(_ page: PageReaderInput) async throws -> PageReading<OCRResult> {
-            seen.add([NewspaperPageReader.detectionTurn != nil, ReadQualityDisagreement.enabled])
+            seen.add([NewspaperPageReader.detectionTurn != nil, ReadQualityDisagreement.enabled], prompt: page.customPrompt)
             let result = OCRResult(text: "A line", classification: nil, errorMessage: nil, errorCode: nil)
             return PageReading(text: result.text, seconds: 0, detail: result)
         }
@@ -399,6 +404,24 @@ enum NewspaperLayoutTestDriver {
                 }
                 check("Scanned PDFs: a page read yields any loaded managed model to the layout detector, without the flag",
                       seen.all == [[true, false]])
+                // S-351: the reader-language hint (the general layer's languages, else the reader setting) reaches a
+                // Scanned PDFs page read.
+                let suite = "ap-s351-\(UUID().uuidString)"
+                if let image = blank?.makeImage(), let d = UserDefaults(suiteName: suite) {
+                    defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+                    d.set(["ja"], forKey: DefaultsKeys.readerLanguages)
+                    let prompt = ScannedPDFReaderRoute.languagePrompt(defaults: d)
+                    _ = try await ScannedPDFReaderRoute.read(image, page: 2, with: S344Recording(seen: seen),
+                                                             detectionTurn: nil, customPrompt: prompt)
+                    // The general layer answers first; only one that answers "no languages" leaves no hint.
+                    let layerSaysNone = SettingsLayerStore.shared.resolver(at: nil).resolve(.languages).layer != nil
+                        && ReaderLanguageSettings.generalRunLanguages(defaults: d).isEmpty
+                    check("S-351 Scanned PDFs: a page read carries the reader-language hint",
+                          (layerSaysNone || prompt?.hasPrefix("Expected document language(s):") == true)
+                          && seen.allPrompts.last == prompt)
+                } else {
+                    check("S-351 Scanned PDFs: a scratch page and defaults suite open", false)
+                }
                 let supervisor = LocalModelSupervisor.forTest(root: dir.appendingPathComponent("s344-models"))
                 let saved = LocalModelSupervisor.testOverride
                 LocalModelSupervisor.testOverride = supervisor
