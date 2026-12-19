@@ -847,6 +847,13 @@
       "place": "Honolulu, Oʻahu, Kingdom of Hawaiʻi (USA)",
       "precision": "provenance",
       "basis": "Twenty-one 19th-century handwritten Hawaiian letters (1836–1850) by aliʻi (Kauikeaouli / King Kamehameha III, Governor M. Kekūanaōʻa, and Queen Kalama), preserved in the Hawaiian Mission Houses Historic Site and Archives (Honolulu). Letters originate in Honolulu, Halekauila, Lahaina, and Hāliʻimaile; the pin sits at Honolulu (GeoNames 5856195), the repository and majority origin."
+    },
+    "E24": {
+      "lon": 2.35222,
+      "lat": 48.85661,
+      "place": "Paris, France",
+      "precision": "regional_anchor",
+      "basis": "Twenty-eight full single-page scans of 20th-century French archival typescripts (1896–1984) from HTR-United/tapuscorpus (CC BY 4.0) across seven works/dossiers held by Paris institutions: BnF Gallica (btv1b10581912k Toussaint Le Jardin des caresses 11 pp., btv1b10583038c Jammes Parallélisme 1 p., btv1b52502601r Les Trois Vagues 3 pp., btv1b525062185 Delâtre letter copy 1 p., btv1b53097347b 1984 BN activity report 4 pp.), Archives nationales (96AP/1 dossier 1 1914–1917 typed diary 6 pp.), and BLJD Sorbonne (DSN 1922–1945 literary typescripts 2 pp.). Pinned to Paris (GeoNames 2988507) as the repository anchor."
     }
   }
 }

@@ -812,9 +812,19 @@
       "sha256": "18bd769720a8b6d0d9205406237d8ee1fc0d43eb0fbb0aeb8269c0103a40a1c6",
       "review_evidence": "21 clean 19th-century handwritten Hawaiian royal/aliʻi letters (1836–1850; 8,897 chars, 209–888 chars/page; 13 test + 8 validation splits; train split untouched) by M. Kekūanaōʻa (12 pp.), Kauikeaouli / King Kamehameha III (8 pp.), and Queen Kalama (1 p.). Excluded validation pages: letter-101_page-004 ([1] bracket), letter-104_page-001 ([ni]/[na] brackets), letter-104_page-002 (177 chars < 200), letter-115_page-000 (clipped year '184' vs '1849' on scan). Extracted from eScriptorium PAGE-XML (<TextLine>/<TextEquiv>/<Unicode>), NFC-normalized, zero editorial brackets, zero '?' markers; 2 verified XML line-order swaps corrected against scans (Kekuanaoa letter-161 p001, letter-163 p000); genuine handwritten carets (^) preserved verbatim. Visual inspection of 6 scans confirmed clean diplomatic alignment. Pinned CHURRO-DS cbeaba69 audit clean (0 Hawaiian records, 0 metadata hits, 0/289 passage hits, 0/99,491 image-byte hits, 0/210 intra-draw, 0 manifest duplicates, 0/49,140 heldout perceptual matches). HMHHSA All Rights Reserved terms respected via sealed internal evaluation (publish_image: false, no redistribution, no training).",
       "publisher_work": "https://huggingface.co/datasets/Jaxson123/Hawaiian-Alii-Letters-HTR"
+    },
+    "E24": {
+      "gt_origin": "external-human-verified",
+      "track": "depth",
+      "publisher": "HTR-United / Alix Chagué (Tapuscorpus, 2021)",
+      "url_field": "reference_url",
+      "host": "raw.githubusercontent.com",
+      "sha256": "383bd19062fc787480713f98dec0f48419b59b4ac3bbb1406bf36b434cc750b3",
+      "review_evidence": "28 full single-page scans of 20th-century French archival typescripts (1896-1984) across 7 documented Paris-held works/dossiers from HTR-United/tapuscorpus (CC BY 4.0): bnf_toussaint (11 pp., btv1b10581912k), an_96ap1 (6 pp., AN 96AP/1 dossier 1; dropped FRAN_0150_0005_L-medium overlapping baseline L3), bnf_rapport1984 (4 pp., btv1b53097347b), bnf_troisvagues (3 pp., btv1b52502601r), bljd_dsn (2 pp., BLJD Sorbonne), bnf_jammes (1 p., btv1b10583038c), and bnf_delatre (1 p., btv1b525062185). Visual inspection of 3 pages across 3 sub-corpora confirmed clean diplomatic match with SegmOnto ALTO v4 MainZone lines. Excludes europeana-random-selection (missing URLs), 20130043_87 (tabular recording catalogue), cover page 0_f546b_default, cropped strip 0_4a125_default, and any page with ~~~, _, ^, or bracket markup. Pinned CHURRO-DS cbeaba69 audit: tapuscorpus IS in CHURRO-DS as upstream `tapus` (26/28 retained pages exact image_byte_sha256 hits: 25 train-00049, 1 dev-00000; 2 non-exact SHA pages; 0 intra-draw duplicates across 378 pairs; 0 manifest duplicates after L3 drop; 67,860 heldout perceptual pairs checked). Exclude CHURRO-3B, any CHURRO-DS-trained model, and any Tapuscorpus-trained Kraken model from scoring on E24.",
+      "publisher_work": "https://github.com/HTR-United/tapuscorpus"
     }
   },
-  "readme_sha256": "45deac4dec1a508318fda1df405c35e390e4a44d0ef5488a98ccb6dc23cec894",
+  "readme_sha256": "676c3eb5b5012106de126ef622994143ca5e287848a9c6124ee38d8f4c7da987",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",

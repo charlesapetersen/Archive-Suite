@@ -3203,3 +3203,34 @@ duplicates, and **0** heldout dev/test perceptual matches (`0` borderline).
 Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/l44_hawaiian_alii_letters.py ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl <target>`.
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-oceania-pacific-l44-hawaiian-alii-freeze.md).
+
+## E24 — 20th-century French archival typescripts (Tapuscorpus, 1896–1984)
+
+Twenty-eight full single-page scans of 20th-century French archival typescripts (`1896–1984`, `Latn`,
+`1900_present`, Track 2 `"track": "depth"`) from [`HTR-United/tapuscorpus`](https://github.com/HTR-United/tapuscorpus)
+(Alix Chagué, 2021; annotations CC BY 4.0) across seven documented works/dossiers held in Paris:
+- `bnf_toussaint` (11 pp.): BnF Gallica `btv1b10581912k`, Franz Toussaint, *Le Jardin des caresses* (literary prose poems)
+- `an_96ap1` (6 pp.): Archives nationales `96AP/1` dossier 1, 1914–1917 WWI typed diary (`FRAN_0150_0005_L-medium` dropped: overlapped baseline `manifest.jsonl` `L3`)
+- `bnf_rapport1984` (4 pp.): BnF Gallica `btv1b53097347b`, *La Bibliothèque Nationale en 1984, Rapport d'activité* (cover `0_f546b_default` skipped)
+- `bnf_troisvagues` (3 pp.): BnF Gallica `btv1b52502601r`, *Les Trois Vagues* (musical drama in 3 acts)
+- `bljd_dsn` (2 pp.): BLJD Sorbonne DSN literary typescripts (1922–1945)
+- `bnf_jammes` (1 p.): BnF Gallica `btv1b10583038c`, Francis Jammes, *Parallélisme* (1896)
+- `bnf_delatre` (1 p.): BnF Gallica `btv1b525062185`, typed copy of Auguste Delâtre letter on Méryon (`0_4a125_default` cropped strip skipped)
+
+Skipped `20130043_87` (tabular 1962 recording catalogue; `GT for segmenter? n`, split cells / dropped ditto marks) and
+`europeana-random-selection` (missing source URLs), plus any page containing `~~~`, `_`, `^`, or `⟦⟧` markup.
+**610 lines, 25,014 characters**; `source-pairs.jsonl` sha256
+`66ef55003c75818f9cc21a2dbea747fbd9aa688b3c29799fe5e728e513dd2a5a`. Tier 1 `external-human-verified`,
+`MainZone` lines only in top-to-bottom ALTO v4 reading order (NFC-normalized, NBSP→space, zero manual edits),
+preserving original typewriter spacing before punctuation and authentic typos (`rendiss`, `aliemands`, `I3 avril I858`).
+`publish_image: false`.
+
+Pinned CHURRO-DS `cbeaba69` audit (`e24-tapuscorpus-churro-audit.json`, 107 shards / 99,491 rows,
+18,275 French-language records, 67,860 heldout dev/test perceptual pairs, peak RSS 3045.12 MB):
+**`tapuscorpus` IS in CHURRO-DS as upstream `tapus`** — 26/28 retained pages match exact
+`image_byte_sha256` (25 in `train-00049-of-00101`, 1 in `dev-00000-of-00003`: `bnf_troisvagues__43_61321_default`);
+2 retained pages (`bnf_rapport1984__27_02656_default`, `bnf_rapport1984__3_757c9_default`) are not exact SHA hits.
+0 intra-draw duplicates across 378 retained pairs; 0 manifest duplicates after dropping `an_96ap1__fran_0150_0005_l_medium` (`L3`).
+**Exclude `CHURRO-3B`, any CHURRO-DS-trained model, and any Tapuscorpus-trained Kraken model from scoring on `E24`.**
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-e24-tapuscorpus-freeze.md).

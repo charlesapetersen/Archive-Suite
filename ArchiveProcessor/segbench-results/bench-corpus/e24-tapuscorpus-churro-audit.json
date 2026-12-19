@@ -1,0 +1,711 @@
+{
+  "stratum": "E24",
+  "draw_sha256": "66ef55003c75818f9cc21a2dbea747fbd9aa688b3c29799fe5e728e513dd2a5a",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 981,
+  "anchor_len": 48,
+  "anchor_stride": 20,
+  "metadata_identifier_hits": [
+    [
+      "dev-00000-of-00003",
+      "tapus",
+      "tapus/12148-btv1b52502601r_43_61321_default"
+    ],
+    [
+      "test-00000-of-00003",
+      "tapus",
+      "tapus/12148-btv1b52502601r_45_c2708_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b10581912k_18_9f102_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b10581912k_20_21abf_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b10581912k_22_c266f_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b10581912k_24_3cb67_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b10581912k_26_5b4af_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b10581912k_28_674fd_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b10581912k_30_0f1b2_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b10581912k_32_80e8b_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b10581912k_34_585a1_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b10581912k_36_c6689_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b10581912k_38_8445a_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b10583038c_28_59627_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b10583038c_26_0f21a_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b10583038c_34_c9179_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b10583038c_30_d08ac_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b10583038c_32_3b05d_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b52502601r_11_da54b_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b52502601r_10_8aed0_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b52502601r_29_8d26c_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b52502601r_15_fa55d_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b52502601r_19_c1b75_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b52502601r_30_a6bd5_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b52502601r_41_26b09_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b52502601r_35_9145c_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b52502601r_42_5ca0e_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b52502601r_44_5dd47_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b52502601r_46_a45c9_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b525062185_0_4a125_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b52502601r_8_d6a64_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b53097347b_13_3536f_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b53097347b_19_13cb6_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b53097347b_15_20092_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b525062185_1_14b3a_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b525062185_3_eac6a_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b52502601r_9_04276_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b53097347b_35_38004_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b53097347b_34_94ac2_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b53097347b_8_62d69_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/12148-btv1b53097347b_4_1345a_default"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/AN-96AP_1-dossier_1-pièces_1_à_202-début-du-journal-dactylographié_FRAN_0150_0002_L-medium"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/AN-96AP_1-dossier_1-pièces_1_à_202-début-du-journal-dactylographié_FRAN_0150_0003_L-medium"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/AN-96AP_1-dossier_1-pièces_1_à_202-début-du-journal-dactylographié_FRAN_0150_0004_L-medium"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/AN-96AP_1-dossier_1-pièces_1_à_202-début-du-journal-dactylographié_FRAN_0150_0005_L-medium"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/AN-96AP_1-dossier_1-pièces_1_à_202-début-du-journal-dactylographié_FRAN_0150_0006_L-medium"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/AN-96AP_1-dossier_1-pièces_1_à_202-début-du-journal-dactylographié_FRAN_0150_0104_L-medium"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/AN-96AP_1-dossier_1-pièces_1_à_202-début-du-journal-dactylographié_FRAN_0150_0159_L-medium"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/bljd-DSN390-DSN355-DSN113_(27)-DSN169_bljd_DSN113_00027"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/AN-96AP_1-dossier_1-pièces_1_à_202-début-du-journal-dactylographié_FRAN_0150_0160_L-medium"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/bljd-DSN390-DSN355-DSN113_(27)-DSN169_bljd_DSN169_00001"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/bljd-DSN390-DSN355-DSN113_(27)-DSN169_bljd_DSN355_00002"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/bljd-DSN390-DSN355-DSN113_(27)-DSN169_bljd_DSN169_00002"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/bljd-DSN390-DSN355-DSN113_(27)-DSN169_bljd_DSN169_00006"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/bljd-DSN390-DSN355-DSN113_(27)-DSN169_bljd_DSN355_00003"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/bljd-DSN390-DSN355-DSN113_(27)-DSN169_bljd_DSN355_00004"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/bljd-DSN390-DSN355-DSN113_(27)-DSN169_bljd_DSN355_00005"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/bljd-DSN390-DSN355-DSN113_(27)-DSN169_bljd_DSN355_00007"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/bljd-DSN390-DSN355-DSN113_(27)-DSN169_bljd_DSN355_00006"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/bljd-DSN390-DSN355-DSN113_(27)-DSN169_bljd_DSN355_00008"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/bljd-DSN390-DSN355-DSN113_(27)-DSN169_bljd_DSN390_00002"
+    ],
+    [
+      "train-00049-of-00101",
+      "tapus",
+      "tapus/bljd-DSN390-DSN355-DSN113_(27)-DSN169_bljd_DSN390_00001"
+    ]
+  ],
+  "text_identifier_hits": 314,
+  "text_identifier_samples": [
+    [
+      "train-00019-of-00101",
+      "dta",
+      "dta/nn_arbeitgeber1067_1877_page_6"
+    ],
+    [
+      "train-00023-of-00101",
+      "fondue-art",
+      "fondue-art/german_1874_aarau_joyeux_1874_aarau_pdf_page_14"
+    ],
+    [
+      "train-00035-of-00101",
+      "dahn",
+      "dahn/FRAD072_12J381_lettre0008_002"
+    ],
+    [
+      "train-00035-of-00101",
+      "europeana",
+      "europeana/00674849"
+    ],
+    [
+      "train-00035-of-00101",
+      "europeana",
+      "europeana/00674851"
+    ],
+    [
+      "train-00035-of-00101",
+      "finlam",
+      "finlam/train_122"
+    ],
+    [
+      "train-00035-of-00101",
+      "finlam",
+      "finlam/train_136"
+    ],
+    [
+      "train-00035-of-00101",
+      "finlam",
+      "finlam/train_158"
+    ],
+    [
+      "train-00035-of-00101",
+      "finlam",
+      "finlam/train_224"
+    ],
+    [
+      "train-00035-of-00101",
+      "finlam",
+      "finlam/train_263"
+    ],
+    [
+      "train-00035-of-00101",
+      "finlam",
+      "finlam/train_282"
+    ],
+    [
+      "train-00035-of-00101",
+      "finlam",
+      "finlam/train_277"
+    ],
+    [
+      "train-00035-of-00101",
+      "finlam",
+      "finlam/train_355"
+    ],
+    [
+      "train-00035-of-00101",
+      "finlam",
+      "finlam/train_383"
+    ],
+    [
+      "train-00035-of-00101",
+      "finlam",
+      "finlam/train_414"
+    ],
+    [
+      "train-00035-of-00101",
+      "finlam",
+      "finlam/train_423"
+    ],
+    [
+      "train-00036-of-00101",
+      "finlam",
+      "finlam/train_515"
+    ],
+    [
+      "train-00036-of-00101",
+      "finlam",
+      "finlam/train_557"
+    ],
+    [
+      "train-00036-of-00101",
+      "finlam",
+      "finlam/train_572"
+    ],
+    [
+      "train-00036-of-00101",
+      "finlam",
+      "finlam/train_612"
+    ]
+  ],
+  "passage_hits": [
+    "aledeclarerdelexcellenteimpressionquilrapportait",
+    "amiseenvaleurdesescollectionsetleurconservationn",
+    "andantlescorrespondantsdelagencehavasetdujournal",
+    "aritequavaientprovoquecertainesdemesdepechesavai",
+    "confidencedontjedevaismesouvenirlanneesuivanteil",
+    "decompenserlefaiblechiffredeventedescataloguessp",
+    "deputesimonquiservaitadunkerqueenqualitedofficie",
+    "desestampessestmontrepionnierenlancantchezalbinm",
+    "dunkerquelepresidentfutaccueilliparlespluschaleu",
+    "eavecleseditionscarolynbeansanfranciscopourlimpr",
+    "ectionintituleelesalbumsducabinetdesestampeseten",
+    "eferaimoitoutcequelonjugeranecessaireausoulageme",
+    "enrevanchefautedepersonneletdeplacecertainsdepar",
+    "escollectionsnontpasdequivalentphonothequeestamp",
+    "esgaminsarriventencourantdenouveauannoncantlapro",
+    "espostalesdestineesaupublicamericaindememepourle",
+    "guerreayantetedetruitsouemportesparlesdestinatai",
+    "jedisposaispourluttercontrelespionnagedontlafflu",
+    "lapatriesurlesplusinconfortablestransportsadesti",
+    "legouverneurnesecontentaitpasderejeterlesrenseig",
+    "ndelautomatisationrisquentdetrevainssiunemutatio",
+    "necherchezpasderemedescompliquespourredonneravos",
+    "oncaracterecontribuerentpuissammentaumaintiendel",
+    "ordonnancedumorceauoratoirejefusemerveilledelame",
+    "oupeeavecunempressementetunebonnehumeurdontilnet",
+    "parionspourgraciengaiementpresentantsonchapeaule",
+    "poledocumentaireensontreduitsarestreindrelenombr",
+    "pourraitlesouhaiternousavonspournouslempereurjev",
+    "prestigieuxdestineesaunevulgarisationdehautnivea",
+    "quelabibliothequenationaleadeployesdepuisquelque",
+    "ratiquentlinstitutdefranceachantillyoulevaticanp",
+    "rendrecomptesilaharanguepresidentielleautorisait",
+    "rieusesapprehensionsquonmanifestaitdansmondepart",
+    "rsurunpieddegalitelacommunicationdudocumentecrit",
+    "saveredeplusenplusnecessaireaumaniementdunoutild",
+    "silvousestpossibledemenvoyerjeluiremettraiayants",
+    "unicationsvoireleurshorairesdouvertureempechanta"
+  ],
+  "passage_hit_count": 37,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [
+    {
+      "shard": "dev-00000-of-00003",
+      "row_index": 135,
+      "image_sha256": "845927df3c785a6cd3324da8d0e572354120e4c258e9c52e4bb3b0c5fcf5e21a",
+      "candidate_page_id": "bnf_troisvagues__43_61321_default"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 861,
+      "image_sha256": "2adeede6bd352562c0e4d9c5804a678f26cd91f2e2d156d2924226e121dbeb8d",
+      "candidate_page_id": "bnf_toussaint__18_9f102_default"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 862,
+      "image_sha256": "d2842003327560cac3e230a5c6459421e6a593ecc8d751f0c17fe33a4ef9149f",
+      "candidate_page_id": "bnf_toussaint__20_21abf_default"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 863,
+      "image_sha256": "d17067a7322c0414c424e4da661b0c6d11d80bf68ecf9f791271109329080a75",
+      "candidate_page_id": "bnf_toussaint__22_c266f_default"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 864,
+      "image_sha256": "cc56f4cd46ff39c45cae75b6c537f733cf66d411b89027cfa82f35090c89d6d2",
+      "candidate_page_id": "bnf_toussaint__24_3cb67_default"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 865,
+      "image_sha256": "3cf0a523ea8efdb55a8df76548092d554940a6e20eccf809414d8ae0a70873ca",
+      "candidate_page_id": "bnf_toussaint__26_5b4af_default"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 866,
+      "image_sha256": "39377e0400ae97d801b142bb5a07663ab2d674363edf573541d9de3cda6c16f9",
+      "candidate_page_id": "bnf_toussaint__28_674fd_default"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 867,
+      "image_sha256": "a1986a14bbca2d270fc2a1cc606563d21c848258bab476e4a3a38fe1e2472cc2",
+      "candidate_page_id": "bnf_toussaint__30_0f1b2_default"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 868,
+      "image_sha256": "764bf97200b9c740ba98d1b942115baed783fd5f8b6bb95738445110052e830c",
+      "candidate_page_id": "bnf_toussaint__32_80e8b_default"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 869,
+      "image_sha256": "41c874c1fcc45d5322517c5f7e451ce6777b5b0348cac28faf8348addc2095df",
+      "candidate_page_id": "bnf_toussaint__34_585a1_default"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 870,
+      "image_sha256": "6e6efead7973c64411fe583c70d418d9fc192f997b02361f9409517838104194",
+      "candidate_page_id": "bnf_toussaint__36_c6689_default"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 871,
+      "image_sha256": "5b80dba2660aec0a967d84f5160659ba76e783f92ddeaf3e61983cee9a11f83a",
+      "candidate_page_id": "bnf_toussaint__38_8445a_default"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 877,
+      "image_sha256": "d0c1317a8873f74e0f49bea41e234becbec376fbf0ab6a4bbeacdf21de2c9b2b",
+      "candidate_page_id": "bnf_jammes__32_3b05d_default"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 887,
+      "image_sha256": "686dd28a0691013a36dfff59bb55cb154a9733d80dc5e360e685e2d8613a1578",
+      "candidate_page_id": "bnf_troisvagues__42_5ca0e_default"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 888,
+      "image_sha256": "3f0a9d7631c6086ee4e0d2af5b163088cb402b13fb4ed4360b8e947f66c065b3",
+      "candidate_page_id": "bnf_troisvagues__44_5dd47_default"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 892,
+      "image_sha256": "219c4fce6db3a31b70eb532fab88b1b8f3bd1368b34652648c1f1a7e3a6d04fe",
+      "candidate_page_id": "bnf_rapport1984__13_3536f_default"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 893,
+      "image_sha256": "cd610755b4f62688249dea99d5a6255f04c9c4ede7824a1c4c8610afd9ab9007",
+      "candidate_page_id": "bnf_rapport1984__19_13cb6_default"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 896,
+      "image_sha256": "0667d893ecd55b050c1bcc026bcfd44d509adcc0fa7c1129b9fb04c4721d0ba9",
+      "candidate_page_id": "bnf_delatre__3_eac6a_default"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 913,
+      "image_sha256": "e00d0eaa88a2c947724364fadbeb1c0268fba5f580f38e9d38dd93abff8419f5",
+      "candidate_page_id": "an_96ap1__fran_0150_0003_l_medium"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 914,
+      "image_sha256": "3d6a50a2c283c95516732caed67c458ff22f98b2cfe140254260615b00e84ac1",
+      "candidate_page_id": "an_96ap1__fran_0150_0004_l_medium"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 915,
+      "image_sha256": "a9994bd10db89fc280bc695521b30ad32102207b76fa4acfc758d4f9e0ec1e77",
+      "candidate_page_id": "an_96ap1__fran_0150_0005_l_medium"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 916,
+      "image_sha256": "c951d9ab92bdd0a8f06e471e3e93589117e5ba8b44e5f325cf3e34d7af92d132",
+      "candidate_page_id": "an_96ap1__fran_0150_0006_l_medium"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 917,
+      "image_sha256": "f0aba86c1556f7a78f4ee061a3fe293110bbe37b5d31e71b51135501d0348d30",
+      "candidate_page_id": "an_96ap1__fran_0150_0104_l_medium"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 918,
+      "image_sha256": "b7956b4ab0eeb9d18272e6c629c0887aaec50fe8c2b988191421f7b41e90bc45",
+      "candidate_page_id": "an_96ap1__fran_0150_0159_l_medium"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 919,
+      "image_sha256": "0b60a88195e9d239ec3e3b8413262c7942b28954014eae499d7612b50d226c71",
+      "candidate_page_id": "bljd_dsn__bljd_dsn113_00027"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 920,
+      "image_sha256": "1a5eb6963abcdca457660c7333d843c4e2dc271560aec6793688bb2d9e21d473",
+      "candidate_page_id": "an_96ap1__fran_0150_0160_l_medium"
+    },
+    {
+      "shard": "train-00049-of-00101",
+      "row_index": 930,
+      "image_sha256": "faef2f20c234433a6571b000070484ccd5e5c6e94085a0092df16cec3efebb8e",
+      "candidate_page_id": "bljd_dsn__bljd_dsn355_00004"
+    }
+  ],
+  "intradraw_pairs": 406,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 8,
+  "manifest_duplicates": {
+    "image": [
+      {
+        "candidate_page_id": "an_96ap1__fran_0150_0005_l_medium",
+        "existing_stratum": "L3",
+        "existing_page_id": "AN-96AP_1-dossier_1-pièces_1_à_202-début-du-journal-dactylographié/FRAN_0150_0005_L-medium",
+        "manifest": "manifest.jsonl"
+      }
+    ],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": false,
+  "heldout_perceptual": {
+    "checked": true,
+    "skipped": false,
+    "dir": "/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52.bench-lang-script-expand-20261214-n20/churro-dev-test"
+  },
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 67860,
+  "heldout_matches": [
+    [
+      "dev-00000-of-00003.parquet",
+      136,
+      "bnf_troisvagues__43_61321_default",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ]
+  ],
+  "heldout_borderline_count": 1,
+  "heldout_borderline_top": [
+    [
+      "dev-00000-of-00003.parquet",
+      285,
+      "bnf_rapport1984__3_757c9_default",
+      "borderline",
+      6,
+      83,
+      0.1428
+    ]
+  ],
+  "peak_rss_mb": 3045.12,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+  "french_language_records": 18275,
+  "pre_drop_draw_sha256": "f0893b3336f350e1fb94f2cec9f996e67ed78b1b8722b804bbb1eac5ad4129de",
+  "dropped_manifest_duplicates": [
+    {
+      "candidate_page_id": "an_96ap1__fran_0150_0005_l_medium",
+      "existing_stratum": "L3",
+      "existing_page_id": "AN-96AP_1-dossier_1-pièces_1_à_202-début-du-journal-dactylographié/FRAN_0150_0005_L-medium",
+      "manifest": "manifest.jsonl",
+      "action": "dropped prior to freeze"
+    }
+  ],
+  "retained_pages": 28,
+  "retained_lines": 610,
+  "retained_chars": 25014,
+  "retained_image_sha256_hits_count": 26,
+  "retained_intradraw_pairs": 378,
+  "retained_image_sha256_hits_by_shard": {
+    "dev-00000-of-00003": 1,
+    "train-00049-of-00101": 25
+  },
+  "retained_non_exact_sha_pages": [
+    "bnf_rapport1984__27_02656_default",
+    "bnf_rapport1984__3_757c9_default"
+  ]
+}
