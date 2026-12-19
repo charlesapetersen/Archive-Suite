@@ -36,6 +36,12 @@ from inventory import atomic_json, private_destination
 from phase2_rotation import DEFAULT_STATE, SCHEMA, page_sources
 
 DEFAULT_KIT = Path("/Volumes/Archive Test/W49.colab-corpus-convert-full/sherlock-kit")
+# Deterministic decoder errors that cannot succeed on retry (transient I/O or OOM errors must still block).
+PERMANENT_RENDER_ERRORS = (
+    "render: UnidentifiedImageError:",
+    "render: FileDataError:",
+    "render: EmptyFileError:",
+)
 RESOLVED_SCHEMA = """CREATE TABLE IF NOT EXISTS resolved (
     source_sha TEXT NOT NULL, page INTEGER NOT NULL, clockwise INTEGER NOT NULL, route TEXT NOT NULL,
     at REAL NOT NULL, PRIMARY KEY (source_sha, page))"""
@@ -70,6 +76,8 @@ def rotations(state: Path, *, allow_unresolved: bool) -> dict[tuple[str, int], d
                 out[key] = {"clockwise": vision, "rotationRoute": "vision+lcnet"}
             elif key in resolved:
                 out[key] = {"clockwise": resolved[key][0], "rotationRoute": resolved[key][1]}
+            elif error is not None and error.startswith(PERMANENT_RENDER_ERRORS):
+                out[key] = {"clockwise": 0, "rotationRoute": "rotation-render-error"}
             elif allow_unresolved:
                 out[key] = {"clockwise": 0, "rotationRoute": "unresolved"}
         return out
@@ -164,6 +172,12 @@ def build(manifest_file: Path, state: Path, kit: Path, *, shard_bytes: int, work
             if error is not None:
                 row["error"] = error
             else:
+                if row["rotationRoute"] == "rotation-render-error":
+                    tar.close()
+                    raise SystemExit(
+                        f"source {(sha, page)} failed rotation render earlier but rendered now; "
+                        f"run phase2_rotation.py run --retry-errors before packing"
+                    )
                 digest = hashlib.sha256(data).hexdigest()
                 if digest not in packed_seen:  # identical renders are stored once
                     packed_seen[digest] = f"pages-{index:03d}.tar"

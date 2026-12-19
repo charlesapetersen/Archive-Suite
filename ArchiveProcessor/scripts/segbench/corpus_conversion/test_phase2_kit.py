@@ -91,6 +91,73 @@ class Phase2KitTest(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 K.assemble_pack(kit, pack)
 
+    def test_build_records_render_error_but_refuses_detector_stall(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            backup = tmp / "backup"
+            (backup / "Archival Photos").mkdir(parents=True)
+            empty = backup / "Archival Photos/empty.jpg"
+            empty.write_bytes(b"")
+            good = backup / "Archival Photos/good.png"
+            Image.new("RGB", (40, 20), "white").save(good)
+            manifest = {
+                "backupRoot": str(backup),
+                "sourceRootByTree": {"Archival Photos": str(backup)},
+                "entries": [
+                    {"action": "convert-image", "sourceTree": "Archival Photos",
+                     "manifestPath": "Archival Photos/empty.jpg", "sha256": "sempty",
+                     "bytes": 0, "pageCount": 1, "documentUUID": "uempty",
+                     "derivedRelativePath": "empty.pdf", "sourceGroup": "ap-loose-image", "itemType": "item"},
+                    {"action": "convert-image", "sourceTree": "Archival Photos",
+                     "manifestPath": "Archival Photos/good.png", "sha256": "sgood",
+                     "bytes": good.stat().st_size, "pageCount": 1, "documentUUID": "ugood",
+                     "derivedRelativePath": "good.pdf", "sourceGroup": "ap-loose-image", "itemType": "item"},
+                ],
+            }
+            mfile = tmp / "m.json"
+            mfile.write_text(json.dumps(manifest))
+            state = tmp / "state"
+            state.mkdir(mode=0o700)
+            with sqlite3.connect(state / "rotation.sqlite") as db:
+                db.execute(R.SCHEMA)
+                db.executemany("INSERT INTO pages VALUES (?, ?, ?, ?, ?, 0)",
+                               [("sempty", 0, None, None, "detector stalled or gave no answer"),
+                                ("sgood", 0, 0, 0, None)])
+            kit = tmp / "kit"
+            # Transient detector stall must still block the build.
+            with self.assertRaises(SystemExit):
+                K.build(mfile, state, kit, shard_bytes=10_000_000, workers=1, allow_unresolved=False)
+
+            # Permanent render error (e.g. genuinely 0-byte image) is recorded cleanly as an error row.
+            with sqlite3.connect(state / "rotation.sqlite") as db:
+                db.execute("UPDATE pages SET error = ? WHERE source_sha = 'sempty'",
+                           ("render: UnidentifiedImageError: cannot identify image file",))
+            result = K.build(mfile, state, kit, shard_bytes=10_000_000, workers=1, allow_unresolved=False)
+            self.assertEqual(result["pages"], 2)
+            self.assertEqual(result["members"], 1)
+            self.assertEqual(result["errors"], 1)
+            self.assertEqual(result["byRotationRoute"], {"vision+lcnet": 1, "rotation-render-error": 1})
+            self.assertTrue(K.verify(kit)["ok"])
+
+            # A transient I/O render error must block immediately even if rotation recorded it.
+            kit2 = tmp / "kit2"
+            with sqlite3.connect(state / "rotation.sqlite") as db:
+                db.execute("UPDATE pages SET vision = NULL, lcnet = NULL, error = ? WHERE source_sha = 'sgood'",
+                           ("render: OSError: transient EIO",))
+            with self.assertRaises(SystemExit) as ctx:
+                K.build(mfile, state, kit2, shard_bytes=10_000_000, workers=1, allow_unresolved=False)
+            self.assertIn("no rotation decision", str(ctx.exception))
+            self.assertEqual(K.finished_shards(kit2), [])
+
+            # Even a permanent-class rotation render error must block if the page actually renders now.
+            with sqlite3.connect(state / "rotation.sqlite") as db:
+                db.execute("UPDATE pages SET error = ? WHERE source_sha = 'sgood'",
+                           ("render: UnidentifiedImageError: stale error",))
+            with self.assertRaises(SystemExit) as ctx:
+                K.build(mfile, state, kit2, shard_bytes=10_000_000, workers=1, allow_unresolved=False)
+            self.assertIn("--retry-errors", str(ctx.exception))
+            self.assertEqual(K.finished_shards(kit2), [])
+
 
 if __name__ == "__main__":
     unittest.main()
