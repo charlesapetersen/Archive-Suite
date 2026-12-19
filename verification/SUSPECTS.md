@@ -4344,9 +4344,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/NewspaperPageReader.swift` `detectionTurn` / `Preparation.prepare` (~L107–109, L250–265); `OCR/OCRProcessor+OCR.swift` `performOCRCall` (~L2404–2430), `submitBatchOCR` (~L934–936); `Capture/LiveCaptureProcessor.swift` `ocrTask` (~L2420–2446, L2972); `ReOCR/ReOCRDialogModel.swift` (~L240–246). Introduced by `4878e98cd` (`W49.proc-s344-verify`).
 - **Would confirm it:** run `NewspaperPageReader.preparePage` through `OCRProcessor.performOCRCall` (or `LiveCaptureProcessor` / `ReOCRJob.reader`) while a test `LocalModelSupervisor` worker is resident and verify `detectionTurn` is `nil` so the managed worker is never asked to yield before the detector runs.
 - **Would clear it:** bind `NewspaperPageReader.$detectionTurn` to `LocalModelSupervisor.serving.withExternalServerTurn` by default (or at the shared `NewspaperPageReader` / `PageReaders` / `OCRProcessor` / `LiveCaptureProcessor` / `ReOCRDialogModel` entry seam, preserving `withStage` re-entrancy via `LocalModelSupervisor.$stageScope`), so PP-DocLayoutV3 MLX always yields any resident managed MLX worker across all Processor modes.
-- **Status:** `open` · queued `W49.proc-s364-verify` `(agent: !gemini)`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s364-verify` (2026-12-19).
 - **History:**
   - 2026-12-19 W49.proc-arch-review — raised.
+  - 2026-12-19 W49.proc-s364-verify — Codex gpt-6.2-sol reproduced the overlap on `1a3b24211`. A generated newspaper went through `OCRProcessor.performOCRCall` and the layout subprocess observed the managed stand-in worker still alive. The detector now takes a supervisor turn in shared preparation, releasing the preparation lock while it waits for that turn. The regression uses real app entry points and stand-in processes to test process ordering.
 
 ### S-365 · `OCRProcessor.performOCRCall` silently skips OCR post-correction on every page whenever any reader language is configured
 

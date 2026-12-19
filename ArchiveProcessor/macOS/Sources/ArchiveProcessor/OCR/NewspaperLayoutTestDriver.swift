@@ -15,22 +15,22 @@ enum NewspaperLayoutTestDriver {
         ProcessInfo.processInfo.environment["NEWSPAPER_TEST"] == "1"
     }
 
-    /// W49.proc-s344-verify: records whether a Scanned PDFs read carries the detector turn and the read-poorly flag.
+    /// W49.proc-s344-verify: records the read-poorly flag and custom prompt for Scanned PDFs.
     private struct S344Recording: PageReader {
         final class Seen: @unchecked Sendable {
             private let lock = NSLock()
-            private var values: [[Bool]] = []
+            private var values: [Bool] = []
             private var prompts: [String?] = []
-            func add(_ v: [Bool], prompt: String?) {
+            func add(_ v: Bool, prompt: String?) {
                 lock.lock(); values.append(v); prompts.append(prompt); lock.unlock()
             }
-            var all: [[Bool]] { lock.lock(); defer { lock.unlock() }; return values }
+            var all: [Bool] { lock.lock(); defer { lock.unlock() }; return values }
             var allPrompts: [String?] { lock.lock(); defer { lock.unlock() }; return prompts }
         }
         let seen: Seen
         var route: String { "Test|reader" }
         func read(_ page: PageReaderInput) async throws -> PageReading<OCRResult> {
-            seen.add([NewspaperPageReader.detectionTurn != nil, ReadQualityDisagreement.enabled], prompt: page.customPrompt)
+            seen.add(ReadQualityDisagreement.enabled, prompt: page.customPrompt)
             let result = OCRResult(text: "A line", classification: nil, errorMessage: nil, errorCode: nil)
             return PageReading(text: result.text, seconds: 0, detail: result)
         }
@@ -294,6 +294,159 @@ enum NewspaperLayoutTestDriver {
         func contextIs(_ url: URL) -> Bool { calls.allSatisfy { $0.previousImageURL == url && $0.previousText == "previous page" } }
     }
 
+    private static func authoredNewspaper(in root: URL) throws -> URL {
+        let w = 1600, h = 2200
+        let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        ctx.setFillColor(CGColor(gray: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+        ctx.setFillColor(CGColor(gray: 0, alpha: 1))
+        func draw(_ text: String, x: Int, y: Int, size: CGFloat) {
+            let font = CTFontCreateWithName("Times-Roman" as CFString, size, nil)
+            let string = CFAttributedStringCreate(nil, text as CFString, [kCTFontAttributeName: font] as CFDictionary)!
+            ctx.textPosition = CGPoint(x: x, y: y)
+            CTLineDraw(CTLineCreateWithAttributedString(string), ctx)
+        }
+        draw("THE DAILY ARCHIVE", x: 140, y: 2040, size: 100)
+        let headlines = ["Budget Office Report", "News from the Harbour", "Council to Meet Tuesday"]
+        let lines = ["The public records are available today.", "Repairs began after the last delivery.",
+                     "The report covers the past two months.", "Residents may read the full account.",
+                     "A copy has been sent to the library.", "A hearing is expected this autumn."]
+        for (column, headline) in headlines.enumerated() {
+            let x = 70 + column * 500
+            var y = 1910 - column * 63
+            draw(headline, x: x, y: y, size: 37)
+            y -= 56
+            for row in 0..<42 {
+                draw(lines[(row + column) % lines.count], x: x + (row % 7 == 0 ? 16 : 0), y: y, size: 25)
+                y -= 37 + column + (row % 7 == 6 ? 15 : 0)
+            }
+        }
+        let authored = root.appendingPathComponent("authored-newspaper.png")
+        try NewspaperPagePlan.write(ctx.makeImage()!, to: authored)
+        return authored
+    }
+
+    private static func verifyDetectorTurn(in root: URL, check: (String, Bool) -> Void) async throws {
+        let fm = FileManager.default
+        let python = URL(fileURLWithPath: "/usr/bin/python3")
+        let runtimeBin = root.appending(path: "Runtime/bin")
+        let snapshot = root.appending(path: "Models/hub/models--HashNuke--pp-doclayout-v3-mlx/snapshots/cd50996ad0c7e35a7e20c27480f99cec1822cf7b")
+        try fm.createDirectory(at: runtimeBin, withIntermediateDirectories: true)
+        try fm.createDirectory(at: snapshot, withIntermediateDirectories: true)
+        try fm.createSymbolicLink(at: runtimeBin.appending(path: "python3"), withDestinationURL: python)
+        for name in ["config.json", "model.safetensors"] {
+            try Data().write(to: snapshot.appending(path: name))
+        }
+
+        let detector = root.appending(path: "detector.py")
+        try Data(#"""
+        import json, os, sys
+        from pathlib import Path
+        root = Path(__file__).parent
+        try:
+            os.kill(int((root / "worker-pid").read_text()), 0)
+            worker = "alive"
+        except ProcessLookupError:
+            worker = "exited"
+        (root / "detector-saw").write_text(worker)
+        Path(sys.argv[2]).write_text(json.dumps([
+            {"bbox": [0, 0, 1000, 1000], "reading_order": 1, "label": "plain_text", "score": 1}
+        ]))
+        """#.utf8).write(to: detector)
+        let overrides = ["VISIONOCR_MODEL_HOME": root.path, "VISIONOCR_NEWSPAPER_SCRIPT": detector.path]
+        let savedEnv = ProcessInfo.processInfo.environment
+        for (key, value) in overrides { setenv(key, value, 1) }
+        defer {
+            for key in overrides.keys {
+                if let value = savedEnv[key] { setenv(key, value, 1) } else { unsetenv(key) }
+            }
+        }
+
+        let worker = root.appending(path: "worker.py")
+        try Data(LocalModelSupervisorContract.stub.utf8).write(to: worker)
+        let supervisor = LocalModelSupervisor.forTest(root: root, interpreter: python, script: worker)
+        let savedSupervisor = LocalModelSupervisor.testOverride
+        LocalModelSupervisor.testOverride = supervisor
+        defer {
+            supervisor.stopAll()
+            LocalModelSupervisor.testOverride = savedSupervisor
+        }
+        let model = LocalModelSupervisor.qwen35_4b
+        let detectorLog = root.appending(path: "detector-saw")
+        func detectorSaw() -> String? {
+            try? String(contentsOf: detectorLog, encoding: .utf8)
+        }
+        func warmWorker() async throws -> Bool {
+            if fm.fileExists(atPath: detectorLog.path) { try fm.removeItem(at: detectorLog) }
+            let reply = try await supervisor.read(model, image: Data([1]), prompt: "warm", maxTokens: 16, timeout: 10)
+            guard let pid = reply.split(separator: " ").dropFirst().first, let workerPID = Int32(pid) else { return false }
+            try String(pid).write(to: root.appending(path: "worker-pid"), atomically: true, encoding: .utf8)
+            return supervisor.residentModel == model && kill(workerPID, 0) == 0
+        }
+        let page = try authoredNewspaper(in: root)
+        let kind = await PageKindClassifier.classify(url: page)
+        let qualifies = NewspaperPagePlan.usesRegions(kind)
+        let installed = NewspaperDetector.ppDocLayoutV3.isInstalled()
+        check("S-364 scratch page qualifies for PP (\(String(describing: kind)))", qualifies)
+        check("S-364 stand-in PP runtime is installed", installed)
+        guard qualifies && installed else { return }
+
+        let vision = LLMModel.appleVisionModels[0]
+        check("S-364 managed worker is resident before reading", try await warmWorker())
+        let result = await OCRProcessor.performOCRCall(
+            imageURL: page, provider: .appleVision, model: vision, thinkingLevel: nil,
+            apiKey: "", previousText: nil, previousImageURL: nil, rotationMode: .off,
+            standardImageMB: 4, cascade: .off, refusalFallback: false)
+        check("S-364 Process Files prepared regions with the PP subprocess", result.newspaperLayout?.regions == 1)
+        check("S-364 Process Files starts PP after the worker exits (worker was \(detectorSaw() ?? "unobserved"))",
+              detectorSaw() == "exited")
+
+        // A detached Live Capture reader must wait outside the preparation gate for this stage. Batch preparation
+        // inside the stage must then be able to take its own turn and run the detector before releasing the stage.
+        var live: Task<OCRResult, Never>?
+        let staged = Task { @MainActor () -> (waited: Bool, batchExpanded: Bool, liveWorkerWarmed: Bool) in
+            try await supervisor.withStage(model) {
+                guard try await warmWorker() else { return (false, false, false) }
+                live = LiveCaptureProcessor.ocrTask(
+                    imageURL: page, provider: .appleVision, model: vision, thinkingLevel: nil, apiKey: "",
+                    customPrompt: nil, imageScale: 1, gateway: nil, localAgent: nil,
+                    rotationMode: .off, standardImageMB: 4, visionSettings: .default, cascade: .off,
+                    refusalRoutes: [], visionTextLLM: nil, scanDetector: .ppDocLayoutV3,
+                    denyDataCollection: true, paidRequests: PaidRequests(outputDirectory: nil))
+                let deadline = ContinuousClock.now + .seconds(10)
+                while supervisor.waitingTurnCount == 0, detectorSaw() == nil, ContinuousClock.now < deadline {
+                    try await Task.sleep(for: .milliseconds(20))
+                }
+                let waited = supervisor.waitingTurnCount > 0 && detectorSaw() == nil
+                let batch = try await NewspaperBatch.prepare(fileURLs: [page], sendPreviousImage: false)
+                defer { batch.removeScratch() }
+                let batchExpanded = batch.manifest.hasExpandedPages && detectorSaw() == "exited"
+                return (waited, batchExpanded, try await warmWorker())
+            }
+        }
+        let timeout = Task {
+            try await Task.sleep(for: .seconds(25))
+            staged.cancel()
+        }
+        let stages = try? await staged.value
+        timeout.cancel()
+        if stages == nil { live?.cancel() }
+        let liveResult = await live?.value
+        check("S-364 detached Live Capture waits for the active stage", stages?.waited == true)
+        check("S-364 Batch prep within the stage takes a detector turn while Live Capture waits",
+              stages?.batchExpanded == true)
+        check("S-364 Live Capture starts PP after the reloaded worker exits",
+              stages?.liveWorkerWarmed == true && liveResult?.newspaperLayout?.regions == 1 && detectorSaw() == "exited")
+
+        let row = ReOCRRanking.Row(id: vision.id, name: vision.displayName, appRoute: nil, provider: .appleVision,
+                                   modelID: vision.id, figure: nil, sample: nil, caveats: [], usdPer1000: 0,
+                                   estimateUSD: 0, readiness: .ready, tie: .notMeasured, isCurrent: false)
+        let warmedForReOCR = try await warmWorker()
+        let reread = await ReOCRJob.reader(for: row, apiKey: "")?(page, .init(imageIndex: 0, textIndex: 1, header: nil), nil)
+        check("S-364 Re-OCR starts PP after the worker exits",
+              warmedForReOCR && reread?.newspaperLayout?.regions == 1 && detectorSaw() == "exited")
+    }
+
     private static func run() async {
         var log: [String] = [], failures = 0
         func check(_ name: String, _ ok: Bool) {
@@ -394,8 +547,7 @@ enum NewspaperLayoutTestDriver {
             }
             check("scan detector: the run's choice reaches the page reader's tasks, and is PP-DocLayoutV3 outside a run",
                   inherited == .docLayoutYOLO && NewspaperPageReader.scanDetector == .ppDocLayoutV3)
-            // W49.proc-s344-verify (S-344): every Scanned PDFs read hands the detector the supervisor's turn, which runs
-            // inside the run's own stage (unloading the model first); the read-poorly flag is off.
+            // S-344: Scanned PDFs does not run the read-poorly comparison.
             do {
                 let seen = S344Recording.Seen()
                 let blank = CGContext(data: nil, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 0,
@@ -403,11 +555,9 @@ enum NewspaperLayoutTestDriver {
                 blank?.setFillColor(gray: 1, alpha: 1)
                 blank?.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
                 if let image = blank?.makeImage() {
-                    _ = try await ScannedPDFReaderRoute.read(image, page: 1, with: S344Recording(seen: seen),
-                                                             detectionTurn: ScannedPDFReaderRoute.detectionTurn)
+                    _ = try await ScannedPDFReaderRoute.read(image, page: 1, with: S344Recording(seen: seen))
                 }
-                check("Scanned PDFs: a page read yields any loaded managed model to the layout detector, without the flag",
-                      seen.all == [[true, false]])
+                check("Scanned PDFs: a page read skips the read-poorly comparison", seen.all == [false])
                 // S-351: the reader-language hint (the general layer's languages, else the reader setting) reaches a
                 // Scanned PDFs page read.
                 let suite = "ap-s351-\(UUID().uuidString)"
@@ -416,7 +566,7 @@ enum NewspaperLayoutTestDriver {
                     d.set(["ja"], forKey: DefaultsKeys.readerLanguages)
                     let prompt = ScannedPDFReaderRoute.languagePrompt(defaults: d)
                     _ = try await ScannedPDFReaderRoute.read(image, page: 2, with: S344Recording(seen: seen),
-                                                             detectionTurn: nil, customPrompt: prompt)
+                                                             customPrompt: prompt)
                     // The general layer answers first; only one that answers "no languages" leaves no hint.
                     let layerSaysNone = SettingsLayerStore.shared.resolver(at: nil).resolve(.languages).layer != nil
                         && ReaderLanguageSettings.generalRunLanguages(defaults: d).isEmpty
@@ -454,20 +604,6 @@ enum NewspaperLayoutTestDriver {
                 } else {
                     check("S-361 Scanned PDFs: a scratch defaults suite opens", false)
                 }
-                let supervisor = LocalModelSupervisor.forTest(root: dir.appendingPathComponent("s344-models"))
-                let saved = LocalModelSupervisor.testOverride
-                LocalModelSupervisor.testOverride = supervisor
-                defer { LocalModelSupervisor.testOverride = saved }
-                let stage = Task { @MainActor () -> Bool in
-                    (try? await supervisor.withStage(LocalModelSupervisor.qwen35_4b) {
-                        try await ScannedPDFReaderRoute.yieldStage { true }
-                    }) ?? false
-                }
-                let timeout = Task { try? await Task.sleep(for: .seconds(10)); stage.cancel() }
-                let ranInsideStage = await stage.value
-                timeout.cancel()
-                check("Scanned PDFs: the detector's turn runs inside the run's own stage without waiting for it to end",
-                      ranInsideStage)
             }
             // The layout processing's reply: regions in its order, a degenerate or malformed row dropped, bad JSON a failure.
             let reply = #"[{"label":"title","score":0.9,"box":[0.1,0.1,0.5,0.2]},{"label":"plain_text","score":0.8,"box":[0.6,0.1,0.5,0.9]},"# +
@@ -749,29 +885,11 @@ enum NewspaperLayoutTestDriver {
             check("batch reserve never swallows later standard region costs", combined.requests == 6
                   && abs(snapshot.makeRun(succeeded: 1, layouts: [combined]).cost - snapshot.estimatedCost - 0.5) < 1e-9)
 
+            try await verifyDetectorTurn(in: dir.appending(path: "s364"), check: check)
+
             if ProcessInfo.processInfo.environment["NEWSPAPER_REAL_DETECTOR"] == "1" {
-                // Authored fixture, not a corpus page. It exercises the downloaded, offline detector and its
-                // real guarded subprocess; no OCR reader, key or upload is involved.
-                let w = 1600, h = 2200
-                let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
-                                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
-                ctx.setFillColor(CGColor(gray: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
-                ctx.setFillColor(CGColor(gray: 0, alpha: 1))
-                func draw(_ text: String, x: Int, y: Int, size: CGFloat) {
-                    let font = CTFontCreateWithName("Times-Roman" as CFString, size, nil)
-                    let string = CFAttributedStringCreate(nil, text as CFString, [kCTFontAttributeName: font] as CFDictionary)!
-                    ctx.textPosition = CGPoint(x: x, y: y)
-                    CTLineDraw(CTLineCreateWithAttributedString(string), ctx)
-                }
-                draw("THE DAILY ARCHIVE", x: 140, y: 2040, size: 100)
-                for column in 0..<3 {
-                    draw("Budget Office Report", x: 70 + column * 500, y: 1900, size: 38)
-                    for row in 0..<43 {
-                        draw("The public records are available today.", x: 70 + column * 500, y: 1840 - row * 39, size: 27)
-                    }
-                }
-                let authored = dir.appendingPathComponent("authored-newspaper.png")
-                try NewspaperPagePlan.write(ctx.makeImage()!, to: authored)
+                // Exercise the downloaded, offline detector on the same authored scratch page.
+                let authored = try authoredNewspaper(in: dir)
                 let realPlan = try await NewspaperPageReader.queue.run {
                     try NewspaperPagePlan.prepare(authored, photographed: false, isCancelled: { false })
                 }

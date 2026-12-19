@@ -2,6 +2,10 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-19) — Newspaper layout could run beside a resident local model
+
+- Newspaper layout now waits for the managed local-model process to exit before starting its own detector. Process Files, Live Capture, Batch prep, Re-OCR and Scanned PDFs share that coordination (accepted: fixed by W49.proc-s364-verify, S-364).
+
 ## FIXED (2026-12-19) — Scanned PDFs offered runs with unavailable readers
 
 - Start, its keyboard shortcut and Retry Failed now stop when a selected reader is unavailable. The warning points to

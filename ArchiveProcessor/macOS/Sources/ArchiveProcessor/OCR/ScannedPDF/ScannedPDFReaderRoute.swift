@@ -156,29 +156,16 @@ struct ScannedPDFReaderRoute: Sendable {
         }
         return ScannedPDFReaderRoute(name: name, builtIn: false, worker: worker,
                                      pageReader: { image, number in
-                                         try await read(image, page: number, with: reader, detectionTurn: detectionTurn,
-                                                        customPrompt: customPrompt)
+                                         try await read(image, page: number, with: reader, customPrompt: customPrompt)
                                      },
                                      // Include an empty marker as well: older identities did not record whether a
                                      // language hint was used, so they cannot establish a match even for nil.
                                      identity: identity + "|language-prompt:" + (customPrompt ?? ""))
     }
 
-    /// The newspaper layout detector borrows the supervisor's turn on every Scanned PDFs read: a managed model held by
-    /// the run's stage, or still loaded from an earlier page, another route or Live Capture, exits before the
-    /// detector's own MLX process starts, and the next managed read reloads it (W49.proc-s344-verify / S-344). With
-    /// nothing loaded and no other stage, the turn starts at once.
-    static let detectionTurn: NewspaperPageReader.DetectionTurn = { detect in try await yieldStage(detect) }
-
-    /// `body` in the supervisor's turn, borrowed from the caller's stage: the resident model exits before it starts.
-    static func yieldStage<T: Sendable>(_ body: @escaping @Sendable () async throws -> T) async throws -> T {
-        try await LocalModelSupervisor.serving.withExternalServerTurn(named: "newspaper layout", body)
-    }
-
     /// One page through the reader: the render handed over as a JPEG in a private scratch folder (removed after), and
     /// the reply's page kind (or, when the reader names none, the page-kind check) deciding whether it is handwriting.
     static func read(_ image: CGImage, page: Int, with reader: any PageReader<OCRResult>,
-                     detectionTurn: NewspaperPageReader.DetectionTurn?,
                      customPrompt: String? = nil) async throws -> ScannedPDFPageReading {
         let fm = FileManager.default
         let dir = fm.temporaryDirectory.appendingPathComponent("ap-scannedpdf-" + UUID().uuidString, isDirectory: true)
@@ -190,10 +177,8 @@ struct ScannedPDFReaderRoute: Sendable {
         else { throw Failure.unavailable("the page could not be prepared for the reader") }
         CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: 0.92] as CFDictionary)
         guard CGImageDestinationFinalize(dest) else { throw Failure.unavailable("the page could not be prepared for the reader") }
-        let result = try await NewspaperPageReader.$detectionTurn.withValue(detectionTurn) {
-            try await ReadQualityDisagreement.$enabled.withValue(false) {
-                try await reader.read(PageReaderInput(imageURL: url, customPrompt: customPrompt)).detail
-            }
+        let result = try await ReadQualityDisagreement.$enabled.withValue(false) {
+            try await reader.read(PageReaderInput(imageURL: url, customPrompt: customPrompt)).detail
         }
         guard let text = result.text else {
             return ScannedPDFPageReading(text: nil, failure: result.errorMessage ?? "the reader returned no text")
