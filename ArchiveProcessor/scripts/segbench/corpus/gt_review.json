@@ -926,9 +926,17 @@
       "host": "hr.wikisource.org",
       "sha256": "649da5ada0c8325f8ada6ff411786f191a62dde5444e1db9958e1450efd4a678",
       "review_evidence": "39 double-validated (ProofreadPage quality level 4 / Kategorija:Provjereno) pages across 5 pre-1950 public-domain Croatian printed books published in Zagreb (1889–1908; 74,967 chars, all 1280 px wide; Ruski pripovjedači 1894, Hrvatski pravopis 1893, Pjesnička djela 1894, Hrvatska povijest drugi dio 1908, Slaveni u davnini 1889). Excludes 1 low-res 500x789 scan (ruski-pripovjedaci-1894-p010). Strict template allowlist, NFC-normalized, all 10 Croatian diacritics represented (č, ć, đ, š, ž, Č, Ć, Đ, Š, Ž), running headers excluded via <noinclude>. Preserves historical pre-1892 etymological spellings and printed cross-page hyphenation fragments. Pinned CHURRO-DS cbeaba69 audit: 0/2,928 passage hits, 0/99,491 exact image SHA-256 hits, 0/741 intradraw matches (0 borderline), 0 manifest duplicates, 6 unrelated substring metadata ID hits (broz, matica), 854 unrelated text ID hits, 1 disjoint Croatian record. Visual spot-checks on ivan-broz-hrvatski-pravopis-1893-p005 (1893) and hrvatska-povijest-1908-p192 (1908)."
+    },
+    "N74": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Yousuf et al., Ajami Handwritten Text Recognition Dataset v2 (Zenodo 20392539, CC BY 4.0) / Sokoto History Bureau",
+      "url_field": "reference_url",
+      "host": "zenodo.org",
+      "sha256": "5f2ed066a7ebaa50b966a57405c77ec7681d5ad5429e153374cfd7bdaaad2141",
+      "review_evidence": "21 full portrait manuscript pages (pp. 2-22; 349 lines, 23,991 chars, 2149x2665 px, Arabic/Ajami script ratio 1.000) of 19th-century Sokoto Caliphate Hausa Ajami poetry by Nana Asma'u bint al-Shaykh Uthman ibn Fudi (Godaben Gaskiya 9 pp., Tabbat Haqiqan 1 10 pp., Wa'azi 2 pp.; decorative cover page 1 excluded) from the undated Sokoto History Bureau offset edition (P.M.B. 2180), extracted via HTTP Range + ZIP CRC32 validation from Hausa.zip (MD5 16a4453e6a8192c88b6a071bcb79e2d9) in Zenodo 20392539 (CC BY 4.0). Original PNGs byte-for-byte, NFC-normalized diplomatic manual ALTO XML preserving extended Hausa Ajami Unicode (e.g. U+0872, U+08BD). Completely disjoint from N15 (Infiraji 4, 20th c.). Pinned CHURRO-DS cbeaba69 audit (audited as N73 before renumbering to N74 with identical 21 image/truth byte pairs): 0 Hausa records, 0 metadata ID hits, 2 unrelated text ID hits, 0/544 passage hits, 0/99,491 exact image SHA-256 hits, 0/210 intradraw matches (5 borderline), 0 manifest duplicates, 0/49,140 heldout dev/test perceptual matches (1 borderline, r=0.3177). Exclude Hausa/Ajami HTR models trained on Zenodo 20392539 or 15691686."
     }
   },
-  "readme_sha256": "61bd0a1010e2169354384ad18f92bc9c8e24687e514298510d98f9d275b797c6",
+  "readme_sha256": "d56691fc0e6b0a8b50604b158438338c17d33a827b3c942fcf6be8b8034dcc63",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -1132,6 +1140,7 @@
     "n70_syriac_onb1.py": "180eb45283676b3fdd5711be4120910fefb80c993d45650b92d0beeb792bb90c",
     "n71_cherokee_primer.py": "aac20304646a1d5a50beed96ad16f6de0db6d6fbf25e61554ee42c713d8eb16c",
     "l47_newnorcia_ngarla.py": "017c4f7b6fe5ff74dc8c19bfaaed7b256cce7118b35bc6788bb3dc43a25693b0",
-    "n72_hr_wikisource_print.py": "b892919d15f35f0c2af883e2918ab6bc2f5570887c34391675c1df5645834b4b"
+    "n72_hr_wikisource_print.py": "b892919d15f35f0c2af883e2918ab6bc2f5570887c34391675c1df5645834b4b",
+    "n74_hausa_ajami_nana_asmaau.py": "7119255bf341cf4f6cdbb92c013527dd32bbf3c04fc564df7d920deff1354364"
   }
 }

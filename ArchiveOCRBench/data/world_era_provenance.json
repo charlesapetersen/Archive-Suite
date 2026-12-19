@@ -940,6 +940,13 @@
       "geonames_id": "3448439",
       "precision": "regional_anchor",
       "basis": "Forty double-validated (ProofreadPage quality level 4 / !Páginas validadas) pages across two public-domain pre-1930 Brazilian Portuguese printed books (45,020 chars, 230 lines/paragraphs): 20 pages from Manuel Querino's A arte culinária na Bahia (1928, Salvador, Papelaria Brasileira; 960x1248 px) and 20 pages from Eduardo Prado's A bandeira nacional (1903, São Paulo, Escola typographica salesiana; 500x831 px), drawn from Portuguese Wikisource and Wikimedia Commons. Pinned to São Paulo, Brazil (GeoNames 3448439); Salvador, Bahia imprint (GeoNames 3450554)."
+    },
+    "N74": {
+      "lon": 5.2432,
+      "lat": 13.0627,
+      "place": "Sokoto, Nigeria (Sokoto History Bureau, P.M.B. 2180)",
+      "precision": "regional_anchor",
+      "basis": "Twenty-one portrait manuscript pages (pp. 2–22; Godaben Gaskiya 9 pp., Tabbat Haqiqan 1 10 pp., Wa’azi 2 pp.) of 19th-century Sokoto Caliphate Hausa Ajami poetry by Nana Asmāʾu bint al-Shaykh ʿUthmān ibn Fūdī (1793–1864), from the undated Sokoto History Bureau offset edition (P.M.B. 2180) distributed via Boston University African Ajami Library / Arewa House and Yousuf et al., Ajami HTR Dataset v2 (Zenodo 20392539, CC BY 4.0). Pinned to Sokoto, Nigeria (GeoNames 2322909)."
     }
   }
 }

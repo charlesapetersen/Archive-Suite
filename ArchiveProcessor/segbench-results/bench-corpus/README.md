@@ -3617,3 +3617,40 @@ peak RSS `47.0` MB): **0** `metadata_identifier_hits`, **0** `text_identifier_hi
 (plain `python3` lacks `pyarrow`).
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-depth-e26-pt-print-freeze.md).
+
+### N74 — Nana Asmāʾu Hausa Ajami poetry (Sokoto Caliphate, 19th c. compositions)
+
+N74 uses twenty-one full portrait pages (`pp. 2–22`; `349` lines, `23,991` chars, `2149×2665 px`,
+Arabic/Ajami script ratio `1.000`) from an undated Sokoto History Bureau offset manuscript edition
+(P.M.B. 2180, Sokoto, Nigeria) of three classic 19th-century Hausa Ajami poems by **Nana Asmāʾu bint
+al-Shaykh ʿUthmān ibn Fūdī** (1793–1864): *Godaben Gaskiya* (*The Authentic Path*, composed c. 1842;
+`pp. 2–10`, 9 pages, excluding the decorative salmon cover page 1), *Tabbat Haqiqan 1* (*The Absolute
+Truth 1*; `pp. 11–20`, 10 pages), and *Wa’azi* (*Admonition*; `pp. 21–22`, 2 pages). The pin marks
+Sokoto, Nigeria ([GeoNames 2322909](https://www.geonames.org/2322909/sokoto.html)). Completely disjoint
+from `N15` (Aliyu Namangi, *Infiraji 4*, 20th c., Zaria).
+
+Oreen Yousuf and colleagues released the original page PNGs and manually transcribed diplomatic ALTO
+XML files in the *Ajami Handwritten Text Recognition Dataset* v2 (CC BY 4.0;
+[Zenodo 20392539](https://zenodo.org/records/20392539#description); protocol
+[LREC 2026](https://aclanthology.org/2026.lrec-1.253/)). The benchmark preserves the original Arabic
+script, extended Hausa Ajami Unicode letters and vocalization (e.g. `U+0872`, `U+08BD`), catchwords,
+and page numerals in manual ALTO line order, NFC-normalized. Model-scoped exclusion: exclude
+Hausa/Ajami HTR models trained on Zenodo `20392539` or `15691686`.
+
+- **Tier:** Tier 1 (`external-human-verified`).
+- **Source archive:** `Hausa.zip` (MD5 `16a4453e6a8192c88b6a071bcb79e2d9`, `14,230,555,034` bytes).
+  The three `manual/` directories were extracted directly via HTTP Range requests with ZIP CRC32
+  validation without downloading the full 14.23 GB archive.
+
+Pinned CHURRO-DS `cbeaba69` audit (`n74-hausa-ajami-churro-audit.json`, audited as `N73` before
+renumbering to `N74` with identical 21 image/truth byte pairs; 107 shards / 99,491 rows, **0** `Hausa`
+language records, **49,140** heldout dev/test perceptual pairs, peak RSS `3151.08` MB): **0**
+`metadata_identifier_hits`, **0** `passage_hits` across 544 48-char anchors (stride 20), **0/99,491**
+exact `image_byte_sha256_hits`, **0/210** `intradraw_matches` (`5` borderline), **0**
+`manifest_duplicates`, **0/49,140** `heldout_matches` (`1` low-correlation borderline pair:
+`waazi_p02` vs `dev-00002-of-00003.parquet` row `785`, Hamming `115`, `r=0.3177`), and 2 unrelated
+`text_identifier_hits` (`laliberte/train_1528`, `newseye-fre/18980115_1-0001`).
+
+Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/n74_hausa_ajami_nana_asmaau.py <raw-dir> <stage-dir>`.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-strata-africa-n74-hausa-ajami-freeze.md).
