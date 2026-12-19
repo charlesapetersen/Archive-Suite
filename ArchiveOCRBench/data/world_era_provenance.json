@@ -833,6 +833,13 @@
       "place": "Buenos Aires, Argentina (with Lima, Peru & London, UK imprints)",
       "precision": "regional_anchor",
       "basis": "Thirty-one full single-page scans from four non-canonical 19th-century Spanish/Latin American printed works (1816–1879) from FoNDUE-HTR/FONDUE-ES-PRINT-19 (CC BY 4.0): 20 pages printed in Buenos Aires (Valdés 1816 La Prensa Argentina 13 pp., Sioen 1879 Buenos Aires en el año 2080 7 pp.), 7 pages printed in Lima (Portillo 1843 Lima de aquí a cien años), and 4 pages printed in London (Egaña 1829 Ocios filosóficos y poéticos). The pin uses Buenos Aires coordinates (GeoNames 3435910) as a regional anchor for the majority imprint (20/31 pages)."
+    },
+    "L43": {
+      "lon": -79.9167,
+      "lat": 44.75,
+      "place": "Huronia (Wendake), Ontario, Canada",
+      "precision": "provenance",
+      "basis": "Forty bilingual French–Wendat (Huron) dictionary and phrasebook pages from Gabriel Sagard, Dictionaire de la langue huronne (1632 text; Librairie Tross reprint, Paris, 1865), compiled from fieldwork in Huronia (present-day Simcoe County, Ontario, Canada). The pin sits at Huronia (Midland/Penetanguishene area, GeoNames 6073680)."
     }
   }
 }

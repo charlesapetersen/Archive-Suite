@@ -794,9 +794,18 @@
       "sha256": "4f9bad5b6e1f023f15912ce62e60ad4b7cbafdf153f7e37c80b049482f2ad740",
       "review_evidence": "31 full pages (4 distinct non-canonical 19th-century Spanish/Latin American printed works across 5 folders: Valdés 1816 Delirio I 8 pp. & Delirio II 5 pp., Buenos Aires; Sioen 1879 Buenos Aires en el año 2080 7 pp., Buenos Aires; Egaña 1829 Ocios filosóficos 4 pp., London; Portillo 1843 Lima de aquí a cien años 7 pp., Lima) from FoNDUE-HTR/FONDUE-ES-PRINT-19 (CC BY 4.0). Visual inspection of 3 pages across 3 works confirmed clean diplomatic match between scans and SegmOnto ALTO v4 XML. Excludes canonical authors (Pérez Galdós, Pardo Bazán [also 599x1017], Ricardo Palma, Holmberg Horacio Kalibang) and Delirio I page-0010 (8 lines + advertising). MainZone lines only, top-to-bottom, NFC-normalized, no-break spaces mapped to ASCII spaces, SegmOnto line-end soft-hyphen U+00AC mapped to printed ASCII hyphen '-' (241 occurrences), zero manual edits. Pinned CHURRO-DS cbeaba69 audit: fondue-es-print-19 IS in CHURRO-DS (all 31 pages in metadata across train-00073, dev-00001, test-00001; 13 exact JPEG SHA-256 hits, 18 PNGs re-encoded in CHURRO-DS; 0 intra-draw duplicates across 465 pairs, 0 manifest duplicates, 72,540 heldout perceptual pairs checked). Exclude CHURRO-3B, any CHURRO-DS-trained model, and any FoNDUE / FONDUE-ES-PRINT-19-trained Kraken model from scoring on E23.",
       "publisher_work": "https://github.com/FoNDUE-HTR/FONDUE-ES-PRINT-19"
+    },
+    "L43": {
+      "gt_origin": "external-human-verified",
+      "publisher": "French Wikisource (pinned q3/q4 revisions), Wikimedia Commons DjVu",
+      "url_field": "reference_url",
+      "host": "fr.wikisource.org",
+      "sha256": "1122792e60e53a4bb5548972afbe06e2f0384a29647e43c3067855965ba04512",
+      "review_evidence": "40 contiguous two-column bilingual French–Wendat (Huron) dictionary and phrasebook pages from Gabriel Sagard, Dictionaire de la langue huronne (1632; Librairie Tross reprint, Paris, 1865), leaves 322–338 (12 q4 double-validated, 5 q3 proofread) and 400–422 (23 q3 proofread) on French Wikisource. Excluded leaf 321 (ornamental headpiece) and leaves 453–467 (French-only index). Deterministic template expansion ({{c}}, {{t4}}, {{colonnes}}, {{rom|i}}->1, {{tiret}}/{{tiret2}}, {{·}}->.) with zero residual markup; NFC-normalized, historical long s (U+017F, 1,105 occurrences) preserved verbatim. Two independent extractions produced byte-identical source-pairs.jsonl. Pinned CHURRO-DS cbeaba69 audit clean (0 true metadata hits, 0/1,222 passage hits, 0/99,491 image-byte hits, 0/780 intra-draw, 0 manifest duplicates, 0/93,600 heldout dev/test perceptual matches).",
+      "publisher_work": "https://fr.wikisource.org/wiki/Livre:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu"
     }
   },
-  "readme_sha256": "840d3c1ff026e751bf297868d967ff4faa83c1c899da913fb87548d012c95d63",
+  "readme_sha256": "b38eeec37988672e647a88cdd43a074fe1a08571a5d5db64d645dc4ccd64a35f",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -988,6 +997,7 @@
     "n62_onb473_liber_pontificalis.py": "cfa8a7ce16ecd6e78ca32239e75f3538a5dc79c7bf35a9e3334272ae3dab2447",
     "n63_amsmb_catalan_notarial.py": "1e296700a387a21af531b2e13c0ee611809b13121a0784738cef41fdfbb7334b",
     "n64_geniza_hebrew_aramaic.py": "98c281c5102cff0f1079b9307c20487eb1ce1a9555242e9bbbffc7fb1877a709",
-    "e23_fondue_es_print.py": "47845d7316ae26305a9f66987d8e562bdc2b4b4878cb769f2bc4b7368d32df41"
+    "e23_fondue_es_print.py": "47845d7316ae26305a9f66987d8e562bdc2b4b4878cb769f2bc4b7368d32df41",
+    "l43_sagard_huron.py": "30c62c3cbca0e341f095baff92772f9c85e006db0802c0915716ed16c2cc6697"
   }
 }

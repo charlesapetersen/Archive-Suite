@@ -3139,3 +3139,33 @@ train, re-encoded in CHURRO-DS; 13 passage hits, **0** intra-draw duplicates acr
 Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/e23_fondue_es_print.py <raw_repo> <out_dir>`.
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-e23-fondue-es-freeze.md).
+
+## L43 — Bilingual French–Wendat (Huron) dictionary (*Dictionaire de la langue huronne*, 1632 / 1865)
+
+Forty pure two-column bilingual French–Wendat (Huron) dictionary and phrasebook pages from
+Gabriel Sagard's *Dictionaire de la langue huronne*, appended to *Le Grand voyage du pays des
+Hurons* (Paris: Denys Moreau, 1632; Librairie Tross reprint, Paris, 1865). Rendered from the
+pinned 472-page Wikimedia Commons DjVu (`sha256 4022b7a0eb193fcd2153179fc6c7fafcee1b679935b32872022ada9c7d48419c`,
+1173 × 1890 PNG).
+
+- Leaves `322–338` (17 pp., of which `322–333` are `q4` double-validated and `334–338` are `q3` proofread)
+- Leaves `400–422` (23 pp., all `q3` proofread)
+- Excluded: leaf `321` (ornamental headpiece) and leaves `453–467` (French-only *Table des choses* index).
+
+Draw digest `1122792e60e53a4bb5548972afbe06e2f0384a29647e43c3067855965ba04512` (34,046 chars,
+682–986 chars/page, 1,105 historical long-s `ſ` occurrences). Public Domain (1632 text; 1865
+Librairie Tross reprint) with pinned French Wikisource `q3`/`q4` revisions under CC BY-SA 4.0.
+Read left column top to bottom, then right column top to bottom; omit the two-column running
+heads (`Al`, `Mo`, `Pl`, etc.); retain historical long s (`ſ`), `u/v`, `i/j`, ligatures,
+punctuation, and 17th-century Wendat orthography verbatim.
+
+Pinned CHURRO-DS `cbeaba69` audit (`l43-sagard-huron-churro-audit.json`, 107 shards / 99,491
+rows, 18,275 French records, 93,600 heldout dev/test perceptual pairs, peak RSS 3083.1 MB):
+**0** true metadata hits (substring `tross` matched unrelated `hisclima/Albatross_*` logbooks),
+**0** passage hits across 1,222 48-char anchors (stride 20), **0** exact image-byte hits across
+99,491 records, **0** intra-draw matches across 780 pairs, **0** manifest duplicates, and **0**
+heldout dev/test perceptual matches (`0` borderline).
+
+Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/l43_sagard_huron.py <djvu> <revisions.json> <stage>`.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-americas-oceania-l43-sagard-huron-freeze.md).
