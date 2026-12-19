@@ -11,6 +11,7 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
     nonisolated static var launchesWindowlessTest: Bool {
         LocalModelsTestDriver.isWindowlessLaunch || ProcessFilesTestDriver.isWindowlessSmokeLaunch || USBMuxBridgeTestDriver.AOA.requested
             || FileRelayTestDriver.isWindowlessLaunch || RunQuitResumeContract.isWindowlessLaunch
+            || NewspaperLayoutTestDriver.isWindowlessLaunch
     }
 #endif
 
@@ -45,6 +46,8 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
             RunQuitResumeContract.runIfRequested()
         } else if FileRelayTestDriver.isWindowlessLaunch {
             FileRelayTestDriver.runIfRequested(session: CaptureSession())
+        } else if NewspaperLayoutTestDriver.isWindowlessLaunch {
+            NewspaperLayoutTestDriver.runIfRequested()
         }
 #endif
     }

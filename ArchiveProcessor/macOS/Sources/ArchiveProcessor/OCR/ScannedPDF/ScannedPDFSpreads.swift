@@ -82,10 +82,9 @@ enum ScannedPDFSpreads {
     static let workPrefix = "ScannedPDFSplit_NoBackup-"
 
     /// Deletes split copies a run that never finished left in the temporary folder (they may hold a locked PDF's
-    /// pages unlocked). Call only when no run is going.
-    static func removeLeftoverWork() {
+    /// pages unlocked). Call before any window starts processing its files.
+    static func removeLeftoverWork(in tmp: URL) {
         let fm = FileManager.default
-        let tmp = fm.temporaryDirectory
         for name in (try? fm.contentsOfDirectory(atPath: tmp.path)) ?? [] where name.hasPrefix(workPrefix) {
             try? fm.removeItem(at: tmp.appendingPathComponent(name))
         }

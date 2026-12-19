@@ -4308,9 +4308,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFReaderRoute.swift` `resolve` / `languagePrompt` (~L85–143); `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFCheckpoint.swift` `ScannedPDFCheckpointKey.fingerprint` (~L59–97). Introduced by `70e0916d6` (`W49.proc-s351-verify`).
 - **Would confirm it:** resolve a prompt-based `ScannedPDFReaderRoute` (or build `ScannedPDFCheckpointKey.fingerprint`) with `generalRunLanguages = []` vs `["de"]` and observe identical `identity` and identical checkpoint `digest`.
 - **Would clear it:** include the resolved language prompt / normalized language list in the prompt-based route `identity` (or directly in `ScannedPDFCheckpointKey.fingerprint`) so changing reader languages invalidates stale prompt-based checkpoints while keeping built-in Apple Vision checkpoints unaffected.
-- **Status:** `open` · queued `W49.proc-s361-verify` `(agent: !gemini)`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s361-verify` (2026-12-19).
 - **History:**
-  - 2026-12-19 W49.proc-arch-review — raised.
+  - 2026-12-19 W49.proc-arch-review — raised by Gemini Neon (High).
+  - 2026-12-19 W49.proc-s361-verify — Codex gpt-6.2-sol reproduced and fixed the failure. The windowless app test at `305ac66f6` resolved the on-device reader with no languages and then German. The prompt changed while the route identity and journal key stayed equal. The shared prompt-based route now includes the resolved hint in its identity, and the test verifies built-in Vision retains its key.
 
 ### S-362 · Multi-window `ScannedPDFProcessor.run` unconditionally deletes all `ScannedPDFSplit_NoBackup-*` folders, destroying another window's active split PDF
 
@@ -4319,9 +4320,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFProcessor.swift` `lists` / `running` (~L108–116), `run` (~L324–325); `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFSpreads.swift` `removeLeftoverWork` (~L84–92). Pre-existing `0769df3eb` assumption contradicted by `176659509` (`W49.proc-s340-verify`).
 - **Would confirm it:** start two `ScannedPDFProcessor` instances concurrently where the first holds an active `ScannedPDFSplit_NoBackup-*` directory and verify that starting the second deletes the first's directory.
 - **Would clear it:** call `ScannedPDFSpreads.removeLeftoverWork()` only when no other `ScannedPDFProcessor` run is active (or exclude directories owned by active runs / clean leftovers only at launch).
-- **Status:** `open` · queued `W49.proc-s361-verify` `(agent: !gemini)`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s361-verify` (2026-12-19).
 - **History:**
-  - 2026-12-19 W49.proc-arch-review — raised.
+  - 2026-12-19 W49.proc-arch-review — raised by Gemini Neon (High).
+  - 2026-12-19 W49.proc-s361-verify — Codex gpt-6.2-sol reproduced and fixed the failure. `testStartingAnotherWindowKeepsAnActiveSplitCopy` at `305ac66f6` held a scratch split PDF inside the first run. The second run removed it and the first failed. Both windows now wait for the same startup cleanup sweep before processing.
 
 ### S-363 · Multi-file built-in Extract text runs concurrently in-process (`useHelper` omits `outputMode == .searchablePDF`), and concurrent duplicate-content PDFs collide on `checkpoint.remove()`
 
@@ -4330,9 +4332,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFProcessor.swift` `run` (~L315–320); `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFEngine.swift` `run` (~L257–266, L337–356, L406); `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFCheckpoint.swift` `digest` (~L49–52), `remove` (~L300–302). Introduced by `ca38f7669` and `380701408`.
 - **Would confirm it:** (a) check `useHelper` / `width` for a multi-file built-in `outputMode == .extractText` run with `checkpoints != nil` and observe `width > 1`; (b) run two distinct-path copies of the same PDF concurrently (`width > 1`) with checkpoints enabled and observe one removing the shared `root/<digest>` directory while the other writes to it.
 - **Would clear it:** gate `useHelper` on `settings.outputMode == .searchablePDF`, and prevent concurrent `width > 1` runs from colliding on `checkpoint.remove()` (e.g., refcount/active-handle tracking per digest or per-digest serialization in `ScannedPDFCheckpointStore`).
-- **Status:** `open` · queued `W49.proc-s361-verify` `(agent: !gemini)`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s361-verify` (2026-12-19).
 - **History:**
-  - 2026-12-19 W49.proc-arch-review — raised.
+  - 2026-12-19 W49.proc-arch-review — raised by Gemini Neon (High).
+  - 2026-12-19 W49.proc-s361-verify — Codex gpt-6.2-sol reproduced and fixed the failure. At `305ac66f6`, `testBuiltInExtractTextProcessesOneFileAtATimeWithoutHelper` saw the built-in reader schedule two overlapping files with the searchable-PDF helper flag set. `testPublishingOneCopyKeepsTheOtherCopiesResumeProgress` published one scratch copy while its identical twin was reading. The twin lost its saved page and had to read it again. Extract text now queues one file at a time, and journals have separate ownership for each source.
 
 ### S-364 · `NewspaperPageReader.detectionTurn` is bound only in Scanned PDFs, leaving Process Files, Live Capture, Batch prep, and Re-OCR running PP-DocLayoutV3 MLX uncoordinated alongside a resident managed MLX worker (>10 GiB ceiling)
 

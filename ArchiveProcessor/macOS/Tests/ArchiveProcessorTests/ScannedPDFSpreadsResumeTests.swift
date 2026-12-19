@@ -417,7 +417,73 @@ final class ScannedPDFSpreadsResumeTests: XCTestCase {
                        try Data(contentsOf: try XCTUnwrap(jsonStraight.output)))
     }
 
+    func testPublishingOneCopyKeepsTheOtherCopiesResumeProgress() async throws {
+        let original = try scans("original.pdf", pages: 2)
+        let copy = scratch.appendingPathComponent("copy.pdf")
+        try FileManager.default.copyItem(at: original, to: copy)
+        let s = settings { $0.outputMode = .extractText; $0.textFormat = .json }
+        let firstRequest = try request(original, s)
+        let secondRequest = try request(copy, s)
+        let secondEntered = expectation(description: "the copy has opened its checkpoint and is reading page one")
+        let hold = AsyncStream<Void>.makeStream()
+        let secondControl = RunControl()
+        let secondCalls = Calls()
+        let secondReader = reader(secondCalls)
+        let second = Task {
+            await ScannedPDFEngine.run(secondRequest, control: secondControl, reader: { image, page in
+                if page == 1 {
+                    secondEntered.fulfill()
+                    for await _ in hold.stream {}
+                }
+                return try await secondReader(image, page)
+            }, progress: { _ in if secondCalls.all == [1] { secondControl.cancel() } })
+        }
+        await fulfillment(of: [secondEntered], timeout: 10)
+        let first = await ScannedPDFEngine.run(firstRequest, control: RunControl(), reader: reader(Calls()))
+        XCTAssertEqual(first.status, .succeeded, first.message)
+        hold.continuation.finish()
+        let stopped = await second.value
+        XCTAssertEqual(stopped.status, .cancelled)
+        XCTAssertEqual(store.unfinished().map(\.source), [copy])
+        XCTAssertEqual(store.unfinished().map(\.pagesRead), [1])
+
+        let calls = Calls()
+        let resumed = await ScannedPDFEngine.run(secondRequest, control: RunControl(), reader: reader(calls))
+        XCTAssertEqual(resumed.status, .succeeded, resumed.message)
+        XCTAssertEqual(calls.all, [2])
+        XCTAssertTrue(journals().isEmpty)
+    }
+
     // MARK: - (c) Invalidation
+
+    func testMovedLegacyJournalResumesAndAnActiveJournalCannotBePrunedOrReopened() throws {
+        let original = try scans("legacy-source.pdf", pages: 1)
+        let moved = scratch.appendingPathComponent("moved-source.pdf")
+        let hashed = try ScannedPDFCheckpointKey.hash(original)
+        let key = ScannedPDFCheckpointKey(sourceSHA256: hashed.sha256, sourceBytes: hashed.bytes, fingerprint: "reader")
+        let legacyFolder = store.root.appendingPathComponent(key.digest, isDirectory: true)
+        let created = Date(timeIntervalSince1970: 0)
+        let manifest = ScannedPDFCheckpointStore.Manifest(
+            digest: key.digest, sourcePath: original.path, sourceSHA256: hashed.sha256, sourceBytes: hashed.bytes,
+            fingerprint: key.fingerprint, pageCount: 1, created: created, updated: created)
+        try FileManager.default.createDirectory(at: legacyFolder, withIntermediateDirectories: true)
+        try ScannedPDFCheckpointStore.write(manifest, in: legacyFolder)
+        try ScannedPDFCheckpoint(folder: legacyFolder, manifest: manifest)
+            .save(ScannedPDFRecognisedPage(number: 1, recognition: Data([1])))
+        try FileManager.default.moveItem(at: original, to: moved)
+
+        var active: ScannedPDFCheckpoint? = try store.open(key, source: moved, pageCount: 1, now: created)
+        XCTAssertEqual(active?.recognised(1)?.recognition, Data([1]))
+        XCTAssertEqual(store.unfinished().map(\.source), [moved])
+        let otherReader = ScannedPDFCheckpointKey(sourceSHA256: hashed.sha256, sourceBytes: hashed.bytes,
+                                                   fingerprint: "changed reader")
+        XCTAssertThrowsError(try store.open(otherReader, source: moved, pageCount: 1))
+        store.prune()
+        XCTAssertEqual(active?.recognised(1)?.recognition, Data([1]))
+        active = nil
+        store.prune()
+        XCTAssertTrue(journals().isEmpty)
+    }
 
     func testChangedSourceOrReaderDropsTheOldJournal() async throws {
         let source = try scans("changing.pdf", pages: 4)

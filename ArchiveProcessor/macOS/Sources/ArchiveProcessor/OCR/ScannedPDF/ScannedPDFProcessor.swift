@@ -14,7 +14,7 @@ struct ScannedPDFRunRoute: Sendable {
     let builtIn: Bool
     let pageReader: ScannedPDFEngine.PageReader?
     let withStage: StageWrapper
-    /// What picks the model behind `name` (part of a crash-resume journal's key).
+    /// The resolved reader and its prompt (part of a crash-resume journal's key).
     let identity: String
 
     init(name: String, builtIn: Bool, pageReader: ScannedPDFEngine.PageReader?, identity: String? = nil,
@@ -73,6 +73,7 @@ final class ScannedPDFProcessor: ObservableObject {
     private let makeLinker: LinkerFactory
     private let runFile: EngineRunner
     private let helperAvailable: () -> Bool
+    private let splitWorkRoot: URL?
     private let reveal: ([URL]) -> Void
     /// Where page readings are journalled for crash-resume; nil keeps no journal.
     let checkpoints: ScannedPDFCheckpointStore?
@@ -86,7 +87,8 @@ final class ScannedPDFProcessor: ObservableObject {
          },
          helperAvailable: @escaping () -> Bool = { CompressedDocument.isHelperAvailable },
          reveal: @escaping ([URL]) -> Void = { _ in },
-         checkpoints: ScannedPDFCheckpointStore? = .standard) {
+         checkpoints: ScannedPDFCheckpointStore? = .standard,
+         splitWorkRoot: URL? = nil) {
         self.resolveRoute = resolveRoute
         self.classifyPage = classifyPage
         self.pageKindVersion = pageKindVersion
@@ -95,6 +97,7 @@ final class ScannedPDFProcessor: ObservableObject {
         self.helperAvailable = helperAvailable
         self.reveal = reveal
         self.checkpoints = checkpoints
+        self.splitWorkRoot = splitWorkRoot
         Self.lists.append(WeakList(self))
     }
 
@@ -106,6 +109,8 @@ final class ScannedPDFProcessor: ObservableObject {
     }
     /// Weak, so a closed window's list is not kept alive for the life of the app.
     private static var lists: [WeakList] = []
+    /// All windows starting during the sweep wait before creating split PDFs of their own.
+    private static var splitCleanup: Task<Void, Never>?
     /// True from a quit's Stop and Quit until its runs have ended, so a second ⌘Q meanwhile is not asked again.
     private(set) static var isStoppingForQuit = false
 
@@ -222,10 +227,20 @@ final class ScannedPDFProcessor: ObservableObject {
     /// Processes every queued file with `settings`.
     func start(settings: ScannedPDFSettings) {
         guard !isRunning, jobs.contains(where: { $0.status == .queued }) else { return }
+        if Self.running.isEmpty, let splitWorkRoot {
+            // A window can close during the sweep, before its run has retained it.
+            let previousCleanup = Self.splitCleanup
+            Self.splitCleanup = Task {
+                await previousCleanup?.value
+                _ = try? await ScannedPDFEngine.blocking { ScannedPDFSpreads.removeLeftoverWork(in: splitWorkRoot) }
+            }
+        }
+        let cleanup = Self.splitCleanup
         let control = RunControl()
         self.control = control
         isRunning = true
         runTask = Task { [weak self] in
+            await cleanup?.value
             await self?.run(settings: settings, control: control)
             self?.finish(control: control)
         }
@@ -324,17 +339,14 @@ final class ScannedPDFProcessor: ObservableObject {
         } else {
             route = defaultRoute
         }
-        // Several files side by side only for the built-in reader with no per-page-kind overrides when the helper
-        // process is in use (each page the helper finishes is journalled, W52.proc-pdf-resume-helper) or no checkpoint
-        // store is active; a model, cloud, per-page-kind, or journalled in-process built-in run reads one file, and one
-        // page, at a time.
-        let useHelper = route.builtIn && queued.count > 1 && settings.concurrency > 1 && helperAvailable()
-        let width = (route.builtIn && (useHelper || checkpoints == nil)) ? settings.concurrency : 1
+        // The searchable-PDF helper can read files side by side. Extract text reads in-process,
+        // so keep its renders and Vision reads to one file at a time.
+        let builtInSearchable = route.builtIn && settings.outputMode == .searchablePDF
+        let useHelper = builtInSearchable && queued.count > 1 && settings.concurrency > 1 && helperAvailable()
+        let width = (builtInSearchable && (useHelper || checkpoints == nil)) ? settings.concurrency : 1
         let folderURL = folder?.url
         let sink = PublishedSink()
         if let store = checkpoints { _ = try? await ScannedPDFEngine.blocking { store.prune() } }
-        // A split copy outlives its run only if the app stopped mid-file; no other run is going in this process.
-        _ = try? await ScannedPDFEngine.blocking { ScannedPDFSpreads.removeLeftoverWork() }
         let frozenPageKindReaders = pageKindReaders
         await route.withStage {
             await self.drainQueue(queued, settings: settings, folderURL: folderURL, width: width,

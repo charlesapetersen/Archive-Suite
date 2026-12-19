@@ -791,6 +791,80 @@ final class ScannedPDFEngineTests: XCTestCase {
         XCTAssertEqual(revealed.count, 2)
     }
 
+    @MainActor
+    func testStartingAnotherWindowKeepsAnActiveSplitCopy() async throws {
+        let a = try document("window-a.pdf", digital: false)
+        let b = try document("window-b.pdf", digital: false)
+        let splitRoot = scratch.appendingPathComponent("split-work")
+        let abandoned = splitRoot.appendingPathComponent(ScannedPDFSpreads.workPrefix + "abandoned")
+        let active = splitRoot.appendingPathComponent(ScannedPDFSpreads.workPrefix + "active")
+        try FileManager.default.createDirectory(at: abandoned, withIntermediateDirectories: true)
+        let split = active.appendingPathComponent("split.pdf")
+        let entered = expectation(description: "first window holds a split PDF")
+        let hold = AsyncStream<Void>.makeStream()
+        let first = ScannedPDFProcessor(
+            resolveRoute: { _ in ScannedPDFRunRoute(name: "Apple Vision", builtIn: true, pageReader: nil) },
+            runFile: { _, _, _, _, _ in
+                do {
+                    try FileManager.default.createDirectory(at: active, withIntermediateDirectories: true)
+                    try FileManager.default.copyItem(at: a, to: split)
+                } catch { return .init(status: .failed, message: error.localizedDescription) }
+                entered.fulfill()
+                for await _ in hold.stream {}
+                return .init(status: FileManager.default.fileExists(atPath: split.path) ? .succeeded : .failed)
+            }, checkpoints: nil, splitWorkRoot: splitRoot)
+        let second = ScannedPDFProcessor(
+            resolveRoute: { _ in ScannedPDFRunRoute(name: "Apple Vision", builtIn: true, pageReader: nil) },
+            runFile: { _, _, _, _, _ in .init(status: .succeeded) },
+            checkpoints: nil, splitWorkRoot: splitRoot)
+        let s = settings { $0.warnDigitalText = false }
+        first.add([a])
+        first.start(settings: s)
+        await fulfillment(of: [entered], timeout: 5)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: abandoned.path))
+        second.add([b])
+        second.start(settings: s)
+        await second.waitUntilFinished()
+        XCTAssertEqual(second.jobs.map(\.status), [.succeeded])
+        hold.continuation.finish()
+        await first.waitUntilFinished()
+        XCTAssertEqual(first.jobs.map(\.status), [.succeeded], "the second window removed the first window's split PDF")
+    }
+
+    @MainActor
+    func testBuiltInExtractTextProcessesOneFileAtATimeWithoutHelper() async throws {
+        let a = try document("extract-a.pdf", digital: false)
+        let b = try document("extract-b.pdf", digital: false)
+        let store = ScannedPDFCheckpointStore(root: scratch.appendingPathComponent("checkpoints"))
+        let firstStarted = expectation(description: "first text extraction starts")
+        let overlap = expectation(description: "second text extraction starts before first is released")
+        overlap.isInverted = true
+        let hold = AsyncStream<Void>.makeStream()
+        let processor = ScannedPDFProcessor(
+            resolveRoute: { _ in ScannedPDFRunRoute(name: "Apple Vision", builtIn: true, pageReader: nil) },
+            runFile: { request, _, _, _, _ in
+                XCTAssertFalse(request.useHelper, "the searchable PDF helper cannot extract text")
+                if request.source == a {
+                    firstStarted.fulfill()
+                    for await _ in hold.stream {}
+                } else {
+                    if case .enqueued = hold.continuation.yield(()) { overlap.fulfill() }
+                }
+                return .init(status: .succeeded)
+            }, helperAvailable: { true }, checkpoints: store)
+        processor.add([a, b])
+        processor.start(settings: settings {
+            $0.warnDigitalText = false
+            $0.outputMode = .extractText
+            $0.setConcurrency(2)
+        })
+        await fulfillment(of: [firstStarted], timeout: 5)
+        await fulfillment(of: [overlap], timeout: 0.5)
+        hold.continuation.finish()
+        await processor.waitUntilFinished()
+        XCTAssertEqual(processor.jobs.map(\.status), [.succeeded, .succeeded])
+    }
+
     // MARK: - Page-kind reader overrides (W52.proc-pdf-page-kind-readers)
 
     @MainActor

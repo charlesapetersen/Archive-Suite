@@ -11,6 +11,10 @@ import VisionOCRKit
 /// model home. Fake readers exercise assembly, failure and cancellation without buying a reading.
 @MainActor
 enum NewspaperLayoutTestDriver {
+    nonisolated static var isWindowlessLaunch: Bool {
+        ProcessInfo.processInfo.environment["NEWSPAPER_TEST"] == "1"
+    }
+
     /// W49.proc-s344-verify: records whether a Scanned PDFs read carries the detector turn and the read-poorly flag.
     private struct S344Recording: PageReader {
         final class Seen: @unchecked Sendable {
@@ -421,6 +425,34 @@ enum NewspaperLayoutTestDriver {
                           && seen.allPrompts.last == prompt)
                 } else {
                     check("S-351 Scanned PDFs: a scratch page and defaults suite open", false)
+                }
+                let languageSuite = "ap-s361-\(UUID().uuidString)"
+                if let d = UserDefaults(suiteName: languageSuite) {
+                    defer { d.removePersistentDomain(forName: languageSuite) }
+                    d.set(true, forKey: DefaultsKeys.offerExperimentalRoutes)
+                    d.set([], forKey: DefaultsKeys.readerLanguages)
+                    func checkpoint(for choice: ReaderChoice) throws -> (identity: String, digest: String) {
+                        let route = try ScannedPDFReaderRoute.resolve(choice.tag, defaults: d, pagesStayOnMac: false)
+                            .asRunRoute()
+                        let fingerprint = ScannedPDFCheckpointKey.fingerprint(
+                            settings: ScannedPDFSettings(readerTag: choice.tag), readerName: route.name,
+                            readerIdentity: route.identity, spreads: nil, rebuild: false)
+                        return (route.identity, ScannedPDFCheckpointKey(sourceSHA256: "scratch", sourceBytes: 1,
+                                                                        fingerprint: fingerprint).digest)
+                    }
+                    let noLanguage = try checkpoint(for: .onDevice)
+                    let visionBefore = try checkpoint(for: .appleVision)
+                    d.set(["de"], forKey: DefaultsKeys.readerLanguages)
+                    let language = try checkpoint(for: .onDevice)
+                    let visionAfter = try checkpoint(for: .appleVision)
+                    check("S-361 Scanned PDFs: the German language hint reaches the route",
+                          ScannedPDFReaderRoute.languagePrompt(defaults: d)?.contains("German") == true)
+                    check("S-361 Scanned PDFs: changing the prompt changes the reader identity and journal",
+                          language.identity != noLanguage.identity && language.digest != noLanguage.digest)
+                    check("S-361 Scanned PDFs: built-in Vision keeps its journal when the hint changes",
+                          visionBefore.digest == visionAfter.digest)
+                } else {
+                    check("S-361 Scanned PDFs: a scratch defaults suite opens", false)
                 }
                 let supervisor = LocalModelSupervisor.forTest(root: dir.appendingPathComponent("s344-models"))
                 let saved = LocalModelSupervisor.testOverride

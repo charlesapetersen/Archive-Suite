@@ -2,6 +2,12 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-19) — Scanned PDFs resume and overlapping runs
+
+- A changed reader-language hint now starts a fresh reading with prompt-based readers. Older journals from those readers did not record the hint and may require one fresh run. Built-in Vision can still resume its earlier readings when this setting changes (accepted: fixed by W49.proc-s361-verify, S-361).
+- Scanned PDFs windows wait for the cleanup of abandoned split copies before they start processing. Starting another window while a run is active keeps its split PDF available (accepted: fixed by W49.proc-s361-verify, S-362).
+- Built-in Extract text reads one PDF at a time within each run. Separate copies with identical bytes keep independent resume progress. If two windows run the same source path, the second can process it while the first keeps ownership of its journal (accepted: fixed by W49.proc-s361-verify, S-363).
+
 ## FIXED (2026-12-19) — Scanned PDFs saved incomplete OCR progress
 
 - Cancelling could save a partially recognised Vision page in a searchable PDF's resume journal. Retrying then reused the incomplete text. The in-process reader now checks for cancellation before handing a page to the journal.

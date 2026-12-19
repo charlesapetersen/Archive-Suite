@@ -29,7 +29,7 @@ PY
     export VISIONOCR_MODEL_HOME="$home" NEWSPAPER_REAL_DETECTOR=1
 fi
 ARCHIVEPROC_HEADLESS=1 ARCHIVEPROC_TEST_BACKUP_ROOT="$work/backup" NEWSPAPER_TEST=1 \
-    NEWSPAPER_TEST_OUT="$report" NEWSPAPER_RENDER="$shot" processor_test_start pid "$bin" > "$work/app.log" 2>&1
+    NEWSPAPER_TEST_OUT="$report" NEWSPAPER_RENDER="$shot" processor_test_start pid "$bin" -APUITestMode -APUITestGeneralInterview > "$work/app.log" 2>&1
 source scripts/test-report-wait.sh
 wait_for_test_report "$report" "$work/app.log" "$pid" newspaper NEWSPAPER 180
 cat "$report"

@@ -45,7 +45,7 @@ struct ScannedPDFCheckpointKey: Equatable, Sendable {
     /// Sorted-keys JSON of the settings that change a page's reading or placement.
     let fingerprint: String
 
-    /// The journal's folder name.
+    /// The content and reading settings, before distinguishing copies of the source.
     var digest: String {
         let joined = sourceSHA256 + ":" + String(sourceBytes) + ":" + fingerprint
         return SHA256.hash(data: Data(joined.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -115,11 +115,9 @@ struct ScannedPDFCheckpointKey: Equatable, Sendable {
 final class ScannedPDFCheckpointStore: @unchecked Sendable {
     struct Manifest: Codable, Sendable {
         var version = ScannedPDFCheckpointPage.version
+        /// The on-disk folder name, including a unique suffix for new journals.
         let digest: String
         var sourcePath: String
-        /// `ScannedPDFDestination.canonicalKey` of the source when the journal was last used: how a journal for a file
-        /// that has since changed is found and dropped.
-        var sourceKey: String
         let sourceSHA256: String
         let sourceBytes: Int64
         let fingerprint: String
@@ -139,8 +137,16 @@ final class ScannedPDFCheckpointStore: @unchecked Sendable {
     static let abandonedAfter: TimeInterval = 30 * 24 * 60 * 60
     static let manifestName = "manifest.json"
 
+    private enum OpenFailure: LocalizedError {
+        case sourceInUse
+
+        var errorDescription: String? { "Another run is already saving progress for this PDF." }
+    }
+
     let root: URL
     private let lock = NSLock()
+    /// Folder digest to source path. A live handle owns its journal until it goes out of scope.
+    private var activeSources: [String: String] = [:]
 
     init(root: URL) {
         self.root = root
@@ -154,37 +160,62 @@ final class ScannedPDFCheckpointStore: @unchecked Sendable {
             .appendingPathComponent("ScannedPDFCheckpoints_NoBackup", isDirectory: true))
     }()
 
-    /// The journal for `key`, made if there is none. Any other journal last used for the same file (its bytes or the
-    /// settings have changed since) is deleted first, and so is a journal for `key` whose page count disagrees.
+    /// Opens this source's journal, keeping simultaneous copies of identical PDF bytes separate.
     func open(_ key: ScannedPDFCheckpointKey, source: URL, pageCount: Int, now: Date = Date()) throws -> ScannedPDFCheckpoint {
         lock.lock()
         defer { lock.unlock() }
+        let sourceKey = Self.sourceKey(source)
+        guard !activeSources.values.contains(sourceKey) else { throw OpenFailure.sourceInUse }
+
         let fm = FileManager.default
         if !fm.fileExists(atPath: root.path) {
             try fm.createDirectory(at: root, withIntermediateDirectories: true)
             ProcessorScratch.excludeFromBackup(root)
         }
-        let digest = key.digest
-        let sourceKey = ScannedPDFDestination.canonicalKey(source)
-        for (folder, manifest) in manifests() where manifest?.digest != digest {
-            if manifest?.sourceKey == sourceKey { try? fm.removeItem(at: folder) }
+        let inactive = manifests().filter { folder, _ in activeSources[folder.lastPathComponent] == nil }
+        let matching = inactive.compactMap { _, manifest -> Manifest? in
+            guard let manifest, manifest.pageCount == pageCount, manifest.sourceSHA256 == key.sourceSHA256,
+                  manifest.sourceBytes == key.sourceBytes, manifest.fingerprint == key.fingerprint else { return nil }
+            return manifest
         }
+        // A unique journal whose source disappeared can follow a moved PDF. This also accepts legacy journals,
+        // which were named for content alone, without borrowing progress from another existing copy.
+        let sameSource = matching.first { Self.sourceKey(URL(fileURLWithPath: $0.sourcePath)) == sourceKey }
+        let moved = matching.filter { !fm.fileExists(atPath: $0.sourcePath) }
+        let saved = sameSource ?? (moved.count == 1 ? moved.first : nil)
+        let digest = saved?.digest ?? (key.digest + "-" + UUID().uuidString)
         let folder = root.appendingPathComponent(digest, isDirectory: true)
-        if let existing = Self.manifest(in: folder) {
-            guard existing.pageCount == pageCount, existing.sourceSHA256 == key.sourceSHA256,
-                  existing.fingerprint == key.fingerprint else {
-                try? fm.removeItem(at: folder)
-                return try create(folder, key: key, source: source, sourceKey: sourceKey, pageCount: pageCount, now: now)
-            }
-            var moved = existing
-            moved.sourcePath = source.path
-            moved.sourceKey = sourceKey
-            moved.updated = now
-            try Self.write(moved, in: folder)
-            return ScannedPDFCheckpoint(folder: folder, manifest: moved)
+
+        var manifest = saved ?? Manifest(digest: digest, sourcePath: source.path, sourceSHA256: key.sourceSHA256,
+                                         sourceBytes: key.sourceBytes, fingerprint: key.fingerprint,
+                                         pageCount: pageCount, created: now, updated: now)
+        if saved == nil {
+            try fm.createDirectory(at: folder, withIntermediateDirectories: false)
         }
-        if fm.fileExists(atPath: folder.path) { try? fm.removeItem(at: folder) }
-        return try create(folder, key: key, source: source, sourceKey: sourceKey, pageCount: pageCount, now: now)
+        manifest.sourcePath = source.path
+        manifest.updated = now
+        try Self.write(manifest, in: folder)
+        activeSources[digest] = sourceKey
+        // A changed source or changed settings supersede earlier progress for this file alone.
+        for (other, old) in inactive where other.lastPathComponent != digest {
+            if let old, Self.sourceKey(URL(fileURLWithPath: old.sourcePath)) == sourceKey {
+                try? fm.removeItem(at: other)
+            }
+        }
+        return ScannedPDFCheckpoint(folder: folder, manifest: manifest, store: self)
+    }
+
+    private static func sourceKey(_ source: URL) -> String {
+        // Preserve filename case: a case-sensitive volume can hold two distinct copies named A.pdf and a.pdf.
+        source.standardizedFileURL.resolvingSymlinksInPath().path
+    }
+
+    fileprivate func remove(_ folder: URL) {
+        lock.withLock { try? FileManager.default.removeItem(at: folder) }
+    }
+
+    fileprivate func release(_ folder: URL) {
+        lock.withLock { activeSources[folder.lastPathComponent] = nil }
     }
 
     /// Every journal with at least one page read, newest first.
@@ -205,7 +236,7 @@ final class ScannedPDFCheckpointStore: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         let fm = FileManager.default
-        for (folder, manifest) in manifests() {
+        for (folder, manifest) in manifests() where activeSources[folder.lastPathComponent] == nil {
             let last = manifest?.updated
                 ?? (try? folder.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)
                 ?? .distantPast
@@ -214,16 +245,6 @@ final class ScannedPDFCheckpointStore: @unchecked Sendable {
     }
 
     // MARK: Files
-
-    private func create(_ folder: URL, key: ScannedPDFCheckpointKey, source: URL, sourceKey: String, pageCount: Int,
-                        now: Date) throws -> ScannedPDFCheckpoint {
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let manifest = Manifest(digest: key.digest, sourcePath: source.path, sourceKey: sourceKey,
-                                sourceSHA256: key.sourceSHA256, sourceBytes: key.sourceBytes,
-                                fingerprint: key.fingerprint, pageCount: pageCount, created: now, updated: now)
-        try Self.write(manifest, in: folder)
-        return ScannedPDFCheckpoint(folder: folder, manifest: manifest)
-    }
 
     /// Each journal folder under the root, with its manifest when it reads.
     private func manifests() -> [(URL, Manifest?)] {
@@ -264,11 +285,15 @@ final class ScannedPDFCheckpointStore: @unchecked Sendable {
 final class ScannedPDFCheckpoint: @unchecked Sendable {
     let folder: URL
     let manifest: ScannedPDFCheckpointStore.Manifest
+    private let store: ScannedPDFCheckpointStore?
 
-    init(folder: URL, manifest: ScannedPDFCheckpointStore.Manifest) {
+    init(folder: URL, manifest: ScannedPDFCheckpointStore.Manifest, store: ScannedPDFCheckpointStore? = nil) {
         self.folder = folder
         self.manifest = manifest
+        self.store = store
     }
+
+    deinit { store?.release(folder) }
 
     /// The page as journalled; nil when it was not read, or its file does not read back whole (it is read again).
     func page(_ number: Int) -> ScannedPDFCheckpointPage? {
@@ -298,7 +323,11 @@ final class ScannedPDFCheckpoint: @unchecked Sendable {
 
     /// Deletes the journal. Only after the file's result has been published and read back.
     func remove() {
-        try? FileManager.default.removeItem(at: folder)
+        if let store {
+            store.remove(folder)
+        } else {
+            try? FileManager.default.removeItem(at: folder)
+        }
     }
 
     var pagesRead: [Int] { Self.pageNumbers(in: folder) }

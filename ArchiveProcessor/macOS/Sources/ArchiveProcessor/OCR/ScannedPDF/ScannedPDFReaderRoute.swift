@@ -36,7 +36,8 @@ extension ScannedPDFProcessor {
                     return (linked.url, linked.report.details().map { ["Printed links: " + $0] } ?? [])
                 }
             },
-            reveal: { NSWorkspace.shared.activateFileViewerSelecting($0) }
+            reveal: { NSWorkspace.shared.activateFileViewerSelecting($0) },
+            splitWorkRoot: FileManager.default.temporaryDirectory
         )
     }
 }
@@ -57,8 +58,7 @@ struct ScannedPDFReaderRoute: Sendable {
     /// A downloaded model to keep loaded for the run.
     let worker: LocalModelSupervisor.Model?
     let pageReader: ScannedPDFEngine.PageReader?
-    /// Everything that picks the model behind the name (a gateway's address and model, a CLI and its model), so a
-    /// crash-resume journal is never reused for a different model wearing the same name.
+    /// The resolved model and prompt that determine which saved page readings can be reused.
     var identity = ""
 
     func asRunRoute() -> ScannedPDFRunRoute {
@@ -159,7 +159,9 @@ struct ScannedPDFReaderRoute: Sendable {
                                          try await read(image, page: number, with: reader, detectionTurn: detectionTurn,
                                                         customPrompt: customPrompt)
                                      },
-                                     identity: identity)
+                                     // Include an empty marker as well: older identities did not record whether a
+                                     // language hint was used, so they cannot establish a match even for nil.
+                                     identity: identity + "|language-prompt:" + (customPrompt ?? ""))
     }
 
     /// The newspaper layout detector borrows the supervisor's turn on every Scanned PDFs read: a managed model held by
