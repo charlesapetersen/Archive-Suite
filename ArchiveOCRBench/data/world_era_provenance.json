@@ -770,6 +770,13 @@
       "place": "Kyiv, Ukraine (ЦДАВО archival holdings; includes Prague & Berlin émigré items)",
       "precision": "provenance",
       "basis": "Twenty-one archival Ukrainian pages (1919–1935) held by the Central State Archive of Supreme Bodies of Power and Government of Ukraine (ЦДАВО, Kyiv), from the RUKOPYS v3.0 test split (Ukrainian Catholic University, CC BY 4.0). Coordinates follow GeoNames 703448 for Kyiv (holding archive)."
+    },
+    "E20": {
+      "lon": 16.37208,
+      "lat": 48.20849,
+      "place": "Vienna, Austria (with Prague & London archival holdings)",
+      "precision": "regional_anchor",
+      "basis": "Forty full single-page German archival typescripts (1938–1946: 5 BeGrenzte Flucht reports, 5 Die Nisko-Deportationen reports, 4 Jewish Museum in Prague protocols, and 26 Wiener Holocaust Library eyewitness testimonies) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0). The pin uses Vienna coordinates (GeoNames 2761369) as a regional anchor for the Austrian/Central European provenance of the drawn reports and testimonies."
     }
   }
 }

@@ -2784,3 +2784,48 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n60_rukopys_ukrainian.py \
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-europe-diaspora-n60-rukopys-ukrainian-freeze.md).
+## E20 — German WWII & postwar archival typescripts (EHRI Multilingual Dataset, 1938–1946)
+
+Forty full single-page German archival typescripts (1938–1946, nine documents
+spanning *BeGrenzte Flucht* border/security reports, *Die Nisko-Deportationen*
+deportation reports, and *Early Holocaust Testimony* eyewitness accounts held at
+the Austrian State Archives, IKG Vienna, the Jewish Museum in Prague, and the
+Wiener Holocaust Library in London) drawn from the `data/german` sub-corpus of
+the EHRI Multilingual Dataset (European Holocaust Research Infrastructure;
+Floriane Chiffoleau, Michal Frankl, Wolfgang Schellenbacher, Magdalena Sedlická,
+Christine Schmidt, Daniela Bartáková et al.; CC BY 4.0). Of 56 pages in the
+repository, 41 meet a fixed completeness and script-purity rule (`>=12` lines,
+`>=500` chars, `<=140` chars/line, zero empty lines, pure Latin alphabetic
+characters — skipping two short trailing pages and 13 pages whose XML carries
+Cyrillic homoglyphs `Ӓ`/`ӓ`/`ӧ` in place of Latin `Ä`/`ä`/`ö`); forty pages are
+drawn evenly across the 41 qualifying pages. This is the benchmark's first
+20th-century German typescript stratum (complementing `L6` Kurrent handwriting,
+`L8` Fraktur early print, and `E5` Antiqua book print), tagged `"track": "depth"`
+(`W52.bench-expand-depth`).
+[GitHub repository](https://github.com/FloChiff/ehri-dataset) ·
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The reference text is Tier 1 (`external-human-verified`): edited human
+transcriptions from EHRI Online Editions with named institutional scholars and
+archivists in `htr-united.yml`, published as ALTO v4 XML. The builder reads
+`TextLine`s top to bottom (tie-breaking left to right) and NFC-normalizes the
+joined lines without altering any text (96,878 characters across 1,591 lines on
+40 pages). Original German orthography (including `ß`, umlauts, typewriter
+digraphs `ae`/`oe`/`ue`, and spaced emphasis) is preserved as transcribed;
+marginal handwritten additions and struck-out text are excluded per EHRI
+guidelines. Images are the original repository JPEGs, dimensions matched to each
+ALTO XML.
+
+Not a CHURRO-DS upstream corpus; the pinned CHURRO-DS `cbeaba69` audit record is
+`e20-ehri-german-churro-audit.json` (0 passage hits, 0 image SHA-256 hits, 0
+intra-draw perceptual matches, 0 manifest duplicates, 0 heldout dev/test
+perceptual matches across 93,600 pairs). Exclude the EHRI Kraken models trained
+on this repository (`german_nfd_9791.mlmodel`, `ehri_nfd_9720.mlmodel`) and any
+other EHRI-dataset-trained model from scoring on `E20`.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/e20_ehri_german_typescripts.py \
+  /path/to/ehri-german-xml /tmp/w52-e20-stage
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-e20-ehri-german-freeze.md).
