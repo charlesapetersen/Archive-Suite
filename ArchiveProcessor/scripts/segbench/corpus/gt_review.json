@@ -918,9 +918,17 @@
       "sha256": "f6179f3dfb778bdb9300e477a64127f320b5e3eec8081690d3459a05d5fd9d28",
       "review_evidence": "20 body pages across 4 non-Pirandello archival typescript memoirs by Bishop Camillo Vittorino Facchinetti, O.F.M. (1936–1950, Archivio Storico provinciale dei Frati Minori di Lombardia, Milan) from FoNDUE-HTR/FONDUE-IT-PRINT-20 (commit 3f8b19ed0714, v1.0, CC BY annotations, transcribed by M. Zaglio with QC by S. Gabay; excludes 5 Pirandello pages, 2 short title pages Come_mi_accadde p.2 / Le_mie_disavventure p.1, and Maledizione_alla_guerra p.1 with Canadian Syllabics homoglyphs). 933 lines, 56,088 chars, 26–62 lines/page, 1,474–3,747 chars/page. Visual inspection of 4 pages (Come_mi_accadde p.3, La_Provvidenza p.1, Le_mie_disavventure p.4, Maledizione p.2) confirmed authentic aged 1940s Italian typescripts with show-through, '=' line-break hyphens, typed strike-outs ([[...]]), and handwritten author marginalia matching ALTO v4 XML. Pinned CHURRO-DS cbeaba69 audit (107 shards, 99,491 rows, 480 Italian records, 46,800 heldout dev/test perceptual pairs, peak RSS 3411.25 MB): FONDUE-IT-PRINT-20 is present in train-00065-of-00101 (26 metadata hits repo-wide, 203 passage hits, 0 exact image_byte_sha256 hits due to re-encoding), 0 intra-draw matches (190 pairs, 0 borderline), 0 heldout dev/test perceptual matches (1 borderline), 0 manifest duplicates. Exclude CHURRO-3B, any CHURRO-DS-trained model, and any FONDUE-IT-PRINT-20-trained Kraken model from scoring on E25.",
       "publisher_work": "https://github.com/FoNDUE-HTR/FONDUE-IT-PRINT-20"
+    },
+    "N72": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Croatian Wikisource (hr.wikisource.org ProofreadPage Kategorija:Provjereno, quality level 4) + Wikimedia Commons / hr.wikisource.org public-domain scans",
+      "url_field": "reference_url",
+      "host": "hr.wikisource.org",
+      "sha256": "649da5ada0c8325f8ada6ff411786f191a62dde5444e1db9958e1450efd4a678",
+      "review_evidence": "39 double-validated (ProofreadPage quality level 4 / Kategorija:Provjereno) pages across 5 pre-1950 public-domain Croatian printed books published in Zagreb (1889–1908; 74,967 chars, all 1280 px wide; Ruski pripovjedači 1894, Hrvatski pravopis 1893, Pjesnička djela 1894, Hrvatska povijest drugi dio 1908, Slaveni u davnini 1889). Excludes 1 low-res 500x789 scan (ruski-pripovjedaci-1894-p010). Strict template allowlist, NFC-normalized, all 10 Croatian diacritics represented (č, ć, đ, š, ž, Č, Ć, Đ, Š, Ž), running headers excluded via <noinclude>. Preserves historical pre-1892 etymological spellings and printed cross-page hyphenation fragments. Pinned CHURRO-DS cbeaba69 audit: 0/2,928 passage hits, 0/99,491 exact image SHA-256 hits, 0/741 intradraw matches (0 borderline), 0 manifest duplicates, 6 unrelated substring metadata ID hits (broz, matica), 854 unrelated text ID hits, 1 disjoint Croatian record. Visual spot-checks on ivan-broz-hrvatski-pravopis-1893-p005 (1893) and hrvatska-povijest-1908-p192 (1908)."
     }
   },
-  "readme_sha256": "5860aef797444c8bc6e939bb7a5c7fa26c5e72122004b9c275dec4534e2e4f51",
+  "readme_sha256": "61bd0a1010e2169354384ad18f92bc9c8e24687e514298510d98f9d275b797c6",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -1123,6 +1131,7 @@
     "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
     "n70_syriac_onb1.py": "180eb45283676b3fdd5711be4120910fefb80c993d45650b92d0beeb792bb90c",
     "n71_cherokee_primer.py": "aac20304646a1d5a50beed96ad16f6de0db6d6fbf25e61554ee42c713d8eb16c",
-    "l47_newnorcia_ngarla.py": "017c4f7b6fe5ff74dc8c19bfaaed7b256cce7118b35bc6788bb3dc43a25693b0"
+    "l47_newnorcia_ngarla.py": "017c4f7b6fe5ff74dc8c19bfaaed7b256cce7118b35bc6788bb3dc43a25693b0",
+    "n72_hr_wikisource_print.py": "b892919d15f35f0c2af883e2918ab6bc2f5570887c34391675c1df5645834b4b"
   }
 }

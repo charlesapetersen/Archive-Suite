@@ -3564,3 +3564,37 @@ Visual inspection of 4 pages (one per memoir) confirmed that despite the reposit
 Pinned CHURRO-DS `cbeaba69` audit (`e25-fondue-it20-churro-audit.json`, 107 shards / 99,491 rows, `480` Italian-language records, `46,800` heldout dev/test perceptual pairs, peak RSS `3411.25` MB): `FONDUE-IT-PRINT-20` **is present in `train-00065-of-00101`** (26 metadata hits repo-wide including 5 Pirandello pages and excluded `Maledizione` p. 1; 203 passage hits across 2,200 48-char anchors; 0 exact `image_byte_sha256` hits due to re-encoding), **0** intra-draw matches (190 pairs, 0 borderline), **0** heldout dev/test perceptual matches (1 borderline), **0** manifest duplicates. Exclude **`CHURRO-3B`**, any **CHURRO-DS-trained model**, and any **`FONDUE-IT-PRINT-20`-trained Kraken model** from scoring on `E25`.
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-depth-e25-fondue-it20-freeze.md).
+## N72 — Historical Croatian printed books (`hr.wikisource.org` `Provjereno`, 1889–1908)
+
+Thirty-nine double-validated (ProofreadPage quality level 4 / `Kategorija:Provjereno`) pages across five
+pre-1950 public-domain Croatian printed books published in Zagreb (1889–1908; 74,967 chars, all 1280 px wide),
+paired with pinned `Special:PermanentLink` revisions from Croatian Wikisource (`hr.wikisource.org`, CC BY-SA 4.0)
+and matching DjVu page scans from Wikimedia Commons / `hr.wikisource.org` (Public domain, `publish_image: false`).
+First Croatian (and South Slavic Latin) stratum.
+
+- **Selection (39 of 40 round-robin):** All five books with passing pure-prose `Provjereno` pages:
+  Milivoj Šrepel, *Ruski pripovjedači* (Zagreb: Matica hrvatska, 1894; 28 pp.),
+  Ivan Broz, *Hrvatski pravopis* (Zagreb: Kr. hrv.-slav.-dalm. zemaljska vlada, 1893; 7 pp.),
+  Mirko Bogović & Milivoj Šrepel, *Pjesnička djela* (Zagreb, 1894; 2 pp.),
+  Ferdo Šišić, *Hrvatska povijest. Drugi dio* (Zagreb: Matica hrvatska, 1908; 1 p.),
+  and Tomislav Maretić, *Slaveni u davnini* (Zagreb: Matica hrvatska, 1889; 1 p.).
+  Deterministic non-text shuffle (`sha256(f"hr-wikisource-print-1889-1908:{book}:{page}")`), pure-prose
+  allowlist (>= 500 NFC chars, zero residual markup). Excludes 1 low-resolution (`width < 800 px`) scan
+  (`ruski-pripovjedaci-1894-p010`, 500×789 px).
+- **Draw digest:** `649da5ada0c8325f8ada6ff411786f191a62dde5444e1db9958e1450efd4a678` (builder
+  `source-pairs.jsonl` SHA-256: `03aabc128a530e6c7d904fe0001083bbb800ce35e37d9bde636f7f4b8f5095a5`;
+  byte-equal across two staging runs). NFC-normalized, all 10 Croatian diacritics (`č`, `ć`, `đ`, `š`, `ž`,
+  `Č`, `Ć`, `Đ`, `Š`, `Ž`) represented; preserves historical pre-1892 etymological spellings and
+  printed cross-page hyphenation fragments.
+- **Tier:** Tier 1 (`external-human-verified`).
+
+Pinned CHURRO-DS `cbeaba69` audit (`n72-hr-wikisource-churro-audit.json`, 107 shards / 99,491 rows,
+`1` disjoint Croatian record, peak RSS `87.41` MB): **0** `passage_hits` across 2,928 48-char anchors
+(stride 20), **0/99,491** exact `image_byte_sha256_hits`, **0/741** `intradraw_matches` (`0` borderline),
+**0** `manifest_duplicates`, **6** unrelated substring `metadata_identifier_hits` (`broz`, `matica`),
+and **854** unrelated `text_identifier_hits`. Heldout dev/test perceptual skipped via
+`--skip-heldout-perceptual` (plain `python3` lacks `pyarrow`).
+
+Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/n72_hr_wikisource_print.py <meta_dir> <out_dir> --keep`.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-strata-europe-diaspora-n72-hr-wikisource-freeze.md).

@@ -869,6 +869,13 @@
       "precision": "regional_anchor",
       "basis": "Thirty-eight double-validated (ProofreadPage quality level 4 / Category:Validat) pages across fifteen distinct pre-1950 public-domain Romanian printed books (1891–1945, 65,599 chars, 960–1280 px wide) drawn from Romanian Wikisource (ro.wikisource.org) and Wikimedia Commons. Thirty-seven of thirty-eight pages are from Bucharest imprints (one page from Nicolae Iorga, America și românii din America, 1930, Vălenii de Munte), so the pin uses Bucharest coordinates (GeoNames 683506)."
     },
+    "N72": {
+      "lon": 15.97798,
+      "lat": 45.81444,
+      "place": "Zagreb, Croatia",
+      "precision": "regional_anchor",
+      "basis": "Thirty-nine double-validated (ProofreadPage quality level 4 / Kategorija:Provjereno) pages across five pre-1950 public-domain Croatian printed books (1889–1908, 74,967 chars, 1280 px wide) drawn from Croatian Wikisource (hr.wikisource.org) and Wikimedia Commons / hr.wikisource.org. All five books (Ruski pripovjedači 1894, Hrvatski pravopis 1893, Pjesnička djela 1894, Hrvatska povijest drugi dio 1908, Slaveni u davnini 1889) are Zagreb imprints (GeoNames 3186886)."
+    },
     "N67": {
       "lon": 39.04756,
       "lat": 12.03194,

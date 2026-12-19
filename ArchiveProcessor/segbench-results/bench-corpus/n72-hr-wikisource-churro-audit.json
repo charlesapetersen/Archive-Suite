@@ -1,0 +1,176 @@
+{
+  "stratum": "N72",
+  "draw_sha256": "649da5ada0c8325f8ada6ff411786f191a62dde5444e1db9958e1450efd4a678",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 2928,
+  "anchor_len": 48,
+  "anchor_stride": 20,
+  "metadata_identifier_hits": [
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/santaclara_grammatica_1699_page_6"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/santaclara_grammatica_1699_page_8"
+    ],
+    [
+      "train-00025-of-00101",
+      "ocrd",
+      "ocrd/aventinus_grammatica_1515_0006"
+    ],
+    [
+      "train-00025-of-00101",
+      "ocrd",
+      "ocrd/aventinus_grammatica_1515_0007"
+    ],
+    [
+      "train-00025-of-00101",
+      "ocrd",
+      "ocrd/aventinus_grammatica_1515_0008"
+    ],
+    [
+      "train-00056-of-00101",
+      "valais",
+      "valais/fr_1880_AEV_3090_1880_Martigny_Fully_Mazembroz_010"
+    ]
+  ],
+  "text_identifier_hits": 854,
+  "text_identifier_samples": [
+    [
+      "dev-00000-of-00003",
+      "eutyches",
+      "eutyches/VLO41_f16v"
+    ],
+    [
+      "dev-00001-of-00003",
+      "postocr",
+      "postocr/GG3_page-245"
+    ],
+    [
+      "dev-00001-of-00003",
+      "impact",
+      "impact/00442648"
+    ],
+    [
+      "dev-00001-of-00003",
+      "vml",
+      "vml/d_3368132__0030-2"
+    ],
+    [
+      "dev-00001-of-00003",
+      "vml",
+      "vml/c_3368132__0011-2"
+    ],
+    [
+      "dev-00002-of-00003",
+      "impact",
+      "impact/00423629"
+    ],
+    [
+      "test-00000-of-00003",
+      "eutyches",
+      "eutyches/VLO41_f08r"
+    ],
+    [
+      "test-00000-of-00003",
+      "finlam",
+      "finlam/train_27"
+    ],
+    [
+      "test-00001-of-00003",
+      "postocr",
+      "postocr/GG2_page-146"
+    ],
+    [
+      "test-00001-of-00003",
+      "fondue-chapbooks",
+      "fondue-chapbooks/Moreno_234_3"
+    ],
+    [
+      "test-00001-of-00003",
+      "impact",
+      "impact/00446105"
+    ],
+    [
+      "test-00002-of-00003",
+      "reid2019",
+      "reid2019/279_41_B_32_0026"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00619171"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00619231"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00619281"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00662786"
+    ],
+    [
+      "train-00001-of-00101",
+      "impact",
+      "impact/00665590"
+    ],
+    [
+      "train-00002-of-00101",
+      "impact",
+      "impact/00665891"
+    ],
+    [
+      "train-00002-of-00101",
+      "impact",
+      "impact/00665902"
+    ],
+    [
+      "train-00002-of-00101",
+      "impact",
+      "impact/00666048"
+    ]
+  ],
+  "passage_hits": [],
+  "passage_hit_count": 0,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [],
+  "intradraw_pairs": 741,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 0,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": true,
+  "heldout_perceptual": {
+    "checked": false,
+    "skipped": true,
+    "reason": "skipped by --skip-heldout-perceptual"
+  },
+  "heldout_pages": {},
+  "heldout_pairs": 0,
+  "heldout_matches": [],
+  "heldout_borderline_count": 0,
+  "peak_rss_mb": 87.41,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+  "croatian_language_records": 1
+}
