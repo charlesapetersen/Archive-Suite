@@ -798,6 +798,13 @@
       "place": "Venice, Italy (with Rome & Florence manuscript provenance; held at BnF Paris)",
       "precision": "regional_anchor",
       "basis": "Thirty full single-page scans from five non-canonical 14th–16th century Italian/Venetian manuscripts (BnF it. 912 merchant price lists, BnF it. 783 Dandolo Cronica, BnF it. 594 El Sinibaldo, BnF it. 820 Vita di Cola di Rienzo, BnF it. 1534 G.B. Strozzi Rime) from HTRomance (HTRomance-Project/medieval-italian, CC BY 4.0, held at the Bibliothèque nationale de France). The pin uses Venice coordinates (GeoNames 3164603) as a regional anchor for the Italian/Venetian provenance (two of the five manuscripts are explicitly Venetian, including the earliest 14th-c. witnesses)."
+    },
+    "N62": {
+      "lon": 3.4275,
+      "lat": 50.4486,
+      "place": "Saint-Amand-les-Eaux, France (held at ÖNB Vienna)",
+      "precision": "provenance",
+      "basis": "Forty single-page 9th-century CE (c. 869 CE) Latin Caroline Minuscule folios of the Liber Pontificalis from Wien, Österreichische Nationalbibliothek, Cod. 473 (Abbey of Saint-Amand historical compendium; manuscripta.at ID 12335), from HTR Winter School 2023/2024 - Carolingian Latin (Grifoni, Pürstinger, Stein et al., IMAFO / Austrian Academy of Sciences; Zenodo 10610704, CC BY 4.0). The pin anchors Saint-Amand, the manuscript's place of production."
     }
   }
 }

@@ -2948,3 +2948,47 @@ scoring on `N61`.
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-asia-mena-n61-armenian-freeze.md).
+
+## N62 — 9th-century CE Latin Caroline Minuscule folios of Liber Pontificalis (ÖNB Cod. 473)
+
+Forty single-page, non-scriptural 9th-century CE (c. 869 CE) Latin Caroline
+Minuscule parchment folios of the *Liber Pontificalis* (1,103 lines, 75,452
+reference characters, draw digest
+`a1c8d705ce0acd702e574089bf109f1daf7dcc97390ac3d5749d5bfd3ee40ff7`), drawn from
+**Wien, Österreichische Nationalbibliothek, Cod. 473** (Abbey of Saint-Amand
+historical compendium; [manuscripta.at ID 12335](https://manuscripta.at/?ID=12335))
+via *HTR Winter School 2023/2024 - Carolingian Latin ÖNB 473 and 1239*
+(Cinzia Grifoni, Leon Pürstinger, Evina Stein et al., IMAFO / Austrian Academy
+of Sciences; [Zenodo 10610704](https://zenodo.org/records/10610704),
+DOI `10.5281/zenodo.10610704`, CC BY 4.0).
+
+Forty of 46 `<pb>`-delimited surfaces are kept (`facs_24`–`facs_73`, excluding
+`facs_17`–`facs_18` which lack rubricated initials in transcription and
+`facs_42`, `facs_51`–`facs_53` which contain `<unclear>` spans). Reference text
+is Tier 1 (`external-human-verified`), following the CMM Transcription
+Guidelines (original Latin orthography incl. `u`/`v`, `ę` e-caudata, `U+2027`
+punctus elevatus, and `U+00AC` end-of-line hyphenation mark; 0 PUA glyphs).
+Extracted deterministically from the Transkribus TEI XML (MD5
+`0893282631fe6a7da4a3efb52660cde7`) and paired with full-resolution JPEGs from
+the pinned zip (MD5 `dd93accb7e242dd6b44f122729ce6dcc`): inline `<add>` text is
+kept, `<del>`/`<deletion>` and empty `<expan>` are skipped (keeping `<abbr>`
+inside `<choice>`), per-line whitespace is collapsed, and output is
+NFC-normalized. Visual folio alignment was verified on `onb473-0024`,
+`onb473-0048`, and `onb473-0073`.
+
+The pinned CHURRO-DS `cbeaba69` streaming audit
+([`n62-onb473-churro-audit.json`](n62-onb473-churro-audit.json)) scanned 107
+shards / 99,491 records: 0/99,491 exact image SHA-256 hits, 0 manifest
+duplicates, 0/780 intra-draw matches (22 borderline pairs), 0 actual `ÖNB Cod.
+473` / `Liber Pontificalis` / `Saint-Amand` metadata hits, and 1 generic Latin
+passage hit (`mbeatorumapostolorumpetrietpauli`). Because CHURRO-DS holds 17
+`caroline` collection entries and Transkribus CMM served as the guideline/seed
+model, exclude Transkribus CMM, `CHURRO-3B`, and any CHURRO-DS- or CMM-trained
+specialist models from scoring on `N62`.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n62_onb473_liber_pontificalis.py \
+  "$XML" "$ZIP" /tmp/w52-n62-stage --keep
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-ancient-n62-onb473-freeze.md).

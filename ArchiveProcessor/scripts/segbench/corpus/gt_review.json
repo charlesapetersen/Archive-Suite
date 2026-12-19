@@ -749,9 +749,17 @@
       "host": "huggingface.co",
       "sha256": "6b5a917b1efabc25f9ebd8ec46946ab8550e218de57186fee20b3cd350a3a8d8",
       "review_evidence": "21 clean two-column handwritten Classical Armenian canon law manuscript pages (6 from Paris BnF Arménien 172 ff. 215v–223v, 15 from Los Angeles UCLA Armenian MS 72 ff. 64v–73v; 1,034 lines, 16,110 chars incl. newlines; 15,097 non-newline chars) from nomikos-project/armenian-manuscript-htr (data/pages/train-00000-of-00001.parquet, LFS SHA-256 b85c8ee1e46799cc9f68391aa11241da268f555cf6244591d2a2ffc10af9fdd2). Scholarly transcriptions by Dr. Federico Alpi (CC BY 4.0); page images under BnF/Gallica and UCLA Library Special Collections terms (publish_image=false, licence_permits_images=false). Fixed non-text filter: unpaired==0 and no ASCII letter/symbol noise ([A-Za-z@|&]) -> 21/34 pages. Reading order follows PAGE XML column-by-column order, NFC-normalized with zero edits (preserving mijaket U+2024 and Armenian numerals). Visual inspection verified on bnf-armenien-172-0000.jpg and ucla-armenian-ms-72-0001.jpg. Pinned CHURRO-DS cbeaba69 audit: 0/611 passage hits, 0/99,491 exact image SHA-256 hits, 0/49,140 heldout dev/test perceptual matches, 0/210 intra-draw matches, 0 manifest duplicates. Exclude NOMIKOS-project models trained on these manuscripts from scoring on N61."
+    },
+    "N62": {
+      "gt_origin": "external-human-verified",
+      "publisher": "HTR Winter School 2023/2024 - Carolingian Latin ÖNB 473 and 1239 (Cinzia Grifoni, Leon Pürstinger, Evina Stein et al., IMAFO / ÖAW, Zenodo 10610704)",
+      "url_field": "reference_url",
+      "host": "zenodo.org",
+      "sha256": "a1c8d705ce0acd702e574089bf109f1daf7dcc97390ac3d5749d5bfd3ee40ff7",
+      "review_evidence": "40 single-page, non-scriptural 9th c. CE (c. 869 CE) Latin Caroline Minuscule folios of the Liber Pontificalis from Wien, Österreichische Nationalbibliothek, Cod. 473 (Abbey of Saint-Amand historical compendium, manuscripta.at ID 12335). Pulled from Zenodo 10610704 (DOI 10.5281/zenodo.10610704, CC BY 4.0): TEI XML MD5 0893282631fe6a7da4a3efb52660cde7 paired with full-res JPEGs from pinned zip MD5 dd93accb7e242dd6b44f122729ce6dcc (40/46 <pb> surfaces kept; excludes facs_17–18 lacking rubricated initials and facs_42, 51–53 containing <unclear>). Extracted deterministically in reading order keeping <add> and <abbr> inside <choice>, skipping <del>/<deletion> and empty <expan>, collapsing per-line whitespace, and NFC-normalizing; preserves U+2027 punctus elevatus, U+00AC EOL hyphenation mark, and ę e-caudata; 0 PUA glyphs, 0 manifest duplicates, 0/99,491 CHURRO-DS exact image hits, 0 actual ONB Cod. 473 metadata hits, 1 generic Latin passage hit. Visual alignment verified on onb473-0024, onb473-0048, and onb473-0073. Exclude Transkribus CMM, CHURRO-3B, and CHURRO-DS- or CMM-trained models."
     }
   },
-  "readme_sha256": "aa831b20ae3fc1967d9da6144b2bdf7ad17d690ed9f3aa2d738c3a62778a3651",
+  "readme_sha256": "b801a9d4ab260d699876bb85b1cb15eda36d78b527d85158cf420997ce5fdd1b",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -939,6 +947,7 @@
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
     "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
-    "n61_nomikos_armenian.py": "335e81e2f9eb237be7c73ba4c754e6c8dc44227f3e7089ad0ce8cd3f12de8738"
+    "n61_nomikos_armenian.py": "335e81e2f9eb237be7c73ba4c754e6c8dc44227f3e7089ad0ce8cd3f12de8738",
+    "n62_onb473_liber_pontificalis.py": "cfa8a7ce16ecd6e78ca32239e75f3538a5dc79c7bf35a9e3334272ae3dab2447"
   }
 }
