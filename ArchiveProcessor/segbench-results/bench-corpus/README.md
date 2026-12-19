@@ -3169,3 +3169,37 @@ heldout dev/test perceptual matches (`0` borderline).
 Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/l43_sagard_huron.py <djvu> <revisions.json> <stage>`.
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-americas-oceania-l43-sagard-huron-freeze.md).
+
+## L44 — Hawaiian Aliʻi Letters (1836–1850, handwritten)
+
+Twenty-one 19th-century handwritten Hawaiian letters (`1836–1850`, `Latn`, `handwritten`,
+`1750_1900`, Oceania / Polynesia) from the Hawaiian Mission Houses Historic Site and Archives
+(`hmha.missionhouses.org`, Aliʻi Letters collection) via the held-out `test` (13 pp.) and
+`validation` (8 pp.) splits of Hugging Face `Jaxson123/Hawaiian-Alii-Letters-HTR` (pinned
+revision `4b1e58b0631ff53f5e4840d1b15bbf3e2c8df324`; `train` split untouched):
+- Authors: M. Kekūanaōʻa (12 pp.), Kauikeaouli / King Kamehameha III (8 pp.), Queen Kalama (1 p.).
+- Excluded from `validation`: `Kauikeaouli__letter-101_page-004.png` (`[1]` editorial bracket),
+  `Kauikeaouli__letter-104_page-001.png` (`[ni]`/`[na]` editorial brackets),
+  `Kauikeaouli__letter-104_page-002.png` (`177` chars, below 200-char floor), and
+  `Kauikeaouli__letter-115_page-000.png` (clipped final year digit `184` vs `1849` on scan).
+
+Draw digest `18bd769720a8b6d0d9205406237d8ee1fc0d43eb0fbb0aeb8269c0103a40a1c6` (8,897 chars,
+209–888 chars/page, 0 editorial brackets, 0 `?` markers). Tier 1 `external-human-verified`
+institutional transcriptions from eScriptorium PAGE-XML (`<TextLine>/<TextEquiv>/<Unicode>`),
+NFC-normalized, original 19th-century Hawaiian orthography and handwritten insertion carets
+(`^`) preserved verbatim. Two swapped eScriptorium XML line-node pairs are reordered
+deterministically to match the manuscript's top-to-bottom line sequence
+(`Kekuanaoa__letter-161_page-001.png`, `Kekuanaoa__letter-163_page-000.png`).
+HMHHSA Digital Archive terms state All Rights Reserved on digital objects; sealed internal
+evaluation only (`publish_image: false`, no redistribution, no training).
+
+Pinned CHURRO-DS `cbeaba69` audit (`l44-hawaiian-alii-letters-churro-audit.json`, 107 shards /
+99,491 rows, **0** Hawaiian-language records, 49,140 heldout dev/test perceptual pairs, peak RSS
+2868.58 MB): **0** metadata identifier hits (38 generic `hawaiian` text mentions in unrelated
+English records), **0** passage hits across 289 48-char anchors (stride 20), **0** exact
+image-byte hits across 99,491 records, **0** intra-draw matches across 210 pairs, **0** manifest
+duplicates, and **0** heldout dev/test perceptual matches (`0` borderline).
+
+Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/l44_hawaiian_alii_letters.py ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl <target>`.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-oceania-pacific-l44-hawaiian-alii-freeze.md).

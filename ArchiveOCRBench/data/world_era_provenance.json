@@ -840,6 +840,13 @@
       "place": "Huronia (Wendake), Ontario, Canada",
       "precision": "provenance",
       "basis": "Forty bilingual French–Wendat (Huron) dictionary and phrasebook pages from Gabriel Sagard, Dictionaire de la langue huronne (1632 text; Librairie Tross reprint, Paris, 1865), compiled from fieldwork in Huronia (present-day Simcoe County, Ontario, Canada). The pin sits at Huronia (Midland/Penetanguishene area, GeoNames 6073680)."
+    },
+    "L44": {
+      "lon": -157.8583,
+      "lat": 21.3069,
+      "place": "Honolulu, Oʻahu, Kingdom of Hawaiʻi (USA)",
+      "precision": "provenance",
+      "basis": "Twenty-one 19th-century handwritten Hawaiian letters (1836–1850) by aliʻi (Kauikeaouli / King Kamehameha III, Governor M. Kekūanaōʻa, and Queen Kalama), preserved in the Hawaiian Mission Houses Historic Site and Archives (Honolulu). Letters originate in Honolulu, Halekauila, Lahaina, and Hāliʻimaile; the pin sits at Honolulu (GeoNames 5856195), the repository and majority origin."
     }
   }
 }

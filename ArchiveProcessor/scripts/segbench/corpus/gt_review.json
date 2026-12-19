@@ -803,9 +803,18 @@
       "sha256": "1122792e60e53a4bb5548972afbe06e2f0384a29647e43c3067855965ba04512",
       "review_evidence": "40 contiguous two-column bilingual French–Wendat (Huron) dictionary and phrasebook pages from Gabriel Sagard, Dictionaire de la langue huronne (1632; Librairie Tross reprint, Paris, 1865), leaves 322–338 (12 q4 double-validated, 5 q3 proofread) and 400–422 (23 q3 proofread) on French Wikisource. Excluded leaf 321 (ornamental headpiece) and leaves 453–467 (French-only index). Deterministic template expansion ({{c}}, {{t4}}, {{colonnes}}, {{rom|i}}->1, {{tiret}}/{{tiret2}}, {{·}}->.) with zero residual markup; NFC-normalized, historical long s (U+017F, 1,105 occurrences) preserved verbatim. Two independent extractions produced byte-identical source-pairs.jsonl. Pinned CHURRO-DS cbeaba69 audit clean (0 true metadata hits, 0/1,222 passage hits, 0/99,491 image-byte hits, 0/780 intra-draw, 0 manifest duplicates, 0/93,600 heldout dev/test perceptual matches).",
       "publisher_work": "https://fr.wikisource.org/wiki/Livre:Sagard_-_Le_Grand_voyage_du_pays_des_Hurons_(Avec_un_dictionnaire_de_la_langue_huronne),_Librairie_Tross,_1865.djvu"
+    },
+    "L44": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Hawaiian Mission Houses Historic Site and Archives / Awaiaulu (via Jaxson123/Hawaiian-Alii-Letters-HTR, rev 4b1e58b0)",
+      "url_field": "item_url",
+      "host": "huggingface.co",
+      "sha256": "18bd769720a8b6d0d9205406237d8ee1fc0d43eb0fbb0aeb8269c0103a40a1c6",
+      "review_evidence": "21 clean 19th-century handwritten Hawaiian royal/aliʻi letters (1836–1850; 8,897 chars, 209–888 chars/page; 13 test + 8 validation splits; train split untouched) by M. Kekūanaōʻa (12 pp.), Kauikeaouli / King Kamehameha III (8 pp.), and Queen Kalama (1 p.). Excluded validation pages: letter-101_page-004 ([1] bracket), letter-104_page-001 ([ni]/[na] brackets), letter-104_page-002 (177 chars < 200), letter-115_page-000 (clipped year '184' vs '1849' on scan). Extracted from eScriptorium PAGE-XML (<TextLine>/<TextEquiv>/<Unicode>), NFC-normalized, zero editorial brackets, zero '?' markers; 2 verified XML line-order swaps corrected against scans (Kekuanaoa letter-161 p001, letter-163 p000); genuine handwritten carets (^) preserved verbatim. Visual inspection of 6 scans confirmed clean diplomatic alignment. Pinned CHURRO-DS cbeaba69 audit clean (0 Hawaiian records, 0 metadata hits, 0/289 passage hits, 0/99,491 image-byte hits, 0/210 intra-draw, 0 manifest duplicates, 0/49,140 heldout perceptual matches). HMHHSA All Rights Reserved terms respected via sealed internal evaluation (publish_image: false, no redistribution, no training).",
+      "publisher_work": "https://huggingface.co/datasets/Jaxson123/Hawaiian-Alii-Letters-HTR"
     }
   },
-  "readme_sha256": "b38eeec37988672e647a88cdd43a074fe1a08571a5d5db64d645dc4ccd64a35f",
+  "readme_sha256": "45deac4dec1a508318fda1df405c35e390e4a44d0ef5488a98ccb6dc23cec894",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -998,6 +1007,7 @@
     "n63_amsmb_catalan_notarial.py": "1e296700a387a21af531b2e13c0ee611809b13121a0784738cef41fdfbb7334b",
     "n64_geniza_hebrew_aramaic.py": "98c281c5102cff0f1079b9307c20487eb1ce1a9555242e9bbbffc7fb1877a709",
     "e23_fondue_es_print.py": "47845d7316ae26305a9f66987d8e562bdc2b4b4878cb769f2bc4b7368d32df41",
-    "l43_sagard_huron.py": "30c62c3cbca0e341f095baff92772f9c85e006db0802c0915716ed16c2cc6697"
+    "l43_sagard_huron.py": "30c62c3cbca0e341f095baff92772f9c85e006db0802c0915716ed16c2cc6697",
+    "l44_hawaiian_alii_letters.py": "2a6ff0790adcea48af52a958b0c95c2b6b575c40551ed5bab5a93634dde8b8c5"
   }
 }
