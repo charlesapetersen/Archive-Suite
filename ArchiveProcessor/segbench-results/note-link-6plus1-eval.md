@@ -245,5 +245,30 @@ reopening, up from 10/71. Wrong clicks fell from 25/35 to 9/41. In 6IUPGATG the 
 the other copy. With the previously frozen alternate-copy line map, the book scores 37/49 with zero
 wrong, up from 31/49 with one wrong. Across the panel the same comparison is 33/71 → 40/71 with one
 wrong click after the fix. In that residual case, Vision read the body glyph 3 as 8 and the matcher
-sent it to the printed note 8. The wider route increases tile work if V2 inference is run. The CPU replay
-measures coverage and Vision pairing, and the model's post-fix exact-click result remains open.
+sent it to the printed note 8. The wider route increases tile work if V2 inference is run.
+
+## Post-fix frozen V2 targets replay (in progress: 4/7 books scored)
+
+Rebuilt `note_link_vlm_replay` from `HEAD` (`de8af72e0`, including `ea017f92d` and S-281 verification) and
+verified every frozen PDF, Vision evidence, reference (`3fb3abc3...`), model (`mlx-4bit-local`), and config
+(`b0567d9c...`) SHA-256 digest. Reused cached tile replies from `eval-85f895b36/<KEY>/tiles/` and ran the
+remaining 3,778 tiles for `2up-1 (6IUPGATG)` under `mac-heavy-lock.py` (0 Colab CU, $0 API).
+
+| Book | Arm | Exact | Sampled wrong | Duplicates | Lost fixed | Whole PDF links | Routed pages / tiles | Inference min | Peak GB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1col-2 | Fixed Vision | 0/5 | 1/1 | 0 | — | 2 | — | — | — |
+| 1col-2 | V2 targets | 0/5 | 0/0 | 0 | 0 | 0 | 18 / 216 | 3.60 | 4.655 |
+| 2up-1 (6IUPGATG) | Fixed Vision | 29/49 | 8/37 | 0 | — | 600 | — | — | — |
+| 2up-1 (6IUPGATG) | V2 targets | 38/49 | 10/48 | 0 | 0 | 815 | 276 / 3,778 | 68.15 | 4.786 |
+| 2up-2 | Fixed Vision | 2/5 | 0/2 | 0 | — | 22 | — | — | — |
+| 2up-2 | V2 targets | 5/5 | 0/5 | 0 | 0 | 38 | 53 / 639 | 11.98 | 4.692 |
+| Control | Fixed Vision | — | 0/0 | 0 | — | 0 | — | — | — |
+| Control | V2 targets | — | 0/0 | 0 | 0 | 0 | 0 / 0 | 0.00 | 0.000 |
+
+- **`2up-1 (6IUPGATG)` duplicate-scan sensitivity:** With the frozen alternate-copy line map, post-fix Fixed
+  Vision scores **37/49 exact, 0/37 wrong** (8 alternate-copy clicks) and post-fix V2 targets scores
+  **48/49 exact (97.96%), 0/48 wrong, 0 duplicates, 0 Vision links lost** (10 alternate-copy clicks; +11
+  exact clicks over Fixed Vision, +215 whole-book links: 600 → 815).
+- **Remaining post-fix V2 targets books (3/7):** `1col-1 (ZPQRHR3N)` (2,283 tiles missing), `1col-4 (U7HX5RUZ)`
+  (2,878 tiles missing), and `1col-3 (4FY94YXY)` (3,767 of 3,895 tiles missing). Private resume dir:
+  `~/Library/Caches/ArchiveSuiteRehearsal/W52.proc-note-link-def-and-router/numbered-endnotes/eval-post-ea017f92d/`.
