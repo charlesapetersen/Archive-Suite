@@ -27,6 +27,7 @@ import json
 import os
 import re
 from pathlib import Path
+import shlex
 import signal
 import subprocess
 import sys
@@ -459,8 +460,8 @@ def run(state, command, ready):
     waited_from = None
     machine = None
     session_done = False
-    full_command = " ".join(command)
-    label = full_command[:120]
+    full_command = shlex.join(command)
+    label = " ".join(command)[:120]
     mac_logged = False
     held_from = None
     sampler = None
