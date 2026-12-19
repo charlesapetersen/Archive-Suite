@@ -362,6 +362,124 @@ class ExtCloudHydrogenTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "image-reading contract"):
             H.decode_agy_stdout("\n".join(json.dumps(e) for e in bad_events), row, attachment, "c" * 64, 1.0, 1)
 
+    def test_routing_split_and_high_effort_rejection(self):
+        # Clean/ceiling Latin print -> Helium Low
+        model, _ = H.recommended_model_for_stratum(
+            [{"language": "English", "script": "Latn", "kind": "print"}], prior_nes=0.95
+        )
+        self.assertEqual(model, H.HELIUM_MODEL)
+
+        # East/SE Asian print -> Helium Low
+        model, _ = H.recommended_model_for_stratum(
+            [{"language": "Japanese", "script": "Jpan", "kind": "print"}]
+        )
+        self.assertEqual(model, H.HELIUM_MODEL)
+
+        # Mid-difficulty (70-90%) archival -> Helium Low
+        model, _ = H.recommended_model_for_stratum(
+            [{"language": "French", "script": "Latn", "kind": "handwriting"}], prior_nes=0.78
+        )
+        self.assertEqual(model, H.HELIUM_MODEL)
+
+        # Hard (<70%) -> Hydrogen Low
+        model, _ = H.recommended_model_for_stratum(
+            [{"language": "French", "script": "Latn", "kind": "handwriting"}], prior_nes=0.62
+        )
+        self.assertEqual(model, H.HYDROGEN_MODEL)
+
+        # Hebrew -> Hydrogen Low
+        model, _ = H.recommended_model_for_stratum(
+            [{"language": "Hebrew", "script": "Hebr", "kind": "print"}]
+        )
+        self.assertEqual(model, H.HYDROGEN_MODEL)
+
+        # Multi-column tabular handwriting -> Hydrogen Low
+        model, _ = H.recommended_model_for_stratum(
+            [{"language": "Wiradjuri", "script": "Latn", "kind": "handwritten table"}]
+        )
+        self.assertEqual(model, H.HYDROGEN_MODEL)
+
+        # Low-resource non-Latin manuscript -> Hydrogen Low
+        model, _ = H.recommended_model_for_stratum(
+            [{"language": "Amharic", "script": "Ethi", "kind": "manuscript"}]
+        )
+        self.assertEqual(model, H.HYDROGEN_MODEL)
+
+        # Armenian / Persian word-fidelity priority -> Hydrogen Low
+        model, _ = H.recommended_model_for_stratum(
+            [{"language": "Armenian", "script": "Armn", "kind": "print"}],
+            word_fidelity_priority=True,
+        )
+        self.assertEqual(model, H.HYDROGEN_MODEL)
+        model, _ = H.recommended_model_for_stratum(
+            [{"language": "Persian", "script": "Arab", "kind": "print"}],
+            word_fidelity_priority=False,
+        )
+        self.assertEqual(model, H.HELIUM_MODEL)
+
+        # High and XHigh are disallowed by policy
+        for bad in ("gemini-helium-high", "gemini-4-hydrogen-high", "gemini-helium-xhigh"):
+            with self.assertRaisesRegex(ValueError, "disallowed by benchmark policy"):
+                H.resolve_model(bad)
+
+        # Medium is allowed for paleography-only runs
+        self.assertEqual(H.resolve_model(H.HYDROGEN_MEDIUM_MODEL)[2], "hydrogen-medium")
+        self.assertEqual(H.resolve_model(H.HELIUM_MEDIUM_MODEL)[2], "helium-medium")
+
+    def test_auto_routing_emits_helium_card_and_separates_cache(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            stage_dir = root / "stage" / "E99"
+            cache_dir = root / "cache"
+            results_dir = root / "results"
+            results_dir.mkdir()
+            rows = [
+                _make_page_fixture(
+                    stage_dir,
+                    stratum="E99",
+                    source="fixture",
+                    page_id="p01",
+                    truth_text="Clean printed page.",
+                    img_bytes=b"img-e99",
+                    language="English",
+                    script="Latn",
+                    kind="print",
+                )
+            ]
+            C.write_jsonl(results_dir / E.NAME, rows)
+
+            def fake_runner(row: dict, _img: Path, _prompt: str, prompt_sha: str, attempt: int) -> dict:
+                return {
+                    "fingerprint": H.build_fingerprint(row, prompt_sha, model=H.HELIUM_MODEL),
+                    "raw": "KIND: printed\nTABLE: no\nTEXT:\nClean printed page.",
+                    "usage": {"output_tokens": 10},
+                    "wall_s": 1.2,
+                    "provider_s": 1.2,
+                    "model_reported": H.HELIUM_MODEL,
+                    "image_reads": 1,
+                    "status": "ok",
+                    "attempts": attempt,
+                }
+
+            cards = H.run_batch(
+                ["E99"],
+                manifest_rows=rows,
+                cache_dir=cache_dir,
+                results_dir=results_dir,
+                search_dirs=[root / "stage"],
+                routing="auto",
+                skip_usage_check=True,
+                date_tag="20261218",
+                runner=fake_runner,
+                bootstrap_rounds=50,
+            )
+            self.assertEqual(cards[0]["model"], H.HELIUM_MODEL)
+            self.assertTrue((results_dir / "ext-e99-helium-20261218.json").exists())
+            self.assertTrue((results_dir / "ext-e99-helium-20261218.md").exists())
+            self.assertTrue((cache_dir / H.HELIUM_MODEL / "E99" / "fixture__p01.jsonl").exists())
+            self.assertIn("Gemini Helium Low", (results_dir / "ext-e99-helium-20261218.md").read_text(encoding="utf-8"))
+            self.assertIn("E99", H._gemini_scored_strata(results_dir, None))
+
 
 if __name__ == "__main__":
     unittest.main()
