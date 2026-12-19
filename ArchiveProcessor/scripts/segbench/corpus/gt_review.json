@@ -784,9 +784,19 @@
       "sha256": "eb95811c28a23fd8bf8efeb24c02ead40d8dcf91d0ff2ccd787fef5a74d3b263",
       "review_evidence": "20 single-document Cairo Geniza Hebrew- and Aramaic-language leaves (17 CUL/Mosseri via CUDL, 2 Bodleian via Princeton/Bodleian IIIF v2, 1 JTS via Princeton Figgy IIIF v2; 7 legal deeds, 5 letters, 3 praise poems, 3 memorial/genealogical lists, 1 colophon, 1 legal responsum; dated 1007-1184 CE where dated) whose published scholarly transcriptions (Gil, Mann, Friedman, Goitein, Goitein-Friedman, Ashur & Weiss) are mirrored in princetongenizalab/pgp-text at pinned commit 43092628 (CC BY-NC 4.0) with explicit IIIF data-canvas alignment. Each kept canvas consists solely of <ol><li> Hebrew/Aramaic diplomatic lines with zero lang=\"jrb\", zero editorial brackets, slashes, parentheses, braces, angle brackets, ellipses, question marks, double-bracket strikethroughs, Arabic characters, or PUA glyphs, >= 9 lines, >= 250 characters, Hebrew-script ratio >= 0.88, and no contradictory/partial headings. All 20 are disjoint from N51 and N59. Mechanical extraction only; zero scan-based edits.",
       "publisher_work": "https://doi.org/10.5281/zenodo.15839055"
+    },
+    "E23": {
+      "gt_origin": "external-human-verified",
+      "track": "depth",
+      "publisher": "FoNDUE (Carmen Carrasco Luján & Simon Gabay, University of Geneva)",
+      "url_field": "reference_url",
+      "host": "raw.githubusercontent.com",
+      "sha256": "4f9bad5b6e1f023f15912ce62e60ad4b7cbafdf153f7e37c80b049482f2ad740",
+      "review_evidence": "31 full pages (4 distinct non-canonical 19th-century Spanish/Latin American printed works across 5 folders: Valdés 1816 Delirio I 8 pp. & Delirio II 5 pp., Buenos Aires; Sioen 1879 Buenos Aires en el año 2080 7 pp., Buenos Aires; Egaña 1829 Ocios filosóficos 4 pp., London; Portillo 1843 Lima de aquí a cien años 7 pp., Lima) from FoNDUE-HTR/FONDUE-ES-PRINT-19 (CC BY 4.0). Visual inspection of 3 pages across 3 works confirmed clean diplomatic match between scans and SegmOnto ALTO v4 XML. Excludes canonical authors (Pérez Galdós, Pardo Bazán [also 599x1017], Ricardo Palma, Holmberg Horacio Kalibang) and Delirio I page-0010 (8 lines + advertising). MainZone lines only, top-to-bottom, NFC-normalized, no-break spaces mapped to ASCII spaces, SegmOnto line-end soft-hyphen U+00AC mapped to printed ASCII hyphen '-' (241 occurrences), zero manual edits. Pinned CHURRO-DS cbeaba69 audit: fondue-es-print-19 IS in CHURRO-DS (all 31 pages in metadata across train-00073, dev-00001, test-00001; 13 exact JPEG SHA-256 hits, 18 PNGs re-encoded in CHURRO-DS; 0 intra-draw duplicates across 465 pairs, 0 manifest duplicates, 72,540 heldout perceptual pairs checked). Exclude CHURRO-3B, any CHURRO-DS-trained model, and any FoNDUE / FONDUE-ES-PRINT-19-trained Kraken model from scoring on E23.",
+      "publisher_work": "https://github.com/FoNDUE-HTR/FONDUE-ES-PRINT-19"
     }
   },
-  "readme_sha256": "9f67f0ddb3427281708a96a946068c00af70f61cafcbbb78515d71a70c2ac338",
+  "readme_sha256": "840d3c1ff026e751bf297868d967ff4faa83c1c899da913fb87548d012c95d63",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -977,6 +987,7 @@
     "n61_nomikos_armenian.py": "335e81e2f9eb237be7c73ba4c754e6c8dc44227f3e7089ad0ce8cd3f12de8738",
     "n62_onb473_liber_pontificalis.py": "cfa8a7ce16ecd6e78ca32239e75f3538a5dc79c7bf35a9e3334272ae3dab2447",
     "n63_amsmb_catalan_notarial.py": "1e296700a387a21af531b2e13c0ee611809b13121a0784738cef41fdfbb7334b",
-    "n64_geniza_hebrew_aramaic.py": "98c281c5102cff0f1079b9307c20487eb1ce1a9555242e9bbbffc7fb1877a709"
+    "n64_geniza_hebrew_aramaic.py": "98c281c5102cff0f1079b9307c20487eb1ce1a9555242e9bbbffc7fb1877a709",
+    "e23_fondue_es_print.py": "47845d7316ae26305a9f66987d8e562bdc2b4b4878cb769f2bc4b7368d32df41"
   }
 }

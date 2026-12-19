@@ -1,0 +1,581 @@
+{
+  "stratum": "E23",
+  "draw_sha256": "4f9bad5b6e1f023f15912ce62e60ad4b7cbafdf153f7e37c80b049482f2ad740",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 1775,
+  "anchor_len": 48,
+  "anchor_stride": 20,
+  "metadata_identifier_hits": [
+    [
+      "dev-00001-of-00003",
+      "fondue-es-print-19",
+      "fondue-es-print-19/aquiles_sioen_buenos_aires_en_el_buenos_aires_en_el_ano_2080_pdf_page_24"
+    ],
+    [
+      "dev-00001-of-00003",
+      "fondue-es-print-19",
+      "fondue-es-print-19/antonio_jose_valdes_delirio_1816_Delirio I, en La prensa argentina 18 jun 1816_page-0008"
+    ],
+    [
+      "dev-00001-of-00003",
+      "fondue-es-print-19",
+      "fondue-es-print-19/pardo_bazan_de_mi_tierra_pardo_bazan_de_mi_tierra_11"
+    ],
+    [
+      "dev-00001-of-00003",
+      "fondue-es-print-19",
+      "fondue-es-print-19/perez_galdos_luchana_perez_galdos_luchana_8"
+    ],
+    [
+      "dev-00001-of-00003",
+      "fondue-es-print-19",
+      "fondue-es-print-19/perez_galdos_luchana_perez_galdos_luchana_9"
+    ],
+    [
+      "dev-00001-of-00003",
+      "fondue-es-print-19",
+      "fondue-es-print-19/aquiles_sioen_buenos_aires_en_el_buenos_aires_en_el_ano_2080_pdf_page_69"
+    ],
+    [
+      "dev-00001-of-00003",
+      "fondue-es-print-19",
+      "fondue-es-print-19/eduardo_l_holmberg_horacio_horaciokalibangolosautomatas_pdf_page_15"
+    ],
+    [
+      "test-00001-of-00003",
+      "fondue-es-print-19",
+      "fondue-es-print-19/antonio_jose_valdes_delirio_ii_Delirio II, en La prensa argentina 18 jun 1816_page-0002"
+    ],
+    [
+      "test-00001-of-00003",
+      "fondue-es-print-19",
+      "fondue-es-print-19/juan_egana_progresos_de_la_civilizacion_ocios_filosoficos_y_poeticos_ixe4bcu_pdf_page_85"
+    ],
+    [
+      "test-00001-of-00003",
+      "fondue-es-print-19",
+      "fondue-es-print-19/eduardo_l_holmberg_horacio_horaciokalibangolosautomatas_pdf_page_12"
+    ],
+    [
+      "test-00001-of-00003",
+      "fondue-es-print-19",
+      "fondue-es-print-19/julian_m_del_portillo_lima_de_lima_de_aqui_a_cien_anos_pdf_page_33"
+    ],
+    [
+      "test-00001-of-00003",
+      "fondue-es-print-19",
+      "fondue-es-print-19/ricardo_palma_apocaliptica_1883_Ricardo Palma - Apocaliptica"
+    ],
+    [
+      "test-00001-of-00003",
+      "fondue-es-print-19",
+      "fondue-es-print-19/antonio_jose_valdes_delirio_ii_Delirio II, en La prensa argentina 18 jun 1816_page-0008"
+    ],
+    [
+      "test-00001-of-00003",
+      "fondue-es-print-19",
+      "fondue-es-print-19/antonio_jose_valdes_delirio_1816_Delirio I, en La prensa argentina 18 jun 1816_page-0006"
+    ],
+    [
+      "train-00024-of-00101",
+      "nzz",
+      "nzz/18120804_0_0_a1_p1_1"
+    ],
+    [
+      "train-00032-of-00101",
+      "codea",
+      "codea/CODEA-2080"
+    ],
+    [
+      "train-00040-of-00101",
+      "laliberte",
+      "laliberte/train_2080"
+    ],
+    [
+      "train-00059-of-00101",
+      "bln",
+      "bln/3206320800"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/antonio_jose_valdes_delirio_1816_Delirio I, en La prensa argentina 18 jun 1816_page-0002"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/antonio_jose_valdes_delirio_1816_Delirio I, en La prensa argentina 18 jun 1816_page-0003"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/antonio_jose_valdes_delirio_1816_Delirio I, en La prensa argentina 18 jun 1816_page-0004"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/antonio_jose_valdes_delirio_1816_Delirio I, en La prensa argentina 18 jun 1816_page-0007"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/antonio_jose_valdes_delirio_1816_Delirio I, en La prensa argentina 18 jun 1816_page-0005"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/antonio_jose_valdes_delirio_1816_Delirio I, en La prensa argentina 18 jun 1816_page-0009"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/antonio_jose_valdes_delirio_1816_Delirio I, en La prensa argentina 18 jun 1816_page-0010"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/antonio_jose_valdes_delirio_ii_Delirio II, en La prensa argentina 18 jun 1816_page-0006"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/antonio_jose_valdes_delirio_ii_Delirio II, en La prensa argentina 18 jun 1816_page-0004"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/antonio_jose_valdes_delirio_ii_Delirio II, en La prensa argentina 18 jun 1816_page-0010"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/aquiles_sioen_buenos_aires_en_el_buenos_aires_en_el_ano_2080_pdf_page_112"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/aquiles_sioen_buenos_aires_en_el_buenos_aires_en_el_ano_2080_pdf_page_19"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/aquiles_sioen_buenos_aires_en_el_buenos_aires_en_el_ano_2080_pdf_page_39"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/aquiles_sioen_buenos_aires_en_el_buenos_aires_en_el_ano_2080_pdf_page_54"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/aquiles_sioen_buenos_aires_en_el_buenos_aires_en_el_ano_2080_pdf_page_48"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/juan_egana_progresos_de_la_civilizacion_ocios_filosoficos_y_poeticos_ixe4bcu_pdf_page_80"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/juan_egana_progresos_de_la_civilizacion_ocios_filosoficos_y_poeticos_ixe4bcu_pdf_page_83"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/juan_egana_progresos_de_la_civilizacion_ocios_filosoficos_y_poeticos_ixe4bcu_pdf_page_82"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/eduardo_l_holmberg_horacio_horaciokalibangolosautomatas_pdf_page_17"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/eduardo_l_holmberg_horacio_horaciokalibangolosautomatas_pdf_page_6"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/eduardo_l_holmberg_horacio_horaciokalibangolosautomatas_pdf_page_9"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/julian_m_del_portillo_lima_de_lima_de_aqui_a_cien_anos_pdf_page_18"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/julian_m_del_portillo_lima_de_lima_de_aqui_a_cien_anos_pdf_page_13"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/julian_m_del_portillo_lima_de_lima_de_aqui_a_cien_anos_pdf_page_23"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/julian_m_del_portillo_lima_de_lima_de_aqui_a_cien_anos_pdf_page_28"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/pardo_bazan_de_mi_tierra_pardo_bazan_de_mi_tierra_12"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/pardo_bazan_de_mi_tierra_pardo_bazan_de_mi_tierra_17"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/julian_m_del_portillo_lima_de_lima_de_aqui_a_cien_anos_pdf_page_8"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/perez_galdos_luchana_perez_galdos_luchana_5"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/pardo_bazan_de_mi_tierra_pardo_bazan_de_mi_tierra_18"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/pardo_bazan_de_mi_tierra_pardo_bazan_de_mi_tierra_19"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/julian_m_del_portillo_lima_de_lima_de_aqui_a_cien_anos_pdf_page_4"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/perez_galdos_luchana_perez_galdos_luchana_6"
+    ],
+    [
+      "train-00073-of-00101",
+      "fondue-es-print-19",
+      "fondue-es-print-19/perez_galdos_luchana_perez_galdos_luchana_7"
+    ],
+    [
+      "train-00094-of-00101",
+      "impact",
+      "impact/00422080"
+    ]
+  ],
+  "text_identifier_hits": 208,
+  "text_identifier_samples": [
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00674497"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00674531"
+    ],
+    [
+      "dev-00002-of-00003",
+      "iehhr2017",
+      "iehhr2017/Volum_069_Registres_0052"
+    ],
+    [
+      "test-00001-of-00003",
+      "newseye-swe",
+      "newseye-swe/0356-0724_1909_01_22_pr-00001"
+    ],
+    [
+      "test-00001-of-00003",
+      "europeana",
+      "europeana/00675352"
+    ],
+    [
+      "test-00002-of-00003",
+      "iehhr2017",
+      "iehhr2017/Volum_069_Registres_0132"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00663077"
+    ],
+    [
+      "train-00001-of-00101",
+      "impact",
+      "impact/00665575"
+    ],
+    [
+      "train-00003-of-00101",
+      "slovensky",
+      "slovensky/2386879_0350_70958115"
+    ],
+    [
+      "train-00008-of-00101",
+      "dta",
+      "dta/dannhauer_catechismus08_1666_page_599"
+    ],
+    [
+      "train-00012-of-00101",
+      "dta",
+      "dta/hc_1281408_1731_page_4"
+    ],
+    [
+      "train-00014-of-00101",
+      "dta",
+      "dta/humboldt_aequinoktial01_1859_page_130"
+    ],
+    [
+      "train-00018-of-00101",
+      "dta",
+      "dta/moritz_erfahrungsseelenkunde0102_1783_page_5"
+    ],
+    [
+      "train-00020-of-00101",
+      "dta",
+      "dta/nn_czernowitzer2032_1910_page_4"
+    ],
+    [
+      "train-00023-of-00101",
+      "europeana",
+      "europeana/00737588"
+    ],
+    [
+      "train-00023-of-00101",
+      "europeana",
+      "europeana/00748238"
+    ],
+    [
+      "train-00023-of-00101",
+      "germany",
+      "germany/Koelnische_Zeitung_1866-06_1866-09_0299"
+    ],
+    [
+      "train-00023-of-00101",
+      "germany",
+      "germany/Koelnische_Zeitung_1924_0052"
+    ],
+    [
+      "train-00030-of-00101",
+      "aldicam",
+      "aldicam/ALDICAM-0366"
+    ],
+    [
+      "train-00030-of-00101",
+      "codea",
+      "codea/CODEA-0159"
+    ]
+  ],
+  "passage_hits": [
+    "aendulzarmejorelcafetomountragilloloelogioselimp",
+    "arasiemprejuntossufririamoseldolorjuntosalimenta",
+    "carloscuantasycuantristesmeditacionesnomeprodujo",
+    "dalizaaloshombressaliendodelosdecorososlimitesqu",
+    "eelsignoconquediospredijonuestrasventurasfuturas",
+    "elmundosearrodillaronysaludaronconadmiracionalma",
+    "equedesempenasumisionsantasegunlaescrituratiened",
+    "juliatienetalentojuventudyalgunafortunasuscostum",
+    "sagranmasadeperuanosalaquelasguerrascivilesydest",
+    "sublimerecursosabundanteseinagotablessololesfalt",
+    "tomonuestrasmanosasiunidaspronuncioalgunaspalabr",
+    "vosparahablarconfundamentosepararlosyaseriaelpri",
+    "ylepropusieronaantucacantaruntercetosentimentale"
+  ],
+  "passage_hit_count": 13,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [
+    {
+      "shard": "dev-00001-of-00003",
+      "row_index": 276,
+      "image_sha256": "ccb63cfeef1a8cfa3e02ddd54072478fb36b4374c9f52e9a2da8bcac54804a63",
+      "candidate_page_id": "valdes_delirio1_p0008"
+    },
+    {
+      "shard": "test-00001-of-00003",
+      "row_index": 272,
+      "image_sha256": "17c402880e671b505374805d6a3222220b91e595c06ed45ccb5b4fd67ddec73a",
+      "candidate_page_id": "valdes_delirio2_p0002"
+    },
+    {
+      "shard": "test-00001-of-00003",
+      "row_index": 292,
+      "image_sha256": "c19abb05c4e76dd9eb1e30ca68d76242da2fa4181cbcfbc947106290f53a4dfc",
+      "candidate_page_id": "valdes_delirio2_p0008"
+    },
+    {
+      "shard": "test-00001-of-00003",
+      "row_index": 296,
+      "image_sha256": "68bf4a02d81a257973ab1e311168347f4e3b7e6edec129a70b8cc9891df6bfd4",
+      "candidate_page_id": "valdes_delirio1_p0006"
+    },
+    {
+      "shard": "train-00073-of-00101",
+      "row_index": 287,
+      "image_sha256": "840ed505c31d731ff03d02254712b3b5e8374b4a2806fdf2e54c815feb171f7e",
+      "candidate_page_id": "valdes_delirio1_p0002"
+    },
+    {
+      "shard": "train-00073-of-00101",
+      "row_index": 288,
+      "image_sha256": "77ab8452c8a769d05f732718d0840f38ad6b851eed8f008dacc8ee0117f0c69e",
+      "candidate_page_id": "valdes_delirio1_p0003"
+    },
+    {
+      "shard": "train-00073-of-00101",
+      "row_index": 289,
+      "image_sha256": "c967511babb902430c052ebcd85e5e115d4182c6b67db35b05d8d54a6f244b1d",
+      "candidate_page_id": "valdes_delirio1_p0004"
+    },
+    {
+      "shard": "train-00073-of-00101",
+      "row_index": 290,
+      "image_sha256": "653071b3d7365f4c0b6a6b3ca26f9e412c4e44c51bd63a80fc31896081ec9dd9",
+      "candidate_page_id": "valdes_delirio1_p0007"
+    },
+    {
+      "shard": "train-00073-of-00101",
+      "row_index": 291,
+      "image_sha256": "a531f4d3aa7393361af3521af3e39f1d6a73eaaec8cb60be7c86a1ce7573eea1",
+      "candidate_page_id": "valdes_delirio1_p0005"
+    },
+    {
+      "shard": "train-00073-of-00101",
+      "row_index": 292,
+      "image_sha256": "b0b2d61e3557b0651f6310591fcba276277f2bf981c3afdca0e778f9ef837da4",
+      "candidate_page_id": "valdes_delirio1_p0009"
+    },
+    {
+      "shard": "train-00073-of-00101",
+      "row_index": 294,
+      "image_sha256": "af55b858777ca6a5404b8b4ec2a98319d7a9e278134f949216d22fdb74e759bc",
+      "candidate_page_id": "valdes_delirio2_p0006"
+    },
+    {
+      "shard": "train-00073-of-00101",
+      "row_index": 295,
+      "image_sha256": "15f2ecc356c664ff8a183bc6720b047916cf93c64113c755e94bb713a49280ae",
+      "candidate_page_id": "valdes_delirio2_p0004"
+    },
+    {
+      "shard": "train-00073-of-00101",
+      "row_index": 296,
+      "image_sha256": "2180f938dcb63832fd29be48ffd84371688c5cea9fe4af300af311c27cdde7e7",
+      "candidate_page_id": "valdes_delirio2_p0010"
+    }
+  ],
+  "intradraw_pairs": 465,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 2,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": false,
+  "heldout_perceptual": {
+    "checked": true,
+    "skipped": false,
+    "dir": "/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52.bench-lang-script-expand-20261214-n20/churro-dev-test"
+  },
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 72540,
+  "heldout_matches": [
+    [
+      "dev-00001-of-00003.parquet",
+      663,
+      "sioen_ba2080_p24",
+      "perceptual",
+      0,
+      5,
+      0.9999
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      667,
+      "valdes_delirio1_p0008",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      683,
+      "sioen_ba2080_p69",
+      "perceptual",
+      2,
+      3,
+      0.9998
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      663,
+      "valdes_delirio2_p0002",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      667,
+      "egana_ocios_p85",
+      "perceptual",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      675,
+      "portillo_lima_p33",
+      "perceptual",
+      3,
+      7,
+      0.9997
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      683,
+      "valdes_delirio2_p0008",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      687,
+      "valdes_delirio1_p0006",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ]
+  ],
+  "heldout_borderline_count": 0,
+  "heldout_borderline_top": [],
+  "peak_rss_mb": 2851.7,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+  "spanish_language_records": 12938
+}

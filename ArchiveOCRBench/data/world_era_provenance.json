@@ -826,6 +826,13 @@
       "place": "Cairo (Fustat), Egypt",
       "precision": "regional_anchor",
       "basis": "Twenty medieval Egyptian Hebrew- and Aramaic-language documentary and occasional leaves (7 legal deeds, 5 letters, 3 praise poems, 3 memorial/genealogical lists, 1 colophon, 1 legal responsum; dated 1007–1184 CE where dated) preserved in the Ben Ezra Synagogue Geniza in Fustat (Old Cairo), Egypt, now at Cambridge University Library (CUL/Mosseri, 17 leaves), the Bodleian Library (2 leaves), and the Jewish Theological Seminary (1 leaf), and transcribed in published scholarly editions mirrored by the Princeton Geniza Project (Gil, Mann, Friedman, Goitein, Goitein-Friedman, Ashur & Weiss). All 20 are disjoint from N51 (Judaeo-Arabic) and N59 (Arabic-script). The pin uses the Cairo city point in GeoNames record 360630 as a regional anchor for Fustat."
+    },
+    "E23": {
+      "lon": -58.37723,
+      "lat": -34.61315,
+      "place": "Buenos Aires, Argentina (with Lima, Peru & London, UK imprints)",
+      "precision": "regional_anchor",
+      "basis": "Thirty-one full single-page scans from four non-canonical 19th-century Spanish/Latin American printed works (1816–1879) from FoNDUE-HTR/FONDUE-ES-PRINT-19 (CC BY 4.0): 20 pages printed in Buenos Aires (Valdés 1816 La Prensa Argentina 13 pp., Sioen 1879 Buenos Aires en el año 2080 7 pp.), 7 pages printed in Lima (Portillo 1843 Lima de aquí a cien años), and 4 pages printed in London (Egaña 1829 Ocios filosóficos y poéticos). The pin uses Buenos Aires coordinates (GeoNames 3435910) as a regional anchor for the majority imprint (20/31 pages)."
     }
   }
 }

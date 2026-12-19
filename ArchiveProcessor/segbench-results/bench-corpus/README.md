@@ -3101,3 +3101,41 @@ HTR models trained on Cambridge, Bodleian, or JTS Cairo Geniza leaves unless she
 exclusion is verified.
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-africa-north-sahel-n64-geniza-heb-arc-freeze.md).
+
+## E23 — 19th-century Spanish & Latin American print (FONDUE-ES-PRINT-19, 1816–1879)
+
+Thirty-one full single-page scans across four distinct non-canonical 19th-century
+Spanish-language printed works (five repository folders) from
+[`FoNDUE-HTR/FONDUE-ES-PRINT-19`](https://github.com/FoNDUE-HTR/FONDUE-ES-PRINT-19)
+(CC BY 4.0; transcribed by Carmen Carrasco Luján & Simon Gabay, University of Geneva):
+- `valdes_delirio1` (8 pp., `page-0002`–`0009`): Antonio José Valdés, *"Delirio" I* (*La Prensa Argentina*, Buenos Aires: Imprenta de Gandarillas y socios, 1816-06-11)
+- `valdes_delirio2` (5 pp.): Antonio José Valdés, *"Delirio" II* (*La Prensa Argentina*, Buenos Aires: Imprenta de Gandarillas y socios, 1816-06-18)
+- `sioen_ba2080` (7 pp.): Aquiles Sioen, *Buenos Aires en el año 2080. Historia verosímil* (Buenos Aires: Igon Hermanos Editores, 1879)
+- `egana_ocios` (4 pp.): Juan Egaña, *Ocios filosóficos y poéticos en la Quinta de las Delicias*, t. 4 (London: Imp. Manuel Calero, 1829)
+- `portillo_lima` (7 pp.): Julián M. del Portillo, *Lima de aquí a cien años* (Lima: Imp. del Comercio, 1843)
+
+Tagged `"track": "depth"` (`W52.bench-expand-depth`). Draw digest
+`4f9bad5b6e1f023f15912ce62e60ad4b7cbafdf153f7e37c80b049482f2ad740` (989 lines, 47,139 chars;
+`source-pairs.jsonl` sha256 `23d75d01f9df93428c5e6b5b58b22460d8b79f604343d603e4fa622c6135ce25`).
+Excluded canonical authors (`perez_galdos_luchana`, `pardo_bazan_de_mi_tierra` [also low-res 599×1017],
+`ricardo_palma_apocaliptica_1883`, `eduardo_l_holmberg_horacio`) and `Delirio I page-0010` (8 lines + advertising).
+
+Tier 1 (`external-human-verified`) SegmOnto ALTO v4 XML: `MainZone` lines only in top-to-bottom
+order, NFC-normalized, no-break spaces mapped to ASCII spaces, SegmOnto line-end soft-hyphen
+encoding `U+00AC` (`¬`) deterministically mapped to printed ASCII hyphen `-` (241 occurrences),
+zero manual edits, preserving 19th-century pre-reform Spanish orthography and accents. Excluded
+`NumberingZone`, `RunningTitleZone`, `CustomZone:CuratorNumbering`, `CustomZone:Numbering`, and
+`CustomZone:advertising`. Original JPEG (13) and PNG (18) bytes preserved; `publish_image: false`.
+
+Pinned CHURRO-DS `cbeaba69` audit (`e23-fondue-es-churro-audit.json`, 107 shards / 99,491 rows,
+72,540 heldout dev/test perceptual pairs, peak RSS 2851.7 MB): **`fondue-es-print-19` IS in
+CHURRO-DS** (all 31 retained pages present in metadata across `train-00073-of-00101`,
+`dev-00001-of-00003`, and `test-00001-of-00003`: 13/13 JPEG pages exact `image_byte_sha256` hits —
+9 train, 1 dev, 3 test; remaining 18 PNG pages match perceptually in dev/test and by metadata in
+train, re-encoded in CHURRO-DS; 13 passage hits, **0** intra-draw duplicates across 465 pairs,
+**0** manifest duplicates). Exclude **`CHURRO-3B`**, any CHURRO-DS-trained model, and any
+**FoNDUE / `FONDUE-ES-PRINT-19`-trained Kraken model** from scoring on `E23`.
+
+Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/e23_fondue_es_print.py <raw_repo> <out_dir>`.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-e23-fondue-es-freeze.md).
