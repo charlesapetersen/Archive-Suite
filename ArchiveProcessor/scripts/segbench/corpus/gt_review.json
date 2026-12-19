@@ -865,9 +865,17 @@
       "host": "zenodo.org",
       "sha256": "c22801e8d42a23515c99629c94cde35823b45c03fcdb2404d3d8805d8095ff53",
       "review_evidence": "40 single-page, non-scriptural late-10th-century CE (c. 970-999 CE) Old English and Latin parchment folios of Oxford, Corpus Christi College, MS 197 (Digital Bodleian 5d0e482b-2222-455a-b75e-d8ca73e93c6b; oldest surviving witness of Aethelwold's Old English translation of the Regula Sancti Benedicti, interleaved with Latin chapters). Pulled from Zenodo 21242748 (DOI 10.5281/zenodo.21242748, published 2026-07-07, CC BY 4.0): pinned bilingual_RSB_GT.zip MD5 3f428eeac889e21b1a76e473f5ee6195 and BilingualRSB_metadata.csv MD5 e99d9d13a6a59068b76e04538dc3f5c9. Excludes CCCC178 and BL-CTAiv (mid-11th c., post-1000 CE), 14 partial folios (<15 lines), and 27 OCCC197 folios with MUFI PUA glyphs. Keeps all 10 bilingual, all 10 Latin-only, and top 20 Old English-only folios (944 lines: 616 OE + 328 LA; 37,499 chars; 5196x7520 JPEG Q92 from 300 dpi TIFFs; 0 PUA, 0 empty lines, 0 Leiden brackets). Extracted deterministically from eScriptorium ALTO v4 XML in reading order, NBSP/whitespace collapsed per line, NFC-normalized. Pinned CHURRO-DS cbeaba69 audit clean: 0 Old English records, 0 metadata hits, 0/1,406 passage hits, 0/99,491 image-byte hits, 0/780 intra-draw (1 borderline), 0 manifest duplicates, 0/93,600 heldout dev/test perceptual matches (0 borderline), 40 unrelated text_identifier_hits in dta/fraktur. Visual alignment verified on 8r, 32v, and 20r. Exclude models fine-tuned on Zenodo 21242748."
+    },
+    "N69": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Agapet (Christian Arabic HTR Model) Training Datasets (Habib Ibrahim & Giovanni DiRusso, University of Tübingen / Harvard University; Zenodo 15473122)",
+      "url_field": "item_url",
+      "host": "zenodo.org",
+      "sha256": "30c3745fb12bbaa180a2ceddc5a59ad1cab6b0fbfb958a95cbb97ba6e58aafe8",
+      "review_evidence": "20 two-page right-to-left microfilm openings (893 lines, 59,630 chars, 1132x800 px) of Sinai Arabic 423 (A.D. 1626, Menologion of Antioch, St. Catherine's Monastery, Mount Sinai, Egypt), drawn from Zenodo 15473122 (DOI 10.5281/zenodo.15473122, CC BY 4.0; Sin423 (17th cent).zip MD5 c27b5ed444d587f27f330dc7684dce85, publish_image=false). Deterministically selected evenly across 160 eligible openings (frame numbers 10..235) out of 239 JPG+PAGE-XML pairs: exact 2 non-empty RTL TextRegions, >=18 lines/page, >=40 lines and >=2,000 chars, 0 PUA, 0 brackets/ASCII punctuation, 0 Latin letters, Arabic letter ratio >=0.999, no bare-digit trailing line. Gold-standard expert-corrected Transkribus/eScriptorium PAGE XML in original-script Arabic Unicode, NFC-normalized; byte-for-byte reproducible (stage-1 == stage-2). Visual alignment spot-checked on openings 0020 and 0120. Full pinned CHURRO-DS cbeaba69 audit (107 shards / 99,491 rows, audited as N68 before renumbering to N69): 0 real Sinai/Agapet/Menologion/Catherine/DiRusso/UCL Arabe metadata hits (543 raw hits are bare '423' or 2 unrelated German lohenstein_ibrahim_1673 hits), 0/2,268 passage hits, 0/99,491 image SHA-256 hits, 0/190 intra-draw matches (9 borderline), 0 manifest duplicates, 0/46,800 heldout dev/test perceptual matches (7 borderline). Exclude Agapet and models trained on Sinai Arabic 423."
     }
   },
-  "readme_sha256": "1f876c262eb68585d75782c7fa1f28c4e4db60b12a40f6b9667f2d21920cc7a1",
+  "readme_sha256": "b4b15ac1d857c167cfc3e9d347848e1f23e81f87d415973143eca6830b98a33d",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -984,6 +992,7 @@
     "n66_ro_wikisource_print.py": "5bfc3cd3817c74393a587d7f4b1802cf66cc4c8ba20443e807ec11c16456d007",
     "n67_emufi_geez.py": "6bc415138b1b2eb23e88d6c6058f5122431fbf8287758a359bbf424fa5b86a84",
     "n68_occc197_rsb.py": "6ed37e797ee5bd89823b3f8572cd6ad814fffe4c397aab83a49c3c1408e242f9",
+    "n69_agapet_sinai.py": "4215bdc22fd7ff8765263a8864758ac411006be961f0d5511da2a4a65bd223e2",
     "n7_kokkaron.py": "1529ea50a96c83700927833c127f7c7082d041f4d203fcd7156bb41069524cc6",
     "n7_sol.py": "8daf3af9bc17c127d0ed4573b58908cec9b1a46cab4c09fa977fa8b203e7e34d",
     "open_sweep_collect.py": "b1a8084aa2744e8ee5e47d83a5f16cb3445b3256655d3d1ed737ff5aafa27ff0",

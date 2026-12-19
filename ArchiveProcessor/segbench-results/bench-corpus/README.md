@@ -3420,3 +3420,38 @@ Pinned CHURRO-DS `cbeaba69` audit (`n68-occc197-churro-audit.json`, 107 shards /
 Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/n68_occc197_rsb.py --zip <bilingual_RSB_GT.zip> --metadata <BilingualRSB_metadata.csv> --out <stage> --keep`.
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-strata-ancient-n68-occc197-freeze.md).
+
+## N69 — Sinai Arabic 423 Christian Arabic Menologion manuscript (A.D. 1626, Agapet / Zenodo 15473122)
+
+Twenty two-page right-to-left microfilm openings of the 17th-century (A.D. 1626) Christian Arabic
+Menologion of Antioch manuscript **Sinai Arabic 423** (St. Catherine's Monastery, Mount Sinai, Egypt),
+drawn from the **Agapet (Christian Arabic HTR Model) Training Datasets** (Habib Ibrahim & Giovanni
+DiRusso, University of Tübingen / Harvard University; [Zenodo 15473122](https://zenodo.org/records/15473122),
+DOI `10.5281/zenodo.15473122`, CC BY 4.0, `Sin423 (17th cent).zip`, MD5 `c27b5ed444d587f27f330dc7684dce85`).
+Hagiographical narratives (lives of saints, acts of apostles, martyrdom accounts, and homilies — non-scriptural
+historical prose).
+
+Draw digest `fc9658f91c0bec5901de890d2bfd9aa310636d6958fe7fe67ba86c0904ac4287` (893 lines, 59,630
+reference characters, `1132 × 800 px`, `publish_image: false`). Deterministically selected evenly across
+the 160 eligible openings (frame numbers `10..235`) out of 239 total JPG+PAGE-XML pairs: exact 2 non-empty
+text regions in RTL reading order (right page top-to-bottom first, then left page top-to-bottom), `≥18`
+lines per page, `≥40` lines and `≥2,000` characters per opening, zero PUA, zero editorial brackets or ASCII
+punctuation, zero Latin letters, Arabic letter ratio `≥0.999`, and trailing lines are not bare ASCII
+microfilm frame numbers. Tier 1 `external-human-verified` gold-standard expert-corrected transcriptions in
+original-script Arabic Unicode (no transliteration); internal line whitespace collapsed to single spaces and
+NFC-normalized; folio numbers and catchwords preserved when transcribed as lines. Byte-for-byte reproducible
+across independent staging runs (`stage-1 == stage-2`).
+
+Pinned CHURRO-DS `cbeaba69` audit (`n69-agapet-sinai-churro-audit.json`, audited as `N68` before
+renumbering to `N69` with identical 20 image/truth byte pairs; 107 shards / 99,491 rows, `2,367`
+Arabic-language records, `3,166` Arabic-script records, `46,800` heldout dev/test perceptual pairs,
+peak RSS `3119.58` MB): **0** real Sinai/Agapet/Menologion/Catherine/DiRusso/UCL Arabe metadata hits
+(all 543 raw hits are bare substring matches on `423` or 2 unrelated German `lohenstein_ibrahim_1673` hits),
+**0** passage hits across 2,268 48-char anchors (stride 20), **0** exact image SHA-256 hits across 99,491
+records, **0** intra-draw matches across 190 pairs (`9` borderline), **0** manifest duplicates, and **0**
+heldout dev/test perceptual matches (`7` borderline). Exclude Agapet and any Christian Arabic HTR model
+trained on Sinai Arabic 423 (Zenodo 15473122 / Transkribus Agapet suite).
+
+Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/n69_agapet_sinai.py --zip <Sin423.zip> --download --stage <stage> --stratum N69`.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-strata-africa-north-sahel-n69-agapet-sinai-freeze.md).

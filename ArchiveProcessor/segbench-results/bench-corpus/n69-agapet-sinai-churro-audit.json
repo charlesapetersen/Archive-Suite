@@ -1,0 +1,269 @@
+{
+  "stratum": "N69",
+  "draw_sha256": "fc9658f91c0bec5901de890d2bfd9aa310636d6958fe7fe67ba86c0904ac4287",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 2268,
+  "anchor_len": 48,
+  "anchor_stride": 20,
+  "metadata_identifier_hits": [],
+  "text_identifier_hits": 1465,
+  "text_identifier_samples": [
+    [
+      "dev-00000-of-00003",
+      "finlam",
+      "finlam/train_236"
+    ],
+    [
+      "dev-00000-of-00003",
+      "bronod",
+      "bronod/0032"
+    ],
+    [
+      "dev-00000-of-00003",
+      "europeana",
+      "europeana/00008336"
+    ],
+    [
+      "dev-00000-of-00003",
+      "finlam",
+      "finlam/train_131"
+    ],
+    [
+      "dev-00001-of-00003",
+      "newseye-swe",
+      "newseye-swe/0356-0724_1884_07_17_pr-00003"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00673470"
+    ],
+    [
+      "dev-00001-of-00003",
+      "newseye-fin",
+      "newseye-fin/576447_0001_23676252"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00674591"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00675330"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00675331"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00674544"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00674547"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00675329"
+    ],
+    [
+      "dev-00001-of-00003",
+      "newseye-fin",
+      "newseye-fin/576492_0004_23676478"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00675495"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00674548"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00674589"
+    ],
+    [
+      "test-00000-of-00003",
+      "ahisto",
+      "ahisto/103_65"
+    ],
+    [
+      "test-00000-of-00003",
+      "newseye-aus",
+      "newseye-aus/ONB_nfp_18950706_016"
+    ],
+    [
+      "test-00000-of-00003",
+      "finlam",
+      "finlam/train_425"
+    ]
+  ],
+  "passage_hits": [],
+  "passage_hit_count": 0,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [],
+  "intradraw_pairs": 190,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 9,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": false,
+  "heldout_perceptual": {
+    "checked": true,
+    "skipped": false,
+    "dir": "/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52.bench-lang-script-expand-20261214-n20/churro-dev-test"
+  },
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 46800,
+  "heldout_matches": [],
+  "heldout_borderline_count": 7,
+  "heldout_borderline_top": [
+    [
+      "dev-00002-of-00003.parquet",
+      798,
+      "sin423-0039",
+      "borderline",
+      6,
+      122,
+      0.5101
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      656,
+      "sin423-0039",
+      "borderline",
+      6,
+      107,
+      0.2503
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      636,
+      "sin423-0011",
+      "borderline",
+      6,
+      101,
+      0.205
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      656,
+      "sin423-0011",
+      "borderline",
+      3,
+      119,
+      0.1946
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      174,
+      "sin423-0011",
+      "borderline",
+      6,
+      124,
+      0.1767
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      152,
+      "sin423-0011",
+      "borderline",
+      5,
+      120,
+      -0.0175
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      152,
+      "sin423-0039",
+      "borderline",
+      4,
+      112,
+      -0.1585
+    ]
+  ],
+  "peak_rss_mb": 3119.58,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+  "arabic_language_records": 2367,
+  "script_regex_records": 3166,
+  "audited_as_stratum": "N68",
+  "metadata_identifier_hits_count": 543,
+  "metadata_identifier_hits_note": "0 real Sinai/Agapet/Menologion/Catherine/DiRusso/UCL Arabe hits; all 543 raw hits are bare substring matches on '423' (e.g. impact/00423629, dta/522423_page_11) or 2 unrelated German hits on 'ibrahim' (dta/lohenstein_ibrahim_1673_page_3 and _page_7).",
+  "metadata_identifier_hits_sample": [
+    [
+      "dev-00000-of-00003",
+      "europeana",
+      "europeana/00674234"
+    ],
+    [
+      "dev-00000-of-00003",
+      "celestine",
+      "celestine/9ee628b4-e868-4236-a2bf-cd563acda597"
+    ],
+    [
+      "dev-00002-of-00003",
+      "impact",
+      "impact/00423629"
+    ],
+    [
+      "dev-00002-of-00003",
+      "impact",
+      "impact/00542325"
+    ],
+    [
+      "dev-00002-of-00003",
+      "transitional",
+      "transitional/BCU Iași 300423 1"
+    ],
+    [
+      "test-00001-of-00003",
+      "fcr",
+      "fcr/Ilmoitus_423"
+    ],
+    [
+      "test-00002-of-00003",
+      "impact",
+      "impact/00423013"
+    ],
+    [
+      "test-00002-of-00003",
+      "impact",
+      "impact/00423173"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00663423"
+    ],
+    [
+      "train-00001-of-00101",
+      "impact",
+      "impact/00664230"
+    ]
+  ]
+}

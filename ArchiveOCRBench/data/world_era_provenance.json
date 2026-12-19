@@ -889,6 +889,13 @@
       "place": "Oxford, England (Corpus Christi College, MS 197; Winchester/Worcester origin)",
       "precision": "regional_anchor",
       "basis": "Forty single-page late-10th-century CE (c. 970–999 CE) Old English and Latin parchment folios of Oxford, Corpus Christi College, MS 197 (Digital Bodleian 5d0e482b-2222-455a-b75e-d8ca73e93c6b; oldest surviving witness of Æthelwold's Old English translation of the Regula Sancti Benedicti), from the bilingual Rule of St. Benedict dataset (Malamatenia Vlachou Efstathiou, Mark Faulkner & Elisabetta Magnanti; Zenodo 21242748, DOI 10.5281/zenodo.21242748, CC BY 4.0). The pin anchors Oxford, the holding institution of MS 197 (GeoNames 2640729)."
+    },
+    "N69": {
+      "lon": 33.97605,
+      "lat": 28.55594,
+      "place": "St. Catherine's Monastery, Mount Sinai, Egypt",
+      "precision": "provenance",
+      "basis": "Twenty two-page right-to-left microfilm openings of Sinai Arabic 423 (A.D. 1626, abbreviated Menologion of Antioch; 893 lines, 59,630 chars) held at St. Catherine's Monastery on Mount Sinai, Egypt, paired with gold-standard expert-corrected PAGE XML transcriptions from the Agapet (Christian Arabic HTR Model) Training Datasets (Habib Ibrahim & Giovanni DiRusso; Zenodo 15473122, DOI 10.5281/zenodo.15473122, CC BY 4.0)."
     }
   }
 }
