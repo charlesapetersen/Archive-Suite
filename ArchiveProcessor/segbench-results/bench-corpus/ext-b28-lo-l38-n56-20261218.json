@@ -1,0 +1,97 @@
+{
+  "report": "bench-corpus/ext-b28-lo-l38-n56-20261218.md",
+  "pack_name": "b28-lo-l38-n56-20261218",
+  "candidate": "lightonocr3-4b",
+  "model": "lightonai/LightOnOCR-3-4B",
+  "revision": "b71010f095dc3735de7ee6b9969bff8f8f50b39a",
+  "versions": {
+    "torch": "2.13.0",
+    "transformers": "5.17.0",
+    "vllm": "0.31.0",
+    "docling-core": null
+  },
+  "runtime": "Google Colab L4, vLLM 0.31.0, torch 2.13.0, transformers 5.17.0",
+  "settings": {
+    "adapter": "vllm",
+    "greedy": true,
+    "max_new_tokens": 8192,
+    "max_model_len": 16384,
+    "reduce": "plain",
+    "prompt_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "input_manifest_sha256": "f9091e0569e6b51a34fa2878526ab405fe66e2251a9dd2093e1afcda2cdcac3e",
+  "timing": {
+    "pages": 80,
+    "load_seconds": 339.6,
+    "wall_seconds": 757.1,
+    "counts": {
+      "ok": 52,
+      "cap": 28,
+      "error": 0
+    }
+  },
+  "bootstrap": {
+    "unit": "page",
+    "iterations": 10000,
+    "seed": 52
+  },
+  "real_spend_usd": 0,
+  "rows": [
+    {
+      "stratum": "L38",
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "setting": "Whole page, no prompt, greedy (8,192 tok cap)",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.9627436915565598,
+      "word_f1": 0.9053970924226249,
+      "chars_read": 77082,
+      "truth_chars": 76432,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.949262771983282,
+        0.9726927136616915
+      ],
+      "word_f1_ci95": [
+        0.8957937431191224,
+        0.9146225449856136
+      ],
+      "median_nes": 0.9745042492917847,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.9627436915565598,
+      "non_cap_word_f1": 0.9053970924226249,
+      "wall_seconds": 353.0,
+      "report": "bench-corpus/ext-b28-lo-l38-n56-20261218.md"
+    },
+    {
+      "stratum": "N56",
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "setting": "Whole page, no prompt, greedy (8,192 tok cap)",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.46161059318926984,
+      "word_f1": 0.4739533611587465,
+      "chars_read": 13785,
+      "truth_chars": 26269,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.3701983905717185,
+        0.5530665256982078
+      ],
+      "word_f1_ci95": [
+        0.39609140758620487,
+        0.5506657885813864
+      ],
+      "median_nes": 0.49766355140186913,
+      "cap_pages": 28,
+      "error_pages": 0,
+      "non_cap_nes": 0.7692272783972238,
+      "non_cap_word_f1": 0.7141662018916138,
+      "wall_seconds": 447.04,
+      "report": "bench-corpus/ext-b28-lo-l38-n56-20261218.md"
+    }
+  ]
+}
