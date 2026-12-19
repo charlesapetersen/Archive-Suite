@@ -40108,6 +40108,54 @@
     "pages": 26
    },
    {
+    "stratum": "E21",
+    "language": "Italian",
+    "script": "Latn",
+    "era": "14th\u201316th century (medieval & Renaissance Italian manuscripts)",
+    "kind": "Handwritten Renaissance Italian chronicle manuscript (16th c.)",
+    "pages": 5
+   },
+   {
+    "stratum": "E21",
+    "language": "Italian",
+    "script": "Latn",
+    "era": "14th\u201316th century (medieval & Renaissance Italian manuscripts)",
+    "kind": "Handwritten Renaissance Italian verse manuscript (16th c.)",
+    "pages": 10
+   },
+   {
+    "stratum": "E21",
+    "language": "Italian",
+    "script": "Latn",
+    "era": "14th\u201316th century (medieval & Renaissance Italian manuscripts)",
+    "kind": "Handwritten medieval Italian verse manuscript (15th c.)",
+    "pages": 5
+   },
+   {
+    "stratum": "E21",
+    "language": "Italian",
+    "script": "Latn",
+    "era": "14th\u201316th century (medieval & Renaissance Italian manuscripts)",
+    "kind": "Handwritten medieval Venetian/Italian chronicle (14th c.)",
+    "pages": 5
+   },
+   {
+    "stratum": "E21",
+    "language": "Italian",
+    "script": "Latn",
+    "era": "14th\u201316th century (medieval & Renaissance Italian manuscripts)",
+    "kind": "Handwritten medieval Venetian/Italian merchant price catalogue (14th c.)",
+    "pages": 5
+   },
+   {
+    "stratum": "E22",
+    "language": "Catalan",
+    "script": "Latn",
+    "era": "18th\u201319th century (Catalan chapbooks / pliegos de cordel)",
+    "kind": "19th-century Catalan two-column chapbook print (pliego de cordel)",
+    "pages": 24
+   },
+   {
     "stratum": "E3",
     "language": "English",
     "script": "Latn",
@@ -41338,6 +41386,246 @@
     "era": "1919\u20131935 (archival Ukrainian pen-and-ink and mixed documents)",
     "kind": "Archival Ukrainian printed/typewritten document (\u0426\u0414\u0410\u0412\u041e, 1919\u20131935)",
     "pages": 2
+   },
+   {
+    "stratum": "N61",
+    "language": "Classical Armenian",
+    "script": "Armn",
+    "era": "15th\u201319th c. (copies of 7th c. Armenian Book of Canons; exact codex dates not given in HF card)",
+    "kind": "Handwritten Classical Armenian canon law manuscript (two-column minuscule/cursive)",
+    "pages": 21
+   },
+   {
+    "stratum": "N62",
+    "language": "Latin",
+    "script": "Latn",
+    "era": "9th century CE (c. 869 CE)",
+    "kind": "Non-scriptural historical chronicle (Liber Pontificalis, Caroline Minuscule)",
+    "pages": 40
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Absoluci\u00f3, 1318)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Cap\u00edtols matrimonials, 1454)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Conc\u00f2rdia, 1261)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Confirmaci\u00f3, 1415)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Donaci\u00f3 entre vius, 1386)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Donaci\u00f3, 1264)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Donaci\u00f3, 1499)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Establiment, 1208)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Establiment, 1219)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Establiment, 1227)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Establiment, 1259)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Establiment, 1321)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Establiment, 1327)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Establiment, 1377)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Establiment, 1454)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Homenatge, 1433)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Infeudaci\u00f3, 1351)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Reducci\u00f3 de cens, 1476)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Sent\u00e8ncia arbitral, 1261)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Sent\u00e8ncia, 1317)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Testament, 1220)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Testament, 1271)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Testament, 1313)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Venda, 1380)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Venda, 1406)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Venda, 1434)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (Venda, 1436)",
+    "pages": 1
+   },
+   {
+    "stratum": "N63",
+    "language": "Medieval Latin / Medieval Catalan",
+    "script": "Latn",
+    "era": "1208\u20131499 CE (medieval notarial charters on parchment)",
+    "kind": "Medieval parchment notarial charter (\u00c0poca, 1277)",
+    "pages": 1
    },
    {
     "stratum": "N7",
@@ -45884,6 +46172,74 @@
     "report": "bench-corpus/ext-e20-hydrogen-20261218.md"
    },
    {
+    "stratum": "E21",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 30,
+    "with_text": 30,
+    "nes": 0.8992212778085379,
+    "nes_answered": 0.8992212778085379,
+    "median_nes": 0.913764322027468,
+    "word_f1": 0.7398763179833611,
+    "chrf": 0.7916470828495652,
+    "cer": 0.10779126084750586,
+    "nes_ci95": [
+     0.8771052037846632,
+     0.9169145795855599
+    ],
+    "word_f1_ci95": [
+     0.700981891161177,
+     0.7766906743535658
+    ],
+    "chrf_ci95": [
+     0.7652548716669538,
+     0.8171819688285248
+    ],
+    "chars_read": 21780,
+    "truth_chars": 21525,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 30,
+    "status_counts": {
+     "ok": 30
+    },
+    "report": "bench-corpus/ext-e21-hydrogen-20261218.md"
+   },
+   {
+    "stratum": "E22",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 24,
+    "with_text": 24,
+    "nes": 0.9478380718359397,
+    "nes_answered": 0.9478380718359397,
+    "median_nes": 0.9656810801130944,
+    "word_f1": 0.9747539510711568,
+    "chrf": 0.9864287205668215,
+    "cer": 0.05846123549926074,
+    "nes_ci95": [
+     0.9241094831485013,
+     0.9691715881292957
+    ],
+    "word_f1_ci95": [
+     0.9628444146406245,
+     0.9854311595764959
+    ],
+    "chrf_ci95": [
+     0.9809186782785406,
+     0.9914007442528014
+    ],
+    "chars_read": 38936,
+    "truth_chars": 37634,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 24,
+    "status_counts": {
+     "ok": 24
+    },
+    "report": "bench-corpus/ext-e22-hydrogen-20261218.md"
+   },
+   {
     "stratum": "E3",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Panel prompt, low effort",
@@ -48373,6 +48729,74 @@
      "ok": 20
     },
     "report": "bench-corpus/ext-n60-hydrogen-20261218.md"
+   },
+   {
+    "stratum": "N61",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 21,
+    "with_text": 21,
+    "nes": 0.857076578148887,
+    "nes_answered": 0.857076578148887,
+    "median_nes": 0.871261378413524,
+    "word_f1": 0.6512495703514755,
+    "chrf": 0.7771980155728442,
+    "cer": 0.15071853124956477,
+    "nes_ci95": [
+     0.8378880702622464,
+     0.8735696085953145
+    ],
+    "word_f1_ci95": [
+     0.6038418253366199,
+     0.6959744128633677
+    ],
+    "chrf_ci95": [
+     0.7474324397827091,
+     0.8033587262156022
+    ],
+    "chars_read": 13683,
+    "truth_chars": 13403,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 21,
+    "status_counts": {
+     "ok": 21
+    },
+    "report": "bench-corpus/ext-n61-hydrogen-20261218.md"
+   },
+   {
+    "stratum": "N62",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.8066162432399601,
+    "nes_answered": 0.8066162432399601,
+    "median_nes": 0.8038193675306373,
+    "word_f1": 0.6246243727150087,
+    "chrf": 0.6798263441843184,
+    "cer": 0.19338375676004,
+    "nes_ci95": [
+     0.7945163048312884,
+     0.8187535631296224
+    ],
+    "word_f1_ci95": [
+     0.5876758734153957,
+     0.6588885391041411
+    ],
+    "chrf_ci95": [
+     0.6627726374227184,
+     0.6960952951046305
+    ],
+    "chars_read": 57284,
+    "truth_chars": 64598,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    },
+    "report": "bench-corpus/ext-n62-hydrogen-20261218.md"
    },
    {
     "stratum": "N7",
@@ -73657,6 +74081,482 @@
      "sample_image_url": null
     },
     {
+     "id": "E21",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1000_1500",
+     "era_label": "1000\u20131500 CE (High & Late Medieval)",
+     "period_detail": "14th\u201316th c.",
+     "script": "Latin",
+     "languages": "Italian",
+     "kind": "Medieval & Renaissance manuscripts",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 30,
+     "countries": [
+      "IT"
+     ],
+     "place": "Venice, Italy (with Rome & Florence manuscript provenance; held at BnF Paris)",
+     "place_precision": "regional_anchor",
+     "place_basis": "Thirty full single-page scans from five non-canonical 14th\u201316th century Italian/Venetian manuscripts (BnF it. 912 merchant price lists, BnF it. 783 Dandolo Cronica, BnF it. 594 El Sinibaldo, BnF it. 820 Vita di Cola di Rienzo, BnF it. 1534 G.B. Strozzi Rime) from HTRomance (HTRomance-Project/medieval-italian, CC BY 4.0, held at the Biblioth\u00e8que nationale de France). The pin uses Venice coordinates (GeoNames 3164603) as a regional anchor for the Italian/Venetian provenance (two of the five manuscripts are explicitly Venetian, including the earliest 14th-c. witnesses).",
+     "lon": 12.33265,
+     "lat": 45.43713,
+     "x": 508.99,
+     "y": 110.87,
+     "best_cloud": {
+      "nes": 89.92,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 89.92,
+      "answered_pages": 30,
+      "refused_pages": 0,
+      "pages_scored": 30,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 89.92,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 89.92,
+        "answered_pages": 30,
+        "refused_pages": 0,
+        "pages_scored": 30,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Thirty full single-page scans from five non-canonical 14th\u201316th century Italian/Venetian BnF manuscripts (it. 912 merchant price lists, it. 783 Dandolo Cronica, it. 594 El Sinibaldo, it. 820 Vita di Cola di Rienzo, it. 1534 G.B. Strozzi Rime) from HTRomance (CC BY 4.0), excluding Dante/Boccaccio/Marco Polo/Virgil. Track 2 depth stratum; Tier 1 SegmOnto ALTO v4 truth. In CHURRO-DS as medieval-it (30/30 pages: 26 train, 2 dev, 2 test); CHURRO-3B, CHURRO-DS-trained, and HTRomance-trained models are excluded.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://gallica.bnf.fr/ark:/12148/btv1b52504356m"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-1534/btv1b52504356m_f100.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-1534/btv1b52504356m_f101.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-1534/btv1b52504356m_f102.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-1534/btv1b52504356m_f103.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-1534/btv1b52504356m_f104.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-1534/btv1b52504356m_f105.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-1534/btv1b52504356m_f106.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-1534/btv1b52504356m_f97.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-1534/btv1b52504356m_f98.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-1534/btv1b52504356m_f99.chocomufin.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://gallica.bnf.fr/ark:/12148/btv1b8433322f"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-594/btv1b8433322f_f55.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-594/btv1b8433322f_f56.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-594/btv1b8433322f_f57.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-594/btv1b8433322f_f58.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-594/btv1b8433322f_f59.chocomufin.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://gallica.bnf.fr/ark:/12148/btv1b52515037r"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-783/btv1b52515037r_f28.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-783/btv1b52515037r_f29.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-783/btv1b52515037r_f30.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-783/btv1b52515037r_f31.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-783/btv1b52515037r_f32.chocomufin.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://gallica.bnf.fr/ark:/12148/btv1b52500670h"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-820/btv1b52500670h_f10.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-820/btv1b52500670h_f11.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-820/btv1b52500670h_f12.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-820/btv1b52500670h_f13.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-820/btv1b52500670h_f9.chocomufin.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://gallica.bnf.fr/ark:/12148/btv1b52501692k"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-912/btv1b52501692k_f10.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-912/btv1b52501692k_f11.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-912/btv1b52501692k_f12.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-912/btv1b52501692k_f13.chocomufin.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/HTRomance-Project/medieval-italian/main/data/bnf-it-912/btv1b52501692k_f9.chocomufin.xml"
+      }
+     ],
+     "licences": [
+      "HTRomance Medieval Italian corpus (Thibault Cl\u00e9rice, Alix Chagu\u00e9, Federico Boschetti, Franz Fischer, Rachele Alba, Giorgia Rubin et al.; HTRomance-Project/medieval-italian, DOI 10.5281/zenodo.8256728): Creative Commons Attribution 4.0 International (CC BY 4.0). Manuscript images via Biblioth\u00e8que nationale de France (Gallica)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "E22",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "18th\u201319th c.",
+     "script": "Latin",
+     "languages": "Catalan",
+     "kind": "Two-column chapbooks (pliegos de cordel)",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 24,
+     "countries": [
+      "ES"
+     ],
+     "place": "Barcelona, Spain",
+     "place_precision": "provenance",
+     "place_basis": "Twenty-four full single-page scans from six distinct non-canonical 18th\u201319th century Catalan two-column chapbooks (pliegos de cordel: BCN_023, BCN_024, BCN_054, BCN_056, BCN_057, BCN_058) from FoNDUE / Desenrollando El Cordel (FoNDUE-HTR/CORDEL-CA-PRINT-19, CC BY-SA 4.0; University of Geneva collection). Explicit colophons place printing at Barcelona (Hereus de Joan Jolis and Hereus de la Viuda Pla, carrer dels Cotoners). The pin uses Barcelona coordinates (GeoNames 3128760).",
+     "lon": 2.15899,
+     "lat": 41.38879,
+     "x": 485.18,
+     "y": 122.93,
+     "best_cloud": {
+      "nes": 94.78,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 94.78,
+      "answered_pages": 24,
+      "refused_pages": 0,
+      "pages_scored": 24,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 94.78,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 94.78,
+        "answered_pages": 24,
+        "refused_pages": 0,
+        "pages_scored": 24,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Twenty-four full single-page scans from six distinct non-canonical 18th\u201319th century Catalan two-column chapbooks (BCN_023, BCN_024, BCN_054, BCN_056, BCN_057, BCN_058) printed in Barcelona from FoNDUE / Desenrollando El Cordel (CORDEL-CA-PRINT-19 data/Barcelona/, CC BY-SA 4.0), excluding duplicate copies (BCN_055, BCN_059), scripture-adjacent items (BCN_060, BCN_065), and OCR-noisy data/Varios/. Track 2 depth stratum; Tier 1 SegmOnto ALTO v4 truth (MainZone column order, NFC). 0 CHURRO-DS image/passage/heldout hits; FoNDUE/CORDEL-CA-PRINT-19-trained Kraken models are excluded.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_023_1.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_023_1.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_023_2.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_023_2.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_023_3.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_023_3.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_023_4.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_023_4.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_024_1.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_024_1.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_024_2.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_024_2.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_024_3.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_024_3.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_024_4.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_024_4.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_054_1.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_054_1.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_054_2.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_054_2.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_054_3.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_054_3.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_054_4.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_054_4.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_056_1.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_056_1.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_056_2.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_056_2.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_056_3.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_056_3.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_056_4.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_056_4.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_057_1.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_057_1.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_057_2.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_057_2.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_057_3.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_057_3.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_057_4.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_057_4.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_058_1.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_058_1.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_058_2.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_058_2.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_058_3.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_058_3.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/blob/main/data/Barcelona/BCN_058_4.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/CORDEL-CA-PRINT-19/main/data/Barcelona/BCN_058_4.xml"
+      }
+     ],
+     "licences": [
+      "FoNDUE / Desenrollando El Cordel \u2014 CORDEL-CA-PRINT-19 (Constance Carta, \u00c9lina Leblanc, Pauline Jacsont, Belinda Palacios, Luana Bermudez; University of Geneva): CC BY-SA 4.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "L10",
      "corpus": "extension",
      "gt_origin": "external-human-verified",
@@ -90408,6 +91308,330 @@
      "sample_image_url": null
     },
     {
+     "id": "N61",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "mena",
+     "region_label": "Middle East & North Africa",
+     "era": "1500_1750",
+     "era_label": "1500\u20131750 (Early Modern)",
+     "period_detail": "Undated codices (copies of 7th c. Armenian Book of Canons)",
+     "script": "Armenian (two-column minuscule/cursive)",
+     "languages": "Classical Armenian",
+     "kind": "Handwritten canon law manuscripts",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 21,
+     "countries": [],
+     "place": "Vagharshapat (Etchmiadzin), Armenia (Armenian Church canon law tradition)",
+     "place_precision": "regional_anchor",
+     "place_basis": "Twenty-one handwritten Classical Armenian canon law manuscript pages (BnF Arm\u00e9nien 172, ff. 215v\u2013223v, Paris; UCLA Armenian MS 72, ff. 64v\u201373v, Los Angeles) transmitting the 7th-century Armenian Book of Canons, from nomikos-project/armenian-manuscript-htr (NOMOS project, LMU Munich). Exact codex copying sites are not stated in the release card, so the pin anchors the historical seat of the Armenian Apostolic Church at Vagharshapat (Etchmiadzin).",
+     "lon": 44.2946,
+     "lat": 40.1656,
+     "x": 586.76,
+     "y": 126.58,
+     "best_cloud": {
+      "nes": 85.71,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 85.71,
+      "answered_pages": 21,
+      "refused_pages": 0,
+      "pages_scored": 21,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 85.71,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 85.71,
+        "answered_pages": 21,
+        "refused_pages": 0,
+        "pages_scored": 21,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Twenty-one clean two-column handwritten Classical Armenian canon law manuscript pages (6 from BnF Arm\u00e9nien 172, ff. 215v\u2013223v; 15 from UCLA Armenian MS 72, ff. 64v\u201373v; 1,034 lines, 16,110 chars) from nomikos-project/armenian-manuscript-htr (NOMOS project, LMU Munich; transcriptions by Dr. Federico Alpi, CC BY 4.0; images under BnF/Gallica and UCLA Library Special Collections terms, private/non-redistributed). First handwritten Classical Armenian stratum. NOMIKOS-trained models are excluded here.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://gallica.bnf.fr/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://huggingface.co/datasets/nomikos-project/armenian-manuscript-htr/blob/main/README.md"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://digital.library.ucla.edu/catalog/ark:/21198/zz0026w379"
+      }
+     ],
+     "licences": [
+      "nomikos-mixed (two-part licence, see LICENSE.md): transcriptions, line polygons, baselines, and PAGE XML are CC BY 4.0 (credit: Dr. Federico Alpi, NOMOS project, LMU Munich); page images remain under holding-library terms \u2014 BnF Arm\u00e9nien 172 under Gallica non-commercial research terms (credit: Source gallica.bnf.fr / Biblioth\u00e8que nationale de France; AI research credit: BnF / Gallica) and UCLA Armenian MS 72 under UCLA Library Special Collections terms (credit: UCLA Library Special Collections)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "N62",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "0_1000",
+     "era_label": "0\u20131000 CE (1st Millennium)",
+     "period_detail": "9th c. CE (c. 869 CE)",
+     "script": "Latin (Caroline Minuscule)",
+     "languages": "Latin",
+     "kind": "Non-scriptural historical chronicle (Liber Pontificalis)",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [],
+     "place": "Saint-Amand-les-Eaux, France (held at \u00d6NB Vienna)",
+     "place_precision": "provenance",
+     "place_basis": "Forty single-page 9th-century CE (c. 869 CE) Latin Caroline Minuscule folios of the Liber Pontificalis from Wien, \u00d6sterreichische Nationalbibliothek, Cod. 473 (Abbey of Saint-Amand historical compendium; manuscripta.at ID 12335), from HTR Winter School 2023/2024 - Carolingian Latin (Grifoni, P\u00fcrstinger, Stein et al., IMAFO / Austrian Academy of Sciences; Zenodo 10610704, CC BY 4.0). The pin anchors Saint-Amand, the manuscript's place of production.",
+     "lon": 3.4275,
+     "lat": 50.4486,
+     "x": 487.83,
+     "y": 96.02,
+     "best_cloud": {
+      "nes": 80.66,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 80.66,
+      "answered_pages": 40,
+      "refused_pages": 0,
+      "pages_scored": 40,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 80.66,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 80.66,
+        "answered_pages": 40,
+        "refused_pages": 0,
+        "pages_scored": 40,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Forty single-page 9th-century CE (c. 869 CE) Latin Caroline Minuscule folios of the Liber Pontificalis from Vienna, \u00d6sterreichische Nationalbibliothek, Cod. 473 (Abbey of Saint-Amand historical compendium), from HTR Winter School 2023/2024 - Carolingian Latin (Grifoni, P\u00fcrstinger, Stein et al., IMAFO / \u00d6AW; Zenodo 10610704, CC BY 4.0). Transkribus CMM, CHURRO-3B, and CHURRO-DS-/CMM-trained models are excluded here.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://manuscripta.at/?ID=12335"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/10610704/files/Wien,_\u00d6sterreichische_Nationalbibliothek_(\u00d6NB),_Cod__473.xml/content"
+      }
+     ],
+     "licences": [
+      "HTR Winter School 2023/2024 - Carolingian Latin \u00d6NB 473 and 1239 (Cinzia Grifoni, Leon P\u00fcrstinger, Evina Stein et al., IMAFO / Austrian Academy of Sciences; Zenodo 10610704, DOI 10.5281/zenodo.10610704): Creative Commons Attribution 4.0 International (CC BY 4.0). Images sourced from \u00d6sterreichische Nationalbibliothek (Cod. 473, manuscripta.at ID 12335)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "N63",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "frozen_unscored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1000_1500",
+     "era_label": "1000\u20131500 CE (High & Late Medieval)",
+     "period_detail": "1208\u20131499 CE",
+     "script": "Latin (medieval notarial chancery hands)",
+     "languages": "Medieval Latin / Medieval Catalan",
+     "kind": "Handwritten parchment notarial charters (AMSMB)",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 28,
+     "countries": [
+      "ES"
+     ],
+     "place": "Barber\u00e0 del Vall\u00e8s, Catalonia, Spain (AMSMB / AMVD)",
+     "place_precision": "provenance",
+     "place_basis": "Twenty-eight clean medieval parchment notarial charters (1208\u20131499 CE; 16 test + 12 validation splits, 938 lines, 179,975 chars) from the Arxiu dels Marquesos de Santa Maria de Barber\u00e0 (AMSMB), digitized via Arxiu Municipal de Vilassar de Dalt (AMVD) and published in AMSMB HTR (Coll Ardanuy, Berganzo-Besga, Sarobe & Cuadrada, ICDAR 2025; BSC Dataverse perma:BSC/0VB0MC, CC BY-SA 4.0). Written primarily in Medieval Latin with Medieval Catalan vernacular clauses and names. The pin anchors Barber\u00e0 del Vall\u00e8s (Catalonia, Spain), provenance of the marquises archive.",
+     "lon": 2.1261,
+     "lat": 41.5159,
+     "x": 485.09,
+     "y": 122.55,
+     "best_cloud": null,
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Twenty-eight clean medieval parchment notarial charters (1208\u20131499 CE; 16 test + 12 validation splits, 938 lines, 179,975 chars; testaments, sales, emphyteuses, donations, marriage contracts) from the Arxiu dels Marquesos de Santa Maria de Barber\u00e0 (Catalonia, Spain), published in AMSMB HTR (Coll Ardanuy, Berganzo-Besga, Sarobe & Cuadrada, ICDAR 2025; BSC Dataverse perma:BSC/0VB0MC, CC BY-SA 4.0). Primarily Medieval Latin with Medieval Catalan vernacular clauses and names. 0 CHURRO-DS image/metadata hits; AMSMB-trained models are excluded here.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://dataverse.bsc.es/citation?persistentId=perma:BSC/0VB0MC"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/821"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/734"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/826"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/881"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/877"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/798"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/728"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/796"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/731"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/736"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/809"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/820"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/729"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/855"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/828"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/901"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/785"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/885"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/832"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/830"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/737"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/790"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/779"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/869"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/806"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/811"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/791"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://dataverse.bsc.es/api/access/datafile/913"
+      }
+     ],
+     "licences": [
+      "AMSMB HTR (Mariona Coll Ardanuy, Coral Cuadrada, Ramon Sarobe; Barcelona Supercomputing Center, Arxiu dels Marquesos de Santa Maria de Barber\u00e0, Arxiu Municipal de Vilassar de Dalt; BSC Dataverse perma:BSC/0VB0MC, ICDAR 2025): Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "N40",
      "corpus": "extension",
      "gt_origin": "external-human-verified",
@@ -91042,16 +92266,16 @@
     }
    ],
    "summary": {
-    "captured_strata": 105,
-    "captured_pages": 4006,
+    "captured_strata": 110,
+    "captured_pages": 4149,
     "frozen_pages": 895,
-    "extension_pages": 3116,
-    "total_pages": 4011,
+    "extension_pages": 3259,
+    "total_pages": 4154,
     "local_ready": 29,
     "open_ready": 7,
     "cloud_leads": 22,
     "both_struggle": 27,
-    "awaiting_local": 20,
+    "awaiting_local": 24,
     "awaiting_cloud": 0
    }
   }
