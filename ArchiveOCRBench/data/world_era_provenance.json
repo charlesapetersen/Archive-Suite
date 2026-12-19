@@ -910,6 +910,13 @@
       "place": "Vienna, Austria (Österreichische Nationalbibliothek, Cod. Syr. 1; copied by Moses of Mardin, 1545 AD)",
       "precision": "provenance",
       "basis": "Twenty-nine single-page folio sides (527 MainZone lines, 25,565 chars) of ÖNB Cod. Syr. 1 (Syriac Gospels in Western Syriac / Serto script, copied in 1545 AD by Moses of Mardin in Vienna), paired with manually corrected PAGE XML transcriptions from HTR Winter School 2024 (Ephrem Aboud Ishac, Christine Roughan et al.; Zenodo 14714089, DOI 10.5281/zenodo.14714089, CC BY 4.0). Pinned to Vienna (Austrian National Library), where the manuscript was both copied in 1545 and is held."
+    },
+    "N71": {
+      "lon": -94.9486,
+      "lat": 35.8626,
+      "place": "Park Hill, Cherokee Nation, Indian Territory (Oklahoma, USA)",
+      "precision": "provenance",
+      "basis": "Twenty secular printed pages (leaves 1–20; leaves 21–24 Catechism excluded) of Cherokee Primer, printed at Mission Press, Park Hill, Cherokee Nation (now Cherokee County, Oklahoma) by Edwin Archer in 1854 (Yale Collection of Western Americana, Beinecke Rare Book and Manuscript Library, Zc15 C5b 854ch), paired with pinned q3/q4 ProofreadPage revisions on multilingual Wikisource (wikisource.org)."
     }
   }
 }

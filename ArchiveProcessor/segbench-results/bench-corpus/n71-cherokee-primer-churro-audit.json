@@ -1,0 +1,189 @@
+{
+  "stratum": "N71",
+  "draw_sha256": "aea88a6ecdf14b704367882d03768a173f648300726728efdfd657a7522351cd",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 230,
+  "anchor_len": 48,
+  "anchor_stride": 20,
+  "metadata_identifier_hits": [],
+  "text_identifier_hits": 5887,
+  "text_identifier_samples": [
+    [
+      "dev-00000-of-00003",
+      "impact",
+      "impact/00488060"
+    ],
+    [
+      "dev-00000-of-00003",
+      "impact",
+      "impact/00488056"
+    ],
+    [
+      "dev-00000-of-00003",
+      "spain",
+      "spain/bnf-esp-110_2"
+    ],
+    [
+      "dev-00000-of-00003",
+      "aldicam",
+      "aldicam/ALDICAM-0430"
+    ],
+    [
+      "dev-00000-of-00003",
+      "codea",
+      "codea/CODEA-0755"
+    ],
+    [
+      "dev-00000-of-00003",
+      "notarial",
+      "notarial/170025120000003,0471"
+    ],
+    [
+      "dev-00000-of-00003",
+      "salamanca",
+      "salamanca/W0041_page002"
+    ],
+    [
+      "dev-00000-of-00003",
+      "reichsanzeiger",
+      "reichsanzeiger/1885_5_0055"
+    ],
+    [
+      "dev-00000-of-00003",
+      "expositions",
+      "expositions/Donnees_Article_Des_differences_qui_existent_entre_la_race_le_peuple_la_nation_la_nationalité_et_l_Etat_PAUL_Des-differences_p280"
+    ],
+    [
+      "dev-00000-of-00003",
+      "nubis",
+      "nubis/47w0_1781_2"
+    ],
+    [
+      "dev-00000-of-00003",
+      "europeana",
+      "europeana/00674850"
+    ],
+    [
+      "dev-00000-of-00003",
+      "laliberte",
+      "laliberte/train_3864"
+    ],
+    [
+      "dev-00000-of-00003",
+      "europeana",
+      "europeana/00325451"
+    ],
+    [
+      "dev-00000-of-00003",
+      "finlam",
+      "finlam/train_131"
+    ],
+    [
+      "dev-00001-of-00003",
+      "impact",
+      "impact/00448800"
+    ],
+    [
+      "dev-00001-of-00003",
+      "fondue-es-print-19",
+      "fondue-es-print-19/pardo_bazan_de_mi_tierra_pardo_bazan_de_mi_tierra_11"
+    ],
+    [
+      "dev-00001-of-00003",
+      "salamanca",
+      "salamanca/W0010_page786"
+    ],
+    [
+      "dev-00001-of-00003",
+      "impact",
+      "impact/00448191"
+    ],
+    [
+      "dev-00001-of-00003",
+      "fondue-es-print-19",
+      "fondue-es-print-19/perez_galdos_luchana_perez_galdos_luchana_9"
+    ],
+    [
+      "dev-00001-of-00003",
+      "fondue-es-print-19",
+      "fondue-es-print-19/eduardo_l_holmberg_horacio_horaciokalibangolosautomatas_pdf_page_15"
+    ]
+  ],
+  "passage_hits": [],
+  "passage_hit_count": 0,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [],
+  "intradraw_pairs": 190,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 0,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": false,
+  "heldout_perceptual": {
+    "checked": true,
+    "skipped": false,
+    "dir": "/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52.bench-lang-script-expand-20261214-n20/churro-dev-test"
+  },
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 46800,
+  "heldout_matches": [],
+  "heldout_borderline_count": 4,
+  "heldout_borderline_top": [
+    [
+      "test-00001-of-00003.parquet",
+      639,
+      "p03",
+      "borderline",
+      6,
+      116,
+      0.1319
+    ],
+    [
+      "test-00002-of-00003.parquet",
+      1077,
+      "p03",
+      "borderline",
+      5,
+      125,
+      0.0296
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      642,
+      "p03",
+      "borderline",
+      6,
+      123,
+      0.0285
+    ],
+    [
+      "dev-00000-of-00003.parquet",
+      189,
+      "p05",
+      "borderline",
+      6,
+      118,
+      -0.0534
+    ]
+  ],
+  "peak_rss_mb": 3100.31,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+  "cherokee_language_records": 0,
+  "script_regex_records": 1,
+  "audited_as_stratum": "N70",
+  "audited_draw_sha256": "4f1bdf61f0f600b1e00170484927eb930595298102f3d49e4bcca6cb206996d2"
+}

@@ -891,9 +891,17 @@
       "host": "zenodo.org",
       "sha256": "a251e458f98712de9204a5e30457ad255dd40d6f6d3280d823df4b62c09d1396",
       "review_evidence": "29 single-page folio sides (527 MainZone lines, 25,565 chars, 1953-1999x2338-2385 px) of ÖNB Cod. Syr. 1 (Syriac Gospels in Western Syriac / Serto script, copied in 1545 AD by Moses of Mardin in Vienna), drawn from Zenodo 14714089 (DOI 10.5281/zenodo.14714089, CC BY 4.0 per Zenodo metadata; CITATION.cff lists CC-BY-SA-4.0; page.zip MD5 1e06e5814a3c08daf4e9158289231dc1, images.zip MD5 a890f61ac5caa1a62c141327be56b696; publish_image=false). Deterministically selects all 29 strictly clean folios out of 140: MainZone + optional NumberingZone only (no MarginTextZone, MainZone-gold, or untyped regions), 0 unclear tags, 0 Latin/digits/brackets/PUA in MainZone, >=15 MainZone lines, Syriac letter ratio >=0.999. MainZone lines extracted in PAGE XML ReadingOrder, whitespace-collapsed, NFC-normalized, no vowel dots or qushoyo/rukokho dots (preserving syome and homograph/participle/pronoun dots and original Syriac punctuation). Byte-for-byte reproducible across two staging runs (draw_sha256 7094a1a7a830a228b843e7ed7614cfa8d47eadff93081a478dcd49a0a6dacbde). Visual alignment and watermark-free scan quality checked on folios 0002 (f. 2), 0040 (f. 21), and 0318 (f. 160 colophon). Full pinned CHURRO-DS cbeaba69 audit (107 shards / 99,491 rows, peak RSS 3171.91 MB): 0 Syriac-language records (4 unrelated script-regex hits), 0 metadata identifier hits, 0 text identifier hits, 0/894 passage hits, 0/99,491 image SHA-256 hits, 0/406 intra-draw matches (8 borderline), 0 manifest duplicates, and 0/67,860 heldout dev/test perceptual matches (0 borderline). Exclude Vienna Syriac Gospels and models trained on ÖNB Cod. Syr. 1."
+    },
+    "N71": {
+      "gt_origin": "external-human-verified",
+      "publisher": "Multilingual Wikisource (wikisource.org) ProofreadPage contributors over Wikimedia Commons File:Cherokee_Primer.djvu (Park Hill: Mission Press, 1854; Yale Beinecke Zc15 C5b 854ch)",
+      "url_field": "reference_url",
+      "host": "wikisource.org",
+      "sha256": "aea88a6ecdf14b704367882d03768a173f648300726728efdfd657a7522351cd",
+      "review_evidence": "All 20 secular printed pages (leaves 1–20; 7,043 chars; leaves 21–24 Catechism excluded) of Cherokee Primer (Park Hill: Mission Press, Edwin Archer, Printer, 1854; Yale Beinecke Zc15 C5b 854ch), paired with pinned q3/q4 ProofreadPage revisions on wikisource.org (4 q4 double-validated, 16 q3 proofread, CC BY-SA 4.0) and rendered from Wikimedia Commons File:Cherokee_Primer.djvu (SHA-256 ae64d4b1b9731b4fb42f88d5e62c812d57107016555d6123859f77ee666dacea, publish_image=false). Deterministic extraction with zero residual markup, NFC-normalized; byte-for-byte reproducible (stage-1 == stage-2). Visual spot-check verified pages 1, 2, 5, 16, and 20; single ASCII homoglyph W for printed Cherokee Ꮃ (U+13B3) on page 2 retained verbatim. Full pinned CHURRO-DS cbeaba69 audit (audited as N70 before renumbering to N71; 107 shards / 99,491 rows, 0 Cherokee language records, 1 script_regex record, 46,800 heldout dev/test perceptual pairs, peak RSS 3100.31 MB): 0 metadata hits, 0/230 passage hits, 0/99,491 exact image SHA-256 hits, 0/190 intra-draw matches (0 borderline), 0 manifest duplicates, 0/46,800 heldout matches (4 low-correlation borderline pairs on p03/p05, max corr 0.1319); 5,887 raw text_identifier_hits are unrelated European substring matches on 'primer'."
     }
   },
-  "readme_sha256": "eefa9e624cbd560f3be3eb0888b280c72c057d39b7c5d398a1ae7200e2ed36a2",
+  "readme_sha256": "5860aef797444c8bc6e939bb7a5c7fa26c5e72122004b9c275dec4534e2e4f51",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -1094,6 +1102,7 @@
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
     "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
-    "n70_syriac_onb1.py": "180eb45283676b3fdd5711be4120910fefb80c993d45650b92d0beeb792bb90c"
+    "n70_syriac_onb1.py": "180eb45283676b3fdd5711be4120910fefb80c993d45650b92d0beeb792bb90c",
+    "n71_cherokee_primer.py": "aac20304646a1d5a50beed96ad16f6de0db6d6fbf25e61554ee42c713d8eb16c"
   }
 }

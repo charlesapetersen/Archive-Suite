@@ -1,0 +1,13 @@
+{
+  "id": "americas-ailla-ocr",
+  "stratum": "TBD",
+  "language_script": "Chuj (cac, Latin) & Sharanahua (mcd, Latin) — also Mam (mam), Tzeltal (tzh), Zoque (zoh), Miskito (miq), Quechua (quh/quch)",
+  "title": "AILLA-OCR: Textual & Structural Post-OCR Dataset for 8 Indigenous Languages of Latin America (ComputEL-8, 2025)",
+  "url": "https://github.com/magarw/ailla-ocr",
+  "blocker": "Source PDFs/scans are hosted on AILLA (https://ailla.utexas.org), which requires a free registered user account to download open-access media files",
+  "what_to_download": "Register a free account at https://ailla.utexas.org and download open-access PDFs for the gold-annotated items (e.g. Chuj dictionary CAC002R066I001 [18 pp.] + CAC004R001I001, Sharanahua MCD001R003I103 / R006I103 / R007I103 / R008I103 / R027I103, Zoque ZOH004R001I001) to ~/Library/Caches/ArchiveSuiteRehearsal/clickthroughs/americas-ailla-ocr/. Note: verify publication date & non-scriptural genre per item (quh/13QullaTomasCastroVela2 and quh/2019CandeSQF059 are modern 2013/2019 oral transcripts, not historical).",
+  "status": "pending",
+  "added_by": "W52.bench-expand-strata-americas-oceania",
+  "added_date": "2026-12-19",
+  "notes": "GitHub repo magarw/ailla-ocr holds 8,669 .txt files including human-corrected gold_annotations/ directories (e.g. CAC002R066I001 Chuj dictionary). Repository has no explicit LICENSE file; treat source scans as copyrighted/non-commercial evaluation (publish_image: false) per 2026-12-17 rule."
+}

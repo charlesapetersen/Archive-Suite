@@ -3514,3 +3514,42 @@ and any HTR model trained on ÖNB Cod. Syr. 1 / `HTR-School-Vienna/2024--Syriac`
 Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/n70_syriac_onb1.py --page-zip <page.zip> --images-zip <images.zip> --stage <stage> --stratum N70 --count 29`.
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-strata-asia-mena-n70-syriac-freeze.md).
+
+## N71 — Cherokee Primer (1854, Park Hill, Mission Press; printed Cherokee syllabary)
+
+Twenty secular printed pages (leaves `1–20`) of ***Cherokee Primer*** (Park Hill: Mission Press, Edwin
+Archer, Printer, 1854; Cherokee Nation, Indian Territory / Oklahoma; Yale Collection of Western Americana,
+Beinecke Rare Book and Manuscript Library, Call Number `Zc15 C5b 854ch`), paired with pinned
+multilingual Wikisource (`wikisource.org`) ProofreadPage revisions under CC BY-SA 4.0 and rendered from
+Wikimedia Commons [`File:Cherokee_Primer.djvu`](https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu)
+(5,092,902 bytes, SHA-1 `111582056a643476e967029b01da066d63f41992`, SHA-256
+`ae64d4b1b9731b4fb42f88d5e62c812d57107016555d6123859f77ee666dacea`, `publish_image: false`).
+Complementary to `N42` (handwritten Cherokee manuscripts).
+
+- **Selection (20 of 24 leaves):** All twenty secular reading-primer pages (`1`: title page, `2`: full
+  Cherokee syllabary chart, `3–5`: illustrated vocabulary tables, `6–19`: short reading lessons with
+  woodcut illustrations and punctuation guide, `19–20`: Cherokee numerals 1–1000). Four pages (`1, 3, 4, 5`)
+  are ProofreadPage quality `4` (double-validated) and sixteen (`2, 6–20`) are quality `3` (proofread).
+  Leaves `21–24` (*Catechism* / `ᎠᏛᏛᎲᏍᎩ`) are excluded by Check 1 (non-scriptural/non-doctrinal exposure rule).
+- **Draw digest:** `aea88a6ecdf14b704367882d03768a173f648300726728efdfd657a7522351cd` (**7,043** reference
+  characters, NFC-normalized; `1600×2700` bounding box RGB PNGs via `ddjvu`). Deterministic extraction
+  strips `<noinclude>` running headers/page numbers, `[[image:...]]` woodcut tags, `[[Category:...]]`, and
+  `{{rule}}`/`{{nop}}`, unwraps `{{center}}`/`{{uc}}`, and flattens wikitables row by row; zero residual
+  `< > { } [ ] |` markup. Two independent runs produced byte-identical `source-pairs.jsonl`
+  (`stage-1 == stage-2`). Visual spot-check verified pages `1`, `2`, `5`, `16`, and `20`. Note: on page `2`
+  (syllabary chart), the proofreader recorded one ASCII homoglyph `W` for printed Cherokee `Ꮃ` (U+13B3),
+  retained verbatim as published on Wikisource.
+- **Tier:** Tier 1 (`external-human-verified`).
+
+Pinned CHURRO-DS `cbeaba69` audit (`n71-cherokee-primer-churro-audit.json`, audited as `N70` before
+renumbering to `N71` with identical 20 image/truth byte pairs; 107 shards / 99,491 rows, **0** `Cherokee`
+language records, **1** `script_regex` record, **46,800** heldout dev/test perceptual pairs, peak RSS
+`3100.31` MB): **0** `metadata_identifier_hits`, **0** `passage_hits` across 230 48-char anchors (stride
+20), **0/99,491** exact `image_byte_sha256_hits`, **0/190** `intradraw_matches` (`0` borderline), **0**
+`manifest_duplicates`, **0/46,800** `heldout_matches` (`4` low-correlation borderline pairs against sparse
+vocabulary pages `p03`/`p05`: max corr `0.1319`), and 5,887 unrelated substring `text_identifier_hits`
+matching `primer` (e.g. `impact`, `spain`, `aldicam`, `codea`, `notarial`, `salamanca`, `reichsanzeiger`).
+
+Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/n71_cherokee_primer.py --djvu <Cherokee_Primer.djvu> --revisions <revisions.json> --out <stage> --keep <kept>`.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-strata-americas-oceania-n71-cherokee-primer-freeze.md).
