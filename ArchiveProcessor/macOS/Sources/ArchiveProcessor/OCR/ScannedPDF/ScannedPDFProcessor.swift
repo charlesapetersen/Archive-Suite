@@ -313,8 +313,9 @@ final class ScannedPDFProcessor: ObservableObject {
             route = defaultRoute
         }
         // Several files side by side only for the built-in reader with no per-page-kind overrides when the helper
-        // process is in use (or no checkpoint store is active); a model, cloud, per-page-kind, or journalled built-in
-        // run reads one file, and one page, at a time.
+        // process is in use (each page the helper finishes is journalled, W52.proc-pdf-resume-helper) or no checkpoint
+        // store is active; a model, cloud, per-page-kind, or journalled in-process built-in run reads one file, and one
+        // page, at a time.
         let useHelper = route.builtIn && queued.count > 1 && settings.concurrency > 1 && helperAvailable()
         let width = (route.builtIn && (useHelper || checkpoints == nil)) ? settings.concurrency : 1
         let folderURL = folder?.url

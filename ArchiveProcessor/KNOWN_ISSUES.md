@@ -29,7 +29,12 @@ Tracked bugs we've chosen to come back to later. Each entry has enough context t
   (handing gutter-fitted Vision lines in as host lines to `CompressedDocument.write` and journalling each page through
   `ScannedPDFCheckpoint`), so a stopped or cancelled built-in run resumes at the first unread page
   (W52.proc-pdf-resume-builtin). Multi-file helper runs (`useHelper == true`) keep whole-file helper recognition so
-  files continue running side by side (queued: W52.proc-pdf-resume-helper).
+  files continue running side by side. Since W52.proc-pdf-resume-helper every built-in searchable-PDF run, helper or
+  not, keeps the engine's own recognition and journals each page as it is finished (VisionOCRKit
+  `CompressedDocument.write`'s `onPageRecognised`, `ScannedPDFRecognisedPage`); a stopped run hands the journalled
+  pages back (`recognised`) and only the rest are recognised, so a file stopped in a multi-file run also resumes
+  alone. Built-in Extract text keeps the page-by-page `readBuiltInPage` journal. Measured: a
+  journal save costs 0.35 ms a page against seconds of rendering and recognition (under 0.01%). (accepted: fixed history)
 
 ## FIXED (2026-12-18) — Local tagging worker peaked at ~10.2–10.6 GB on a ten-page document
 

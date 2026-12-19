@@ -147,7 +147,13 @@ public enum Recogniser {
         register: (Process) -> Void = { _ in },
         onFallback: (String) -> Void = { _ in },
         /// A page number and why a shipped model reader left that page Vision's reading.
-        onModelFallback: (Int, String) -> Void = { _, _ in }
+        onModelFallback: (Int, String) -> Void = { _, _ in },
+        /// Pages a host already holds this document's recognition for (an earlier run's `onPageRecognised`, under the
+        /// same settings and bitmaps): taken as they are and not recognised again (W52.proc-pdf-resume-helper).
+        known: [Int: [SearchableWriter.Observation]] = [:],
+        /// Each page's recognition as soon as it has it (helper or in-process), page number first, so a host can
+        /// journal the document page by page. Called on this thread; not for a `known` page.
+        onPageRecognised: (Int, [SearchableWriter.Observation]) -> Void = { _, _ in }
     ) throws -> [Int: [SearchableWriter.Observation]] {
         var byPage: [Int: [SearchableWriter.Observation]] = [:]
 
@@ -175,19 +181,32 @@ public enum Recogniser {
             // used to rely on the two being the same.
             var work: [(page: Int, image: URL)] = []
             for (index, page) in bitmaps.enumerated() {
-                if let url = imageURL(of: page) {
+                if let held = known[index + 1] {
+                    byPage[index + 1] = held
+                } else if let url = imageURL(of: page) {
                     work.append((page: index + 1, image: url))
                 } else {
                     byPage[index + 1] = []
                 }
             }
+            // Every page already held: nothing to recognise, and no helper to start.
+            if work.isEmpty {
+                onPage(total, total)
+                return byPage
+            }
+            // Pages the helper finished and reported before any trouble: a fallback below does not read them again.
+            var reported: [Int: [SearchableWriter.Observation]] = [:]
             if useHelper, let helper = helperPath() {
                 do {
                     let recognised = try recogniseViaHelper(
                         images: work.map(\.image), settings: settings,
                         helper: helper, isCancelled: isCancelled, onPage: onPage,
                         register: register,
-                        onModelFallback: { offset, note in onModelFallback(work[offset - 1].page, note) })
+                        onModelFallback: { offset, note in onModelFallback(work[offset - 1].page, note) },
+                        onResult: { offset, obs in
+                            reported[work[offset - 1].page] = obs
+                            onPageRecognised(work[offset - 1].page, obs)
+                        })
                     // Keyed back onto page numbers. `if let` and not `?? []`: the
                     // helper promises an entry for every image it was given and
                     // throws otherwise, so a missing one is a broken promise, and
@@ -222,6 +241,10 @@ public enum Recogniser {
                 // disagree on a mixed document. Cosmetic, and recorded rather than
                 // fixed: `BUGS.md` C29 `#### (A) SHIPPED` names it.
                 onPage(item.page - 1, total)
+                if let done = reported[item.page] {
+                    byPage[item.page] = done
+                    continue
+                }
                 guard let read = try recognisePage(at: item.image, settings: settings, modelStopped: stopped,
                                                    isCancelled: isCancelled,
                                                    onModelFallback: { why, stop in
@@ -231,6 +254,7 @@ public enum Recogniser {
                     throw Failure.unreadablePage(item.page)
                 }
                 byPage[item.page] = read
+                onPageRecognised(item.page, read)
             }
             onPage(total, total)
             return byPage
@@ -252,12 +276,17 @@ public enum Recogniser {
             guard let page = doc.page(at: index) else {
                 throw Failure.unreadablePage(index + 1)
             }
+            if let held = known[index + 1] {
+                byPage[index + 1] = held
+                continue
+            }
             guard let image = render(page, settings: settings) else {
                 throw Failure.unreadablePage(index + 1)
             }
-            byPage[index + 1] = fittedToGutters(try recognisePage(image, settings: settings,
-                                                                  isCancelled: isCancelled),
-                                                of: image, isCancelled: isCancelled)
+            let read = fittedToGutters(try recognisePage(image, settings: settings, isCancelled: isCancelled),
+                                       of: image, isCancelled: isCancelled)
+            byPage[index + 1] = read
+            onPageRecognised(index + 1, read)
         }
         onPage(total, total)
         return byPage
@@ -5266,7 +5295,11 @@ public enum Recogniser {
         isCancelled: () -> Bool = { false },
         onPage: (Int, Int) -> Void = { _, _ in },
         register: (Process) -> Void = { _ in },
-        onModelFallback: (Int, String) -> Void = { _, _ in }
+        onModelFallback: (Int, String) -> Void = { _, _ in },
+        /// Each image's observations (1-based offset in `images`) as the helper announces it, read from the file it
+        /// wrote before announcing (W52.proc-pdf-resume-helper). Only a file that decodes is reported; every file is
+        /// still checked again below before anything is returned.
+        onResult: (Int, [SearchableWriter.Observation]) -> Void = { _, _ in }
     ) throws -> [Int: [SearchableWriter.Observation]] {
         let total = images.count
         guard total > 0 else { return [:] }
@@ -5381,6 +5414,7 @@ public enum Recogniser {
         var lastMoved = DispatchTime.now()
         var pending: [UInt8] = []
         var done = 0
+        let streamDecoder = JSONDecoder()
         let outcome = Runner.drain(pipe.fileHandleForReading.fileDescriptor,
                                    deadline: { lastMoved + stallSeconds },
                                    shouldStop: isCancelled) { chunk in
@@ -5389,6 +5423,13 @@ public enum Recogniser {
                 let line = String(decoding: pending[..<newline], as: UTF8.self)
                 pending.removeFirst(newline + 1)
                 if let index = Int(line), index >= 0, index < total, index >= done {
+                    // A garbled line can skip an index: every image up to this one has been written by now.
+                    for finished in done...index {
+                        if let data = try? Data(contentsOf: results.appendingPathComponent("\(finished).json")),
+                           let page = try? streamDecoder.decode(HelperPage.self, from: data) {
+                            onResult(finished + 1, page.observations)
+                        }
+                    }
                     done = index + 1
                     lastMoved = DispatchTime.now()
                     onPage(done, total)

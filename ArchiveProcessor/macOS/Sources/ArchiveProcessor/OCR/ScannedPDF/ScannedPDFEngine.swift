@@ -243,10 +243,11 @@ enum ScannedPDFEngine {
         let password: String?
     }
 
-    /// Runs one file. `reader` nil: when `request.useHelper` is false and `request.checkpoints` is set (single-file,
-    /// concurrency-1, or helper-unavailable built-in runs), reads page by page via `readBuiltInPage` (handing Vision
-    /// lines in as host lines) so each page is journalled for crash-resume; otherwise the engine's own whole-file
-    /// recognition reads the pages (e.g. multi-file helper runs). With an explicit `reader`, every non-born-digital
+    /// Runs one file. `reader` nil: the engine's own whole-file recognition reads the pages (in its helper when
+    /// `request.useHelper`), and with `request.checkpoints` set each page it finishes is journalled for crash-resume,
+    /// helper or not, so one journal serves a file in a multi-file or single-file run (W52.proc-pdf-resume-helper);
+    /// Extract text with a checkpoint store reads page by page via `readBuiltInPage` instead (W52.proc-pdf-resume-builtin).
+    /// With an explicit `reader`, every non-born-digital
     /// page is rendered one at a time and handed to `reader`. Never on the main thread's work: the blocking engine
     /// calls run on a global queue.
     static func run(_ request: Request, control: RunControl, reader: PageReader?, linker: Linker? = nil,
@@ -256,7 +257,7 @@ enum ScannedPDFEngine {
         let effectiveReader: PageReader?
         if let reader {
             effectiveReader = reader
-        } else if !request.useHelper && request.checkpoints != nil {
+        } else if request.checkpoints != nil && request.settings.outputMode == .extractText {
             effectiveReader = { image, _ in
                 try await readBuiltInPage(image, languageCorrection: languageCorrection, control: control)
             }
@@ -319,8 +320,12 @@ enum ScannedPDFEngine {
 
             // The geometry a page reader's pages are drawn at (and so what a journalled reading belongs to).
             let s = request.settings
+            // The built-in reader writing a searchable PDF: the engine recognises the file itself (in its helper when
+            // files run side by side, else in this process) and each page it finishes is journalled from there, so a
+            // file stopped in a multi-file run resumes alone and the other way round (W52.proc-pdf-resume-helper).
+            let journalsRecognition = effectiveReader == nil && request.checkpoints != nil && s.outputMode == .searchablePDF
             let rebuild: Bool
-            if effectiveReader != nil, s.outputMode == .searchablePDF {
+            if effectiveReader != nil || journalsRecognition, s.outputMode == .searchablePDF {
                 let file = input.url, filePassword = input.password, snapshot = s.snapshot
                 rebuild = try await blocking {
                     CompressedDocument.willRebuild(file: file, rebuild: s.rebuildImages, rebuildMode: s.rebuildMode,
@@ -329,7 +334,7 @@ enum ScannedPDFEngine {
             } else {
                 rebuild = false
             }
-            if effectiveReader != nil, let store = request.checkpoints {
+            if effectiveReader != nil || journalsRecognition, let store = request.checkpoints {
                 let hashed = try await blocking {
                     try ScannedPDFCheckpointKey.hash(source, isCancelled: { control.isCancelled })
                 }
@@ -339,7 +344,8 @@ enum ScannedPDFEngine {
                                                                      readerIdentity: request.readerIdentity,
                                                                      pageKindReaders: request.pageKindReaders,
                                                                      pageKindVersion: request.pageKindVersion,
-                                                                     spreads: request.spreads, rebuild: rebuild))
+                                                                     spreads: request.spreads, rebuild: rebuild,
+                                                                     wholeFileRecognition: journalsRecognition))
                 let count = opened.pageCount
                 do {
                     checkpoint = try await blocking { try store.open(key, source: source, pageCount: count) }
@@ -572,6 +578,38 @@ enum ScannedPDFEngine {
                              + (unplaced.count == 1 ? " that page" : " each of them") + " on a text page.")
             }
         }
+        // The engine's own recognition (a multi-file helper run): pages an earlier run finished are handed back, and
+        // each page it finishes now is journalled as it arrives (W52.proc-pdf-resume-helper).
+        var recognised: [Int: Data] = [:]
+        let journal = reader == nil ? checkpoint : nil
+        let journalFailure = OSAllocatedUnfairLock<String?>(initialState: nil)
+        if let journal {
+            recognised = try await blocking {
+                var held: [Int: Data] = [:]
+                for number in 1...max(pageCount, 1) {
+                    if let page = journal.recognised(number) { held[number] = page.recognition }
+                }
+                return held
+            }
+            if !recognised.isEmpty {
+                notes.append(pageList(Array(recognised.keys)) + (recognised.count == 1 ? " was" : " were")
+                             + " read in an earlier run that did not finish, and not read again.")
+            }
+        }
+        var onPageRecognised: (@Sendable (Int, Data) -> Void)?
+        if let journal {
+            onPageRecognised = { @Sendable (number: Int, data: Data) -> Void in
+                guard journalFailure.withLock({ $0 == nil }) else { return }
+                do {
+                    try journal.save(ScannedPDFRecognisedPage(number: number, recognition: data))
+                } catch {
+                    let why = error.localizedDescription
+                    journalFailure.withLock { $0 = why }
+                }
+            }
+        }
+        let saveRecognised = onPageRecognised
+        let heldRecognition = recognised
         if control.isCancelled || Task.isCancelled { throw Stop.cancelled }
         let staged = try await blocking { try makeStaged() }
         markStagingCreated()
@@ -583,6 +621,7 @@ enum ScannedPDFEngine {
                                          control: control, useHelper: reader == nil && request.useHelper,
                                          lines: hostLines, inkBoxes: ink, textPages: extra,
                                          textPageReader: textPageReader,
+                                         recognised: heldRecognition, onPageRecognised: saveRecognised,
                                          progress: { _, fraction in
                                              progress(readShare + (1 - readShare) * 0.95 * min(max(fraction, 0), 1))
                                          })
@@ -601,6 +640,10 @@ enum ScannedPDFEngine {
         notes += [result.passedThroughNote, result.digitalTextPageNote, result.shrunkTextPageNote,
                   result.unreadLineNote, result.modelFallbackNote].compactMap { $0 }
         notes += result.helperFallbacks
+        if let failure = journalFailure.withLock({ $0 }) {
+            notes.append("Progress on this file stopped being saved as it went, so an interrupted run would read its "
+                         + "remaining pages again: \(failure)")
+        }
         // When `rebuild` is off and every page was already born-digital, `SearchablePDF` does not run `Flattener` so
         // its `emptyDocumentNote` misreads the skipped `[]` layers as blank pages; report the real reason instead.
         let message: String

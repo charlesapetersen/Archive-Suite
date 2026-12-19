@@ -244,6 +244,11 @@ enum SearchablePDF {
         /// its file carries no camera tags (a host's own copy of it): it takes the camera route
         /// `cameraExposed` gives a tagged one. False: the tags decide.
         photographed: Bool = false,
+        /// W52.proc-pdf-resume-helper. Without `lines`: pages an earlier run already recognised under the same
+        /// settings, taken as they are (`Recogniser.recogniseDocument`'s `known`), and each page's recognition as it
+        /// arrives, so a host can journal the document page by page. Ignored with `lines`.
+        recognised: [Int: [SearchableWriter.Observation]] = [:],
+        onPageRecognised: @escaping (Int, [SearchableWriter.Observation]) -> Void = { _, _ in },
         progress: @escaping (String, Double) -> Void,
         /// Called when recognition gave up on its helper process and did the
         /// document in-process instead (R40). Named for that one event rather
@@ -679,7 +684,9 @@ enum SearchablePDF {
                     },
                     register: register,
                     onFallback: fellBack,
-                    onModelFallback: { modelFellBack.append((page: $0, why: $1)) })
+                    onModelFallback: { modelFellBack.append((page: $0, why: $1)) },
+                    known: recognised,
+                    onPageRecognised: onPageRecognised)
             }
         } catch {
             // A cancellation surfaces here as a throw, exactly as it does from the

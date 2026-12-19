@@ -9,10 +9,12 @@ import VisionOCRKit
 // never reuses a reading made for something else. It lives in a backup-excluded folder (`_NoBackup`, the owner's
 // CrashPlan rule) and is deleted only after the result has been published and read back (`ScannedPDFEngine.publish`).
 //
-// Built-in reader runs without the multi-file helper (`useHelper == false`, i.e. single-file, concurrency-1, or
-// helper-unavailable runs) also read page by page (handing gutter-fitted Vision lines in as host lines) and journal
-// each page here (W52.proc-pdf-resume-builtin). Multi-file helper runs (`useHelper == true`) keep whole-file
-// recognition inside `CompressedDocument.write`'s helper process.
+// Built-in reader runs that write a searchable PDF keep the engine's whole-file recognition (in `CompressedDocument.write`'s
+// helper processes when files run side by side, else in-process) and journal each page's recognition as it is
+// finished (`ScannedPDFRecognisedPage`, W52.proc-pdf-resume-helper), so a file stopped in a multi-file run resumes
+// alone and the other way round; a fingerprint with `wholeFileRecognition` keeps those journals apart from page-reader
+// ones. Built-in Extract text runs read page by page and journal `ScannedPDFCheckpointPage`s
+// (W52.proc-pdf-resume-builtin).
 
 /// One page as it was read: the reading and the placement the engine writes from it.
 struct ScannedPDFCheckpointPage: Codable, Sendable {
@@ -26,6 +28,14 @@ struct ScannedPDFCheckpointPage: Codable, Sendable {
     let aligned: TextLayer.Lines?
     let vision: TextLayer.Lines?
     var readerName: String? = nil
+}
+
+/// One page as the engine's whole-file recognition read it (`CompressedDocument.write`'s `onPageRecognised`): its
+/// encoding is the engine's own, handed back unread on resume (W52.proc-pdf-resume-helper).
+struct ScannedPDFRecognisedPage: Codable, Sendable {
+    var version = ScannedPDFCheckpointPage.version
+    let number: Int
+    let recognition: Data
 }
 
 /// What a journal is for: the source's bytes and the settings its readings depend on.
@@ -49,7 +59,8 @@ struct ScannedPDFCheckpointKey: Equatable, Sendable {
     static func fingerprint(settings s: ScannedPDFSettings, readerName: String,
                             readerIdentity: String = "", pageKindReaders: [String: String] = [:],
                             pageKindVersion: String? = nil,
-                            spreads: ScannedPDFSpreadPlan?, rebuild: Bool) -> String {
+                            spreads: ScannedPDFSpreadPlan?, rebuild: Bool,
+                            wholeFileRecognition: Bool = false) -> String {
         struct Fingerprint: Encodable {
             let schema: Int
             let readerTag: String
@@ -66,6 +77,8 @@ struct ScannedPDFCheckpointKey: Equatable, Sendable {
             let outputMode: String
             let textFormat: String
             let drawsWholeSheet: Bool
+            /// The engine's own recognition, journalled page by page (helper runs); nil, and so absent, otherwise.
+            let wholeFileRecognition: Bool?
         }
         let value = Fingerprint(schema: ScannedPDFCheckpointPage.version, readerTag: s.readerTag, readerName: readerName,
                                 readerIdentity: readerIdentity,
@@ -76,7 +89,8 @@ struct ScannedPDFCheckpointKey: Equatable, Sendable {
                                 spreads: spreads?.isEmpty == false ? spreads : nil, rebuildImages: s.rebuildImages,
                                 rebuildMode: String(describing: s.rebuildMode), joinHyphenated: s.joinHyphenated,
                                 outputMode: s.outputMode.rawValue, textFormat: s.textFormat.fileExtension,
-                                drawsWholeSheet: rebuild)
+                                drawsWholeSheet: rebuild,
+                                wholeFileRecognition: wholeFileRecognition ? true : nil)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         return (try? encoder.encode(value)).map { String(decoding: $0, as: UTF8.self) } ?? ""
@@ -262,6 +276,19 @@ final class ScannedPDFCheckpoint: @unchecked Sendable {
               let page = try? ScannedPDFCheckpointStore.decoder.decode(ScannedPDFCheckpointPage.self, from: data),
               page.version == ScannedPDFCheckpointPage.version, page.number == number else { return nil }
         return page
+    }
+
+    /// A page the engine's whole-file recognition journalled; nil when it was not, or does not read back whole.
+    func recognised(_ number: Int) -> ScannedPDFRecognisedPage? {
+        guard let data = try? Data(contentsOf: Self.url(for: number, in: folder)),
+              let page = try? ScannedPDFCheckpointStore.decoder.decode(ScannedPDFRecognisedPage.self, from: data),
+              page.version == ScannedPDFCheckpointPage.version, page.number == number else { return nil }
+        return page
+    }
+
+    func save(_ page: ScannedPDFRecognisedPage) throws {
+        try ScannedPDFCheckpointStore.encoder.encode(page).write(to: Self.url(for: page.number, in: folder),
+                                                                  options: .atomic)
     }
 
     func save(_ page: ScannedPDFCheckpointPage) throws {

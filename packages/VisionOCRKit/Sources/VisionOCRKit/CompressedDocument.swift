@@ -156,6 +156,13 @@ public enum CompressedDocument {
     /// - `textPages` (with `lines` only): handwritten readings published on a page of their own after their page,
     ///   headed with `textPageReader`; any order, an empty reading is skipped, a page named twice or out of range throws.
     ///
+    /// - `recognised` / `onPageRecognised` (without `lines` only; W52.proc-pdf-resume-helper): each page the engine
+    ///   recognises is handed to `onPageRecognised` (1-based page, an opaque encoding) as soon as it is read, helper
+    ///   or not, so a host can journal a long file page by page; a later run of the same file with the same settings
+    ///   passes those back in `recognised` and only the other pages are recognised. An entry that does not decode is
+    ///   recognised again. A page handed back keeps its words only: a shipped model reader's text page or fallback
+    ///   note from the earlier run is not repeated (Scanned PDFs mode runs with model readers off).
+    ///
     /// `output` must be a path the caller reserved: an existing file there is replaced (atomically, never left
     /// half-written); a failure or cancellation publishes nothing. Synchronous, seconds a page: never on the main
     /// thread. `progress` is called on the working thread.
@@ -164,6 +171,8 @@ public enum CompressedDocument {
                              useHelper: Bool = false, lines: [Int: TextLayer.Lines]? = nil,
                              inkBoxes: [Int: TextLayer.Lines]? = nil, textPages: [TextPage] = [],
                              textPageReader: String = "",
+                             recognised: [Int: Data] = [:],
+                             onPageRecognised: ((Int, Data) -> Void)? = nil,
                              progress: @escaping (String, Double) -> Void = { _, _ in }) throws -> Result {
         assert(!Thread.isMainThread, "CompressedDocument.write on the main thread")
         guard !sameFile(file, output) else { throw Failure.outputIsInput }
@@ -207,6 +216,11 @@ public enum CompressedDocument {
             inkBoxes: inkBoxes?.compactMapValues { $0.isEmpty ? nil : $0.observations.map(\.boundingBox) },
             textPages: hostTextPages,
             textPageReader: textPageReader,
+            recognised: recognised.compactMapValues { try? JSONDecoder().decode([SearchableWriter.Observation].self, from: $0) },
+            onPageRecognised: { page, observations in
+                guard let onPageRecognised, let data = try? recognisedEncoder.encode(observations) else { return }
+                onPageRecognised(page, data)
+            },
             progress: progress,
             fellBack: { fallbacks.append($0) },
             tookJBIG2Route: { usedJBIG2 = true },
@@ -228,6 +242,13 @@ public enum CompressedDocument {
                       modelFallbackNote: model, helperFallbacks: fallbacks, beforeBytes: before,
                       afterBytes: outcome == .succeeded ? byteCount(output) : nil)
     }
+
+    /// Sorted keys, so one page's recognition always encodes to the same bytes (as the helper writes it, R46).
+    private static let recognisedEncoder: JSONEncoder = {
+        let e = JSONEncoder()
+        e.outputFormatting = .sortedKeys
+        return e
+    }()
 
     /// Recognises every page of `file` and writes its text to `target` as `format` (plain text, JSON or JSON Lines,
     /// Vision OCR's own shapes), atomically. A plain render of each page, not the rebuild's pixels. Throws on an
