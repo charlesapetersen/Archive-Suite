@@ -1,6 +1,7 @@
 """The versioned public OCR extension, alongside the frozen 895-page benchmark."""
 from collections import Counter
 from hashlib import sha256
+import os
 from pathlib import Path
 import re
 import unicodedata
@@ -17,7 +18,10 @@ OPTIONAL_PROVENANCE = ('reference_url', 'reference_archive_url', *SOURCE_URLS[1:
 
 
 def kept_root():
-    return C.CACHE / 'extension-v1' / 'kept'
+    if C.CACHE != C._DEFAULT_CACHE:
+        return C.CACHE / 'extension-v1' / 'kept'
+    return Path(os.environ.get('BENCH_CORPUS_EXT_KEPT',
+                               C.FROZEN.parent / 'extension-v1' / 'kept'))
 
 
 def source_identities(row):

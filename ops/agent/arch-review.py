@@ -40,6 +40,10 @@ SURVEY_GATE = "W52.bench-external-survey-due"
 SURVEY_ITEM = "W52.bench-external-survey"
 SURVEY_CADENCE_DAYS = 1         # Owner, 2026-12-16: run external benchmark survey at most once per 24h
 
+STORAGE_AUDIT_GATE = "W52.ops-storage-safety-audit-due"
+STORAGE_AUDIT_ITEM = "W52.ops-storage-safety-audit"
+STORAGE_AUDIT_CADENCE_DAYS = 7  # Owner, 2026-12-18: weekly whole-project storage-safety & backup audit
+
 CLICKTHROUGH_DIR = "execution-plans/items/W52.bench-expand-clickthroughs"
 CLICKTHROUGH_MIN_PENDING = 20   # Owner, 2026-12-17: rotating human click-through session at 20 pending leads
 CLICKTHROUGH_STATE = "clickthrough-notified.json"
@@ -114,6 +118,15 @@ def last_survey(env):
     return d
 
 
+def last_storage_audit(env):
+    d = _read_json(os.path.join(env.state, "storage-audit-last.json"))
+    if d and isinstance(d.get("at"), (int, float)):
+        return d
+    d = {"at": env.now, "seeded": True}
+    _write_json(env, "storage-audit-last.json", d)
+    return d
+
+
 def arch_commits_since(env, commit):
     out = git(env, "rev-list", "--first-parent", "%s..%s" % (commit, head(env)), "--", *ARCH_PATHS)
     return [c for c in out.split() if c]
@@ -176,6 +189,14 @@ def survey_due(env):
     if days >= SURVEY_CADENCE_DAYS:
         return True, "%.1f days since last external-survey pass (cadence %d d)" % (days, SURVEY_CADENCE_DAYS), days, ls
     return False, "%.1f of %d days since last external-survey pass" % (days, SURVEY_CADENCE_DAYS), days, ls
+
+
+def storage_audit_due(env):
+    ls = last_storage_audit(env)
+    days = (env.now - float(ls["at"])) / 86400.0
+    if days >= STORAGE_AUDIT_CADENCE_DAYS:
+        return True, "%.1f days since last storage-safety audit (cadence %d d)" % (days, STORAGE_AUDIT_CADENCE_DAYS), days, ls
+    return False, "%.1f of %d days since last storage-safety audit" % (days, STORAGE_AUDIT_CADENCE_DAYS), days, ls
 
 
 def pending_clickthroughs(env):
@@ -244,6 +265,16 @@ def upkeep(env):
         else:
             print("external-survey: not due: " + why)
 
+    if gate_ticked(env, STORAGE_AUDIT_GATE):
+        print("storage-audit: %s is ticked; awaiting audit re-arm" % STORAGE_AUDIT_GATE)
+    elif gate_exists(env, STORAGE_AUDIT_GATE):
+        ok, why, _, _ = storage_audit_due(env)
+        if ok:
+            plan_edit(env, "due", [STORAGE_AUDIT_GATE, "audit due: " + why])
+            print("storage-audit: opened %s: %s" % (STORAGE_AUDIT_ITEM, why))
+        else:
+            print("storage-audit: not due: " + why)
+
     c_ok, c_why, c_n, c_leads = clickthrough_due(env)
     if not c_ok:
         _clear_clickthrough_notified(env)
@@ -271,10 +302,12 @@ def status(env):
     a_ok, a_why, _, _ = arch_due(env)
     e_ok, e_why, _, _ = eval_due(env)
     s_ok, s_why, _, _ = survey_due(env)
+    st_ok, st_why, _, _ = storage_audit_due(env)
     c_ok, c_why, _, _ = clickthrough_due(env)
     print("arch-review: %s (%s)" % ("DUE" if a_ok else "not due", a_why))
     print("eval-new-models: %s (%s)" % ("DUE" if e_ok else "not due", e_why))
     print("external-survey: %s (%s)" % ("DUE" if s_ok else "not due", s_why))
+    print("storage-audit: %s (%s)" % ("DUE" if st_ok else "not due", st_why))
     print("clickthrough: %s (%s)" % ("DUE" if c_ok else "not due", c_why))
     return 0
 
@@ -298,6 +331,12 @@ def survey_done(env):
     return 0
 
 
+def storage_audit_done(env):
+    _write_json(env, "storage-audit-last.json", {"at": env.now})
+    print("storage-audit: recorded pass completion; next due in %d days" % STORAGE_AUDIT_CADENCE_DAYS)
+    return 0
+
+
 def clickthrough_done(env):
     _clear_clickthrough_notified(env)
     _, why, _, _ = clickthrough_due(env)
@@ -318,6 +357,7 @@ def main(argv=None):
     p_done.add_argument("sha")
     sub.add_parser("eval-done")
     sub.add_parser("survey-done")
+    sub.add_parser("storage-audit-done")
     sub.add_parser("clickthrough-done")
     a = ap.parse_args(argv)
     env = Env(a)
@@ -331,6 +371,8 @@ def main(argv=None):
         return eval_done(env)
     if a.cmd == "survey-done":
         return survey_done(env)
+    if a.cmd == "storage-audit-done":
+        return storage_audit_done(env)
     if a.cmd == "clickthrough-done":
         return clickthrough_done(env)
     return 1

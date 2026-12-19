@@ -27,11 +27,12 @@ import zlib
 
 HERE = Path(__file__).resolve().parent
 FETCH = HERE / 'fetch.sh'
-CACHE = Path(os.environ.get('BENCH_CORPUS_CACHE',
-                            Path.home() / 'Library/Caches/ArchiveSuiteRehearsal/bench-corpus'))
-# The frozen pages and truth, kept (owner, 2026-10-16 23:40): not in Caches, which macOS may purge.
+_DEFAULT_CACHE = Path.home() / 'Library/Caches/ArchiveSuiteRehearsal/bench-corpus'
+CACHE = Path(os.environ.get('BENCH_CORPUS_CACHE', _DEFAULT_CACHE))
+# The frozen pages and truth, kept in CrashPlan-backed ~/Models (owner, 2026-12-18;
+# moved from Application Support/ArchiveSuiteRehearsal which CrashPlan excludes).
 FROZEN = Path(os.environ.get('BENCH_CORPUS_FROZEN',
-                             Path.home() / 'Library/Application Support/ArchiveSuiteRehearsal/bench-corpus-frozen'))
+                             Path.home() / 'Models/archive-suite/bench-corpus/bench-corpus-frozen'))
 
 
 # --- network, through fetch.sh only ---------------------------------------------------------------
