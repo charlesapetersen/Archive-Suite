@@ -24,7 +24,7 @@ items:
   - 1B-3: W52.note-link-def-reader-1b2-1b3 (OPEN)
   - 1C-1-ArmA: DONE (W52.seg-1c1-mlx-convert-and-gate, 8b3a65f5c; gate failed, kept shipped-c1)
   - 1C-1-ArmB: SUPERSEDED (periodicals 1.2-1.3%, P0-2 >28 CU)
-  - 1C-2: W46.seg-adapt-second-material-colab-pilot (OPEN, READY — adapter & pool verified 2026-12-17)
+  - 1C-2: DONE (W46.seg-adapt-second-material-colab-pilot, 1365ddd1a; NO-GO on Seed 41 Box B transfer, 10.62/12 CU)
   - 1C-3: W46.seg-scale-96win-probe (OPEN, diagnostic)
   - 1D: W52.colab-dec27-archive-close (OPEN, closeout gate)
   - 2A-1: W52.bench-expand-cloud-hydrogen (STANDING)
@@ -48,7 +48,7 @@ items:
 | 1A-eval *(diag-8, Gate 6 sealed)* | QUEUED | `W52.note-link-vlm-v3-mac-eval` | 0.00 CU |
 | 1B-2 & 1B-3 *(dual-prompt + seed)* | QUEUED | `W52.note-link-def-reader-1b2-1b3` | ≤29.00 CU |
 | 1C-1 Arm A / Arm B | DONE *(failed)* / SUPERSEDED | `W52.seg-1c1-mlx-convert-and-gate` (`8b3a65f5c`) | 0.00 CU |
-| 1C-2 *(non-Lincoln continuation)* | READY | `W46.seg-adapt-second-material-colab-pilot` | ≤12.00 CU |
+| 1C-2 *(non-Lincoln continuation)* | DONE *(NO-GO)* | `W46.seg-adapt-second-material-colab-pilot` (`1365ddd1a`) | 0.00 CU |
 | 1C-3 *(96-win scale probe)* | QUEUED | `W46.seg-scale-96win-probe` | ≤8.00 CU |
 | 2C-1 & 2C-2 *(backfill + teacher cache)* | QUEUED | `W52.colab-jan15-p2-surplus` | ≤50.00 CU |
 | 1D *(archive & closeout gate)* | QUEUED *(blocked on all above)* | `W52.colab-dec27-archive-close` | 0.00 CU |

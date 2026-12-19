@@ -64,9 +64,10 @@ BUILT = ["ArchiveProcessor/segbench-results/settings-routes.json",
 SUBJECT_TAG = re.compile(r"^[A-Za-z]+(?:\([^)]*\))?!?:\s*`?(W\d+\.[A-Za-z0-9._-]*[A-Za-z0-9])")
 REVIEW_FILED = re.compile(r"\*\*[^\n]*?— Measurement review[^.\n]{0,40}pass \d+, P\d+-\d+")
 QUEUE_HEAD = re.compile(r"(?m)^\**Queue:?\**:?[ \t]*")
-# One tag of a Queue line's leading list: optional backticks, an optional parenthetical, then the comma that says
-# another follows (group 2 empty at the list's end, where prose or a full stop begins).
-QUEUE_TAG = re.compile(r"\s*`?(W\d+\.[A-Za-z0-9._-]*[A-Za-z0-9])`?(?:[ \t]*\([^()\n]*\))?[ \t]*(,?)")
+# One tag of a Queue line's leading list: optional backticks, an optional parenthetical (even wrapped across a line
+# break, as in pass 24), then the comma that says another follows (group 2 empty at the list's end, where prose or a
+# full stop begins).
+QUEUE_TAG = re.compile(r"\s*`?(W\d+\.[A-Za-z0-9._-]*[A-Za-z0-9])`?(?:\s*\([^()]*\))?[ \t]*(,?)")
 NOTES = "execution-plans/processing-review/measure-reviews"
 END_MARK = re.compile(r"<!--\s*/(W\d+\.[A-Za-z0-9._-]*[A-Za-z0-9])\s*-->")
 CARD = re.compile(r"(?mi)^#{1,4}\s+measurement card\b")
@@ -196,14 +197,27 @@ def review_filed(env):
     return out
 
 
+def open_todo_tags(env):
+    """Tags still open (`- [ ]`) in SUITE_TODO.md as origin/main has it (standing tracks that log slices to
+    SUITE_TODO_DONE.md while staying open in SUITE_TODO.md must not count as finished items; pass 25)."""
+    try:
+        text = git(env, "show", "%s:SUITE_TODO.md" % head(env))
+    except RuntimeError:
+        try:
+            text = open(os.path.join(env.repo, "SUITE_TODO.md")).read()
+        except OSError:
+            text = ""
+    return {t for t, (is_open, _) in checkboxes(text).items() if is_open}
+
+
 def finished_since(env, commit):
     """The items finished with a result since commit, oldest first: named by a result commit, ticked in the DONE
-    archive, and not filed by the review itself."""
-    done, filed, seen = done_lines(env), review_filed(env), []
+    archive, no longer open in SUITE_TODO.md, and not filed by the review itself."""
+    done, still_open, filed, seen = done_lines(env), open_todo_tags(env), review_filed(env), []
     for c in reversed(results_since(env, commit)):
         m = SUBJECT_TAG.match(git(env, "log", "-1", "--format=%s", c).strip())
         tag = m.group(1) if m else None
-        if tag and tag not in seen and tag in done and tag not in filed \
+        if tag and tag not in seen and tag in done and tag not in still_open and tag not in filed \
                 and not REVIEW_FILED.search(done[tag].split("\n", 1)[0]):
             seen.append(tag)
     return seen

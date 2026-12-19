@@ -33,7 +33,7 @@ Whole page: median 0.29 s of Vision (the first page, s10, 16.2 s, carries Vision
 
 ## Bounds for the human re-fit (`W46.newspaper-recheck-human`)
 
-The 22 false calls in the newspaper set have 63–197 lines and widest lines 0.222–0.309 (page-kinds' cache, the run behind the pin); the owner's five 99–181 lines and 0.257–0.287. The 32 whole newspaper pages need the rule; the shape edge that admits these pages is the 60–199-line, 0.15–0.31 addition alone. On this evidence the cost of a false call to a Vision reader is about 4 s a page and a column-ordered reading rather than a worse one; a re-fit that drops them trades that for the clippings the addition was made to catch.
+The 22 false calls in the newspaper set have 63–197 lines and widest lines 0.222–0.309 (page-kinds' cache, the run behind the pin); the owner's five 99–181 lines and 0.257–0.287. The 32 whole newspaper pages need the rule; the shape edge that admits these pages is the 60–199-line, 0.15–0.31 addition alone. On this evidence the cost of a false call to a Vision reader is about 4 s a page and a column-ordered reading rather than a worse one (though clipping `xn12` dropped to `0.83` coverage and lost `6.1%` of characters, and `p072`'s CER rose `1.4% → 2.9%`); for every non-Vision reader except `qwen/qwen3.6-27b`, `NewspaperPageReader` issues a median of `18` (`11–31`) crop requests per false-call page at unmeasured latency/cost/quota (`W46.p25-newspaper-false-pos-and-box-4turn`). A re-fit that drops them trades that for the clippings the addition was made to catch.
 
 ## Measurement card
 
