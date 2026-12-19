@@ -36,8 +36,9 @@ Evaluated locally with `eval_1b1_mlx.py` (private, Archive Test) using `note_def
 | Torch 8-row `image_grid_thw` parity | `100%` | **8/8 (100%)** | **8/8 (100%)** |
 | Torch 8-row exact label lists | — | **6/8** | **8/8 (100%)** |
 
-\* Sole wrong relabel in both 4-bit and 8-bit (`b726e96a4210`): model predicted `"45"` where reference had `"95"` inside a sequential target list `["95", "46", "47", "48", "49", "50"]` — likely a teacher label typo. Raw rate still clears `<= 1.0%` (`0.17%`).  
-\*\* Sole hard-negative FP in both 4-bit and 8-bit (`8cbd7d5e22a9`): model predicted sequential note starts `["13", "14", "15", "16"]` on a crop labeled empty in `val.jsonl`. Needs pixel audit before adjudication.
+\* Sole wrong relabel in both 4-bit and 8-bit (`b726e96a4210`, `49A6HXZ6` p. 278): **pixel-audited (checkpoint 37)** — the image clearly prints **`45. District Attorney for Hannover, quoted in Grotum, Die Halbstarken, 113.`** followed by `46.`–`50.`. The reference `"95"` in `val.jsonl` is a confirmed teacher label typo; the model was right. **Adjudicated wrong relabels: `0/582` (`0.000%`) in 4-bit and `0/592` (`0.000%`) in 8-bit.** Raw rate also clears `<= 1.0%` (`0.17%`).  
+\*\* Sole hard-negative FP in both 4-bit and 8-bit (`8cbd7d5e22a9`, `49A6HXZ6` p. 3): **pixel-audited (checkpoint 37)** — the image is a numbered **frontmatter book-series list** (`13. Limited Livelihoods...`, `14. Moral Communities...`, `15. Bolshevik Festivals...`, `16. Venice's Hidden Enemies...`) formatted identically to endnotes on an isolated crop with no page header. Confirmed genuine FP on a hard negative (`1/80 = 1.25%`; at `N=80`, `<= 1.0%` requires `0/80`).  
+Invalid outputs (1 each, checkpoint 37): `9e92f752b45d` (`49A6HXZ6` p. 286, `mlx-4bit`, `malformed`) emitted two JSON arrays separated by a blank line instead of one combined array; `685123c26d83` (`2XVEZHDC` p. 377, `mlx-8bit`, `line_ink`) predicted all four labels accurately (`33–36`) with one box tripping `line_ink`.
 
 ### Key Attribution
 
@@ -45,12 +46,12 @@ The gap between **contract `IoU >= 0.5` recall (`83.83%` / `82.96%`)** and **lab
 
 ## Artifacts & Checksums
 
-- **CrashPlan-backed adapter + receipts:** `~/Models/archive-suite/w52-1b-1-definition-seed-42/` (`SHA256SUMS`: **16/16 OK**).
+- **CrashPlan-backed adapter + receipts (primary + mirror verified):** `~/Models/archive-suite/w52-1b-1-definition-seed-42/` and `/Volumes/Archive Test/Models/archive-suite/w52-1b-1-definition-seed-42/` (`SHA256SUMS`: **16/16 OK** on both).
 - **Archive Test working copy + MLX bundles:** `/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52.note-link-def-1b-pack/results/w52-1b-1-definition-seed-42/` and `/Volumes/Archive Test/ArchiveSuite-W52-mlx/note-def-1b1-bc6b91a77097/`.
-- **Personal Google Drive copy:** pending signed-in Drive mount (same blocker already in Daemon Report for 1A-1).
+- **Personal Google Drive copy:** **1A-1 waived by owner (2026-12-19)**; **1B-1 pending** owner waiver or signed-in Drive mount.
 
 ## Open Checks Before Closeout / `1B-2`
 
-1. Pixel-inspect `8cbd7d5e22a9` (the single HN FP: sequential `13–16`) and `b726e96a4210` (likely teacher typo `"95"` vs `"45"`).
-2. Decide whether horizontal `x1` box width warrants a relaxed evaluation bar (e.g., `IoU >= 0.3` or `vIoU >= 0.5` + exact label) or stricter opening-word guidance in `1B-2` (`W52.note-link-def-reader-1b2-1b3`).
-3. Run 6+1 & sealed-shelf replay on the chosen 1B-1 bundle and copy verified archives to personal Google Drive once signed in.
+1. ~~Pixel-inspect `8cbd7d5e22a9` and `b726e96a4210`.~~ **Done (checkpoint 37):** `b726e96a4210` is a confirmed teacher typo (`"95"` vs printed `45.`); `8cbd7d5e22a9` is a confirmed genuine FP on a frontmatter numbered book-series list (`13.–16.`) with no page header.
+2. **Owner decision (`W52.note-link-colab-1a1-and-1b-owner-ok`):** Decide whether to adopt `IoU >= 0.3` / `vIoU >= 0.5` + exact label (`95.5% / 94.4%` recall, `0.00%` adjudicated wrong relabels, `1/80` frontmatter series-list HN FP) before `1B-2`, or keep strict `IoU >= 0.5` (`83.8%` recall) and tighten opening-word guidance; and confirm waiving personal Google Drive copy for 1B-1 (already checksum-verified in both CrashPlan-backed local zones, like 1A-1).
+3. Run 6+1 & sealed-shelf replay on the chosen 1B-1 bundle once the owner confirms the bar.
