@@ -951,9 +951,18 @@
       "host": "pt.wikisource.org",
       "sha256": "ffaad1fe6754a32f529e52b92ca2e03cf23fde227680aa2952922785af440de5",
       "review_evidence": "40 public-domain pre-1930 Brazilian Portuguese printed book pages from pt.wikisource.org (ProofreadPage quality level 4, !Páginas validadas, pinned Special:PermanentLink, CC BY-SA 4.0): A arte culinária na Bahia (1928, Salvador, 20 pp.) and A bandeira nacional (1903, São Paulo, 20 pp.); 230 lines/paragraphs, 45,020 chars, NFC-normalized, zero raw wikitext markup. Pinned CHURRO-DS cbeaba69 audit (e26-pt-print-churro-audit.json, 107 shards / 99,491 rows): 0 metadata/text/passage/image-SHA/intra-draw/manifest hits."
+    },
+    "E27": {
+      "gt_origin": "external-human-verified",
+      "track": "depth",
+      "publisher": "Dutch Wikisource (ProofreadPage level 4, Gevalideerd)",
+      "url_field": "reference_url",
+      "host": "nl.wikisource.org",
+      "sha256": "0a25822663468e354cc8ae81064f451a6ff621a0abebd47030f0dc76f813ec8f",
+      "review_evidence": "Forty immutable, level-4 Wikisource revisions, twenty from each Dutch imprint. Contributor histories document two human editors per page. Deterministic markup removal and paragraph normalization reproduce the external reference fingerprints. See the E27 slice note for the replay and edition exposure."
     }
   },
-  "readme_sha256": "4ab97c0d8a9f8857f213258215180cdef41a8d457fd7b6a86b147f1da0f05a9d",
+  "readme_sha256": "8ba8f7971e6ca124e336755f6aaa1370c70306a4538dec6ccab5bf24ee8173e0",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",

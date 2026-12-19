@@ -3691,3 +3691,23 @@ and **0 `manifest_duplicates`**. Per Rule 6, this stratum uses the original upst
 Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/n73_cpgr23_anthology.py --archive <tar.gz> --out <out_dir> --keep`.
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-strata-ancient-n73-cpgr23-freeze.md).
+
+## E27 — Mid-19th-c. Dutch printed books & periodicals (`nl.wikisource`, 1848–1853)
+
+Track 2 (`"track": "depth"`) stratum **`E27`** (`Dutch · Latn · 1750_1900 · standard print`, **40 pages**,
+**109 paragraphs, 60,910 chars**; `publish_image: false`; `source-pairs.jsonl` sha256
+`4fd2487a82cfcc3e36fa6f92c6e04ce71ca7c5bb840ba8b8cf4cf63cc0446c2c`):
+
+- *Album der Natuur* (1852–1853, Haarlem, *A. C. Kruseman*, Public domain): 20 evenly spaced clean `q4` body pages (`1280×2007–2060 px`, 42,669 chars, 62 paragraphs).
+- *Wij leven in de natuur en moeten haar kennen* by Dr. E. H. von Baumhauer (1848, Amsterdam, *Ter Stads-Drukkerij*, Public domain): 20 evenly spaced clean `q4` body pages (`500×784–960×1500 px`, 18,241 chars, 47 paragraphs).
+- **Source & licence:** Public-domain mid-19th-c. Dutch editions on Wikimedia Commons; double-validated transcriptions from Dutch Wikisource (`Categorie:Wikisource:Gevalideerd`, ProofreadPage quality level 4, **2 distinct human contributors verified per page**: `Dick Bos` and `WeeJeeVee`; pinned `Special:PermanentLink`), CC BY-SA 4.0.
+- **Tier:** Tier 1 (`external-human-verified`). Zero raw wikitext markup (`{}<>[]`), NFC-normalized, pre-1947 Dutch orthography preserved verbatim; small `Digitized by Google` margin watermark on `baumhauer-1848` excluded by convention.
+
+Pinned CHURRO-DS `cbeaba69` audit (`e27-nl-print-churro-audit.json`, 107 shards / 99,491 rows, `6,278` Dutch records,
+peak RSS `2,896.27` MiB): **0** `metadata_identifier_hits`, **9** generic `text_identifier_hits` (unrelated `voc`/`arletta`/`laliberte`/`impact` rows), **0** `passage_hits` across
+2,425 48-char anchors (stride 20), **0/99,491** exact `image_byte_sha256_hits`, **0/780** `intradraw_matches`
+(`1` borderline), **0** `manifest_duplicates`. Perceptual comparison with the 2,340 held-out development and test images found zero matches and zero borderline pairs in 93,600 comparisons.
+
+The periodical also belongs to the Biodiversity Heritage Library bulk collection. Exclude models trained on the full collection or on either selected edition when reporting an independent E27 score.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-depth-e27-nl-print-freeze.md).

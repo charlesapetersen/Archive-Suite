@@ -962,6 +962,14 @@
       "place": "New Norcia, Western Australia, Australia",
       "precision": "provenance",
       "basis": "Twenty-three manuscript vocabulary pages (NewNorcia38c-4004..4043, ca. 1864–1868) from Pietro Ferrara's Italian–Ngarla manuscript held in the New Norcia Benedictine Mission Archives (Pilbara WA, AIATSIS W40), distributed via the Nyingarn Repository with NFC-normalized diplomatic transcriptions. Pinned to New Norcia, Western Australia."
+    },
+    "E27": {
+      "lon": 4.63683,
+      "lat": 52.38084,
+      "place": "Haarlem & Amsterdam, Netherlands",
+      "geonames_id": "2755003",
+      "precision": "regional_anchor",
+      "basis": "Forty double-validated (ProofreadPage quality level 4 / Categorie:Wikisource:Gevalideerd; 2 distinct human contributors verified per page: Dick Bos and WeeJeeVee) body pages across two public-domain mid-19th-c. Dutch printed works (60,910 chars, 109 paragraphs): 20 pages from Album der Natuur (1852–1853, Haarlem, A. C. Kruseman; 1280x2007–2060 px) and 20 pages from Dr. E. H. von Baumhauer's Wij leven in de natuur en moeten haar kennen (1848, Amsterdam, Ter Stads-Drukkerij; 500x784–960x1500 px), drawn from Dutch Wikisource and Wikimedia Commons. Pinned to Haarlem, Netherlands (GeoNames 2755003); Amsterdam imprint (GeoNames 2759794)."
     }
   }
 }
