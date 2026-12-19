@@ -35,10 +35,9 @@ struct ScannedPDFSettings: Equatable, Sendable {
     var warnDigitalText = true
     var useJBIG2 = true
     var photoDetail: Prefs.PhotoDetail = .balanced
-    var imageDetail: Prefs.ImageDetail = .sixth
     var rebuildMode: Flattener.Mode = .auto
     var joinHyphenated = true
-    /// The one setting the Typescript preset changes; the built-in reader is the one that uses it.
+    /// The one setting the Typescript preset changes; only the built-in reader uses it (`readsAnyPageBuiltIn`).
     var languageCorrection = true
     var preserveAnnotations = false
     var linkPrintedNotes = false
@@ -50,6 +49,26 @@ struct ScannedPDFSettings: Equatable, Sendable {
 
     init(readerTag: String) {
         self.readerTag = readerTag
+    }
+
+    /// The built-in reader's `ReaderChoice` tag (Apple Vision, read inside the engine).
+    static let builtInReaderTag = "appleVision"
+
+    /// Whether the built-in reader reads any page, as the main reader or for a page kind: the only reader that uses
+    /// `languageCorrection`, so the option is shown and keys a journal only then (W49.proc-s342-verify, S-342).
+    var readsAnyPageBuiltIn: Bool {
+        readerTag == Self.builtInReaderTag || activePageKindReaderTags.values.contains(Self.builtInReaderTag)
+    }
+
+    /// Whether a run writes a PDF. Extract text writes only text, so the picture, page, hyphen, highlight and printed
+    /// link options and the presets that set them are not shown for it (S-342).
+    var writesPDF: Bool { outputMode == .searchablePDF }
+
+    /// The presets offered: none for Extract text (each mostly sets PDF options; the spelling toggle stays shown when it
+    /// applies), and Typescript (which changes only `languageCorrection`) only when the built-in reader reads a page.
+    var offeredPresets: [Prefs.Preset] {
+        guard writesPDF else { return [] }
+        return [.bookScan, .newspaper, .typescript, .photographs].filter { $0 != .typescript || readsAnyPageBuiltIn }
     }
 
     static func clampConcurrency(_ value: Int) -> Int { min(max(value, 1), Prefs.maxConcurrency) }
@@ -85,7 +104,8 @@ struct ScannedPDFSettings: Equatable, Sendable {
     /// sorted, in the words each control wears (the standalone app's `Prefs.Preset.settingLabels`). Like the standalone
     /// app, a preset is a starting point and leaves no "using preset X" state; the reader, destination, format, extras
     /// and concurrency are the user's and are never touched. The preset's reading-speed and unsure-word values have no
-    /// setting in this mode, so they are not applied.
+    /// setting in this mode, and its photographed-page detail is never used (a scanned PDF is never read as a
+    /// photograph), so they are not applied; spelling and context is applied only while the built-in reader reads.
     @discardableResult
     mutating func apply(_ preset: Prefs.Preset) -> [String] {
         let v = preset.values
@@ -99,8 +119,9 @@ struct ScannedPDFSettings: Equatable, Sendable {
         set(\.joinHyphenated, v.joinHyphenated, "Find words broken across two lines")
         set(\.rebuildMode, v.rebuildMode, "Page appearance")
         set(\.photoDetail, v.photoDetail, "Photo detail")
-        set(\.imageDetail, v.imageDetail, "Photographed pages")
-        set(\.languageCorrection, v.languageCorrection, "Use spelling and context to help")
+        if readsAnyPageBuiltIn {
+            set(\.languageCorrection, v.languageCorrection, "Use spelling and context to help")
+        }
         return changed.sorted()
     }
 
@@ -115,7 +136,6 @@ struct ScannedPDFSettings: Equatable, Sendable {
         s.textFormat = textFormat
         s.useJBIG2 = useJBIG2
         s.photoDetail = photoDetail
-        s.imageDetail = imageDetail
         s.joinHyphenated = joinHyphenated
         s.languageCorrection = languageCorrection
         s.preserveAnnotations = preserveAnnotations
@@ -126,7 +146,7 @@ struct ScannedPDFSettings: Equatable, Sendable {
 extension ScannedPDFSettings: Codable {
     private enum CodingKeys: String, CodingKey {
         case readerTag, pageKindReaderTags, outputMode, textFormat, besideOriginal, outputFolderBookmark, outputFolderPath
-        case openWhenDone, rebuildImages, warnDigitalText, useJBIG2, photoDetail, imageDetail, rebuildMode, joinHyphenated
+        case openWhenDone, rebuildImages, warnDigitalText, useJBIG2, photoDetail, rebuildMode, joinHyphenated
         case languageCorrection, preserveAnnotations, linkPrintedNotes, linkPrintedNavigation, splitFacingSpreads
         case facingSpreadOrder, concurrency, hasCompletedSetup
     }
@@ -156,7 +176,6 @@ extension ScannedPDFSettings: Codable {
         warnDigitalText = value(.warnDigitalText, warnDigitalText)
         useJBIG2 = value(.useJBIG2, useJBIG2)
         photoDetail = raw(.photoDetail, photoDetail)
-        imageDetail = raw(.imageDetail, imageDetail)
         rebuildMode = raw(.rebuildMode, rebuildMode)
         joinHyphenated = value(.joinHyphenated, joinHyphenated)
         languageCorrection = value(.languageCorrection, languageCorrection)
@@ -183,7 +202,6 @@ extension ScannedPDFSettings: Codable {
         try c.encode(warnDigitalText, forKey: .warnDigitalText)
         try c.encode(useJBIG2, forKey: .useJBIG2)
         try c.encode(photoDetail.rawValue, forKey: .photoDetail)
-        try c.encode(imageDetail.rawValue, forKey: .imageDetail)
         try c.encode(rebuildMode.rawValue, forKey: .rebuildMode)
         try c.encode(joinHyphenated, forKey: .joinHyphenated)
         try c.encode(languageCorrection, forKey: .languageCorrection)

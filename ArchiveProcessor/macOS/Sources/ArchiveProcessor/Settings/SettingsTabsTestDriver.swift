@@ -64,6 +64,7 @@ enum SettingsTabsTestDriver {
         routeTiers()
         readerAndPresets()
         localHD()
+        scannedPDFReaders()
         runConfigRoundTrip()
         datingPreferences()
         surfaceBudgetChecks()
@@ -354,6 +355,64 @@ enum SettingsTabsTestDriver {
               WorkflowPreset.cloud.unavailableReason(grayOffMac: true)?.contains("Keep pages on this Mac") == true
               && WorkflowPreset.cloud.unavailableReason(grayOffMac: false) == nil
               && WorkflowPreset.fastFree.unavailableReason(grayOffMac: true) == nil)
+    }
+
+    // 6p (W49.proc-s342-verify, S-343). The Scanned PDFs reader menu offers what a run can resolve: a gateway address
+    // that normalises to nothing is not set up, the on-device model only with experimental readers on, and readers that
+    // send pages away not while "Keep pages on this Mac" is on.
+    private static func scannedPDFReaders() {
+        let suite = ThrowawayDefaults.name("settings-scannedpdf-readers-test")
+        guard let d = UserDefaults(suiteName: suite) else { return check("6p a scratch defaults domain", false) }
+        defer { ThrowawayDefaults.discard(suite) }
+        func offered(_ tag: String, keyed: Set<LLMProvider> = []) -> Bool {
+            ScannedPDFReaderSection.offers(tag, in: ScannedPDFReaderSection.available(
+                current: ReaderChoice.appleVision.tag, keyed: keyed, installed: { _ in false }, grayOffMac: false,
+                defaults: d))
+        }
+        d.set("some-model", forKey: DefaultsKeys.gatewayModelID)
+        for url in ["   ", "/", " /chat/completions "] {
+            d.set(url, forKey: DefaultsKeys.gatewayBaseURL)
+            check("6p a gateway address that normalises to nothing is not offered (\(url.debugDescription))",
+                  !offered(ReaderChoice.gateway.tag) && GatewayConfig.customFromDefaults(d) == nil)
+        }
+        d.set("https://gateway.example/v1", forKey: DefaultsKeys.gatewayBaseURL)
+        check("6p a set-up gateway is offered", offered(ReaderChoice.gateway.tag))
+        d.set(false, forKey: DefaultsKeys.offerExperimentalRoutes)
+        check("6p experimental readers off: the on-device model is neither offered nor resolved",
+              !offered(ReaderChoice.onDevice.tag)
+              && (try? ScannedPDFReaderRoute.resolve(ReaderChoice.onDevice.tag, defaults: d, pagesStayOnMac: false)) == nil)
+        // "Keep pages on this Mac" grays the subscription and cloud groups, as the Settings Reader menu does, and a run
+        // refuses a reader that sends pages away (a page-kind reader included), while one on this Mac still resolves.
+        let gemini = ReaderChoice.direct(.gemini, LLMProvider.gemini.models[0].id).tag
+        let away = [ReaderChoice.localAgent.tag, ReaderChoice.gateway.tag, gemini]
+        let kept = ScannedPDFReaderSection.available(current: gemini, keyed: [.gemini], installed: { _ in false },
+                                                     grayOffMac: true, defaults: d)
+        check("6p pages on this Mac: the CLI, the remote gateway and a keyed cloud model are shown grayed, not offered",
+              away.allSatisfy {
+                  !ScannedPDFReaderSection.offers($0, in: kept) && ScannedPDFReaderSection.grayedOffMac($0, in: kept)
+              } && !kept.contains { $0.title == "No longer available" })
+        check("6p pages on this Mac: Apple Vision is still offered",
+              ScannedPDFReaderSection.offers(ReaderChoice.appleVision.tag, in: kept)
+              && !ScannedPDFReaderSection.grayedOffMac(ReaderChoice.appleVision.tag, in: kept))
+        let unlocked = ScannedPDFReaderSection.available(current: gemini, keyed: [.gemini], installed: { _ in false },
+                                                         grayOffMac: false, defaults: d)
+        check("6p switch off: they are offered", away.allSatisfy { ScannedPDFReaderSection.offers($0, in: unlocked) })
+        func refusal(_ tag: String, stays: Bool) -> String? {
+            do { _ = try ScannedPDFReaderRoute.resolve(tag, defaults: d, pagesStayOnMac: stays); return nil }
+            catch { return error.localizedDescription }
+        }
+        check("6p pages on this Mac: a run refuses the CLI and the remote gateway and says why",
+              [ReaderChoice.localAgent.tag, ReaderChoice.gateway.tag].allSatisfy {
+                  refusal($0, stays: true)?.contains("Keep pages on this Mac") == true
+                  && refusal($0, stays: false)?.contains("Keep pages on this Mac") != true
+              })
+        check("6p pages on this Mac: Apple Vision still resolves", refusal(ReaderChoice.appleVision.tag, stays: true) == nil)
+        d.set("http://127.0.0.1:8080/v1", forKey: DefaultsKeys.gatewayBaseURL)
+        d.set(true, forKey: DefaultsKeys.gatewayLocalModel)
+        check("6p pages on this Mac: the user's own local server is offered and resolves",
+              ScannedPDFReaderSection.offers(ReaderChoice.gateway.tag, in: ScannedPDFReaderSection.available(
+                  current: ReaderChoice.appleVision.tag, keyed: [], installed: { _ in false }, grayOffMac: true, defaults: d))
+              && refusal(ReaderChoice.gateway.tag, stays: true) == nil)
     }
 
     // 6h (W49.proc-local-ocr-onboarding). Local HD recognises a managed Reader, uses a downloaded model first, keeps

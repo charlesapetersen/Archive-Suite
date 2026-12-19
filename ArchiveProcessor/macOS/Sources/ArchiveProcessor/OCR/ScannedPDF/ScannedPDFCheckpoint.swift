@@ -41,7 +41,8 @@ struct ScannedPDFCheckpointKey: Equatable, Sendable {
         return SHA256.hash(data: Data(joined.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
-    /// The settings a page's reading depends on (the owner-approved list in the plan's Stage 5), plus the reader's name
+    /// The settings a page's reading depends on (the owner-approved list in the plan's Stage 5; spelling and context
+    /// only while the built-in reader reads a page, the one reader that uses it, S-342), plus the reader's name
     /// and the approved split plan, and whether the pages are drawn whole-sheet for a rebuild (`CompressedDocument.willRebuild`,
     /// which also turns on JBIG2 and the picture settings) or as shown. Destination, output folder, file-size and extras settings are left out: changing
     /// them does not change a reading, so it does not cost the journal.
@@ -56,7 +57,7 @@ struct ScannedPDFCheckpointKey: Equatable, Sendable {
             let readerIdentity: String
             let pageKindReaders: [String: String]?
             let pageKindVersion: String?
-            let languageCorrection: Bool
+            let languageCorrection: Bool?
             let splitFacingSpreads: Bool
             let spreads: ScannedPDFSpreadPlan?
             let rebuildImages: Bool
@@ -70,7 +71,8 @@ struct ScannedPDFCheckpointKey: Equatable, Sendable {
                                 readerIdentity: readerIdentity,
                                 pageKindReaders: pageKindReaders.isEmpty ? nil : pageKindReaders,
                                 pageKindVersion: pageKindReaders.isEmpty ? nil : pageKindVersion,
-                                languageCorrection: s.languageCorrection, splitFacingSpreads: s.splitFacingSpreads,
+                                languageCorrection: s.readsAnyPageBuiltIn ? s.languageCorrection : nil,
+                                splitFacingSpreads: s.splitFacingSpreads,
                                 spreads: spreads?.isEmpty == false ? spreads : nil, rebuildImages: s.rebuildImages,
                                 rebuildMode: String(describing: s.rebuildMode), joinHyphenated: s.joinHyphenated,
                                 outputMode: s.outputMode.rawValue, textFormat: s.textFormat.fileExtension,

@@ -31,6 +31,8 @@ struct ScannedPDFSetupWizard: View {
     @State private var folderError: String?
     // Read so the Reader menu follows a model download, a key, the gateway or the agent set up in Settings meanwhile.
     @ObservedObject private var managedOCR = ManagedLocalOCR.shared
+    // Read so the Reader menu grays readers that send pages away while "Keep pages on this Mac" is on (S-343).
+    @ObservedObject private var settingsLayers = SettingsLayerStore.shared
     @AppStorage(DefaultsKeys.gatewayBaseURL) private var gatewayBaseURL = ""
     @AppStorage(DefaultsKeys.gatewayModelID) private var gatewayModelID = ""
     @AppStorage(DefaultsKeys.gatewayLocalModel) private var gatewayLocalModel = false
@@ -122,7 +124,7 @@ struct ScannedPDFSetupWizard: View {
             Picker("Reader", selection: $draft.readerTag) {
                 ForEach(readerSections) { section in
                     Section(section.title) {
-                        ForEach(section.options) { Text($0.label).tag($0.tag) }
+                        ForEach(section.options) { Text($0.label).tag($0.tag).selectionDisabled(section.grayed) }
                     }
                 }
             }
@@ -140,6 +142,10 @@ struct ScannedPDFSetupWizard: View {
 
     private var readerNote: String {
         guard readerOffered else {
+            if ScannedPDFReaderSection.grayedOffMac(draft.readerTag, in: readerSections) {
+                return "Keep pages on this Mac is on in Settings › General, so this reader, which sends pages away, is off. "
+                    + "Choose a reader on this Mac, or turn that setting off."
+            }
             return "This reader is not available on this Mac now. Choose another, or set it up in Settings first."
         }
         switch draft.reader {
@@ -231,60 +237,67 @@ struct ScannedPDFSetupWizard: View {
 
     private var sizeStep: some View {
         Group {
-            Section {
-                HStack {
-                    ForEach([Prefs.Preset.bookScan, .newspaper, .typescript, .photographs]) { preset in
-                        Button(preset.label) {
-                            let changed = draft.apply(preset)
-                            presetNote = preset.summary(afterChanging: changed)
+            // Only the options the run uses (S-342): Extract text writes no PDF, and only the built-in reader uses
+            // spelling and context.
+            if !draft.offeredPresets.isEmpty {
+                Section {
+                    HStack {
+                        ForEach(draft.offeredPresets) { preset in
+                            Button(preset.label) {
+                                let changed = draft.apply(preset)
+                                presetNote = preset.summary(afterChanging: changed)
+                            }
+                            .help(preset.blurb)
+                            .accessibilityIdentifier("ap.scannedPDF.wizard.preset.\(preset.rawValue)")
                         }
-                        .help(preset.blurb)
-                        .accessibilityIdentifier("ap.scannedPDF.wizard.preset.\(preset.rawValue)")
                     }
+                    if let presetNote {
+                        Text(presetNote).font(.caption)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("ap.scannedPDF.wizard.presetNote")
+                    }
+                } header: {
+                    Text("Start from the kind of material")
                 }
-                if let presetNote {
-                    Text(presetNote).font(.caption)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("ap.scannedPDF.wizard.presetNote")
-                }
-            } header: {
-                Text("Start from the kind of material")
             }
             Section {
-                Toggle("Make text pages smaller", isOn: $draft.useJBIG2)
-                    .accessibilityIdentifier("ap.scannedPDF.wizard.useJBIG2")
-                Picker("Photo detail", selection: $draft.photoDetail) {
-                    ForEach(Prefs.PhotoDetail.allCases) { Text($0.label).tag($0) }
+                if draft.writesPDF {
+                    Toggle("Make text pages smaller", isOn: $draft.useJBIG2)
+                        .accessibilityIdentifier("ap.scannedPDF.wizard.useJBIG2")
+                    Picker("Photo detail", selection: $draft.photoDetail) {
+                        ForEach(Prefs.PhotoDetail.allCases) { Text($0.label).tag($0) }
+                    }
+                    .accessibilityIdentifier("ap.scannedPDF.wizard.photoDetail")
+                    Picker("Page appearance", selection: $draft.rebuildMode) {
+                        ForEach(Flattener.Mode.allCases) { Text($0.label).tag($0) }
+                    }
+                    .accessibilityIdentifier("ap.scannedPDF.wizard.rebuildMode")
+                    Text(draft.rebuildMode.blurb).font(.caption)
+                    Toggle("Replace old selectable text", isOn: $draft.rebuildImages)
+                        .accessibilityIdentifier("ap.scannedPDF.wizard.rebuildImages")
                 }
-                .accessibilityIdentifier("ap.scannedPDF.wizard.photoDetail")
-                Picker("Page appearance", selection: $draft.rebuildMode) {
-                    ForEach(Flattener.Mode.allCases) { Text($0.label).tag($0) }
-                }
-                .accessibilityIdentifier("ap.scannedPDF.wizard.rebuildMode")
-                Text(draft.rebuildMode.blurb).font(.caption)
-                Picker("Photographed pages", selection: $draft.imageDetail) {
-                    ForEach(Prefs.ImageDetail.allCases) { Text($0.label).tag($0) }
-                }
-                .accessibilityIdentifier("ap.scannedPDF.wizard.imageDetail")
-                Text(draft.imageDetail.blurb).font(.caption)
-                Toggle("Replace old selectable text", isOn: $draft.rebuildImages)
-                    .accessibilityIdentifier("ap.scannedPDF.wizard.rebuildImages")
                 Toggle("Ask first if a PDF already has selectable text", isOn: $draft.warnDigitalText)
                     .accessibilityIdentifier("ap.scannedPDF.wizard.warnDigitalText")
-                Toggle("Find words broken across two lines", isOn: $draft.joinHyphenated)
-                    .accessibilityIdentifier("ap.scannedPDF.wizard.joinHyphenated")
-                Toggle("Use spelling and context to help", isOn: $draft.languageCorrection)
-                    .accessibilityIdentifier("ap.scannedPDF.wizard.languageCorrection")
+                if draft.writesPDF {
+                    Toggle("Find words broken across two lines", isOn: $draft.joinHyphenated)
+                        .accessibilityIdentifier("ap.scannedPDF.wizard.joinHyphenated")
+                }
+                if draft.readsAnyPageBuiltIn {
+                    Toggle("Use spelling and context to help", isOn: $draft.languageCorrection)
+                        .accessibilityIdentifier("ap.scannedPDF.wizard.languageCorrection")
+                }
             }
             Section {
                 // The app's own disclosure (a chevron button), as in Settings: reachable by keyboard and by the UI suite.
                 FormDisclosure(title: "More options", identifier: "ap.scannedPDF.wizard.moreOptions", isExpanded: $showsMore) {
-                    Toggle("Keep highlights and notes", isOn: $draft.preserveAnnotations)
-                        .accessibilityIdentifier("ap.scannedPDF.wizard.preserveAnnotations")
-                    Toggle("Link printed footnotes and endnotes", isOn: $draft.linkPrintedNotes)
-                        .accessibilityIdentifier("ap.scannedPDF.wizard.linkPrintedNotes")
-                    Toggle("Link printed contents and indexes", isOn: $draft.linkPrintedNavigation)
-                        .accessibilityIdentifier("ap.scannedPDF.wizard.linkPrintedNavigation")
+                    if draft.writesPDF {
+                        Toggle("Keep highlights and notes", isOn: $draft.preserveAnnotations)
+                            .accessibilityIdentifier("ap.scannedPDF.wizard.preserveAnnotations")
+                        Toggle("Link printed footnotes and endnotes", isOn: $draft.linkPrintedNotes)
+                            .accessibilityIdentifier("ap.scannedPDF.wizard.linkPrintedNotes")
+                        Toggle("Link printed contents and indexes", isOn: $draft.linkPrintedNavigation)
+                            .accessibilityIdentifier("ap.scannedPDF.wizard.linkPrintedNavigation")
+                    }
                     Toggle("Split facing-page spreads", isOn: $draft.splitFacingSpreads)
                         .accessibilityIdentifier("ap.scannedPDF.wizard.splitFacingSpreads")
                     if draft.splitFacingSpreads {

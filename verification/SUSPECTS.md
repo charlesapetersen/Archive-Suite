@@ -4080,9 +4080,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Views/ScannedPDF/ScannedPDFOptionsPopover.swift` (~L25–88); `Views/ScannedPDF/ScannedPDFSetupWizard.swift` `sizeStep` (~L232–299); `Settings/ScannedPDFSettings.swift` (~L41–42, L80); `OCR/ScannedPDF/ScannedPDFCheckpoint.swift` `fingerprint` (~L52, L64). Introduced by `fe655962b`, `0769df3eb`, `f18e56d18`.
 - **Would confirm it:** (a) journal pages 1–2 of a 4-page scratch PDF with a fake `PageReader`, flip `languageCorrection = false`, and observe `ScannedPDFCheckpointStore.open` discarding the journal and re-reading pages 1–2; (b) open Options or Setup Wizard Step 3 with `outputMode == .extractText` and a non-Vision reader and verify all 9 PDF-only controls, `imageDetail`, and `languageCorrection` are rendered.
 - **Would clear it:** remove `imageDetail` from Scanned PDFs UI, hide PDF-only controls/presets in `Extract text` mode, omit `languageCorrection` from non-Vision checkpoint fingerprints, and gate/omit Vision-only `languageCorrection` when a non-Vision reader is selected.
-- **Status:** `open` · `W49.proc-s342-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s342-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s342-verify (Claude Opus 5.5) — confirmed failing-first on unpatched code: `ScannedPDFOptionsScopeTests.testLanguageCorrectionDoesNotCostAModelReadersJournal` (turning the option off changed a gateway reader's checkpoint fingerprint) and `testPresetsNeverReportPhotographedPages` (Photos reported Photographed pages) failed. By reading: `imageDetail` is read only on `SearchablePDF`'s `fromImage` path, which a PDF never takes; a model reading is placed with `TextLayer.visionLines(of:reading:)` at its default correction, so only the built-in reader uses the option; `writeText` ignores the PDF-only options. Fixed: `imageDetail` removed from Scanned PDFs settings, presets and UI; `languageCorrection` shown, applied by Typescript and fingerprinted only while `readsAnyPageBuiltIn` (the main reader or a page-kind reader is `appleVision`); Extract text shows no presets and none of the PDF-only options (`writesPDF`). Tart VM XCUITest (`ScannedPDFSetupWizardUITests` 2/2, `ScannedPDFViewUITests` 3/3) passes on the patched build.
 
 ### S-343 · `ScannedPDFReaderSection.available` ignores `SettingsKey.staysOnMac` and disagrees with `ScannedPDFReaderRoute.resolve` on `.onDevice` and blank gateway URLs
 
@@ -4091,9 +4092,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Settings/ScannedPDFSettings+Readers.swift` `available` (~L46–86); `OCR/ScannedPDF/ScannedPDFReaderRoute.swift` `resolve` (~L72–91). Introduced by `fe655962b`, `d4969a9da`.
 - **Would confirm it:** call `ScannedPDFReaderSection.available` with `staysOnMac = true` (default) and a whitespace `gatewayBaseURL = "   "`, and call `ScannedPDFReaderRoute.resolve(ReaderChoice.onDevice.tag)` with `offerExperimentalRoutes = false`.
 - **Would clear it:** `available` and `resolve` share the same gateway/experimental/CLI availability checks and respect `SettingsKey.staysOnMac` (or document an explicit owner-approved exception).
-- **Status:** `open` · `W49.proc-s342-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s342-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s342-verify (Claude Opus 5.5) — confirmed failing-first on unpatched code: `SettingsTabsTestDriver` 6p failed 4 checks (a gateway address of `"   "`, `"/"` or `" /chat/completions "` was offered though `GatewayConfig.customFromDefaults` returns nil, and `resolve(onDevice)` succeeded with experimental readers off). Fixed: `available` tests the normalised address; the subscription and cloud groups are grayed (`selectionDisabled`, excluded from `offers`) while Settings › General › Keep pages on this Mac is on, as the Settings Reader menu does; `resolve` refuses a reader that sends pages away while it is on (the main reader and page-kind readers) and the on-device model while experimental readers are off. The subscription group stays shown without a CLI, as in the Settings Reader menu. 6p passes 11/11 on the patched build.
 
 ### S-344 · Managed local MLX model stays resident (`withInstalledStage`) in Scanned PDFs while `NewspaperPageReader` spawns an uncoordinated PP-DocLayoutV3 MLX subprocess (>10 GiB ceiling)
 

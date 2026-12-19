@@ -103,12 +103,26 @@ final class ScannedPDFViewUITests: XCTestCase {
         outputPicker.radioButtons["Extract text"].firstMatch.click()
         XCTAssertTrue(element(app, "ap.scannedPDF.textFormat").waitForExistence(timeout: 5),
                       "text format picker appears for Extract text")
+        // S-342: Extract text writes no PDF, so Options shows none of the PDF-only options or presets.
+        element(app, "ap.scannedPDF.optionsButton").click()
+        let textPopover = element(app, "ap.scannedPDF.optionsPopover")
+        XCTAssertTrue(textPopover.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(element(app, "ap.scannedPDF.options.warnDigitalText").exists, app.debugDescription)
+        for id in ["useJBIG2", "photoDetail", "rebuildMode", "imageDetail", "rebuildImages", "joinHyphenated",
+                   "preset.bookScan", "preset.photographs", "presetNote"] {
+            XCTAssertFalse(element(app, "ap.scannedPDF.options.\(id)").exists, "\(id) is shown for Extract text")
+        }
+        takeShot(app, name: "w49-s342-options-extract-text")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(textPopover.waitForNonExistence(timeout: 5))
         outputPicker.radioButtons["Searchable PDF"].firstMatch.click()
         XCTAssertTrue(element(app, "ap.scannedPDF.textFormat").waitForNonExistence(timeout: 5))
 
         element(app, "ap.scannedPDF.optionsButton").click()
         let popover = element(app, "ap.scannedPDF.optionsPopover")
         XCTAssertTrue(popover.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(element(app, "ap.scannedPDF.options.useJBIG2").exists, "a searchable PDF shows its options")
+        XCTAssertFalse(element(app, "ap.scannedPDF.options.imageDetail").exists, "no Photographed pages choice (S-342)")
         element(app, "ap.scannedPDF.options.preset.photographs").click()
         let presetNote = element(app, "ap.scannedPDF.options.presetNote")
         XCTAssertTrue(presetNote.waitForExistence(timeout: 5), app.debugDescription)

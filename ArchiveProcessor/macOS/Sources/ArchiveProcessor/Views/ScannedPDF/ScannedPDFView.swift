@@ -37,6 +37,8 @@ struct ScannedPDFView: View {
 
     // Observed so the reader summary updates if the user installs a model or changes Settings meanwhile.
     @ObservedObject private var managedOCR = ManagedLocalOCR.shared
+    // Read so the Reader menu grays readers that send pages away while "Keep pages on this Mac" is on (S-343).
+    @ObservedObject private var settingsLayers = SettingsLayerStore.shared
     @AppStorage(DefaultsKeys.gatewayBaseURL) private var gatewayBaseURL = ""
     @AppStorage(DefaultsKeys.gatewayModelID) private var gatewayModelID = ""
     @AppStorage(DefaultsKeys.gatewayLocalModel) private var gatewayLocalModel = false
@@ -50,6 +52,11 @@ struct ScannedPDFView: View {
 
     private var readerOffered: Bool {
         ScannedPDFReaderSection.offers(settings.readerTag, in: readerSections)
+    }
+
+    /// A page-kind reader that sends pages away while "Keep pages on this Mac" is on: the run would refuse it (S-343).
+    private var pageKindReaderKeptOff: Bool {
+        settings.activePageKindReaderTags.values.contains { ScannedPDFReaderSection.grayedOffMac($0, in: readerSections) }
     }
 
     private var readerLabel: String {
@@ -70,7 +77,7 @@ struct ScannedPDFView: View {
     }
 
     private var canStart: Bool {
-        !processor.isRunning && hasQueuedJobs && hasValidDestination && readerOffered
+        !processor.isRunning && hasQueuedJobs && hasValidDestination && readerOffered && !pageKindReaderKeptOff
     }
 
     var body: some View {
@@ -443,7 +450,14 @@ struct ScannedPDFView: View {
     private var bottomActionBar: some View {
         HStack(spacing: 12) {
             if !readerOffered {
-                Label("Choose an available reader in Setup…", systemImage: "exclamationmark.triangle")
+                Label(ScannedPDFReaderSection.grayedOffMac(settings.readerTag, in: readerSections)
+                      ? "Keep pages on this Mac is on: choose a reader on this Mac in Setup…"
+                      : "Choose an available reader in Setup…", systemImage: "exclamationmark.triangle")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            } else if pageKindReaderKeptOff {
+                Label("Keep pages on this Mac is on: choose readers on this Mac in Options › Reader by page kind.",
+                      systemImage: "exclamationmark.triangle")
                     .font(.caption)
                     .foregroundStyle(.orange)
             } else if !hasValidDestination {
@@ -462,7 +476,7 @@ struct ScannedPDFView: View {
                 Button("Retry Failed") {
                     processor.retryFailed(settings: settings)
                 }
-                .disabled(!hasValidDestination || !readerOffered)
+                .disabled(!hasValidDestination || !readerOffered || pageKindReaderKeptOff)
                 .accessibilityIdentifier("ap.scannedPDF.retryFailed")
             }
 

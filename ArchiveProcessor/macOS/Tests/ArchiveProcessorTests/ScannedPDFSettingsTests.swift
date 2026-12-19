@@ -34,7 +34,6 @@ final class ScannedPDFSettingsTests: XCTestCase {
         s.warnDigitalText = false
         s.useJBIG2 = false
         s.photoDetail = .smallest
-        s.imageDetail = .quarter
         s.rebuildMode = .grayscale
         s.joinHyphenated = false
         s.languageCorrection = false
@@ -60,7 +59,6 @@ final class ScannedPDFSettingsTests: XCTestCase {
         XCTAssertTrue(s.warnDigitalText)
         XCTAssertTrue(s.useJBIG2)
         XCTAssertEqual(s.photoDetail, .balanced)
-        XCTAssertEqual(s.imageDetail, .sixth)
         XCTAssertEqual(s.rebuildMode, .auto)
         XCTAssertTrue(s.joinHyphenated)
         XCTAssertFalse(s.preserveAnnotations)
@@ -121,10 +119,9 @@ final class ScannedPDFSettingsTests: XCTestCase {
         var s = ScannedPDFSettings(readerTag: "appleVision")
         XCTAssertEqual(s.apply(.bookScan), [])
         XCTAssertEqual(s.apply(.newspaper), [])
-        XCTAssertEqual(s.apply(.photographs), ["Photo detail", "Photographed pages"])
+        XCTAssertEqual(s.apply(.photographs), ["Photo detail"])
         XCTAssertEqual(s.photoDetail, .maximum)
-        XCTAssertEqual(s.imageDetail, .half)
-        XCTAssertEqual(s.apply(.typescript), ["Photo detail", "Photographed pages", "Use spelling and context to help"])
+        XCTAssertEqual(s.apply(.typescript), ["Photo detail", "Use spelling and context to help"])
         XCTAssertFalse(s.languageCorrection)
         XCTAssertEqual(s.apply(.bookScan), ["Use spelling and context to help"])
         s.useJBIG2 = false
@@ -147,8 +144,8 @@ final class ScannedPDFSettingsTests: XCTestCase {
             expected.joinHyphenated = v.joinHyphenated
             expected.rebuildMode = v.rebuildMode
             expected.photoDetail = v.photoDetail
-            expected.imageDetail = v.imageDetail
-            expected.languageCorrection = v.languageCorrection
+            // A model reader: spelling and context is the built-in reader's, so a preset leaves it (S-342).
+            XCTAssertFalse(s.readsAnyPageBuiltIn)
             XCTAssertEqual(s, expected, "\(preset) touched a setting it has no reason to set")
         }
     }
@@ -187,7 +184,6 @@ final class ScannedPDFSettingsTests: XCTestCase {
         XCTAssertEqual(snap.textFormat, .jsonl)
         XCTAssertFalse(snap.useJBIG2)
         XCTAssertEqual(snap.photoDetail, .smallest)
-        XCTAssertEqual(snap.imageDetail, .quarter)
         XCTAssertFalse(snap.joinHyphenated)
         XCTAssertFalse(snap.languageCorrection)
         XCTAssertTrue(snap.preserveAnnotations)

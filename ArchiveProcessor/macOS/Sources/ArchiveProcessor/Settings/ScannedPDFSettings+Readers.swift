@@ -33,22 +33,38 @@ struct ScannedPDFReaderSection: Identifiable {
     let options: [Option]
     /// False for the one group that holds a saved reader this Mac no longer offers, kept only so the menu can name it.
     var offered = true
+    /// True for a group of readers that send pages away while Settings › General › "Keep pages on this Mac" is on:
+    /// shown, so a reader already chosen keeps its name, but not selectable, as in the Settings Reader menu (S-343).
+    var grayed = false
     var id: String { title }
 
-    /// Whether `tag` is a reader these groups offer, the test the wizard's Continue makes.
+    /// Whether `tag` is a reader these groups offer, the test the wizard's Continue and the Start button make.
     static func offers(_ tag: String, in sections: [ScannedPDFReaderSection]) -> Bool {
-        sections.contains { $0.offered && $0.options.contains { $0.tag == tag } }
+        sections.contains { $0.offered && !$0.grayed && $0.options.contains { $0.tag == tag } }
+    }
+
+    /// Whether `tag` is listed only in a grayed group: "Keep pages on this Mac" is what stops it.
+    static func grayedOffMac(_ tag: String, in sections: [ScannedPDFReaderSection]) -> Bool {
+        sections.contains { $0.grayed && $0.options.contains { $0.tag == tag } }
+    }
+
+    /// Settings › General › "Keep pages on this Mac", as the Settings Reader menu reads it (`ReaderChoice.grayOffMac`).
+    @MainActor static func pagesStayOnMac() -> Bool {
+        ReaderChoice.grayOffMac(staysOnMac: SettingsLayerStore.shared.resolver(for: nil).resolve(.staysOnMac).value.bool == true)
     }
 
     /// The readers this Mac can use now, grouped as the Settings Reader menu groups them: on this Mac, by subscription,
-    /// by API key. Cloud models appear only for a provider with a saved key, and the gateway only once it is set up;
-    /// `current` is kept in the menu even when it is no longer available, so the menu can show what is chosen.
+    /// by API key. Cloud models appear only for a provider with a saved key, and the gateway only once it is set up as a
+    /// run reads it (`GatewayConfig.customFromDefaults`); the subscription and cloud groups are grayed while pages stay
+    /// on this Mac (`grayOffMac`). `current` is kept in the menu even when it is no longer available, so the menu can
+    /// show what is chosen.
     @MainActor static func available(current: String, keyed: Set<LLMProvider>,
                                      installed: (ManagedOCRModel) -> Bool = { ManagedLocalOCR.shared.state($0) == .installed },
+                                     grayOffMac: Bool = pagesStayOnMac(),
                                      defaults d: UserDefaults = .standard) -> [ScannedPDFReaderSection] {
         let gatewayURL = d.string(forKey: DefaultsKeys.gatewayBaseURL) ?? ""
         let gatewayModel = d.string(forKey: DefaultsKeys.gatewayModelID) ?? ""
-        let gatewaySet = !gatewayURL.isEmpty && !gatewayModel.isEmpty
+        let gatewaySet = !GatewayConfig.normalizedBaseURL(gatewayURL).isEmpty && !gatewayModel.isEmpty
         let gatewayLocal = GatewayConfig.customReadsOnThisMac(localModel: d.bool(forKey: DefaultsKeys.gatewayLocalModel),
                                                               baseURL: gatewayURL)
         let gatewayName = (d.string(forKey: DefaultsKeys.gatewayDisplayName)).flatMap { $0.isEmpty ? nil : $0 } ?? "Gateway"
@@ -74,9 +90,11 @@ struct ScannedPDFReaderSection: Identifiable {
 
         var sections = [
             ScannedPDFReaderSection(title: "This Mac — free, offline", options: mac),
-            ScannedPDFReaderSection(title: "Subscription — no per-page fee", options: subscription),
+            ScannedPDFReaderSection(title: "Subscription — no per-page fee", options: subscription, grayed: grayOffMac),
         ]
-        if !cloud.isEmpty { sections.append(ScannedPDFReaderSection(title: "Cloud API — pay per page", options: cloud)) }
+        if !cloud.isEmpty {
+            sections.append(ScannedPDFReaderSection(title: "Cloud API — pay per page", options: cloud, grayed: grayOffMac))
+        }
         if !sections.contains(where: { $0.options.contains { $0.tag == current } }) {
             sections.append(ScannedPDFReaderSection(title: "No longer available",
                                                     options: [Option(tag: current, label: unavailableLabel(current))],

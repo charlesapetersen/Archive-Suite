@@ -67,15 +67,29 @@ struct ScannedPDFReaderRoute: Sendable {
         )
     }
 
-    @MainActor static func resolve(_ tag: String, defaults d: UserDefaults = .standard) throws -> ScannedPDFReaderRoute {
+    /// `pagesStayOnMac`: Settings › General › "Keep pages on this Mac" refuses a reader that sends pages away, the main
+    /// reader or one for a page kind, as the Setup menu grays it (S-343).
+    @MainActor static func resolve(_ tag: String, defaults d: UserDefaults = .standard,
+                                   pagesStayOnMac: Bool = ScannedPDFReaderSection.pagesStayOnMac()) throws -> ScannedPDFReaderRoute {
         guard let choice = ReaderChoice(tag: tag) else {
             throw Failure.unavailable("The reader chosen in Setup is no longer offered. Choose another in Setup.")
+        }
+        let gatewayLocal = GatewayConfig.customReadsOnThisMac(localModel: d.bool(forKey: DefaultsKeys.gatewayLocalModel),
+                                                              baseURL: d.string(forKey: DefaultsKeys.gatewayBaseURL) ?? "")
+        if pagesStayOnMac && !choice.readsOnThisMac(gatewayLocal: gatewayLocal) {
+            throw Failure.unavailable("Keep pages on this Mac is on in Settings › General, so a reader that sends pages "
+                                      + "away cannot read them. Choose a reader on this Mac in Setup, or turn it off.")
         }
         let vision = LLMProvider.appleVision.models[0]
         switch choice {
         case .appleVision:
             return ScannedPDFReaderRoute(name: "Apple Vision", builtIn: true, worker: nil, pageReader: nil)
         case .onDevice:
+            // Offered in Setup only with experimental readers on (`ScannedPDFReaderSection.available`).
+            guard d.bool(forKey: DefaultsKeys.offerExperimentalRoutes) else {
+                throw Failure.unavailable("The macOS on-device model is an experimental reader, and experimental readers "
+                                          + "are off in Settings › Advanced. Choose another reader in Setup.")
+            }
             guard let model = LLMProvider.appleVision.models.first(where: { $0.id == OnDeviceModelClient.modelID }) else {
                 throw Failure.unavailable("The macOS on-device model is not available on this Mac.")
             }

@@ -79,20 +79,18 @@ final class ScannedPDFSetupWizardUITests: XCTestCase {
 
         waitForStep(app, 2)
         XCTAssertFalse(element(app, "ap.scannedPDF.wizard.textFormat").exists, "no format choice for a searchable PDF")
-        let output = element(app, "ap.scannedPDF.wizard.output")
-        XCTAssertTrue(output.waitForExistence(timeout: 5))
-        output.radioButtons["Extract text"].firstMatch.click()
-        choose(app, popUp: "ap.scannedPDF.wizard.textFormat", item: "JSON (.json)")
         XCTAssertFalse(element(app, "ap.scannedPDF.wizard.chooseFolder").exists, "no folder chooser while saving beside")
         takeShot(app, name: "w52-scanned-pdf-wizard-2-destination")
         element(app, "ap.scannedPDF.wizard.next").click()
 
         waitForStep(app, 3)
         XCTAssertFalse(element(app, "ap.scannedPDF.wizard.linkPrintedNotes").exists, "extras start folded away")
+        // S-342: a scanned PDF is never read as a photograph, so there is no Photographed pages choice.
+        XCTAssertFalse(element(app, "ap.scannedPDF.wizard.imageDetail").exists, app.debugDescription)
         element(app, "ap.scannedPDF.wizard.preset.photographs").click()
         let note = element(app, "ap.scannedPDF.wizard.presetNote")
         XCTAssertTrue(note.waitForExistence(timeout: 5))
-        XCTAssertTrue(label(note).contains("Photos applied — changed Photo detail, Photographed pages."), label(note))
+        XCTAssertTrue(label(note).contains("Photos applied — changed Photo detail."), label(note))
         let more = element(app, "ap.scannedPDF.wizard.moreOptions")
         XCTAssertTrue(more.waitForExistence(timeout: 5), app.debugDescription)
         let scroll = element(app, "ap.scannedPDF.wizard").scrollViews.firstMatch
@@ -104,6 +102,24 @@ final class ScannedPDFSetupWizardUITests: XCTestCase {
         XCTAssertTrue(notes.isHittable, app.debugDescription)
         notes.click()
         takeShot(app, name: "w52-scanned-pdf-wizard-3-size-extras")
+
+        // S-342: Extract text writes no PDF, so step 3 shows none of the PDF-only options or presets; the choices made
+        // for a searchable PDF are kept.
+        element(app, "ap.scannedPDF.wizard.back").click()
+        waitForStep(app, 2)
+        let output = element(app, "ap.scannedPDF.wizard.output")
+        XCTAssertTrue(output.waitForExistence(timeout: 5))
+        output.radioButtons["Extract text"].firstMatch.click()
+        choose(app, popUp: "ap.scannedPDF.wizard.textFormat", item: "JSON (.json)")
+        element(app, "ap.scannedPDF.wizard.next").click()
+        waitForStep(app, 3)
+        XCTAssertTrue(element(app, "ap.scannedPDF.wizard.warnDigitalText").waitForExistence(timeout: 5), app.debugDescription)
+        for id in ["useJBIG2", "photoDetail", "rebuildMode", "imageDetail", "rebuildImages", "joinHyphenated",
+                   "preset.bookScan", "preset.newspaper", "preset.typescript", "preset.photographs", "linkPrintedNotes",
+                   "linkPrintedNavigation", "preserveAnnotations"] {
+            XCTAssertFalse(element(app, "ap.scannedPDF.wizard.\(id)").exists, "\(id) is shown for Extract text")
+        }
+        takeShot(app, name: "w49-s342-wizard-3-extract-text")
         element(app, "ap.scannedPDF.wizard.done").click()
         XCTAssertTrue(element(app, "ap.scannedPDF.wizard").waitForNonExistence(timeout: 10))
 

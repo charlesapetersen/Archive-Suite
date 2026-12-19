@@ -26,62 +26,70 @@ struct ScannedPDFOptionsPopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Form {
-                Section {
-                    HStack(spacing: 6) {
-                        ForEach([Prefs.Preset.bookScan, .newspaper, .typescript, .photographs]) { preset in
-                            Button(preset.label) {
-                                let changed = settings.apply(preset)
-                                presetNote = preset.summary(afterChanging: changed)
+                // Only the options the run uses (S-342): Extract text writes no PDF, and only the built-in reader uses
+                // spelling and context.
+                if !settings.offeredPresets.isEmpty {
+                    Section {
+                        HStack(spacing: 6) {
+                            ForEach(settings.offeredPresets) { preset in
+                                Button(preset.label) {
+                                    let changed = settings.apply(preset)
+                                    presetNote = preset.summary(afterChanging: changed)
+                                }
+                                .help(preset.blurb)
+                                .accessibilityIdentifier("ap.scannedPDF.options.preset.\(preset.rawValue)")
                             }
-                            .help(preset.blurb)
-                            .accessibilityIdentifier("ap.scannedPDF.options.preset.\(preset.rawValue)")
                         }
+                        if let presetNote {
+                            Text(presetNote)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("ap.scannedPDF.options.presetNote")
+                        }
+                    } header: {
+                        Text("Start from the kind of material")
                     }
-                    if let presetNote {
-                        Text(presetNote)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("ap.scannedPDF.options.presetNote")
-                    }
-                } header: {
-                    Text("Start from the kind of material")
                 }
 
                 Section {
-                    Toggle("Replace old selectable text", isOn: $settings.rebuildImages)
-                        .accessibilityIdentifier("ap.scannedPDF.options.rebuildImages")
+                    if settings.writesPDF {
+                        Toggle("Replace old selectable text", isOn: $settings.rebuildImages)
+                            .accessibilityIdentifier("ap.scannedPDF.options.rebuildImages")
+                    }
                     Toggle("Ask first if a PDF already has selectable text", isOn: $settings.warnDigitalText)
                         .accessibilityIdentifier("ap.scannedPDF.options.warnDigitalText")
-                    Toggle("Make text pages smaller", isOn: $settings.useJBIG2)
-                        .accessibilityIdentifier("ap.scannedPDF.options.useJBIG2")
-                    Picker("Photo detail", selection: $settings.photoDetail) {
-                        ForEach(Prefs.PhotoDetail.allCases) { Text($0.label).tag($0) }
+                    if settings.writesPDF {
+                        Toggle("Make text pages smaller", isOn: $settings.useJBIG2)
+                            .accessibilityIdentifier("ap.scannedPDF.options.useJBIG2")
+                        Picker("Photo detail", selection: $settings.photoDetail) {
+                            ForEach(Prefs.PhotoDetail.allCases) { Text($0.label).tag($0) }
+                        }
+                        .accessibilityIdentifier("ap.scannedPDF.options.photoDetail")
+                        Picker("Page appearance", selection: $settings.rebuildMode) {
+                            ForEach(Flattener.Mode.allCases) { Text($0.label).tag($0) }
+                        }
+                        .accessibilityIdentifier("ap.scannedPDF.options.rebuildMode")
+                        Toggle("Find words broken across two lines", isOn: $settings.joinHyphenated)
+                            .accessibilityIdentifier("ap.scannedPDF.options.joinHyphenated")
                     }
-                    .accessibilityIdentifier("ap.scannedPDF.options.photoDetail")
-                    Picker("Page appearance", selection: $settings.rebuildMode) {
-                        ForEach(Flattener.Mode.allCases) { Text($0.label).tag($0) }
+                    if settings.readsAnyPageBuiltIn {
+                        Toggle("Use spelling and context to help", isOn: $settings.languageCorrection)
+                            .accessibilityIdentifier("ap.scannedPDF.options.languageCorrection")
                     }
-                    .accessibilityIdentifier("ap.scannedPDF.options.rebuildMode")
-                    Picker("Photographed pages", selection: $settings.imageDetail) {
-                        ForEach(Prefs.ImageDetail.allCases) { Text($0.label).tag($0) }
-                    }
-                    .accessibilityIdentifier("ap.scannedPDF.options.imageDetail")
-                    Toggle("Find words broken across two lines", isOn: $settings.joinHyphenated)
-                        .accessibilityIdentifier("ap.scannedPDF.options.joinHyphenated")
-                    Toggle("Use spelling and context to help", isOn: $settings.languageCorrection)
-                        .accessibilityIdentifier("ap.scannedPDF.options.languageCorrection")
                 }
 
                 Section {
                     FormDisclosure(title: "More options", identifier: "ap.scannedPDF.options.moreOptions",
                                    isExpanded: $showsExtras) {
-                        Toggle("Keep highlights and notes", isOn: $settings.preserveAnnotations)
-                            .accessibilityIdentifier("ap.scannedPDF.options.preserveAnnotations")
-                        Toggle("Link printed footnotes and endnotes", isOn: $settings.linkPrintedNotes)
-                            .accessibilityIdentifier("ap.scannedPDF.options.linkPrintedNotes")
-                        Toggle("Link printed contents and indexes", isOn: $settings.linkPrintedNavigation)
-                            .accessibilityIdentifier("ap.scannedPDF.options.linkPrintedNavigation")
+                        if settings.writesPDF {
+                            Toggle("Keep highlights and notes", isOn: $settings.preserveAnnotations)
+                                .accessibilityIdentifier("ap.scannedPDF.options.preserveAnnotations")
+                            Toggle("Link printed footnotes and endnotes", isOn: $settings.linkPrintedNotes)
+                                .accessibilityIdentifier("ap.scannedPDF.options.linkPrintedNotes")
+                            Toggle("Link printed contents and indexes", isOn: $settings.linkPrintedNavigation)
+                                .accessibilityIdentifier("ap.scannedPDF.options.linkPrintedNavigation")
+                        }
                         Toggle("Split facing-page spreads", isOn: $settings.splitFacingSpreads)
                             .accessibilityIdentifier("ap.scannedPDF.options.splitFacingSpreads")
                         if settings.splitFacingSpreads {
@@ -107,6 +115,7 @@ struct ScannedPDFOptionsPopover: View {
                                             Section(section.title) {
                                                 ForEach(section.options) { option in
                                                     Text(option.label).tag(option.tag)
+                                                        .selectionDisabled(section.grayed)
                                                 }
                                             }
                                         }
