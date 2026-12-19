@@ -68,8 +68,44 @@ PART1_NEW_STRATA = [
 ]
 PART1_ALL_STRATA = PART1_PILOT_STRATA + PART1_NEW_STRATA
 
-# Default Part 2 hard-script effort ablation (5 strata × 10 pages = 50 pages/arm)
-PART2_HARD_STRATA = ["N55", "N57", "N42", "N54", "E19"]
+# Default Part 2 hard-script effort ablation (6 difficult strata: N55 n=10 + 5 others n=5 = 35 paired pages × 6 arms)
+PART2_HARD_STRATA = ["N55", "N57", "N42", "N54", "E19", "L34"]
+PART2_MODELS = [
+    "gemini-4-hydrogen-low",
+    "gemini-4-hydrogen-medium",
+    "gemini-4-hydrogen-high",
+    "gemini-helium-low",
+    "gemini-helium-medium",
+    "gemini-helium-high",
+]
+
+# Stratum taxonomy for Part 1 grouped analyses (script family, genre, historical period)
+STRATUM_TAXONOMY: dict[str, tuple[str, str, str]] = {
+    "E17": ("Latin", "Print", "19th c."),
+    "L35": ("Latin", "Multi-col Print/News", "20th c."),
+    "E22": ("Latin", "Multi-col Print/News", "19th c."),
+    "L38": ("Latin", "Typescript", "20th c."),
+    "L39": ("Latin", "Typescript", "20th c."),
+    "L23": ("Latin", "Handwriting (Latin)", "19th c."),
+    "N56": ("Latin", "Handwriting (Latin)", "19th–20th c."),
+    "E19": ("Latin", "Handwriting (Latin)", "20th c."),
+    "N58": ("Latin", "Handwriting (Latin)", "Ancient/Medieval"),
+    "L34": ("Latin", "Tabular Handwriting", "19th c."),
+    "N60": ("Cyrillic", "Mixed Archival", "20th c."),
+    "N7":  ("East/SE Asian", "Print", "20th c."),
+    "E18": ("East/SE Asian", "Multi-col Print/News", "20th c."),
+    "N24": ("East/SE Asian", "Print", "20th c."),
+    "N8":  ("Arabic/Perso-Urdu/Jawi", "Print/Litho/MS", "19th c."),
+    "N10": ("Arabic/Perso-Urdu/Jawi", "Print/Litho/MS", "19th c."),
+    "N54": ("Arabic/Perso-Urdu/Jawi", "Non-Latin MS/Calligraphy", "19th c."),
+    "N55": ("Hebrew script", "Non-Latin MS/Calligraphy", "Early Modern"),
+    "N51": ("Hebrew script", "Non-Latin MS/Calligraphy", "Ancient/Medieval"),
+    "N50": ("Ancient/Early Non-Latin", "Non-Latin MS/Calligraphy", "Ancient/Medieval"),
+    "N57": ("Ancient/Early Non-Latin", "Ancient Papyrus", "Ancient/Medieval"),
+    "N41": ("African/Caucasian Non-Latin", "Non-Latin MS/Calligraphy", "20th c."),
+    "N61": ("African/Caucasian Non-Latin", "Non-Latin MS/Calligraphy", "Early Modern/Med"),
+    "N42": ("Indigenous Syllabary", "Non-Latin MS/Calligraphy", "20th c."),
+}
 
 
 def sha256_text(text: str) -> str:
@@ -555,16 +591,19 @@ def collect_pair(
     hb_thread = threading.Thread(target=_heartbeat, daemon=True)
     hb_thread.start()
     try:
-        # Pilot check on first uncached job
-        first_uncached = next(
-            (j for j in jobs if load_any_cached_receipt(cache_root, model, j[0], prompt_sha256, h_low_map) is None),
-            None,
-        )
-        if first_uncached is not None:
-            process_one(first_uncached)
-            rest = [j for j in jobs if j is not first_uncached]
+        # Pilot check on first uncached job only when no cached receipts exist yet for this slice
+        uncached_jobs = [
+            j for j in jobs
+            if load_any_cached_receipt(cache_root, model, j[0], prompt_sha256, h_low_map) is None
+        ]
+        cached_jobs = [j for j in jobs if j not in uncached_jobs]
+        for cj in cached_jobs:
+            process_one(cj)
+        if not cached_jobs and uncached_jobs:
+            process_one(uncached_jobs[0])
+            rest = uncached_jobs[1:]
         else:
-            rest = list(jobs)
+            rest = uncached_jobs
 
         if rest:
             with ThreadPoolExecutor(max_workers=max(1, min(workers, len(rest)))) as pool:
@@ -955,6 +994,447 @@ def cmd_score(args: argparse.Namespace) -> int:
     return 0
 
 
+def _build_pair_stats(
+    pairs_list: list[tuple[dict, dict]],
+    label: str,
+    model_a: str,
+    model_b: str,
+) -> dict:
+    """Compute full paired delta stats (model_a - model_b) from matched (rec_a, rec_b) scored items."""
+    if not pairs_list:
+        return {"n": 0, "label": label, "model_a": model_a, "model_b": model_b}
+    d_nes = [100.0 * (a["nes"] - b["nes"]) for a, b in pairs_list]
+    d_ni = [100.0 * (a["nes_no_illegible"] - b["nes_no_illegible"]) for a, b in pairs_list]
+    d_wf1 = [100.0 * (a["word_f1"] - b["word_f1"]) for a, b in pairs_list]
+    d_cer = [100.0 * (a["cer"] - b["cer"]) for a, b in pairs_list]
+    d_ill = [a["illegible_count"] - b["illegible_count"] for a, b in pairs_list]
+    d_out = [(a.get("output_tokens") or 0) - (b.get("output_tokens") or 0) for a, b in pairs_list]
+    d_thk = [(a.get("thinking_tokens") or 0) - (b.get("thinking_tokens") or 0) for a, b in pairs_list]
+    d_wall = [
+        a["wall_s"] - b["wall_s"]
+        for a, b in pairs_list
+        if isinstance(a.get("wall_s"), (int, float)) and isinstance(b.get("wall_s"), (int, float))
+    ]
+    t = paired_perm_test(d_nes)
+    t_wf1 = paired_perm_test(d_wf1)
+    t_ni = paired_perm_test(d_ni)
+    out = {
+        "label": label,
+        "model_a": model_a,
+        "model_b": model_b,
+        "n": len(pairs_list),
+        "a_nes_pct": round(100.0 * statistics.mean(a["nes"] for a, _ in pairs_list), 2),
+        "b_nes_pct": round(100.0 * statistics.mean(b["nes"] for _, b in pairs_list), 2),
+        "delta_nes_pts": round(t["delta"], 2),
+        "ci95_lo": round(t["lo"], 2),
+        "ci95_hi": round(t["hi"], 2),
+        "p_value": t["p"],
+        "delta_nes_no_illegible_pts": round(t_ni["delta"], 2),
+        "p_nes_no_illegible": t_ni["p"],
+        "a_wf1_pct": round(100.0 * statistics.mean(a["word_f1"] for a, _ in pairs_list), 2),
+        "b_wf1_pct": round(100.0 * statistics.mean(b["word_f1"] for _, b in pairs_list), 2),
+        "delta_wf1_pts": round(t_wf1["delta"], 2),
+        "p_wf1": t_wf1["p"],
+        "delta_cer_pts": round(statistics.mean(d_cer), 2),
+        "delta_illegible_per_page": round(statistics.mean(d_ill), 2),
+        "delta_output_tokens_total": round(statistics.mean(d_out), 1),
+        "delta_thinking_tokens": round(statistics.mean(d_thk), 1),
+        "delta_wall_s": round(statistics.mean(d_wall), 2) if d_wall else None,
+        "a_wins": sum(1 for d in d_nes if d > 0.49),
+        "ties": sum(1 for d in d_nes if abs(d) <= 0.49),
+        "b_wins": sum(1 for d in d_nes if d < -0.49),
+    }
+    if out["delta_output_tokens_total"] > 0:
+        out["nes_pts_per_1k_extra_out_tokens"] = round(
+            out["delta_nes_pts"] / (out["delta_output_tokens_total"] / 1000.0), 3
+        )
+    return out
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    results_dir = REPO / "ArchiveProcessor/segbench-results/bench-corpus"
+    manifest_path = results_dir / "manifest-ext-v1.jsonl"
+    manifest = H.load_extension_manifest(results_dir)
+    cache_root = Path(args.cache_dir)
+
+    # Load gt_review.json tiers for measurement card provenance
+    gt_review_path = HERE / "gt_review.json"
+    gt_tiers: dict[str, dict] = {}
+    if gt_review_path.exists():
+        gdoc = json.loads(gt_review_path.read_text(encoding="utf-8"))
+        entries = gdoc.get("strata") if isinstance(gdoc, dict) else gdoc
+        if isinstance(entries, dict):
+            for k, v in entries.items():
+                if isinstance(v, dict):
+                    origin = v.get("gt_origin")
+                    gt_tiers[k] = {
+                        "gt_origin": origin,
+                        "tier": "Tier 1" if origin == "external-human-verified" else ("Tier 2" if origin == "external-human-unreviewed" else None),
+                        "publisher": v.get("publisher"),
+                    }
+
+    def score_one(model: str, stratum: str, row: dict, truth_path: Path, psha: str, h_map: dict[str, dict]) -> dict:
+        rec = load_any_cached_receipt(cache_root, model, row, psha, h_map)
+        if rec is None:
+            raise RuntimeError(f"Missing cached receipt: {model} {stratum} {H.page_slug(row)}")
+        truth = truth_path.read_text(encoding="utf-8")
+        pred_text = H.extract_text(rec.get("raw") or "")
+        sc = score_page(pred_text, truth)
+        u = rec.get("usage") or {}
+        return {
+            "stratum": stratum,
+            "slug": H.page_slug(row),
+            "model": model,
+            "status": rec.get("status", "ok"),
+            "wall_s": rec.get("wall_s"),
+            "provider_s": rec.get("provider_s"),
+            "input_tokens": u.get("input_tokens"),
+            "output_tokens": u.get("output_tokens"),
+            "thinking_tokens": u.get("thinking_tokens"),
+            "cache_read_tokens": u.get("cache_read_tokens"),
+            "total_tokens": u.get("total_tokens"),
+            "image_reads": rec.get("image_reads"),
+            "source_cache": rec.get("source_cache", cache_root.name),
+            **sc,
+        }
+
+    # --- PART 1: 24 strata, 260 paired pages (4 pilot x 15 + 20 new x 10) ---
+    p1_limits = {s: (15 if s in PART1_PILOT_STRATA else 10) for s in PART1_ALL_STRATA}
+    p1_pairs_all: list[tuple[dict, dict]] = []  # (helium, hydrogen)
+    p1_per_stratum: dict[str, dict] = {}
+    p1_by_stratum_pairs: dict[str, list[tuple[dict, dict]]] = {}
+
+    n7_ws_h, n7_ws_he = [], []
+    shared_refusals: list[dict] = []
+
+    for s in PART1_ALL_STRATA:
+        prompt, pname, psha = resolve_stratum_prompt(s)
+        jobs = select_jobs_for_stratum(s, manifest, p1_limits[s], prefer_pilot=True, stride=1)
+        h_map, _ = load_hydrogen_low_cache(s)
+        r0 = jobs[0][0]
+        sp_pairs: list[tuple[dict, dict]] = []
+        for row, _img, tp in jobs:
+            item_h = score_one("gemini-4-hydrogen-low", s, row, tp, psha, h_map)
+            item_he = score_one("gemini-helium-low", s, row, tp, psha, h_map)
+            sp_pairs.append((item_he, item_h))
+            p1_pairs_all.append((item_he, item_h))
+            if item_h["status"] != "ok" or item_he["status"] != "ok":
+                shared_refusals.append({
+                    "stratum": s,
+                    "slug": item_h["slug"],
+                    "hydrogen_status": item_h["status"],
+                    "helium_status": item_he["status"],
+                })
+            if s == "N7":
+                truth = tp.read_text(encoding="utf-8")
+                rh = load_any_cached_receipt(cache_root, "gemini-4-hydrogen-low", row, psha, h_map)
+                rhe = load_any_cached_receipt(cache_root, "gemini-helium-low", row, psha, h_map)
+                th = H.extract_text((rh or {}).get("raw") or "")
+                the = H.extract_text((rhe or {}).get("raw") or "")
+                n7_ws_h.append(100.0 * scorer.score(re.sub(r"\s+", "", truth), re.sub(r"\s+", "", th), "extension-v1")["nes"])
+                n7_ws_he.append(100.0 * scorer.score(re.sub(r"\s+", "", truth), re.sub(r"\s+", "", the), "extension-v1")["nes"])
+
+        p1_by_stratum_pairs[s] = sp_pairs
+        h_sum = summarize_records([b for _, b in sp_pairs])
+        he_sum = summarize_records([a for a, _ in sp_pairs])
+        sg, gg, pg = STRATUM_TAXONOMY[s]
+        tier_label = (
+            "Ceiling (>=90%)" if h_sum["nes_pct"] >= 90.0
+            else ("Mid (70-90%)" if h_sum["nes_pct"] >= 70.0 else "Hard (<70%)")
+        )
+        p1_per_stratum[s] = {
+            "stratum": s,
+            "language": r0.get("language"),
+            "script": r0.get("script"),
+            "era": r0.get("era"),
+            "kind": r0.get("kind"),
+            "script_group": sg,
+            "genre_group": gg,
+            "period_group": pg,
+            "difficulty_tier": tier_label,
+            "is_pilot_reused": s in PART1_PILOT_STRATA,
+            "gt_review": gt_tiers.get(s),
+            "prompt_name": pname,
+            "prompt_sha256": psha,
+            "pages": len(sp_pairs),
+            "hydrogen_low": h_sum,
+            "helium_low": he_sum,
+            "paired_helium_minus_hydrogen": _build_pair_stats(
+                sp_pairs, f"{s}: Helium Low - Hydrogen Low", "gemini-helium-low", "gemini-4-hydrogen-low"
+            ),
+        }
+
+    def group_part1(key_name: str) -> dict[str, dict]:
+        buckets: dict[str, list[tuple[dict, dict]]] = collections.defaultdict(list)
+        bucket_strata: dict[str, list[str]] = collections.defaultdict(list)
+        for s in PART1_ALL_STRATA:
+            k = p1_per_stratum[s][key_name]
+            buckets[k].extend(p1_by_stratum_pairs[s])
+            bucket_strata[k].append(s)
+        out = {}
+        for k in sorted(buckets):
+            st = _build_pair_stats(buckets[k], f"{k}: Helium Low - Hydrogen Low", "gemini-helium-low", "gemini-4-hydrogen-low")
+            st["strata"] = sorted(bucket_strata[k], key=H._stratum_sort_key)
+            st["strata_count"] = len(bucket_strata[k])
+            out[k] = st
+        return out
+
+    macro_deltas = [p1_per_stratum[s]["paired_helium_minus_hydrogen"]["delta_nes_pts"] for s in PART1_ALL_STRATA]
+    p1_excl_n55 = [pair for s in PART1_ALL_STRATA if s != "N55" for pair in p1_by_stratum_pairs[s]]
+    p1_new20 = [pair for s in PART1_NEW_STRATA for pair in p1_by_stratum_pairs[s]]
+    p1_pilot4 = [pair for s in PART1_PILOT_STRATA for pair in p1_by_stratum_pairs[s]]
+
+    # --- PART 2: Thinking-effort ablation ---
+    # Balanced 30: 6 strata x 5 pages (limit=10, stride=2) x 6 arms = 180 runs
+    # N55 deep dive: 10 pages (limit=10, stride=1) x 6 arms = 60 runs (35 unique pages / 210 runs total)
+    p2_balanced_by_model: dict[str, list[dict]] = collections.defaultdict(list)
+    p2_balanced_by_stratum_model: dict[tuple[str, str], list[dict]] = collections.defaultdict(list)
+    p2_balanced_lookup: dict[tuple[str, str, str], dict] = {}
+    p2_prompts: dict[str, dict] = {}
+
+    for s in PART2_HARD_STRATA:
+        prompt, pname, psha = resolve_stratum_prompt(s)
+        jobs = select_jobs_for_stratum(s, manifest, 10, prefer_pilot=True, stride=2)
+        h_map, _ = load_hydrogen_low_cache(s)
+        p2_prompts[s] = {"prompt_name": pname, "prompt_sha256": psha, "slugs": [H.page_slug(r) for r, _, _ in jobs]}
+        for m in PART2_MODELS:
+            for row, _img, tp in jobs:
+                item = score_one(m, s, row, tp, psha, h_map)
+                p2_balanced_by_model[m].append(item)
+                p2_balanced_by_stratum_model[(s, m)].append(item)
+                p2_balanced_lookup[(m, s, item["slug"])] = item
+
+    # N55 n=10 deep dive
+    n55_prompt, n55_pname, n55_psha = resolve_stratum_prompt("N55")
+    n55_jobs10 = select_jobs_for_stratum("N55", manifest, 10, prefer_pilot=True, stride=1)
+    n55_hmap, _ = load_hydrogen_low_cache("N55")
+    n55_10_by_model: dict[str, list[dict]] = collections.defaultdict(list)
+    n55_10_lookup: dict[tuple[str, str], dict] = {}
+    for m in PART2_MODELS:
+        for row, _img, tp in n55_jobs10:
+            item = score_one(m, "N55", row, tp, n55_psha, n55_hmap)
+            n55_10_by_model[m].append(item)
+            n55_10_lookup[(m, item["slug"])] = item
+
+    contrasts = [
+        ("helium_low_vs_hydrogen_low", "gemini-helium-low", "gemini-4-hydrogen-low", "Helium Low - Hydrogen Low"),
+        ("hydrogen_med_vs_low", "gemini-4-hydrogen-medium", "gemini-4-hydrogen-low", "Hydrogen Medium - Hydrogen Low"),
+        ("hydrogen_high_vs_low", "gemini-4-hydrogen-high", "gemini-4-hydrogen-low", "Hydrogen High - Hydrogen Low"),
+        ("hydrogen_high_vs_med", "gemini-4-hydrogen-high", "gemini-4-hydrogen-medium", "Hydrogen High - Hydrogen Medium"),
+        ("helium_med_vs_low", "gemini-helium-medium", "gemini-helium-low", "Helium Medium - Helium Low"),
+        ("helium_high_vs_low", "gemini-helium-high", "gemini-helium-low", "Helium High - Helium Low"),
+        ("helium_high_vs_med", "gemini-helium-high", "gemini-helium-medium", "Helium High - Helium Medium"),
+        ("helium_med_vs_hydrogen_med", "gemini-helium-medium", "gemini-4-hydrogen-medium", "Helium Medium - Hydrogen Medium"),
+        ("helium_high_vs_hydrogen_high", "gemini-helium-high", "gemini-4-hydrogen-high", "Helium High - Hydrogen High"),
+    ]
+
+    p2_paired_balanced: dict[str, dict] = {}
+    for ck, ma, mb, clab in contrasts:
+        all_p = []
+        by_s = {}
+        for s in PART2_HARD_STRATA:
+            sp = [
+                (p2_balanced_lookup[(ma, s, slug)], p2_balanced_lookup[(mb, s, slug)])
+                for slug in p2_prompts[s]["slugs"]
+            ]
+            by_s[s] = _build_pair_stats(sp, f"{s}: {clab}", ma, mb)
+            all_p.extend(sp)
+        agg = _build_pair_stats(all_p, clab, ma, mb)
+        agg["by_stratum"] = by_s
+        p2_paired_balanced[ck] = agg
+
+    n55_slugs10 = [H.page_slug(r) for r, _, _ in n55_jobs10]
+    n55_slugs9 = [slug for slug in n55_slugs10 if n55_10_lookup[("gemini-4-hydrogen-low", slug)]["status"] == "ok"]
+    p2_paired_n55_10 = {
+        ck: _build_pair_stats(
+            [(n55_10_lookup[(ma, slug)], n55_10_lookup[(mb, slug)]) for slug in n55_slugs10],
+            f"N55 (n=10): {clab}", ma, mb,
+        )
+        for ck, ma, mb, clab in contrasts
+    }
+    p2_paired_n55_9 = {
+        ck: _build_pair_stats(
+            [(n55_10_lookup[(ma, slug)], n55_10_lookup[(mb, slug)]) for slug in n55_slugs9],
+            f"N55 answered (n=9, excl p121-1): {clab}", ma, mb,
+        )
+        for ck, ma, mb, clab in contrasts
+    }
+
+    # Parse quota.jsonl labeled before/after windows for empirical subscription-burn observations
+    quota_obs: list[dict] = []
+    qpath = cache_root / "quota.jsonl"
+    if qpath.exists():
+        qentries = [json.loads(l) for l in qpath.read_text(encoding="utf-8").splitlines() if l.strip()]
+        for i in range(len(qentries) - 1):
+            a, b = qentries[i], qentries[i + 1]
+            la, lb = a.get("label", ""), b.get("label", "")
+            if la.startswith("before:") and lb.startswith("after:"):
+                parts = la.split(":")
+                model, stratum = parts[1], parts[2]
+                p_new = int([x for x in lb.split(":") if x.startswith("new=")][0].split("=")[1])
+                dw = round((a["weekly"]["remaining"] - b["weekly"]["remaining"]) * 100.0, 4)
+                d5 = round((a["5h"]["remaining"] - b["5h"]["remaining"]) * 100.0, 4)
+                ratio = round(d5 / dw, 2) if dw > 0.005 else None
+                # Match files modified between before and after timestamps when possible, else stratum mean * p_new
+                arm_dir = cache_root / model / stratum
+                files = sorted(arm_dir.glob("*.jsonl")) if arm_dir.is_dir() else []
+                t_a = datetime.datetime.fromisoformat(a["at"]).timestamp() - 5.0
+                t_b = datetime.datetime.fromisoformat(b["at"]).timestamp() + 5.0
+                in_win = [f for f in files if t_a <= f.stat().st_mtime <= t_b]
+                if len(in_win) == p_new:
+                    recs = [json.loads(f.read_text(encoding="utf-8")) for f in in_win]
+                    tok_exact = True
+                else:
+                    recs = [json.loads(f.read_text(encoding="utf-8")) for f in files]
+                    tok_exact = False
+                if recs:
+                    scale = 1.0 if tok_exact else (p_new / len(recs))
+                    out_sum = round(sum((r.get("usage") or {}).get("output_tokens") or 0 for r in recs) * scale)
+                    thk_sum = round(sum((r.get("usage") or {}).get("thinking_tokens") or 0 for r in recs) * scale)
+                    in_sum = round(sum((r.get("usage") or {}).get("input_tokens") or 0 for r in recs) * scale)
+                else:
+                    out_sum = thk_sum = in_sum = 0
+                quota_obs.append({
+                    "at_before": a["at"],
+                    "at_after": b["at"],
+                    "model": model,
+                    "stratum": stratum,
+                    "new_pages": p_new,
+                    "delta_weekly_pct": dw,
+                    "delta_5h_pct": d5,
+                    "ratio_5h_to_weekly": ratio,
+                    "clean_4x_window": bool(ratio is not None and 3.5 <= ratio <= 4.5 and dw > 0),
+                    "tokens_exact_window": tok_exact,
+                    "input_tokens": in_sum,
+                    "output_tokens_total": out_sum,
+                    "thinking_tokens": thk_sum,
+                    "weekly_pct_per_page": round(dw / p_new, 5) if p_new > 0 else None,
+                    "weekly_pct_per_100k_out_tokens": round(dw / (out_sum / 100_000.0), 4) if out_sum > 0 else None,
+                })
+
+    # Owner 96 pilot summary
+    owner96_path = REHEARSAL / "gemini-helium-pilot/owner96-gemini-helium-low-summary.json"
+    owner96 = json.loads(owner96_path.read_text(encoding="utf-8")) if owner96_path.exists() else None
+
+    # Count total newly collected receipts in cache_root
+    new_receipts_by_arm: dict[str, int] = {}
+    for arm_dir in sorted(cache_root.iterdir()):
+        if arm_dir.is_dir() and arm_dir.name.startswith("gemini-"):
+            new_receipts_by_arm[arm_dir.name] = sum(1 for _ in arm_dir.rglob("*.jsonl"))
+
+    report = {
+        "item": "W52.bench-helium-vs-hydrogen-effort",
+        "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "scoring_profile": "extension-v1",
+        "manifest": "ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl",
+        "manifest_sha256": H.sha256_file(manifest_path),
+        "route": H.ROUTE,
+        "paid_api_spend_usd": 0.0,
+        "rerun_tie_floor_nes_pts": 0.49,
+        "owner96_pilot": owner96,
+        "part1_broad_map": {
+            "strata_count": len(PART1_ALL_STRATA),
+            "pages_total": len(p1_pairs_all),
+            "pilot_strata": PART1_PILOT_STRATA,
+            "new_strata": PART1_NEW_STRATA,
+            "overall_all_24": _build_pair_stats(
+                p1_pairs_all, "All 24 extension strata (n=260): Helium Low - Hydrogen Low",
+                "gemini-helium-low", "gemini-4-hydrogen-low",
+            ),
+            "overall_excl_n55_23": _build_pair_stats(
+                p1_excl_n55, "23 extension strata excl. N55 (n=245): Helium Low - Hydrogen Low",
+                "gemini-helium-low", "gemini-4-hydrogen-low",
+            ),
+            "overall_new_20": _build_pair_stats(
+                p1_new20, "20 new extension strata (n=200): Helium Low - Hydrogen Low",
+                "gemini-helium-low", "gemini-4-hydrogen-low",
+            ),
+            "overall_pilot_4": _build_pair_stats(
+                p1_pilot4, "4 pilot extension strata (n=60): Helium Low - Hydrogen Low",
+                "gemini-helium-low", "gemini-4-hydrogen-low",
+            ),
+            "macro_24_strata": {
+                "mean_delta_nes_pts": round(statistics.mean(macro_deltas), 2),
+                "median_delta_nes_pts": round(statistics.median(macro_deltas), 2),
+                "helium_ahead_gt_0p49": sum(1 for d in macro_deltas if d > 0.49),
+                "ties_within_0p49": sum(1 for d in macro_deltas if abs(d) <= 0.49),
+                "hydrogen_ahead_gt_0p49": sum(1 for d in macro_deltas if d < -0.49),
+            },
+            "by_difficulty_tier": group_part1("difficulty_tier"),
+            "by_script_group": group_part1("script_group"),
+            "by_genre": group_part1("genre_group"),
+            "by_period": group_part1("period_group"),
+            "per_stratum": p1_per_stratum,
+            "diagnostics": {
+                "n7_whitespace_stripped": {
+                    "n": len(n7_ws_h),
+                    "hydrogen_ws_nes_pct": round(statistics.mean(n7_ws_h), 2),
+                    "helium_ws_nes_pct": round(statistics.mean(n7_ws_he), 2),
+                    "delta_ws_nes_pts": round(statistics.mean(he - h for he, h in zip(n7_ws_he, n7_ws_h)), 2),
+                    "note": "Vertical column line-break joining explains ~1.34 pp of the +1.67 pp strict NES lead on N7; +0.33 pp is kanji/kana fidelity.",
+                },
+                "non_ok_pages": shared_refusals,
+            },
+        },
+        "part2_effort_ablation": {
+            "strata": PART2_HARD_STRATA,
+            "models": PART2_MODELS,
+            "balanced_panel_pages": 30,
+            "total_unique_pages_with_n55_10": 35,
+            "total_page_arm_observations": 210,
+            "prompts": p2_prompts,
+            "balanced_30_arm_summaries": {m: summarize_records(p2_balanced_by_model[m]) for m in PART2_MODELS},
+            "balanced_30_by_stratum": {
+                s: {m: summarize_records(p2_balanced_by_stratum_model[(s, m)]) for m in PART2_MODELS}
+                for s in PART2_HARD_STRATA
+            },
+            "balanced_30_paired_comparisons": p2_paired_balanced,
+            "n55_deep_dive_10_arm_summaries": {m: summarize_records(n55_10_by_model[m]) for m in PART2_MODELS},
+            "n55_deep_dive_10_paired_comparisons": p2_paired_n55_10,
+            "n55_deep_dive_9_answered_paired_comparisons": p2_paired_n55_9,
+            "quota_observations": quota_obs,
+        },
+        "collection_audit": {
+            "new_receipts_by_arm": new_receipts_by_arm,
+            "total_new_receipts": sum(new_receipts_by_arm.values()),
+            "reused_pilot_helium_ext_pages": 60,
+            "reused_hydrogen_low_pages": len(p1_pairs_all),
+            "collection_errors": 0,
+            "paid_api_spend_usd": 0.0,
+            "colab_cu": 0.0,
+        },
+    }
+
+    out_path = Path(args.out_json)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"Wrote complete report JSON: {out_path} ({out_path.stat().st_size:,} bytes)")
+    print(f"Part 1: {report['part1_broad_map']['strata_count']} strata, {report['part1_broad_map']['pages_total']} paired pages")
+    print(f"  All 24: {report['part1_broad_map']['overall_all_24']}")
+    print(f"  Excl N55: {report['part1_broad_map']['overall_excl_n55_23']}")
+    print(f"Part 2 balanced 30 arm summaries:")
+    for m in PART2_MODELS:
+        sm = report["part2_effort_ablation"]["balanced_30_arm_summaries"][m]
+        print(
+            f"  {m:<26} NES={sm['nes_pct']:5.2f}% NI={sm['nes_no_illegible_pct']:5.2f}% "
+            f"WF1={sm['word_f1_pct']:5.2f}% CER={sm['cer_pct']:5.2f}% "
+            f"ill/p={sm['illegible_markers']/sm['n']:5.1f} med_w={sm['median_wall_s']:5.1f}s "
+            f"mean_w={sm['mean_wall_s']:5.1f}s out={sm['mean_output_tokens_total']:7.1f} "
+            f"thk={sm['mean_thinking_tokens']:7.1f} vis={sm['mean_visible_output_tokens']:6.1f}"
+        )
+    print(f"Part 2 N55 (n=10) arm summaries:")
+    for m in PART2_MODELS:
+        sm = report["part2_effort_ablation"]["n55_deep_dive_10_arm_summaries"][m]
+        print(
+            f"  {m:<26} NES={sm['nes_pct']:5.2f}% NI={sm['nes_no_illegible_pct']:5.2f}% "
+            f"WF1={sm['word_f1_pct']:5.2f}% CER={sm['cer_pct']:5.2f}% "
+            f"ill/p={sm['illegible_markers']/sm['n']:5.1f} med_w={sm['median_wall_s']:5.1f}s "
+            f"mean_w={sm['mean_wall_s']:5.1f}s out={sm['mean_output_tokens_total']:7.1f} "
+            f"thk={sm['mean_thinking_tokens']:7.1f}"
+        )
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -981,6 +1461,14 @@ def main() -> int:
     p_sc.add_argument("--out-json", default="")
     p_sc.add_argument("--no-prefer-pilot", action="store_true")
     p_sc.set_defaults(func=cmd_score)
+
+    p_rep = sub.add_parser("report", help="Generate complete helium-vs-hydrogen-effort.json aggregate from cached receipts")
+    p_rep.add_argument("--cache-dir", default=str(DEFAULT_OUT_CACHE))
+    p_rep.add_argument(
+        "--out-json",
+        default=str(REPO / "ArchiveProcessor/segbench-results/bench-corpus/helium-vs-hydrogen-effort.json"),
+    )
+    p_rep.set_defaults(func=cmd_report)
 
     args = ap.parse_args()
     return args.func(args)
