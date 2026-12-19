@@ -25,6 +25,7 @@ struct SettingsAdvancedTab: View {
     @AppStorage(DefaultsKeys.gatewayLocalModel) private var gatewayLocalModel = false
     @AppStorage(DefaultsKeys.gatewayLocalEscalates) private var gatewayLocalEscalates = false
     @AppStorage(DefaultsKeys.gatewayManagedModel) private var gatewayManagedModel = ""
+    @AppStorage(DefaultsKeys.localAgentTool) private var localAgentTool: LocalAgentTool = .claude
     @AppStorage(DefaultsKeys.localAgentBinaryPath) private var localAgentBinaryPath = ""
     @AppStorage(DefaultsKeys.localAgentModel) private var localAgentModel = ""
     @AppStorage(DefaultsKeys.customOCRPrompt) private var customOCRPrompt = ""
@@ -353,6 +354,12 @@ struct SettingsAdvancedTab: View {
                 SettingsField("CLI model") {
                     TextField("CLI model", text: $localAgentModel, prompt: Text("Optional — the CLI's default if blank"))
                 }
+                if localAgentTool == .gemini {
+                    Text(LocalAgentSpec.geminiModelGuidance)
+                        .font(.caption2).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("ap.settings.cli.geminiModelGuidance")
+                }
             }
 
             FormDisclosure(title: "Local segmenter server", identifier: "ap.settings.localSegmenter.disclosure",
@@ -453,6 +460,12 @@ struct SettingsAdvancedTab: View {
             if !selectedModel.supportsThinking {
                 Text("The Reader's model has no thinking level; this applies to the models that support it.")
                     .font(.caption2).foregroundStyle(.secondary)
+            } else {
+                Text(LocalAgentSpec.geminiThinkingGuidance)
+                    .font(.caption2)
+                    .foregroundStyle(selectedThinking == .high ? .orange : .secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ap.settings.thinkingGuidance")
             }
             cascadeRows
             FormDisclosure(title: "Apple Vision tuning", identifier: "ap.settings.visionTuning.disclosure",

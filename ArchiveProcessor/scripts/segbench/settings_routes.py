@@ -98,6 +98,7 @@ PAIRS = "ArchiveProcessor/segbench-results/ocr-pair-matrix.json"
 GPT_IMAGE_SWEEP = "ArchiveProcessor/segbench-results/model-sweep-owner-chatgpt.json"
 GPT_OCR_COMPARE = "ArchiveProcessor/segbench-results/gpt-ocr-astra-terra.json"
 HAR = "ArchiveProcessor/segbench-results/hydrogen-app-request-96.json"   # W46.p22-hydrogen-shipped-routes
+HEAR = "ArchiveProcessor/segbench-results/helium-app-request-96.json"    # W52.bench-helium-policy-and-parity
 
 
 def src(f, route, attr, val):
@@ -475,7 +476,34 @@ def reading_rows():
             ["Read through agy on the Google subscription with the app's OCR request, upload size and parser (hydrogen-app-request-96.md).",
              "96 only: no public reading with the app's request.",
              "The 96's truth was drafted by Gemini 3.8 Flash, a relative of the scored model (OCR-1; the report's measurement card).",
-             "The Setup Wizard pins `--model gemini-4-hydrogen-low` so the reader matches this measurement."],
+             "The Setup Wizard pins `--model gemini-4-hydrogen-low` on agy for Hebrew, multi-column tabular handwriting, and hard low-resource non-Latin scripts."],
+            conditions=("setup preview only",))
+    # W52.proc-gemini-helium-language-routing: Helium Low through `agy` with the app's OCR request, measured on the
+    # owner's 96 by W52.bench-helium-policy-and-parity (tie vs hydrogen-app, p=0.214; ~2.5-3.5x less weekly quota).
+    if resolve(HEAR):
+        hear = load(HEAR)
+        truth = "owner-96 (drafted by Gemini 3.8 Flash, a relative of the scored model)"
+
+        def hear_figure(row, attribute):
+            value = r2(row["helium_app"]["nes_answered"] * 100)
+            return {"value": value, "n": row["helium_app"]["pages"], "answered": row["helium_app"]["answered"],
+                    "strict": r2(row["helium_app"]["nes_all"] * 100), "truth": truth,
+                    "source": src(HEAR, "gemini-helium-app", attribute, value)}
+
+        F = {"overall": hear_figure(hear["all96"], "all96.helium_app.nes_answered"),
+             "hands16": hear_figure(hear["hands16"], "hands16.helium_app.nes_answered")}
+        for kind, row in hear["by_kind"].items():
+            F[kind] = hear_figure(row, f"by_kind.{kind}.helium_app.nes_answered")
+        seconds = r2(hear["median_seconds"]["helium_app"])
+        add("gemini-helium-app", "Gemini Helium, Low (Antigravity CLI on your Google plan)", "plan", None, "measured",
+            {"plan": ["gemini-cli"]}, F, None,
+            {"per_unit_s": seconds, "measured": True,
+             "measured_on": "agy, median wall a page over the owner's 96, the CLI's own preamble included",
+             "source": src(HEAR, "gemini-helium-app", "median_seconds.helium_app", seconds)}, None,
+            ["Read through agy on the Google subscription with the app's OCR request, upload size and parser (helium-app-request-96.md).",
+             "96 only: no public reading with the app's request.",
+             "The 96's truth was drafted by Gemini 3.8 Flash, a relative of the scored model (OCR-1; the report's measurement card).",
+             "The Setup Wizard pins `--model gemini-helium-low` on agy by default, routing Hebrew, multi-column tabular handwriting, and hard low-resource non-Latin scripts to `gemini-4-hydrogen-low`."],
             conditions=("setup preview only",))
 
     # ---- cluster (R7)
@@ -1050,7 +1078,8 @@ APP_ALLOW = {
     ("reading", "qwen3.5-9b-mlx4"), ("reading", "qwen3-vl-8b-mlx4"),                       # LocalModelRoute picks
     ("reading", "lightonocr-3-4b-mlx8"),                 # a model on this Mac behind the gateway field; ReadQualityDisagreement
     ("reading", "gemini3.7-flash-gw"),                                                     # the remote gateway
-    ("reading", "gpt-6.2-astra-chatgpt"), ("reading", "gemini4-hydrogen-app"),              # SetupReader subscription estimates
+    ("reading", "gpt-6.2-astra-chatgpt"), ("reading", "gemini4-hydrogen-app"),
+    ("reading", "gemini-helium-app"),                                                      # SetupReader subscription estimates
     ("reading", "casc-1-fail"), ("reading", "casc-2-fail"), ("reading", "casc-5-fail"),    # OCRCascade, failure trigger
     ("dating", "gemini3.7-flash-oneshot-vision"), ("dating", "gemini3.7-flash-trace-neigh"),
     ("dating", "gemini3.7-flash-image"), ("dating", "gemini3.7-flash-route"),              # DateRoute's measured route

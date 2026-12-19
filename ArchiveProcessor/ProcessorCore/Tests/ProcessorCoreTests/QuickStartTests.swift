@@ -3,9 +3,43 @@ import XCTest
 
 final class QuickStartTests: XCTestCase {
     private func writing(_ languages: [String] = [], year: Double? = nil, kurrent: Bool = false,
-                         fraktur: Bool = false, vertical: Bool = false, nonLatin: Bool = false) -> WritingProfile {
+                         fraktur: Bool = false, vertical: Bool = false, nonLatin: Bool = false,
+                         scripts: Set<String> = []) -> WritingProfile {
         WritingProfile(languages: languages, midpoint: year, kurrent: kurrent, fraktur: fraktur,
-                       vertical: vertical, nonLatin: nonLatin)
+                       vertical: vertical, nonLatin: nonLatin, scripts: scripts)
+    }
+
+    func testGeminiSubscriptionLanguageAndScriptRouting() {
+        // Default / modern Latin / East-SE Asian / well-resourced print -> Helium Low
+        XCTAssertEqual(writing().geminiSubscriptionRoute(), .helium)
+        XCTAssertEqual(writing(["en"]).geminiSubscriptionRoute(mix: ["handwritten": 16, "printed": 28, "typewritten": 50]), .helium)
+        XCTAssertEqual(writing(["ja"], vertical: true, nonLatin: true, scripts: ["japanese"]).geminiSubscriptionRoute(), .helium)
+        XCTAssertEqual(writing(["zh"], nonLatin: true, scripts: ["chinese"]).geminiSubscriptionRoute(), .helium)
+        XCTAssertEqual(writing(["my"], nonLatin: true, scripts: ["Mymr"]).geminiSubscriptionRoute(), .helium)
+        XCTAssertEqual(writing(["ru"], nonLatin: true, scripts: ["cyrillic"]).geminiSubscriptionRoute(), .helium)
+        XCTAssertEqual(writing(["en"]).geminiSubscriptionRoute(mix: ["forms": 100]), .helium)
+
+        // Hebrew (by language, script, or stratum) -> Hydrogen Low
+        XCTAssertEqual(writing(["he"]).geminiSubscriptionRoute(), .hydrogen)
+        XCTAssertEqual(writing(["yi"]).geminiSubscriptionRoute(), .hydrogen)
+        XCTAssertEqual(writing(nonLatin: true, scripts: ["hebrew"]).geminiSubscriptionRoute(), .hydrogen)
+        XCTAssertEqual(writing().geminiSubscriptionRoute(strata: ["N4": 50]), .hydrogen)
+
+        // Multi-column tabular handwriting -> Hydrogen Low
+        XCTAssertEqual(writing(["en"]).geminiSubscriptionRoute(mix: ["registers": 50, "printed": 50]), .hydrogen)
+        XCTAssertEqual(writing(["en"]).geminiSubscriptionRoute(mix: ["forms": 50, "handwritten": 50]), .hydrogen)
+        XCTAssertEqual(writing(["en"]).geminiSubscriptionRoute(mix: ["forms": 40, "mixed": 60]), .hydrogen)
+
+        // Hard low-resource non-Latin scripts -> Hydrogen Low
+        XCTAssertEqual(writing(["am"]).geminiSubscriptionRoute(), .hydrogen)
+        XCTAssertEqual(writing(["chr"]).geminiSubscriptionRoute(), .hydrogen)
+        XCTAssertEqual(writing(["hy"]).geminiSubscriptionRoute(), .hydrogen)
+        XCTAssertEqual(writing(nonLatin: true, scripts: ["Ethi"]).geminiSubscriptionRoute(), .hydrogen)
+        XCTAssertEqual(writing(nonLatin: true, scripts: ["Cher"]).geminiSubscriptionRoute(), .hydrogen)
+        XCTAssertEqual(writing(nonLatin: true, scripts: ["Tibt"]).geminiSubscriptionRoute(), .hydrogen)
+        XCTAssertEqual(writing(nonLatin: true, scripts: ["otherHistorical"]).geminiSubscriptionRoute(), .hydrogen)
+
+        XCTAssertEqual(WritingProfile.GeminiSubscriptionRoute.paidAPIDefaultModelID, "gemini-4-hydrogen")
     }
 
     func testHistoricalSamplesAndReaderPriority() {

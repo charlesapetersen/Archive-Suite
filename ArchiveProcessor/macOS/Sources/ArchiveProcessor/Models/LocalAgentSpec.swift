@@ -16,6 +16,14 @@ struct LocalAgentSpec: Identifiable, Sendable {
         tool == .claude ? "If Claude Code uses an API key, it bills that key." : nil
     }
 
+    /// Concise model and thinking-effort guidance for Antigravity CLI (`agy`) (`W52.proc-gemini-helium-language-routing`).
+    static let geminiModelGuidance =
+        "Gemini models on Antigravity CLI: use gemini-helium-low (default) for clean print, typescripts, modern archives, and East/SE Asian print (lowest weekly quota); gemini-4-hydrogen-low for Hebrew, multi-column tabular handwriting, and hard low-resource non-Latin scripts; Medium (gemini-4-hydrogen-medium or gemini-helium-medium) for hard paleography only. Avoid High thinking — it uses ~33–35× output tokens, runs 6–13× slower, and lowers strict accuracy on most hard scripts."
+
+    /// Concise thinking-effort guidance for Settings › Advanced (`W52.proc-gemini-helium-language-routing`).
+    static let geminiThinkingGuidance =
+        "Keep Low as the default. Avoid High thinking on Gemini (~33–35× output tokens, 6–13× slower, lower strict accuracy on most hard scripts). For hard paleography on Antigravity CLI, use Medium (gemini-4-hydrogen-medium or gemini-helium-medium)."
+
     // MARK: - Specs
 
     static let claude = LocalAgentSpec(

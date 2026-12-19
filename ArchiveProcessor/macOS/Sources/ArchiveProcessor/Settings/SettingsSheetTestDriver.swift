@@ -308,15 +308,53 @@ enum SettingsSheetTestDriver {
               estimates.count == 3 && abs((generic?.candidate.value ?? 0) - meanScore) < 0.001)
         check("Codex and Gemini remain feasible with a 50% limit and supply distinct model estimates",
               estimates.allSatisfy { $0.withinLimits && $0.roughWeeklyUse }
-                && Set(estimates.compactMap(\.modelID)) == ["claude-sonnet-5-5", "gpt-6.2-astra", "gemini-4-hydrogen-low"]
+                && Set(estimates.compactMap(\.modelID)) == ["claude-sonnet-5-5", "gpt-6.2-astra", "gemini-helium-low"]
                 && plan(.subscription, tool: .codex)?.weeklyPercent != plan(.subscription, tool: .gemini)?.weeklyPercent)
-        // W46.p24-wizard-estimate-receipts: the Gemini estimate is the app's request measured through agy, its model an
-        // `agy models` id, and every uncalibrated weekly share says its allowance is assumed.
+        // W52.proc-gemini-helium-language-routing: default modern Latin/English routes agy to measured gemini-helium-app,
+        // while Hebrew, multi-column tabular handwriting, and hard low-resource non-Latin route to gemini4-hydrogen-app;
+        // Gemini is never a fixed Setup Wizard default (`SetupReader().tool == .claude`), and refusal fallback stays on both.
         let gemini = plan(.subscription, tool: .gemini)
-        check("The Antigravity estimate reads the measured agy app-request row",
-              gemini?.candidate.route.id == "gemini4-hydrogen-app"
+        check("The Antigravity default estimate reads the measured gemini-helium-app row on modern Latin/English",
+              gemini?.candidate.route.id == "gemini-helium-app"
+                && gemini?.modelID == "gemini-helium-low"
+                && table.stage("reading")?.route("gemini-helium-app")?.needs.plan == ["gemini-cli"]
                 && table.stage("reading")?.route("gemini4-hydrogen-app")?.needs.plan == ["gemini-cli"]
                 && table.stage("reading")?.route("gemini3.5-flash")?.needs.plan.isEmpty == true)
+        var hebrewInterview = CollectionInterviewAnswers()
+        hebrewInterview.toggleLanguage("he")
+        let geminiHebrew = SetupReader.suggestion(table: table, resources: noAccounts, answers: subscriptionBatch,
+                                                  profile: hebrewInterview.writingProfile, available: [], localOnly: false,
+                                                  mode: .subscription, tool: .gemini)
+        var tabularBatch = subscriptionBatch
+        tabularBatch.mix = ["registers": 50, "handwritten": 50]
+        let geminiTabular = SetupReader.suggestion(table: table, resources: noAccounts, answers: tabularBatch,
+                                                   profile: profile, available: [], localOnly: false,
+                                                   mode: .subscription, tool: .gemini)
+        var ethiopicInterview = CollectionInterviewAnswers()
+        ethiopicInterview.toggleLanguage("am")
+        let geminiEthiopic = SetupReader.suggestion(table: table, resources: noAccounts, answers: subscriptionBatch,
+                                                    profile: ethiopicInterview.writingProfile, available: [], localOnly: false,
+                                                    mode: .subscription, tool: .gemini)
+        var japaneseInterview = CollectionInterviewAnswers()
+        japaneseInterview.toggleLanguage("ja")
+        let geminiJapanese = SetupReader.suggestion(table: table, resources: noAccounts, answers: subscriptionBatch,
+                                                    profile: japaneseInterview.writingProfile, available: [], localOnly: false,
+                                                    mode: .subscription, tool: .gemini)
+        check("Gemini subscription routing switches to Hydrogen on Hebrew, tabular handwriting, and low-resource non-Latin",
+              geminiHebrew?.candidate.route.id == "gemini4-hydrogen-app" && geminiHebrew?.modelID == "gemini-4-hydrogen-low"
+                && geminiTabular?.candidate.route.id == "gemini4-hydrogen-app" && geminiTabular?.modelID == "gemini-4-hydrogen-low"
+                && geminiEthiopic?.candidate.route.id == "gemini4-hydrogen-app" && geminiEthiopic?.modelID == "gemini-4-hydrogen-low"
+                && geminiJapanese?.candidate.route.id == "gemini-helium-app" && geminiJapanese?.modelID == "gemini-helium-low")
+        let refusedResult = OCRResult(text: nil, classification: nil, errorMessage: "copyright refusal",
+                                      errorCode: LocalAgentVerification.recitationCode)
+        check("OCRRefusalFallback stays active for both Helium Low and Hydrogen Low on agy, and Gemini is not a fixed default",
+              OCRRefusalFallback.isAgentRefusal(refusedResult, agent: LocalAgentConfig(tool: .gemini, modelOverride: "gemini-helium-low"))
+                && OCRRefusalFallback.isAgentRefusal(refusedResult, agent: LocalAgentConfig(tool: .gemini, modelOverride: "gemini-4-hydrogen-low"))
+                && SetupReader().tool == .claude
+                && LocalAgentSpec.geminiModelGuidance.contains("gemini-helium-low")
+                && LocalAgentSpec.geminiModelGuidance.contains("gemini-4-hydrogen-low")
+                && LocalAgentSpec.geminiModelGuidance.contains("Medium")
+                && LocalAgentSpec.geminiModelGuidance.contains("Avoid High"))
         check("Uncalibrated weekly shares are labelled as resting on an assumed allowance",
               estimates.allSatisfy { $0.figures.contains("% weekly (assumed allowance)") && $0.figures.contains("roughly ") }
                 && generic?.figures.contains("(assumed allowance)") == true

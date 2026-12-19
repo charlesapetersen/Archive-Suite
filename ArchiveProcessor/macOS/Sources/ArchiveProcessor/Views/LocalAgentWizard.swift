@@ -110,6 +110,12 @@ struct LocalAgentStep: View {
                 .textFieldStyle(.roundedBorder)
             TextField("Model (optional — CLI default if blank)", text: $model)
                 .textFieldStyle(.roundedBorder)
+            if spec.tool == .gemini {
+                Text(LocalAgentSpec.geminiModelGuidance)
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ap.localAgentWizard.geminiModelGuidance")
+            }
 
             Button { detectAndVerify() } label: {
                 if checking { ProgressView().controlSize(.small) } else { Text("Detect & Verify") }

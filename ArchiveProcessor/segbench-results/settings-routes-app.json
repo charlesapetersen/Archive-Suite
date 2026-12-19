@@ -1,6 +1,6 @@
 {
  "version": 1,
- "built": "2026-12-17",
+ "built": "2026-12-19",
  "item": "W46.settings-routes-table",
  "method": "ArchiveProcessor/scripts/segbench/settings_routes.py",
  "schema": "execution-plans/processing-review/13-stage-rules/00-index.md §The table schema",
@@ -4491,7 +4491,129 @@
       "Read through agy on the Google subscription with the app's OCR request, upload size and parser (hydrogen-app-request-96.md).",
       "96 only: no public reading with the app's request.",
       "The 96's truth was drafted by Gemini 3.8 Flash, a relative of the scored model (OCR-1; the report's measurement card).",
-      "The Setup Wizard pins `--model gemini-4-hydrogen-low` so the reader matches this measurement."
+      "The Setup Wizard pins `--model gemini-4-hydrogen-low` on agy for Hebrew, multi-column tabular handwriting, and hard low-resource non-Latin scripts."
+     ],
+     "kind_rules": [],
+     "fallback": null,
+     "conditions": [
+      "setup preview only"
+     ]
+    },
+    {
+     "id": "gemini-helium-app",
+     "name": "Gemini Helium, Low (Antigravity CLI on your Google plan)",
+     "family": "plan",
+     "app_route": null,
+     "status": "measured",
+     "needs": {
+      "key": [],
+      "plan": [
+       "gemini-cli"
+      ],
+      "cluster": false,
+      "gpus": null,
+      "mac": false,
+      "mac_gb": null,
+      "built_in": false
+     },
+     "figures": {
+      "overall": {
+       "value": 95.96,
+       "n": 96,
+       "answered": 96,
+       "strict": 95.96,
+       "truth": "owner-96 (drafted by Gemini 3.8 Flash, a relative of the scored model)",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/helium-app-request-96.json",
+        "route": "gemini-helium-app",
+        "attribute": "all96.helium_app.nes_answered",
+        "value": "95.96"
+       }
+      },
+      "hands16": {
+       "value": 95.78,
+       "n": 16,
+       "answered": 16,
+       "strict": 95.78,
+       "truth": "owner-96 (drafted by Gemini 3.8 Flash, a relative of the scored model)",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/helium-app-request-96.json",
+        "route": "gemini-helium-app",
+        "attribute": "hands16.helium_app.nes_answered",
+        "value": "95.78"
+       }
+      },
+      "handwritten": {
+       "value": 95.78,
+       "n": 16,
+       "answered": 16,
+       "strict": 95.78,
+       "truth": "owner-96 (drafted by Gemini 3.8 Flash, a relative of the scored model)",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/helium-app-request-96.json",
+        "route": "gemini-helium-app",
+        "attribute": "by_kind.handwritten.helium_app.nes_answered",
+        "value": "95.78"
+       }
+      },
+      "mixed": {
+       "value": 71.33,
+       "n": 2,
+       "answered": 2,
+       "strict": 71.33,
+       "truth": "owner-96 (drafted by Gemini 3.8 Flash, a relative of the scored model)",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/helium-app-request-96.json",
+        "route": "gemini-helium-app",
+        "attribute": "by_kind.mixed.helium_app.nes_answered",
+        "value": "71.33"
+       }
+      },
+      "printed": {
+       "value": 95.24,
+       "n": 28,
+       "answered": 28,
+       "strict": 95.24,
+       "truth": "owner-96 (drafted by Gemini 3.8 Flash, a relative of the scored model)",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/helium-app-request-96.json",
+        "route": "gemini-helium-app",
+        "attribute": "by_kind.printed.helium_app.nes_answered",
+        "value": "95.24"
+       }
+      },
+      "typewritten": {
+       "value": 97.41,
+       "n": 50,
+       "answered": 50,
+       "strict": 97.41,
+       "truth": "owner-96 (drafted by Gemini 3.8 Flash, a relative of the scored model)",
+       "source": {
+        "file": "ArchiveProcessor/segbench-results/helium-app-request-96.json",
+        "route": "gemini-helium-app",
+        "attribute": "by_kind.typewritten.helium_app.nes_answered",
+        "value": "97.41"
+       }
+      }
+     },
+     "cost": null,
+     "time": {
+      "per_unit_s": 29.71,
+      "measured": true,
+      "measured_on": "agy, median wall a page over the owner's 96, the CLI's own preamble included",
+      "source": {
+       "file": "ArchiveProcessor/segbench-results/helium-app-request-96.json",
+       "route": "gemini-helium-app",
+       "attribute": "median_seconds.helium_app",
+       "value": "29.71"
+      }
+     },
+     "memory": null,
+     "caveats": [
+      "Read through agy on the Google subscription with the app's OCR request, upload size and parser (helium-app-request-96.md).",
+      "96 only: no public reading with the app's request.",
+      "The 96's truth was drafted by Gemini 3.8 Flash, a relative of the scored model (OCR-1; the report's measurement card).",
+      "The Setup Wizard pins `--model gemini-helium-low` on agy by default, routing Hebrew, multi-column tabular handwriting, and hard low-resource non-Latin scripts to `gemini-4-hydrogen-low`."
      ],
      "kind_rules": [],
      "fallback": null,

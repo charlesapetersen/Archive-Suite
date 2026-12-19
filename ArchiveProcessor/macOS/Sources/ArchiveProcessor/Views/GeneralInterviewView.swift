@@ -128,13 +128,17 @@ struct SetupReader {
         }
     }
 
-    private static func subscriptionRoute(_ tool: LocalAgentTool) -> (route: String, model: String) {
+    private static func subscriptionRoute(_ tool: LocalAgentTool, profile: WritingProfile,
+                                          answers: SettingsAnswers) -> (route: String, model: String) {
         switch tool {
-        case .claude: ("claude-sonnet5.5", "claude-sonnet-5-5")
-        case .codex: ("gpt-6.2-astra-chatgpt", "gpt-6.2-astra")
-        // The route measured through `agy` with the app's request (hydrogen-app-request-96.md). Its model is saved as the
-        // CLI's `--model`, so it must be an `agy models` id: `agy` refuses an API id such as gemini-3.5-flash.
-        case .gemini: ("gemini4-hydrogen-app", "gemini-4-hydrogen-low")
+        case .claude: return ("claude-sonnet5.5", "claude-sonnet-5-5")
+        case .codex: return ("gpt-6.2-astra-chatgpt", "gpt-6.2-astra")
+        // Routes measured through `agy` with the app's request (`helium-app-request-96.md`, `hydrogen-app-request-96.md`).
+        // The model is saved as the CLI's `--model` (`agy models` id): Hebrew, tabular handwriting, and hard low-resource
+        // non-Latin scripts route to `gemini-4-hydrogen-low`; otherwise default to `gemini-helium-low`.
+        case .gemini:
+            let pick = profile.geminiSubscriptionRoute(mix: answers.mix, strata: answers.strata)
+            return (pick.routeID, pick.modelID)
         }
     }
 
@@ -151,7 +155,8 @@ struct SetupReader {
     }
 
     private static func subscriptionSuggestion(table: SettingsRouteTable, resources inputResources: SettingsResources,
-                                               answers input: SettingsAnswers, state: SettingsSolver.SolveState,
+                                               answers input: SettingsAnswers, profile: WritingProfile,
+                                               state: SettingsSolver.SolveState,
                                                tool: LocalAgentTool?, timing: SetupProcessEstimate) -> Suggestion? {
         let tier = input.subscriptionTier ?? .low
         var answers = input
@@ -162,7 +167,7 @@ struct SetupReader {
         let pages = Double(answers.pages)
         let tools = tool.map { [$0] } ?? LocalAgentSpec.onboardable.map(\.tool)
         let estimates = tools.compactMap { tool -> Suggestion? in
-            let spec = subscriptionRoute(tool)
+            let spec = subscriptionRoute(tool, profile: profile, answers: answers)
             guard let route = table.stage("reading")?.route(spec.route), !route.lowerScoring,
                   let seconds = route.secondsPerUnit, seconds > 0,
                   let score = readingScore(route, answers: answers) else { return nil }
@@ -216,13 +221,13 @@ struct SetupReader {
         let state = SettingsSolver.SolveState(ceiling: answers.ceilingUSD ?? .infinity,
                                              hours: answers.hours, weeklyPlanLimit: input.weeklyPlanLimit ?? .infinity)
         if requested == .subscription {
-            return subscriptionSuggestion(table: table, resources: resources, answers: answers, state: state,
-                                          tool: tool, timing: timing).map { [$0] } ?? []
+            return subscriptionSuggestion(table: table, resources: resources, answers: answers, profile: profile,
+                                          state: state, tool: tool, timing: timing).map { [$0] } ?? []
         }
         let previewPlan = answers.subscriptionTier != nil || answers.weeklyPlanLimit != nil || !resources.plans.isEmpty
         let proxy = requested == nil && previewPlan
-            ? subscriptionSuggestion(table: table, resources: resources, answers: answers, state: state,
-                                     tool: nil, timing: timing) : nil
+            ? subscriptionSuggestion(table: table, resources: resources, answers: answers, profile: profile,
+                                     state: state, tool: nil, timing: timing) : nil
         var resources = resources
         resources.plans.removeAll()
         if requested == .cloudAPI {
@@ -480,6 +485,12 @@ struct SetupReaderChoices: View {
                 if weeklyPlanLimit != nil {
                     Text("The weekly budget guides recommendations. Check available usage before running the batch.")
                         .font(.callout)
+                }
+                if reader.tool == .gemini {
+                    Text(LocalAgentSpec.geminiModelGuidance)
+                        .font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("ap.quickStart.geminiModelGuidance")
                 }
                 Button("Set up \(reader.tool.displayName)…") { showSubscription = true }
                     .accessibilityIdentifier("ap.quickStart.subscriptionSetup")

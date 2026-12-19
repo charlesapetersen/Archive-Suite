@@ -82,6 +82,12 @@ struct SettingsSubscriptionsTab: View {
             Text("The CLI uses its own sign-in. You can override its path and model in Settings › Advanced.")
                 .font(.caption2).foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
+            if localAgentTool == .gemini {
+                Text(LocalAgentSpec.geminiModelGuidance)
+                    .font(.caption2).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("ap.settings.geminiModelGuidance")
+            }
         }
     }
 

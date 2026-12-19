@@ -1,6 +1,6 @@
 {
- "built": "2026-12-14",
- "table_built": "2026-12-14",
+ "built": "2026-12-19",
+ "table_built": "2026-12-19",
  "noise": {
   "ocr_tie": "a paired gap under the practical floor of 0.5 NES points, the same for cloud, plan, cluster and Mac routes, every kind and both sets (owner, 2026-11-24, W49.proc-pipeline-prune-ok 4: practical floor only; the paired 95% interval is shown and makes no tie, so an underpowered interval never hands a pick to the weaker route; it replaced the 2026-11-11 rerun-range floors, hosted 0.49, local greedy 0.00); each pair's entry in ocr-pair-matrix.json, per kind, hands16 and L1-L3",
   "seg_rerun_pages_exact_points": "a paired gap of test-box pages exact under the practical floor of 2.0 points (owner, 2026-11-24, W49.proc-pipeline-prune-ok 4: practical floor only); the paired 95% interval, the two routes compared page by page on the same windows (offset 0) and the truth's documents resampled, is shown in each pair's entry (seg-pair-ties.json) and makes no tie. It replaced the interval holding 0 (2026-11-17, W46.seg-truth-audit)",
@@ -1554,6 +1554,94 @@
     ]
    },
    "hands16": null,
+   "public895": null,
+   "public_n": null
+  },
+  {
+   "id": "gemini4-hydrogen-app",
+   "name": "Gemini 4 Hydrogen, Low (Antigravity CLI on your Google plan)",
+   "family": "plan",
+   "needs": {
+    "plan": [
+     "gemini-cli"
+    ]
+   },
+   "usd_1000": 0.0,
+   "usd_1000_batch": null,
+   "s_page": 11.47,
+   "s_est": false,
+   "peak_gb": 0,
+   "note": "Read through agy on the Google subscription with the app's OCR request, upload size and parser (hydrogen-app-request-96.md).; 96 only: no public reading with the app's request.",
+   "source": "settings-routes.json, stage reading, row gemini4-hydrogen-app",
+   "nes": {
+    "typewritten": 97.45,
+    "printed": 96.26,
+    "handwritten": 95.42,
+    "overall": 96.26
+   },
+   "n": {
+    "typewritten": [
+     50,
+     50
+    ],
+    "printed": [
+     28,
+     28
+    ],
+    "handwritten": [
+     16,
+     16
+    ],
+    "overall": [
+     96,
+     96
+    ]
+   },
+   "hands16": 95.42,
+   "public895": null,
+   "public_n": null
+  },
+  {
+   "id": "gemini-helium-app",
+   "name": "Gemini Helium, Low (Antigravity CLI on your Google plan)",
+   "family": "plan",
+   "needs": {
+    "plan": [
+     "gemini-cli"
+    ]
+   },
+   "usd_1000": 0.0,
+   "usd_1000_batch": null,
+   "s_page": 29.71,
+   "s_est": false,
+   "peak_gb": 0,
+   "note": "Read through agy on the Google subscription with the app's OCR request, upload size and parser (helium-app-request-96.md).; 96 only: no public reading with the app's request.",
+   "source": "settings-routes.json, stage reading, row gemini-helium-app",
+   "nes": {
+    "typewritten": 97.41,
+    "printed": 95.24,
+    "handwritten": 95.78,
+    "overall": 95.96
+   },
+   "n": {
+    "typewritten": [
+     50,
+     50
+    ],
+    "printed": [
+     28,
+     28
+    ],
+    "handwritten": [
+     16,
+     16
+    ],
+    "overall": [
+     96,
+     96
+    ]
+   },
+   "hands16": 95.78,
    "public895": null,
    "public_n": null
   },

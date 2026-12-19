@@ -663,7 +663,8 @@ struct CollectionInterviewAnswers: Equatable, Sendable {
     var writingProfile: WritingProfile {
         WritingProfile(languages: languages, midpoint: periodMiddle, kurrent: latinForms.contains(.kurrent),
                        fraktur: latinForms.contains(.fraktur), vertical: verticalText,
-                       nonLatin: scriptShares.values.contains { $0 > 0 })
+                       nonLatin: scriptShares.values.contains { $0 > 0 },
+                       scripts: Set(scriptShares.compactMap { $0.value > 0 ? $0.key.rawValue : nil }))
     }
 
     /// Document-kind shares before pages are allocated to script-specific test sets.

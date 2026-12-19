@@ -148,7 +148,7 @@ enum SettingsAdvanced {
         Group("place-hand", "Place handwritten text on the page image", layered: [.placeHandOnImage],
               why: "about 7.5 seconds a handwritten page and up to 8.5 GB of memory, for a layer kept on 9 of 20 test pages"),
         Group("thinking", "Thinking level", keys: [DefaultsKeys.selectedThinking],
-              why: "no measured figure compares Low thinking with High"),
+              why: "Low is the default; on Gemini, High burns ~33–35× output tokens and 6–13× wall time while lowering strict accuracy on most hard scripts"),
         Group("cascade", "Escalate failed pages", keys: [DefaultsKeys.ocrCascadeRoute, DefaultsKeys.ocrCascadeOnDisagreement],
               why: "a second paid model for the pages the first one fails"),
         Group("vision-tuning", "Apple Vision tuning",
