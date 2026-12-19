@@ -1,0 +1,149 @@
+{
+  "stratum": "L47",
+  "draw_sha256": "fe83f4c4af2c8e9629ac8a8d96047b9e42b99f51644b37f4442378e583f52056",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 389,
+  "anchor_len": 48,
+  "anchor_stride": 20,
+  "metadata_identifier_hits": [],
+  "text_identifier_hits": 86,
+  "text_identifier_samples": [
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00673470"
+    ],
+    [
+      "train-00004-of-00101",
+      "dta",
+      "dta/636751538_page_1"
+    ],
+    [
+      "train-00007-of-00101",
+      "dta",
+      "dta/burckhardt_renaissance_1860_page_5"
+    ],
+    [
+      "train-00012-of-00101",
+      "dta",
+      "dta/hc_1712410_1812_page_4"
+    ],
+    [
+      "train-00012-of-00101",
+      "dta",
+      "dta/hc_210602_1801_page_6"
+    ],
+    [
+      "train-00012-of-00101",
+      "dta",
+      "dta/heeren_staatensystem_1809_page_603"
+    ],
+    [
+      "train-00012-of-00101",
+      "dta",
+      "dta/heeren_staatensystem_1809_page_607"
+    ],
+    [
+      "train-00012-of-00101",
+      "dta",
+      "dta/heeren_staatensystem_1809_page_65"
+    ],
+    [
+      "train-00014-of-00101",
+      "dta",
+      "dta/huebner_staatslexicon_1704_page_162"
+    ],
+    [
+      "train-00019-of-00101",
+      "dta",
+      "dta/nn_conversationslexikon02_1854_page_143"
+    ],
+    [
+      "train-00020-of-00101",
+      "dta",
+      "dta/nn_nrhz049b_1848_page_1"
+    ],
+    [
+      "train-00020-of-00101",
+      "dta",
+      "dta/nn_nrhz056_1848_page_1"
+    ],
+    [
+      "train-00020-of-00101",
+      "dta",
+      "dta/nn_nrhz090_1848_page_3"
+    ],
+    [
+      "train-00020-of-00101",
+      "dta",
+      "dta/nn_nrhz101_1848_page_2"
+    ],
+    [
+      "train-00020-of-00101",
+      "dta",
+      "dta/nn_nrhz238_1849_page_4"
+    ],
+    [
+      "train-00020-of-00101",
+      "dta",
+      "dta/nn_nrhz234_1849_page_3"
+    ],
+    [
+      "train-00020-of-00101",
+      "dta",
+      "dta/nn_nrhz242_1849_page_3"
+    ],
+    [
+      "train-00020-of-00101",
+      "dta",
+      "dta/nn_nrhz254_1849_page_3"
+    ],
+    [
+      "train-00020-of-00101",
+      "dta",
+      "dta/nn_nrhz263_1849_page_4"
+    ],
+    [
+      "train-00020-of-00101",
+      "dta",
+      "dta/nn_nrhz296_1849_page_3"
+    ]
+  ],
+  "passage_hits": [],
+  "passage_hit_count": 0,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [],
+  "intradraw_pairs": 253,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 0,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": false,
+  "heldout_perceptual": {
+    "checked": true,
+    "skipped": false,
+    "dir": "/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52.bench-lang-script-expand-20261214-n20/churro-dev-test"
+  },
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 53820,
+  "heldout_matches": [],
+  "heldout_borderline_count": 0,
+  "heldout_borderline_top": [],
+  "peak_rss_mb": 3106.17,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+  "italian_language_records": 480
+}

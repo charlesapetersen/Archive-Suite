@@ -899,6 +899,15 @@
       "host": "wikisource.org",
       "sha256": "aea88a6ecdf14b704367882d03768a173f648300726728efdfd657a7522351cd",
       "review_evidence": "All 20 secular printed pages (leaves 1–20; 7,043 chars; leaves 21–24 Catechism excluded) of Cherokee Primer (Park Hill: Mission Press, Edwin Archer, Printer, 1854; Yale Beinecke Zc15 C5b 854ch), paired with pinned q3/q4 ProofreadPage revisions on wikisource.org (4 q4 double-validated, 16 q3 proofread, CC BY-SA 4.0) and rendered from Wikimedia Commons File:Cherokee_Primer.djvu (SHA-256 ae64d4b1b9731b4fb42f88d5e62c812d57107016555d6123859f77ee666dacea, publish_image=false). Deterministic extraction with zero residual markup, NFC-normalized; byte-for-byte reproducible (stage-1 == stage-2). Visual spot-check verified pages 1, 2, 5, 16, and 20; single ASCII homoglyph W for printed Cherokee Ꮃ (U+13B3) on page 2 retained verbatim. Full pinned CHURRO-DS cbeaba69 audit (audited as N70 before renumbering to N71; 107 shards / 99,491 rows, 0 Cherokee language records, 1 script_regex record, 46,800 heldout dev/test perceptual pairs, peak RSS 3100.31 MB): 0 metadata hits, 0/230 passage hits, 0/99,491 exact image SHA-256 hits, 0/190 intra-draw matches (0 borderline), 0 manifest duplicates, 0/46,800 heldout matches (4 low-correlation borderline pairs on p03/p05, max corr 0.1319); 5,887 raw text_identifier_hits are unrelated European substring matches on 'primer'."
+    },
+    "L47": {
+      "gt_origin": "external-human-verified",
+      "publisher": "New Norcia Benedictine Mission Archives / Nyingarn Repository (Pietro Ferrara Aboriginal Vocabulary, NewNorcia38c)",
+      "url_field": "item_url",
+      "host": "repository.nyingarn.net",
+      "sha256": "073367ed11e8d1e21611543e27a3d048e6f0a908d55921684dd498aec8f342f4",
+      "review_evidence": "23 clean high-resolution (3197x4806 WebP) pages (NewNorcia38c-4004 through 4043; 11,250 chars, 274–717 chars/page) from the homogeneous Italian–Ngarla vocabulary notebook of Pietro Ferrara (ca. 1864–1868, Pilbara WA, AIATSIS W40), held at New Norcia Benedictine Mission Archives and published via the Nyingarn Repository (OpenAccess, AgreeToTerms). Excluded NewNorcia38c-4001 (untagged English gloss 'pile: to pile up' inside lang='it'), NewNorcia38c-4046+ (separate Italian–Nyungar section in a different hand), and pages carrying tei-unclear/tei-gap/tei-note/tei-del/tei-add, brackets, or '?'. Modern editorial English glosses (<span class='tei-supplied'> and lang='en') stripped by l47_newnorcia_ngarla.py; original 19th-century accents, combining overbars, and orthography preserved verbatim, NFC-normalized. Visual inspection of NewNorcia38c-4006, 4024, 4043 (plus 4001, 4068 and NewNorcia38-1002/38b-3001) confirmed clean diplomatic alignment. Pinned CHURRO-DS cbeaba69 audit clean (107 shards, 99,491 rows, 480 Italian records, 0 metadata identifier hits, 86 generic text hits, 0/389 passage hits, 0/99,491 image-byte hits, 0/253 intra-draw, 0/53,820 heldout perceptual matches, 0 manifest duplicates). Sealed internal evaluation only (publish_image: false, no redistribution, no training).",
+      "publisher_work": "https://repository.nyingarn.net/repository/item/NewNorcia38c"
     }
   },
   "readme_sha256": "5860aef797444c8bc6e939bb7a5c7fa26c5e72122004b9c275dec4534e2e4f51",
@@ -1103,6 +1112,7 @@
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
     "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
     "n70_syriac_onb1.py": "180eb45283676b3fdd5711be4120910fefb80c993d45650b92d0beeb792bb90c",
-    "n71_cherokee_primer.py": "aac20304646a1d5a50beed96ad16f6de0db6d6fbf25e61554ee42c713d8eb16c"
+    "n71_cherokee_primer.py": "aac20304646a1d5a50beed96ad16f6de0db6d6fbf25e61554ee42c713d8eb16c",
+    "l47_newnorcia_ngarla.py": "017c4f7b6fe5ff74dc8c19bfaaed7b256cce7118b35bc6788bb3dc43a25693b0"
   }
 }
