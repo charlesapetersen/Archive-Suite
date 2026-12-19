@@ -873,6 +873,16 @@
       "host": "zenodo.org",
       "sha256": "30c3745fb12bbaa180a2ceddc5a59ad1cab6b0fbfb958a95cbb97ba6e58aafe8",
       "review_evidence": "20 two-page right-to-left microfilm openings (893 lines, 59,630 chars, 1132x800 px) of Sinai Arabic 423 (A.D. 1626, Menologion of Antioch, St. Catherine's Monastery, Mount Sinai, Egypt), drawn from Zenodo 15473122 (DOI 10.5281/zenodo.15473122, CC BY 4.0; Sin423 (17th cent).zip MD5 c27b5ed444d587f27f330dc7684dce85, publish_image=false). Deterministically selected evenly across 160 eligible openings (frame numbers 10..235) out of 239 JPG+PAGE-XML pairs: exact 2 non-empty RTL TextRegions, >=18 lines/page, >=40 lines and >=2,000 chars, 0 PUA, 0 brackets/ASCII punctuation, 0 Latin letters, Arabic letter ratio >=0.999, no bare-digit trailing line. Gold-standard expert-corrected Transkribus/eScriptorium PAGE XML in original-script Arabic Unicode, NFC-normalized; byte-for-byte reproducible (stage-1 == stage-2). Visual alignment spot-checked on openings 0020 and 0120. Full pinned CHURRO-DS cbeaba69 audit (107 shards / 99,491 rows, audited as N68 before renumbering to N69): 0 real Sinai/Agapet/Menologion/Catherine/DiRusso/UCL Arabe metadata hits (543 raw hits are bare '423' or 2 unrelated German lohenstein_ibrahim_1673 hits), 0/2,268 passage hits, 0/99,491 image SHA-256 hits, 0/190 intra-draw matches (9 borderline), 0 manifest duplicates, 0/46,800 heldout dev/test perceptual matches (7 borderline). Exclude Agapet and models trained on Sinai Arabic 423."
+    },
+    "L46": {
+      "gt_origin": "external-human-verified",
+      "track": "depth",
+      "publisher": "FoNDUE-HTR / University of Geneva (Simon Gabay & Christoph Riedo; FONDUE-DE-MSS-18, v1.0)",
+      "url_field": "reference_url",
+      "host": "raw.githubusercontent.com",
+      "sha256": "a7daf50bf96827bef76e9c0adf780efd55cfc9b5b51f997bb5b2a2fa57f776e7",
+      "review_evidence": "40 evenly spaced clean body pages (of 51 qualifying; title P1120111, blanks P1120112/P1120118, and draft-marker pages P1120113/P1120117/P1120138 excluded) from FoNDUE-HTR/FONDUE-DE-MSS-18 (commit ca92a35cca1b, CC BY 2.0 annotations, transcribed by Ch. Riedo and S. Gabay): Ausführlich Musicalisches Protocoll, Luzerner Bibliothek, first half 18th c. (mentions 1725–1726, St. Leodegar in Luzern, St. Gallen). 1,406 lines, 78,125 chars, 33–37 lines/page, 0 PUA codepoints. Visual inspection of 3 pages (P1120114.JPG, P1120140.JPG, P1120167.JPG) confirmed authentic handheld archival photography of German Kurrent handwriting with mixed Latin/Italian Antiqua terms and verso show-through, matching ALTO v4 XML word for word. Pinned CHURRO-DS cbeaba69 audit (107 shards, 99,491 rows, 23,382 German records, 93,600 heldout dev/test perceptual pairs): 0 metadata identifier hits (494 unrelated text hits), 0 passage hits (3,111 anchors), 0 exact image SHA-256 hits, 0 intra-draw matches (780 pairs, 5 borderline), 0 heldout perceptual matches (2 borderline: r=0.4857, 0.0091), 0 manifest duplicates. Exclude FoNDUE-DE-MSS-18-trained Kraken models from scoring on L46.",
+      "publisher_work": "https://github.com/FoNDUE-HTR/FONDUE-DE-MSS-18"
     }
   },
   "readme_sha256": "b4b15ac1d857c167cfc3e9d347848e1f23e81f87d415973143eca6830b98a33d",

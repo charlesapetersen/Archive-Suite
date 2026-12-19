@@ -3455,3 +3455,30 @@ trained on Sinai Arabic 423 (Zenodo 15473122 / Transkribus Agapet suite).
 Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/n69_agapet_sinai.py --zip <Sin423.zip> --download --stage <stage> --stratum N69`.
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-strata-africa-north-sahel-n69-agapet-sinai-freeze.md).
+
+### `L46` — 18th-century German Kurrent manuscript (`FONDUE-DE-MSS-18`, 1st half 18th c.)
+
+**Track 2 (`"track": "depth"`):** `German · 1500_1750 · handwriting` (`publish_image: false`).
+Forty evenly spaced clean body pages (of 51 qualifying) from the first-half 18th-century German Kurrent
+manuscript *Ausführlich Musicalisches Protocoll* (Luzerner Bibliothek; mentions 1725–1726, St. Leodegar in
+Luzern, St. Gallen) in [`FoNDUE-HTR/FONDUE-DE-MSS-18`](https://github.com/FoNDUE-HTR/FONDUE-DE-MSS-18)
+(commit `ca92a35cca1b89851233fbe29483bbea88d6479b`, v1.0, CC BY 2.0 annotations; Christoph Riedo &
+Simon Gabay, University of Geneva).
+
+Title page (`P1120111`), blank pages (`P1120112`, `P1120118`), and 3 pages with draft markers
+(`P1120113`, `P1120117`, `P1120138`) are excluded. **1,406 lines, 78,125 characters** across 40 pages
+(33–37 lines/page, 1,471–2,678 chars/page); canonical draw digest
+`a7daf50bf96827bef76e9c0adf780efd55cfc9b5b51f997bb5b2a2fa57f776e7`
+(`source-pairs.jsonl` sha256 `02f1be825bc327163123960af0488c1a8c36fdcd1756f4c89f2f891de309a01e`).
+Text extracted deterministically from SegmOnto ALTO v4 XML in reading order (skipping
+`QuireMarksZone`/`RunningTitleZone`/`NumberingZone` if tagged), NFC-normalized, NBSP mapped to ASCII space,
+0 PUA codepoints, 0 manual edits.
+
+Pinned CHURRO-DS `cbeaba69` audit (`l46-fondue-de18-churro-audit.json`, 107 shards / 99,491 rows,
+23,382 German records, 93,600 heldout dev/test perceptual pairs, peak RSS `3162.38` MB): **0** metadata
+identifier hits (494 unrelated text hits), **0** passage hits across 3,111 48-char anchors (stride 20),
+**0** exact image-byte hits across 99,491 rows, **0** intra-draw matches across 780 pairs (`5` borderline),
+**0** manifest duplicates, and **0** heldout dev/test perceptual matches (`2` borderline: `r=0.4857`,
+`r=0.0091`). Exclude any `FONDUE-DE-MSS-18`-trained Kraken model from scoring on `L46`.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-depth-l46-fondue-de18-freeze.md).

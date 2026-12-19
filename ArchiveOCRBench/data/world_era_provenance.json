@@ -896,6 +896,13 @@
       "place": "St. Catherine's Monastery, Mount Sinai, Egypt",
       "precision": "provenance",
       "basis": "Twenty two-page right-to-left microfilm openings of Sinai Arabic 423 (A.D. 1626, abbreviated Menologion of Antioch; 893 lines, 59,630 chars) held at St. Catherine's Monastery on Mount Sinai, Egypt, paired with gold-standard expert-corrected PAGE XML transcriptions from the Agapet (Christian Arabic HTR Model) Training Datasets (Habib Ibrahim & Giovanni DiRusso; Zenodo 15473122, DOI 10.5281/zenodo.15473122, CC BY 4.0)."
+    },
+    "L46": {
+      "lon": 8.30635,
+      "lat": 47.05048,
+      "place": "Luzern, Switzerland (Luzerner Bibliothek)",
+      "precision": "provenance",
+      "basis": "Forty full single-page camera scans of the first-half 18th-century German Kurrent manuscript Ausführlich Musicalisches Protocoll held at Luzerner Bibliothek, from FoNDUE-HTR/FONDUE-DE-MSS-18 (CC BY 2.0 annotations; Ch. Riedo & S. Gabay). Pinned to Luzern, Switzerland (GeoNames 2659811)."
     }
   }
 }

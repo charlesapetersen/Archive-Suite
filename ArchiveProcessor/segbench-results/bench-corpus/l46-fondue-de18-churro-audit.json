@@ -1,0 +1,168 @@
+{
+  "stratum": "L46",
+  "draw_sha256": "a7daf50bf96827bef76e9c0adf780efd55cfc9b5b51f997bb5b2a2fa57f776e7",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 3111,
+  "anchor_len": 48,
+  "anchor_stride": 20,
+  "metadata_identifier_hits": [],
+  "text_identifier_hits": 494,
+  "text_identifier_samples": [
+    [
+      "dev-00000-of-00003",
+      "konzils",
+      "konzils/1795-96-00000001"
+    ],
+    [
+      "dev-00001-of-00003",
+      "fcr",
+      "fcr/Keski-Pohja_1850-1850_17"
+    ],
+    [
+      "dev-00001-of-00003",
+      "fcr",
+      "fcr/Juvan_1862-1865_29"
+    ],
+    [
+      "test-00001-of-00003",
+      "fcr",
+      "fcr/Keski-Pohja_1850-1850_28"
+    ],
+    [
+      "test-00001-of-00003",
+      "fcr",
+      "fcr/Lappeen_1851-1865_12"
+    ],
+    [
+      "test-00001-of-00003",
+      "fcr",
+      "fcr/Juvan_1862-1865_22"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00662927"
+    ],
+    [
+      "train-00005-of-00101",
+      "dta",
+      "dta/berg_ostasien02_1866_page_6"
+    ],
+    [
+      "train-00005-of-00101",
+      "dta",
+      "dta/blumenbach_naturgeschichte_1814_page_749"
+    ],
+    [
+      "train-00006-of-00101",
+      "dta",
+      "dta/braunschweig_hofgerichtsordnung_1571_page_24"
+    ],
+    [
+      "train-00007-of-00101",
+      "dta",
+      "dta/bruemmer_lexikon05_1913_page_5"
+    ],
+    [
+      "train-00007-of-00101",
+      "dta",
+      "dta/bruemmer_lexikon07_1913_page_307"
+    ],
+    [
+      "train-00008-of-00101",
+      "dta",
+      "dta/curtius_alterthum01_1875_page_259"
+    ],
+    [
+      "train-00009-of-00101",
+      "dta",
+      "dta/dannhauer_catechismus10_1673_page_82"
+    ],
+    [
+      "train-00010-of-00101",
+      "dta",
+      "dta/geise_corpus_1703_page_229"
+    ],
+    [
+      "train-00010-of-00101",
+      "dta",
+      "dta/geise_corpus_1703_page_413"
+    ],
+    [
+      "train-00010-of-00101",
+      "dta",
+      "dta/geise_corpus_1703_page_793"
+    ],
+    [
+      "train-00010-of-00101",
+      "dta",
+      "dta/geise_corpus_1703_page_794"
+    ],
+    [
+      "train-00010-of-00101",
+      "dta",
+      "dta/geise_corpus_1703_page_852"
+    ],
+    [
+      "train-00010-of-00101",
+      "dta",
+      "dta/gessner_buchdruckerkunst03_1741_page_191"
+    ]
+  ],
+  "passage_hits": [],
+  "passage_hit_count": 0,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [],
+  "intradraw_pairs": 780,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 5,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": false,
+  "heldout_perceptual": {
+    "checked": true,
+    "skipped": false,
+    "dir": "/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52.bench-lang-script-expand-20261214-n20/churro-dev-test"
+  },
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 93600,
+  "heldout_matches": [],
+  "heldout_borderline_count": 2,
+  "heldout_borderline_top": [
+    [
+      "test-00001-of-00003.parquet",
+      728,
+      "fondue-de18-p1120143",
+      "borderline",
+      5,
+      111,
+      0.4857
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      335,
+      "fondue-de18-p1120159",
+      "borderline",
+      6,
+      125,
+      0.0091
+    ]
+  ],
+  "peak_rss_mb": 3162.38,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+  "german_language_records": 23382
+}
