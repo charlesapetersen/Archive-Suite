@@ -83,7 +83,22 @@ enum ProviderCycler {
     }
 }
 
+private struct InstitutionalComputeImportAvailableKey: FocusedValueKey {
+    typealias Value = Bool
+}
+
+extension FocusedValues {
+    /// True while the main window is in Archival Photos and idle (W49.proc-s340-residuals); disables
+    /// Processing ▸ Import Institutional Compute Text… in Scanned PDFs instead of leaving a no-op menu item.
+    var canImportInstitutionalCompute: Bool? {
+        get { self[InstitutionalComputeImportAvailableKey.self] }
+        set { self[InstitutionalComputeImportAvailableKey.self] = newValue }
+    }
+}
+
 struct ProcessingCommands: Commands {
+    @FocusedValue(\.canImportInstitutionalCompute) private var canImportInstitutionalCompute
+
     var body: some Commands {
         CommandMenu("Processing") {
             Button("Start Processing") {
@@ -122,6 +137,7 @@ struct ProcessingCommands: Commands {
             Button("Import Institutional Compute Text\u{2026}") {
                 NotificationCenter.default.post(name: .importInstitutionalComputeRequested, object: nil)
             }
+            .disabled(canImportInstitutionalCompute != true)
         }
     }
 }

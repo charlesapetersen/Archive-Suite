@@ -385,7 +385,8 @@ struct ContentView: View {
                         onOpenSetup: { showsScannedPDFWizard = true },
                         // A run's question (already selectable text, a facing-page spread) needs this mode on screen:
                         // a sheet from the hidden, disabled view would appear over Archival Photos (S-341).
-                        onNeedsAttention: { if !SheetGuard.sheetIsUp { workspace = .scannedPDFs } }
+                        // ScannedPDFView defers the switch while an Archival Photos sheet is up and retries when it closes.
+                        onNeedsAttention: { workspace = .scannedPDFs }
                     )
                     .opacity(pdfsActive ? 1 : 0)
                     .accessibilityHidden(!pdfsActive)
@@ -396,6 +397,10 @@ struct ContentView: View {
             }
         }
         .frame(minWidth: 820, minHeight: 480, maxHeight: .infinity)
+        .focusedSceneValue(
+            \.canImportInstitutionalCompute,
+            workspace == .archivalPhotos && (mode == .files || hasShownFiles) && !processor.isProcessing
+        )
         .background(MainWindowSetup(identifier: Self.windowID))
         .windowNavigation([
             .showSection(0): { workspace = .archivalPhotos; mode = .files },

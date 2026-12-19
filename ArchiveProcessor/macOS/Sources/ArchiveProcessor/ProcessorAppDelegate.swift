@@ -6,9 +6,7 @@ import ArchiveCoreUI
 /// that moment, which would be read (and paid for) again. So it offers to wait for them first.
 final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
     private var navigationMonitor: Any?
-    /// Set as the Scanned PDFs runs a confirmed quit stopped have ended; the quit asked again then goes ahead without
-    /// asking about them or the waiting queue a second time. Read once, by that quit.
-    @MainActor private var scannedPDFQuitConfirmed = false
+    @MainActor private let quitCoordinator = ProcessorQuitCoordinator()
 #if DEBUG
     nonisolated static var launchesWindowlessTest: Bool {
         LocalModelsTestDriver.isWindowlessLaunch || ProcessFilesTestDriver.isWindowlessSmokeLaunch || USBMuxBridgeTestDriver.AOA.requested
@@ -77,21 +75,51 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
 
     @MainActor
     private func runsAllowQuit(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        let scannedPDFsConfirmed = scannedPDFQuitConfirmed
-        scannedPDFQuitConfirmed = false
-        if OCRProcessor.quitApproved { return .terminateNow }
-        let running = OCRProcessor.processorsStillRunning
+        let reply = quitCoordinator.shouldTerminate(using: .init(
+            isHeadless: {
 #if DEBUG
-        // A headless test launch has no one to answer; its scripts end it with a signal anyway.
-        if ProcessInfo.processInfo.environment["ARCHIVEPROC_HEADLESS"] == "1" { return .terminateNow }
+                // A headless test launch has no one to answer; its scripts end it with a signal anyway.
+                ProcessInfo.processInfo.environment["ARCHIVEPROC_HEADLESS"] == "1"
+#else
+                false
 #endif
-        guard !running.isEmpty else {
-            if scannedPDFsConfirmed { return .terminateNow }
-            // A Stop and Quit already under way quits once its runs have ended.
-            if ScannedPDFProcessor.isStoppingForQuit { return .terminateCancel }
-            return ScannedPDFProcessor.running.isEmpty ? terminateWithWaitingQueue() : askToStopScannedPDFRuns()
-        }
-        let canWait = running.allSatisfy(\.ocrPhaseActive)
+            },
+            filesQuitApproved: { OCRProcessor.quitApproved },
+            setFilesQuitApproved: { OCRProcessor.quitApproved = $0 },
+            filesRunningCount: { OCRProcessor.processorsStillRunning.count },
+            filesAllCanWait: { OCRProcessor.processorsStillRunning.allSatisfy(\.ocrPhaseActive) },
+            beginFilesQuitWhenPagesSaved: {
+                // The run went on while the alert was up, so its OCR pass may have ended meanwhile. Then there is
+                // nothing to wait for, and the question is asked again as it now stands rather than answered by a
+                // wait that never comes.
+                let running = OCRProcessor.processorsStillRunning
+                running.forEach { $0.beginQuitWhenPagesSaved() }
+                guard !running.isEmpty, running.allSatisfy(\.quitWhenPagesSaved) else {
+                    running.forEach { $0.quitWhenPagesSaved = false }
+                    return false
+                }
+                return true
+            },
+            cancelFilesRuns: {
+                // Stop first, as the Stop button does: the manifest stays, and what was read goes into the ledger.
+                OCRProcessor.processorsStillRunning.forEach { $0.cancel() }
+            },
+            scannedPDFsRunning: { !ScannedPDFProcessor.running.isEmpty },
+            scannedPDFsStopping: { ScannedPDFProcessor.isStoppingForQuit },
+            stopScannedPDFs: { done in ScannedPDFProcessor.stopAllForQuit(done: done) },
+            askFilesQuit: { canWait, scannedPDFsAlsoRunning in
+                self.askFilesQuit(canWait: canWait, scannedPDFsAlsoRunning: scannedPDFsAlsoRunning)
+            },
+            askScannedPDFsQuit: { self.askToStopScannedPDFRuns() },
+            askWaitingQueueQuit: { self.confirmWaitingQueueQuit() },
+            terminateApp: { NSApp.terminate(nil) }
+        ))
+        return reply == .terminateNow ? .terminateNow : .terminateCancel
+    }
+
+    @MainActor
+    private func askFilesQuit(canWait: Bool, scannedPDFsAlsoRunning: Bool) -> ProcessorQuitCoordinator.FilesAnswer {
+        let running = OCRProcessor.processorsStillRunning
         let alert = NSAlert()
         alert.messageText = "A run is still processing files"
         if canWait, running.contains(where: { $0.drainablePassKind == .batchSubmission }) {
@@ -115,33 +143,27 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
                 + "being read at this moment may be read again."
             alert.addButton(withTitle: "Quit")
         }
+        if scannedPDFsAlsoRunning {
+            alert.informativeText += "\n\nScanned PDFs are also being processed: quitting stops the file being "
+                + "written now and waits for it to clean up before the app closes."
+        }
         if let queued = Self.waitingQueueNote { alert.informativeText += "\n\n" + queued }
         alert.addButton(withTitle: "Cancel")
         let answer = alert.runModal()
         switch (canWait, answer) {
         case (true, .alertFirstButtonReturn):
-            // The run went on while the alert was up, so its OCR pass may have ended meanwhile. Then there is nothing
-            // to wait for, and the question is asked again as it now stands rather than answered by a wait that never
-            // comes.
-            running.forEach { $0.beginQuitWhenPagesSaved() }
-            guard running.allSatisfy(\.quitWhenPagesSaved) else {
-                running.forEach { $0.quitWhenPagesSaved = false }
-                return runsAllowQuit(sender)
-            }
-            return .terminateCancel
+            return .waitForPages
         case (true, .alertSecondButtonReturn), (false, .alertFirstButtonReturn):
-            // Stop first, as the Stop button does: the manifest stays, and what was read goes into the ledger.
-            running.forEach { $0.cancel() }
-            return .terminateNow
+            return .quitNow
         default:
-            return .terminateCancel
+            return .cancel
         }
     }
 
     /// S-341: a quit while Scanned PDFs works. Quitting at once would orphan its children (Vision OCR's reader, jbig2,
     /// qpdf) and leave its staging folder and split copy behind, so Quit stops the run, waits for it to clean up, and
     /// then quits.
-    @MainActor private func askToStopScannedPDFRuns() -> NSApplication.TerminateReply {
+    @MainActor private func askToStopScannedPDFRuns() -> Bool {
         let alert = NSAlert()
         alert.messageText = "Scanned PDFs are still being processed"
         alert.informativeText = "Finished files are kept. Quitting stops the file being written now, and nothing is "
@@ -149,14 +171,7 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
         if let queued = Self.waitingQueueNote { alert.informativeText += "\n\n" + queued }
         alert.addButton(withTitle: "Stop and Quit")
         alert.addButton(withTitle: "Cancel")
-        guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
-        // Asked again once the runs have ended (or the wait ran out), so a Files run started meanwhile and Manual
-        // Review's pending save still have their say; willTerminate stops any run still going.
-        ScannedPDFProcessor.stopAllForQuit { [weak self] _ in
-            self?.scannedPDFQuitConfirmed = true
-            NSApp.terminate(nil)
-        }
-        return .terminateCancel
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     /// The batches waiting in all windows, with any save warning.
@@ -174,13 +189,13 @@ final class ProcessorAppDelegate: NSObject, NSApplicationDelegate {
             + "you open Archive Processor again, the queue is listed, paused, until you choose Resume Queue."
     }
 
-    @MainActor private func terminateWithWaitingQueue() -> NSApplication.TerminateReply {
-        guard let note = Self.waitingQueueNote else { return .terminateNow }
+    @MainActor private func confirmWaitingQueueQuit() -> Bool {
+        guard let note = Self.waitingQueueNote else { return true }
         let alert = NSAlert()
         alert.messageText = "Batches are waiting in the queue"
         alert.informativeText = note
         alert.addButton(withTitle: "Quit")
         alert.addButton(withTitle: "Cancel")
-        return alert.runModal() == .alertFirstButtonReturn ? .terminateNow : .terminateCancel
+        return alert.runModal() == .alertFirstButtonReturn
     }
 }

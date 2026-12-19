@@ -157,10 +157,14 @@ final class ScannedPDFViewUITests: XCTestCase {
         XCTAssertTrue(wizard.waitForNonExistence(timeout: 10))
         XCTAssertTrue(element(app, "ap.scannedPDF.view").waitForExistence(timeout: 10), app.debugDescription)
 
-        // 1. Processing ▸ Setup Wizard… opens this mode's wizard, not Archival Photos' setup questions.
+        // 1. Processing ▸ Setup Wizard… opens this mode's wizard, not Archival Photos' setup questions,
+        // and Import Institutional Compute Text… is disabled in Scanned PDFs (W49.proc-s340-residuals).
         let processing = app.menuBars.menuBarItems["Processing"]
         XCTAssertTrue(processing.waitForExistence(timeout: 10), app.debugDescription)
         processing.click()
+        let importItem = app.menuBars.menuItems["Import Institutional Compute Text\u{2026}"]
+        XCTAssertTrue(importItem.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(importItem.isEnabled, "Import Institutional Compute Text… must be disabled in Scanned PDFs")
         let setupItem = app.menuBars.menuItems["Setup Wizard\u{2026}"]
         XCTAssertTrue(setupItem.waitForExistence(timeout: 5), app.debugDescription)
         setupItem.click()
@@ -190,6 +194,14 @@ final class ScannedPDFViewUITests: XCTestCase {
             XCTAssertTrue(cancel.waitForNonExistence(timeout: 60), "⌘. stops the run\n" + app.debugDescription)
         }
         takeShot(app, name: "s340-3-run-shortcuts")
+
+        // 4. Switching back to Archival Photos re-enables Import Institutional Compute Text…
+        workspacePicker.radioButtons["Archival Photos"].firstMatch.click()
+        XCTAssertTrue(element(app, "ap.mode.picker").waitForExistence(timeout: 10))
+        processing.click()
+        XCTAssertTrue(importItem.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(importItem.isEnabled, "Import Institutional Compute Text… must be enabled in Archival Photos")
+        app.typeKey(.escape, modifierFlags: [])
     }
 
     /// W49.proc-s337-verify (S-339): a locked PDF's password applies as typed, so clicking Start without pressing Return

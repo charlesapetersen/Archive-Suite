@@ -15,7 +15,7 @@ struct ScannedPDFView: View {
     let isActive: Bool
     let onOpenSetup: () -> Void
     /// Asked to bring this mode on screen when a run needs an answer while Archival Photos is shown.
-    var onNeedsAttention: () -> Void = {}
+    var onNeedsAttention: @MainActor () -> Void = {}
 
     @State private var keyed: Set<LLMProvider> = []
     @State private var isDropTargeted = false
@@ -33,6 +33,7 @@ struct ScannedPDFView: View {
         ScannedPDFPromptSlot<ScannedPDFJob, ScannedPDFProcessor.DigitalTextChoice>(fallback: .skip)
     @StateObject private var spreadPrompt =
         ScannedPDFPromptSlot<FacingSpreadProposal, FacingSpreadProposal.Choice>(fallback: .keepWhole)
+    @StateObject private var attentionGate = ScannedPDFAttentionGate()
 
     // Observed so the reader summary updates if the user installs a model or changes Settings meanwhile.
     @ObservedObject private var managedOCR = ManagedLocalOCR.shared
@@ -101,6 +102,16 @@ struct ScannedPDFView: View {
             guard isActive, !SheetGuard.sheetIsUp, !processor.isRunning else { return }
             onOpenSetup()
         }
+        // W49.proc-s340-residuals: if a run question was asked while an Archival Photos sheet or modal panel was up,
+        // retry bringing Scanned PDFs forward once that sheet ends (or this window becomes key again).
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didEndSheetNotification)) { note in
+            guard attentionGate.matchesNotificationWindow(note.object as? NSWindow) else { return }
+            scheduleAttentionRetry()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+            guard attentionGate.matchesNotificationWindow(note.object as? NSWindow) else { return }
+            scheduleAttentionRetry()
+        }
     }
 
     private var modeContent: some View {
@@ -131,8 +142,10 @@ struct ScannedPDFView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("ap.scannedPDF.view")
+        .background(ScannedPDFHostWindowReader { window in attentionGate.hostWindow = window })
         .onAppear {
             keyed = ScannedPDFReaderSection.keyedProviders()
+            attentionGate.setActive(isActive)
             wireCallbacks()
             refreshUnfinished()
         }
@@ -142,6 +155,7 @@ struct ScannedPDFView: View {
             processor.cancel()
             digitalTextPrompt.cancel()
             spreadPrompt.cancel()
+            attentionGate.clear()
         }
         .onReceive(NotificationCenter.default.publisher(for: .apiKeyChanged)) { _ in
             keyed = ScannedPDFReaderSection.keyedProviders()
@@ -150,6 +164,7 @@ struct ScannedPDFView: View {
             ScannedPDFSettingsStore.save(updated)
         }
         .onChange(of: isActive) { _, active in
+            attentionGate.setActive(active)
             if active {
                 keyed = ScannedPDFReaderSection.keyedProviders()
                 refreshUnfinished()
@@ -523,12 +538,29 @@ struct ScannedPDFView: View {
 
     // MARK: - Actions & Callbacks
 
-    private func wireCallbacks() {
+    private func scheduleAttentionRetry() {
+        let attentionGate = attentionGate
+        let processor = processor
         let digitalTextPrompt = digitalTextPrompt
         let spreadPrompt = spreadPrompt
         let onNeedsAttention = onNeedsAttention
+        attentionGate.scheduleRetry(
+            sheetIsUp: { attentionGate.isHostWindowBlocked(fallbackSheetIsUp: SheetGuard.sheetIsUp) },
+            hasWaitingPrompt: { processor.isRunning && (digitalTextPrompt.isWaiting || spreadPrompt.isWaiting) },
+            activate: onNeedsAttention
+        )
+    }
+
+    private func wireCallbacks() {
+        let digitalTextPrompt = digitalTextPrompt
+        let spreadPrompt = spreadPrompt
+        let attentionGate = attentionGate
+        let onNeedsAttention = onNeedsAttention
         processor.digitalTextPrompt = { job in
-            onNeedsAttention()
+            attentionGate.requestAttention(
+                sheetIsUp: attentionGate.isHostWindowBlocked(fallbackSheetIsUp: SheetGuard.sheetIsUp),
+                activate: onNeedsAttention
+            )
             return await digitalTextPrompt.ask(job)
         }
         processor.spreadReview = { job, plan in
@@ -548,7 +580,10 @@ struct ScannedPDFView: View {
                     crop: spread.crop,
                     isPDFPage: true
                 )
-                onNeedsAttention()
+                attentionGate.requestAttention(
+                    sheetIsUp: attentionGate.isHostWindowBlocked(fallbackSheetIsUp: SheetGuard.sheetIsUp),
+                    activate: onNeedsAttention
+                )
                 let choice = await spreadPrompt.ask(proposal)
                 if Task.isCancelled { break }
                 if choice == .split {
@@ -670,5 +705,21 @@ struct ScannedPDFView: View {
                 lockedJobIDs.formUnion(newlyLocked)
             }
         }
+    }
+}
+
+/// Captures the hosting `NSWindow` so `ScannedPDFAttentionGate` checks this window's own sheet state and ignores
+/// sheet/key notifications from secondary windows (Settings, Tools, Tags, etc.).
+private struct ScannedPDFHostWindowReader: NSViewRepresentable {
+    let onWindow: (NSWindow?) -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async { onWindow(view.window) }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        if let window = nsView.window { onWindow(window) }
     }
 }
