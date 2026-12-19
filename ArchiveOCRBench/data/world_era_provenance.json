@@ -917,6 +917,14 @@
       "place": "Park Hill, Cherokee Nation, Indian Territory (Oklahoma, USA)",
       "precision": "provenance",
       "basis": "Twenty secular printed pages (leaves 1–20; leaves 21–24 Catechism excluded) of Cherokee Primer, printed at Mission Press, Park Hill, Cherokee Nation (now Cherokee County, Oklahoma) by Edwin Archer in 1854 (Yale Collection of Western Americana, Beinecke Rare Book and Manuscript Library, Zc15 C5b 854ch), paired with pinned q3/q4 ProofreadPage revisions on multilingual Wikisource (wikisource.org)."
+    },
+    "E25": {
+      "lon": 9.18951,
+      "lat": 45.46427,
+      "place": "Milan, Italy",
+      "geonames_id": "3173435",
+      "precision": "provenance",
+      "basis": "Twenty body pages across four 1940s Italian archival typewritten memoirs by Bishop Camillo Vittorino Facchinetti, O.F.M. (933 lines, 56,088 chars) held at Archivio Storico provinciale dei Frati Minori di Lombardia in Milan, Italy, paired with diplomatic ALTO v4 XML transcriptions from FoNDUE-HTR/FONDUE-IT-PRINT-20 (Simon Gabay & Maddalena Zaglio, University of Geneva, commit 3f8b19ed0714, v1.0, CC BY annotations)."
     }
   }
 }

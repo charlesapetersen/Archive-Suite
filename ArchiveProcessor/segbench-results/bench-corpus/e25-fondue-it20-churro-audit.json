@@ -1,0 +1,251 @@
+{
+  "stratum": "E25",
+  "draw_sha256": "f6179f3dfb778bdb9300e477a64127f320b5e3eec8081690d3459a05d5fd9d28",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 2200,
+  "anchor_len": 48,
+  "anchor_stride": 20,
+  "metadata_identifier_hits": [
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/come_mi_accadde_di_diventare_questore_phd_sources_facchinetti_come_mi_accadde_di_diventare_questore_pdf_page_3"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/come_mi_accadde_di_diventare_questore_phd_sources_facchinetti_come_mi_accadde_di_diventare_questore_pdf_page_4"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/come_mi_accadde_di_diventare_questore_phd_sources_facchinetti_come_mi_accadde_di_diventare_questore_pdf_page_6"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/come_mi_accadde_di_diventare_questore_phd_sources_facchinetti_come_mi_accadde_di_diventare_questore_pdf_page_5"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/come_mi_accadde_di_diventare_questore_phd_sources_facchinetti_come_mi_accadde_di_diventare_questore_pdf_page_7"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/come_mi_accadde_di_diventare_questore_phd_sources_facchinetti_come_mi_accadde_di_diventare_questore_pdf_page_9"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/come_mi_accadde_di_diventare_questore_phd_sources_facchinetti_come_mi_accadde_di_diventare_questore_pdf_page_8"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/la_provvidenza_in_viaggio_phd_sources_facchinetti_la_provvidenza_in_viaggio_pdf_page_1"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/la_provvidenza_in_viaggio_phd_sources_facchinetti_la_provvidenza_in_viaggio_pdf_page_5"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/la_provvidenza_in_viaggio_phd_sources_facchinetti_la_provvidenza_in_viaggio_pdf_page_3"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/la_provvidenza_in_viaggio_phd_sources_facchinetti_la_provvidenza_in_viaggio_pdf_page_4"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/la_provvidenza_in_viaggio_phd_sources_facchinetti_la_provvidenza_in_viaggio_pdf_page_2"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/le_mie_disavventure_come_oratore_come_pubblicista_come_vescovo_phd_sources_facchinetti_le_mie_disavventure_come_oratore_pubblicista_e_vescovo_pdf_page_3"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/maledizione_alla_guerra_phd_sources_facchinetti_maledizione_alla_guerra_pdf_page_1"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/le_mie_disavventure_come_oratore_come_pubblicista_come_vescovo_phd_sources_facchinetti_le_mie_disavventure_come_oratore_pubblicista_e_vescovo_pdf_page_6"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/le_mie_disavventure_come_oratore_come_pubblicista_come_vescovo_phd_sources_facchinetti_le_mie_disavventure_come_oratore_pubblicista_e_vescovo_pdf_page_4"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/maledizione_alla_guerra_phd_sources_facchinetti_maledizione_alla_guerra_pdf_page_2"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/maledizione_alla_guerra_phd_sources_facchinetti_maledizione_alla_guerra_pdf_page_3"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/le_mie_disavventure_come_oratore_come_pubblicista_come_vescovo_phd_sources_facchinetti_le_mie_disavventure_come_oratore_pubblicista_e_vescovo_pdf_page_5"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/Pirandello_nessuno_Pirandello_nessuno_p3"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/maledizione_alla_guerra_phd_sources_facchinetti_maledizione_alla_guerra_pdf_page_4"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/Pirandello_nessuno_Pirandello_nessuno_p4"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/Pirandello_nessuno_Pirandello_nessuno_p5"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/Pirandello_nessuno_Pirandello_nessuno_p6"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/maledizione_alla_guerra_phd_sources_facchinetti_maledizione_alla_guerra_pdf_page_5"
+    ],
+    [
+      "train-00065-of-00101",
+      "fondue-it-print-20",
+      "fondue-it-print-20/Pirandello_nessuno_Pirandello_nessuno_p7"
+    ]
+  ],
+  "text_identifier_hits": 2,
+  "text_identifier_samples": [
+    [
+      "train-00031-of-00101",
+      "codea",
+      "codea/CODEA-0892"
+    ],
+    [
+      "train-00062-of-00101",
+      "charters",
+      "charters/saa-AA0428a_107"
+    ]
+  ],
+  "passage_hits": [
+    "aannunciatatelegraficamenteperii20agostomentreno",
+    "acittadiniecolonialritornodefinitivodeglialleati",
+    "acomeibravigiovanotticheservivanoconedificantepi",
+    "acongraditaimprovvisataincasafacchinettidoveatto",
+    "aeiuminosamirecaiabordoaccompagnatodaimieifamili",
+    "aeraparticolarmentefelicedirivedereilsuodilettop",
+    "aesicombinochemiavrebbefavoritounautopertrasport",
+    "aggiaregliartistiiorichiamassiaisociaiqualicomea",
+    "allosquillodellecampaneedalsuonoarmoniosoerumoro",
+    "amentespiritualedopoaveraccennatoalgiocondoanniv",
+    "andataeritornomillelirecominciamobenemasperiamoc",
+    "antodenarotantolavorotantisacrificipossaritornar",
+    "aresponsabiiitaquandomentremitrovavopressolapoli",
+    "ariebalsamichedellenostremontagneedeinostrimarii",
+    "aritafraternasicompiepureunopereadipatriottismoa",
+    "assaancheseoperataapiuripreseeinostrigiovanimigl",
+    "avevanosuscitatograndescalporeemalumorespecialme",
+    "bicivenivanoportaticontinuamenteinlocalitamenope",
+    "biincittaelacosapotevadiventaredannosapermeeperi",
+    "ceperunasettimanaefudavverounlietissimosoggiorno",
+    "chehapartecipatolargamenteallevostrepeneeallevos",
+    "ciamogliattoripossiamoanticipareancheperloroglia",
+    "coraesseredannoseagliinteressiealbuonnomedelcirc",
+    "credetterocheappenaoccupatanellaprimaveradel43da",
+    "dedellazzurromediterraneolultimoconvogliodiquest",
+    "degnidicompatimentocompassionatereasonemipermett",
+    "deilorofiglioliquestifigliolichesembravadalleimm",
+    "diritturalafisionomiadordinariocosipocoelegantee",
+    "dobbiamoesserefieridipraticarelanostrailrispetto",
+    "eciseinfattivarcavolasogliadiquestoambientequand",
+    "edelleallegrebrigatedellagioventudoratadellasuaa",
+    "edifficoltaditrasportoesistentiattualmenteinital",
+    "egnalecheilcielogradivailmioviaggioelaprovvidenz",
+    "eilritornoallepropriecasediquasituttiireduciunas",
+    "elicertoriogiacomocolqualesimpatizzaiimmediatame",
+    "ellacapitalemifermaiunsologiornosentendoestremob",
+    "ellacausaintrecciataallapostolatodeimieiconfrate",
+    "eloropossibilitainseguitosiccomeintendevaparlare",
+    "enevolenzadelleautoritaperciomidecisiapartireugu",
+    "eportanolaselvaggiaimprontadellaguerrachesieabba",
+    "erminidelproclamamedesimoepunibilepreviogiudizio",
+    "eroprenderelabellaabitudinediattenersiscrupolosa",
+    "erraggiuntoclandestinamenteconunabarcalalibiagli",
+    "ersicontochelesueparolesarebberopotutesembraresi",
+    "ertrovarescampoliniziodelviaggiosegnoilculminede",
+    "esattamentechisiailprotagonistaantenoremanoncred",
+    "esidenteealvicepresidentedelcircolocavfinocchiar",
+    "esoldatichesembravanodecisiasvernarenelladelizio",
+    "esprimoinpubblicolaccennatodesiderioelaccennatas",
+    "evotaunmagnificodiscorsotuttovibrantedipatriotti"
+  ],
+  "passage_hit_count": 203,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [],
+  "intradraw_pairs": 190,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 0,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": false,
+  "heldout_perceptual": {
+    "checked": true,
+    "skipped": false,
+    "dir": "/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52.bench-lang-script-expand-20261214-n20/churro-dev-test"
+  },
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 46800,
+  "heldout_matches": [],
+  "heldout_borderline_count": 1,
+  "heldout_borderline_top": [
+    [
+      "dev-00000-of-00003.parquet",
+      295,
+      "fondue-it20-provvidenza-p5",
+      "borderline",
+      5,
+      100,
+      0.277
+    ]
+  ],
+  "peak_rss_mb": 3411.25,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+  "italian_language_records": 480
+}
