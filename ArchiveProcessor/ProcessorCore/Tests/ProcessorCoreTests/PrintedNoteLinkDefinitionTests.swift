@@ -212,5 +212,50 @@ final class PrintedNoteLinkDefinitionTests: XCTestCase {
         let links = NoteLinks.find(in: body + back)
         XCTAssertTrue(links.allSatisfy { $0.target == 8 }, "\(links.map { [$0.source, $0.target] })")
     }
+
+    // MARK: S-281 — Shared body + Notes opening page
+
+    func testMidPageNotesOpenerRoutesMissingBodyMarkerAboveHeadingAndExcludesDefinitions() {
+        let headingY: CGFloat = 0.45
+        let heading = line("NOTES", y: headingY, x: 0.40, width: 0.12, height: 0.014)
+        let notes = (1...3).map { n in
+            line("\(n). Endnote \(n) entry text.", y: headingY + 0.04 + CGFloat(n) * 0.03, height: 0.016)
+        }
+        let openerLines = bodyLines(from: 0.14, to: headingY - 0.04) + [heading] + notes
+
+        // With marker 3 above the Notes heading, all three link to page 5.
+        let linkedOpener = page(5, openerLines, markers: [site("3", y: 0.25)])
+        let linkedBook = [bodyPage(0, ["1"]), bodyPage(1, ["2"]), bodyPage(2, []), bodyPage(3, []), bodyPage(4, []),
+                          linkedOpener]
+        XCTAssertEqual(NoteLinks.find(in: linkedBook).map { [$0.source, $0.target] }, [[0, 5], [1, 5], [5, 5]])
+
+        // Removing marker 3 above the heading (and placing a stray "3" below the heading in the definitions)
+        // keeps the definition-zone marker excluded from matching while offering label 3 on page 5 for recovery.
+        let unlinkedOpener = page(5, openerLines, markers: [site("3", y: headingY + 0.13)])
+        let unlinkedBook = [bodyPage(0, ["1"]), bodyPage(1, ["2"]), bodyPage(2, []), bodyPage(3, []), bodyPage(4, []),
+                            unlinkedOpener]
+        XCTAssertEqual(NoteLinks.find(in: unlinkedBook).map { [$0.source, $0.target] }, [[0, 5], [1, 5]])
+        let expectedTargets: [Int: [String]] = [1: ["3"], 2: ["3"], 3: ["3"], 4: ["3"], 5: ["3"]]
+        let routing = NoteLinks.backmatterRouting(in: unlinkedBook)
+        XCTAssertEqual(routing.startsAtPage, 5)
+        XCTAssertEqual(routing.mappedDefinitions, 3)
+        XCTAssertEqual(routing.unlinkedTargets.mapValues { $0.map(\.value).sorted() }, expectedTargets)
+        XCTAssertEqual(NoteLinks.unlinkedTargets(in: unlinkedBook).mapValues { $0.map(\.value).sorted() },
+                       expectedTargets)
+
+        // A notes-only opening page (only a running header above NOTES) adds no gratuitous body search on page 5.
+        let notesOnlyOpener = page(5, [line("NOTES", y: 0.05, x: 0.42, width: 0.10, height: 0.012),
+                                       line("NOTES", y: 0.10, x: 0.40, width: 0.12, height: 0.014)]
+                                   + (1...3).map { n in
+                                       line("\(n). Endnote \(n) entry text.", y: 0.16 + CGFloat(n) * 0.03, height: 0.016)
+                                   })
+        let notesOnlyBook = [bodyPage(0, ["1"]), bodyPage(1, ["2"]), bodyPage(2, []), bodyPage(3, []), bodyPage(4, []),
+                             notesOnlyOpener]
+        let notesOnlyExpected: [Int: [String]] = [1: ["3"], 2: ["3"], 3: ["3"], 4: ["3"]]
+        XCTAssertEqual(NoteLinks.backmatterRouting(in: notesOnlyBook).unlinkedTargets.mapValues { $0.map(\.value).sorted() },
+                       notesOnlyExpected)
+        XCTAssertEqual(NoteLinks.unlinkedTargets(in: notesOnlyBook).mapValues { $0.map(\.value).sorted() },
+                       notesOnlyExpected)
+    }
 }
 #endif

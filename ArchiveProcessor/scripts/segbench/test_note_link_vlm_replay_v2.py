@@ -2225,6 +2225,21 @@ class TargetGatedRoutingTests(unittest.TestCase):
                                               targets={2: ["2"], 3: [], 9: ["4"]})
         self.assertEqual(routed, {2: ["unlinked_target"]})
 
+    def test_endnote_targets_route_shared_body_and_notes_opener_only_when_targeted(self):
+        six_page_evidence = {
+            "pages": [{"index": i, "lines": [], "markers": [], "raised_labels": [], "rules": []} for i in range(6)]
+        }
+        routed_shared = replay_v2.route_stage1_pages(
+            six_page_evidence, [], mode="endnote-targets",
+            targets={1: ["3"], 2: ["3"], 3: ["3"], 4: ["3"], 5: ["3"]},
+        )
+        self.assertEqual(sorted(routed_shared), [1, 2, 3, 4, 5])
+        routed_notes_only = replay_v2.route_stage1_pages(
+            six_page_evidence, [], mode="endnote-targets",
+            targets={1: ["3"], 2: ["3"], 3: ["3"], 4: ["3"]},
+        )
+        self.assertEqual(sorted(routed_notes_only), [1, 2, 3, 4])
+
     def test_all_mode_is_the_opt_in_whole_book_pass_and_respects_the_cap(self):
         routed = replay_v2.route_stage1_pages(self.EVIDENCE, [], mode="all", max_pages=2)
         self.assertEqual(routed, {0: ["opt_in_all_pages"], 1: ["opt_in_all_pages"]})
