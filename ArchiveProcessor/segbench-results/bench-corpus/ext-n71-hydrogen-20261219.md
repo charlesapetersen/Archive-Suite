@@ -10,7 +10,7 @@ Gemini 4 Hydrogen Low returned parseable text on **20/20** frozen N71 pages usin
 
 ## Measurement card
 
-- **Truth and selection:** All 20 frozen N71 pages in [`manifest-ext-v1.jsonl`](manifest-ext-v1.jsonl) (`selected_manifest_sha256: 6e54aed37aa9cc864599ec66be2ec1086f4e4cae613b146a0b46b8f39d8a8d2d`).
+- **Truth and selection:** All 20 frozen N71 pages in [`manifest-ext-v1.jsonl`](manifest-ext-v1.jsonl) (`selected_manifest_sha256: 6e54aed37aa9cc864599ec66be2ec1086f4e4cae613b146a0b46b8f39d8a8d2d`). **Ground-truth tier:** **Tier 2** (`external-human-unreviewed`; mixed Wikisource revisions: 4 q4 double-validated, 16 q3 single-proofreader — Owner 2026-12-17 Hybrid rule).
 - **Reader and prompt:** Exact `gemini-4-hydrogen-low` via `agy-subscription` (`image_reads == 1` verified on all 20 receipts), using `ocr_panel.PROMPT` (`prompt_sha256: 2ab7ab039a6e42db6734ad7c7e5a168a60856d3bfb27e02f6c2bef08137aee8d`) parsed with `ocr_truth.parse_draft`.
 - **Scoring and intervals:** Scored with [`ocr_panel_score.py`](../../scripts/segbench/ocr_panel_score.py) under profile `extension-v1` (equal page weights). 95% intervals use 10,000 bootstrap samples (seed 52).
 - **Collection and spend:** 23 OCR requests (17 cached reused, 3 new, 0 transport retries, 0 image-read retries, median 60.95s/page, 43,378 output tokens; quota checks: 0, delta: offline/cached); API spend **$0.0000**, 0 Colab CU, 0 Mac heavy lock.

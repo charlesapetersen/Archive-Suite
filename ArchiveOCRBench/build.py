@@ -2556,7 +2556,7 @@ def build_world_era(built: dict) -> dict:
         "L40": ("northern_europe", "1900_present", "1941–1944", "Latin", "Danish", "Archival WWII diplomatic typescripts", "extension", "Thirty-two full single-page Danish typewritten diplomatic reports and despatches (1941–1944, Danish National Archives / Rigsarkivet, Copenhagen) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0). Track 2 depth stratum; Tier 1 reference from EHRI Online Editions ALTO v4 XML. Not in CHURRO-DS; EHRI Kraken models (danish_nfd_9783.mlmodel, ehri_nfd_9720.mlmodel) are excluded."),
         "L41": ("oceania", "1900_present", "ca. 1908", "Latin", "NSW Aboriginal dialects / English", "Handwritten vocabulary slips", "extension", "Forty handwritten vocabulary leaves from Vocabulary of New South Wales Aboriginal Dialects, Box 01 Volume 1 (A–CH, ca. 1908, Mitchell Library MLMSS 5677, State Library of New South Wales), compiling NSW Aboriginal dialect headwords with English glosses. Tier 1 multi-contributor FromThePage transcriptions marked Status: Complete."),
         "L42": ("caribbean", "1750_1900", "1755–1845", "Latin", "Dutch", "Handwritten colonial archival manuscripts", "extension", "Thirty-two Dutch Caribbean archival pages from Curaçao, Bonaire, Aruba (1.05.12.02, 15 pages) and St. Eustatius, St. Maarten, and Saba (1.05.13.01–03, 17 pages), 1755–1845, using Nationaal Archief human-transcribed PAGE XML ground truth (Zenodo 19450810, CC BY 4.0). Nationaal Archief/Loghi/Transkribus Dutch models trained on this release are excluded."),
-        "L43": ("west_europe_americas", "1500_1750", "1632 / 1865", "Latin", "Wendat (Huron) / French", "Printed bilingual dictionary", "extension", "Forty two-column bilingual French–Wendat (Huron) dictionary and phrasebook pages from Gabriel Sagard’s Dictionaire de la langue huronne (1632 text; Librairie Tross reprint, Paris, 1865; leaves 322–338 [12 q4, 5 q3] and 400–422 [23 q3] on French Wikisource, CC BY-SA 4.0). Preserves historical long s (ſ), u/v, i/j, and 17th-century Wendat orthography verbatim. Not in CHURRO-DS."),
+        "L43": ("west_europe_americas", "1500_1750", "1632 / 1865", "Latin", "Wendat (Huron) / French", "Printed bilingual dictionary", "extension", "Forty two-column bilingual French–Wendat (Huron) dictionary and phrasebook pages from Gabriel Sagard’s Dictionaire de la langue huronne (1632 text; Librairie Tross reprint, Paris, 1865; leaves 322–338 [12 q4, 5 q3] and 400–422 [23 q3] on French Wikisource, CC BY-SA 4.0). Tier 2 (mixed q3/q4 Wikisource revisions). Preserves historical long s (ſ), u/v, i/j, and 17th-century Wendat orthography verbatim. Not in CHURRO-DS."),
         "L44": ("oceania", "1750_1900", "1836–1850", "Latin", "Hawaiian", "Handwritten royal correspondence", "extension", "Twenty-one 19th-century handwritten Hawaiian letters by aliʻi (King Kamehameha III / Kauikeaouli, Governor M. Kekūanaōʻa, and Queen Kalama, 1836–1850) from the Hawaiian Mission Houses Historic Site and Archives Aliʻi Letters collection via the held-out test and validation splits of Jaxson123/Hawaiian-Alii-Letters-HTR (pinned revision 4b1e58b0). Tier 1 institutional human transcriptions (eScriptorium PAGE-XML, zero editorial brackets, original 19th-century orthography and handwritten insertion carets preserved verbatim). Not in CHURRO-DS."),
         "L45": ("west_europe_americas", "1500_1750", "1514–1537", "Latin", "Latin", "16th-century humanist letterpress print", "extension", "Forty full single-page scans of 16th-century Neo-Latin humanist letterpress prints by Johann Sapidus (1514–1537, Strasbourg, Sélestat, Basel) from FoNDUE-HTR/FONDUE-LA-PRINT-16 (CC BY 4.0). Track 2 depth stratum."),
         "L46": ("west_europe_americas", "1500_1750", "18th c.", "Latin (German Kurrent)", "German", "Handwritten archival manuscript", "extension", "Forty full single-page camera scans of the first-half 18th-century German Kurrent manuscript Ausführlich Musicalisches Protocoll (Luzerner Bibliothek) from FoNDUE-HTR/FONDUE-DE-MSS-18 (CC BY 2.0). Track 2 depth stratum."),
@@ -2615,7 +2615,7 @@ def build_world_era(built: dict) -> dict:
         "N67": ("east_africa", "1000_1500", "1431–1434 & 1746–1755", "Ethiopic (bichromatic manuscript hands)", "Classical Ethiopic (Geʾez)", "Handwritten hagiographical parchment manuscripts", "extension", "Twenty two-column Classical Ethiopic (Geʾez) parchment manuscript folio sides from the British Library via geezorg/emufi-training-set (pinned commit 205878a7): 11 folios of BL Or 719 (1431–1434, Gadla Qeddus Lālibalā, ff. 7r–12r) and 9 folios of BL Or 699 (1746–1755, History of Baralam and Yewasef, ff. 4r–8r; 787 lines, 12,827 chars). EMUFI private-use bichromatic punctuation and rubricated numerals are mapped deterministically to standard Unicode Ethiopic (።, ፣, ፩–፲); ornamental borders omitted. Disjoint from N14 and N41 (Amharic). Exclude Ethiopic models fine-tuned on BL Or 719/699 or EMUFI."),
         "N68": ("west_europe_americas", "0_1000", "Late 10th c. CE (c. 970–999 CE)", "Latin (Insular & Caroline Minuscule)", "Old English / Latin", "Non-scriptural bilingual monastic rule (Rule of St. Benedict)", "extension", "Forty single-page late-10th-century CE (c. 970–999 CE) Old English and Latin parchment folios of Oxford, Corpus Christi College, MS 197 (oldest surviving witness of Æthelwold's Old English translation of the Regula Sancti Benedicti, interleaved with Latin chapters; 10 bilingual, 10 Latin-only, 20 Old English-only; 944 lines, 37,499 chars), from the bilingual Rule of St. Benedict dataset (Vlachou Efstathiou, Faulkner & Magnanti; Zenodo 21242748, CC BY 4.0, published 2026-07-07). Excludes mid-11th c. witnesses (CCCC178, BL-CTAiv), partial folios (<15 lines), and 27 folios with MUFI PUA glyphs. Third 0–1000 CE stratum and first Old English stratum. Exclude models fine-tuned on Zenodo 21242748."),
         "N69": ("mena", "1500_1750", "1626 CE (17th c.)", "Arabic (Christian Arabic Naskh)", "Arabic (Christian Arabic)", "Handwritten hagiographical manuscript (Menologion)", "extension", "Twenty two-page right-to-left microfilm openings (893 lines, 59,630 chars) of the 17th-century (A.D. 1626) Christian Arabic Menologion of Antioch manuscript Sinai Arabic 423 (St. Catherine's Monastery, Mount Sinai, Egypt), drawn from the Agapet Christian Arabic HTR Model Training Datasets (Ibrahim & DiRusso, Zenodo 15473122, CC BY 4.0). Spotless zero-bracket expert-corrected PAGE XML transcriptions in original-script Arabic Unicode. First medieval/early-modern Christian Arabic Sinai stratum. Exclude Agapet and models trained on Sinai Arabic 423."),
-        "N71": ("west_europe_americas", "1750_1900", "1854", "Cherokee syllabary (letterpress print)", "Cherokee", "Printed syllabary reading primer", "extension", "Twenty secular printed pages (leaves 1–20; 7,043 chars; leaves 21–24 Catechism excluded) of Cherokee Primer (Park Hill: Mission Press, Edwin Archer, Printer, 1854; Yale Beinecke Zc15 C5b 854ch), paired with pinned q3/q4 ProofreadPage revisions on multilingual Wikisource (wikisource.org). Covers title page, full Cherokee syllabary chart, illustrated vocabulary tables, short reading lessons, punctuation guide, and Cherokee numerals 1–1000. First printed Cherokee syllabary stratum (complementary to N42 handwritten Cherokee manuscripts)."),
+        "N71": ("west_europe_americas", "1750_1900", "1854", "Cherokee syllabary (letterpress print)", "Cherokee", "Printed syllabary reading primer", "extension", "Twenty secular printed pages (leaves 1–20; 7,043 chars; leaves 21–24 Catechism excluded) of Cherokee Primer (Park Hill: Mission Press, Edwin Archer, Printer, 1854; Yale Beinecke Zc15 C5b 854ch), paired with pinned q3/q4 ProofreadPage revisions on multilingual Wikisource (wikisource.org). Tier 2 (mixed q3/q4 Wikisource revisions: 4 q4, 16 q3). Covers title page, full Cherokee syllabary chart, illustrated vocabulary tables, short reading lessons, punctuation guide, and Cherokee numerals 1–1000. First printed Cherokee syllabary stratum (complementary to N42 handwritten Cherokee manuscripts)."),
         "N70": ("mena", "1500_1750", "1545 CE (16th c.)", "Syriac (Serto / Western Syriac)", "Classical Syriac", "Handwritten biblical manuscript (Gospels)", "extension", "Twenty-nine clean single-page folio sides (527 MainZone lines, 25,565 chars) of ÖNB Cod. Syr. 1 (Syriac Gospels in Serto script, copied in 1545 AD by Moses of Mardin in Vienna), paired with manually corrected PAGE XML transcriptions from HTR Winter School 2024 (Aboud Ishac, Roughan et al.; Zenodo 14714089, CC BY 4.0). MainZone lines only in original-script Syriac Unicode (no vowel dots or qushoyo/rukokho). First Classical Syriac stratum. Exclude Vienna Syriac Gospels and models trained on ÖNB Cod. Syr. 1."),
         "N72": ("central_eastern_europe", "1750_1900", "1889–1908", "Latin (Croatian historical print)", "Croatian", "Historical printed books (hr.wikisource Provjereno)", "extension", "Thirty-nine double-validated (ProofreadPage quality level 4 / Kategorija:Provjereno) pages across five pre-1950 public-domain Croatian printed books published in Zagreb (1889–1908; 74,967 chars, 1280 px wide; literary criticism, orthography manual, literary preface, history, and historical ethnography) from Croatian Wikisource and Wikimedia Commons / hr.wikisource.org. First Croatian (and South Slavic Latin) stratum; preserves historical orthography (incl. pre-1892 etymological spellings) and all Croatian diacritics (č, ć, đ, š, ž)."),
         "N73": ("central_eastern_europe", "0_1000", "10th c. CE (c. 900–1000 CE)", "Greek (Byzantine round minuscule)", "Ancient Greek", "Non-scriptural classical Greek epigrams & poetry (Anthologia Palatina)", "extension", "Forty single-page 10th-century CE (c. 900–1000 CE, Constantinople) Byzantine round minuscule parchment folios of Codex Heidelbergensis Palatinus graecus 23 (Anthologia Palatina / Greek Anthology; DOI 10.11588/diglit.3449; 1,716 MainZone lines, 60,760 chars; 3242×5052 / 3269×5080 px), from htr_cpgr23 (Guénette, Verstraete, Chagué & Vitali-Rosati; CC BY 4.0). Selects the 40 MainZone-bearing folios with the fewest MarginTextZone lines (0–8 excluded margin lines). First 0–1000 CE Greek manuscript stratum. CHURRO-DS cbeaba69 contains 40/40 images (31 train, 4 dev, 5 test), so CHURRO-3B, CHURRO-DS-trained models, Meleagre HTR models, and any model trained on htr_cpgr23 / CPgr23 are excluded here."),
@@ -2676,10 +2676,12 @@ def build_world_era(built: dict) -> dict:
         ext_cov_by_stratum.setdefault(row["stratum"], []).append(row)
 
     local_tokens = ("apple vision", "mac", "mlx", "local", "paddleocr", "qwen3-vl", "qwen3.5", "lighton", "ovis", "churro", "xiaomi", "qari", "indic-ocr", "emem-indic")
-    for row in pub.get("extension_scores") or []:
+    # Deduplicate ext-wave* Hydrogen rows against redundant per-stratum ext-*-hydrogen-*.json re-runs
+    # (same stratum + reader). Non-wave pairs with distinct settings (e.g. E9) are preserved verbatim.
+    def _ext_row_entry(row: dict):
         sid = row.get("stratum")
         if not sid or row.get("nes") is None:
-            continue
+            return None, None, None
         reader = row.get("reader") or ""
         meta = None
         if row.get("nes_answered") is not None:
@@ -2697,6 +2699,44 @@ def build_world_era(built: dict) -> dict:
         else:
             score = round(100 * row["nes"], 2)
         entry = (score, reader, meta) if meta else (score, reader)
+        return sid, reader, entry
+
+    wave_hydrogen_keys: set[tuple[str, str]] = set()
+    wave_hydrogen_best: dict[tuple[str, str], tuple[int, int, tuple]] = {}
+    ext_file_rows: list[tuple[Path, dict]] = []
+    for path in sorted(PUBLIC.glob("ext-*.json")):
+        for row in json.loads(path.read_text()).get("rows") or []:
+            if row.get("eligibility") == "recall-diagnostic":
+                continue
+            ext_file_rows.append((path, row))
+            sid = row.get("stratum")
+            reader = row.get("reader") or ""
+            if sid and path.name.startswith("ext-wave") and "hydrogen" in reader.lower():
+                wave_hydrogen_keys.add((sid, reader))
+    for path, row in ext_file_rows:
+        sid, reader, entry = _ext_row_entry(row)
+        if not sid or (sid, reader) not in wave_hydrogen_keys:
+            continue
+        is_wave = path.name.startswith("ext-wave")
+        if not (is_wave or ("-hydrogen-" in path.name and "hydrogen" in reader.lower())):
+            continue
+        rank = (1 if is_wave else 0, int(row.get("with_text") or 0))
+        key = (sid, reader)
+        if key not in wave_hydrogen_best or rank > wave_hydrogen_best[key][:2]:
+            wave_hydrogen_best[key] = (rank[0], rank[1], entry)
+
+    emitted_wave_hydrogen: set[tuple[str, str]] = set()
+    for path, row in ext_file_rows:
+        sid, reader, entry = _ext_row_entry(row)
+        if not sid or entry is None:
+            continue
+        key = (sid, reader)
+        is_wave = path.name.startswith("ext-wave")
+        if key in wave_hydrogen_keys and (is_wave or ("-hydrogen-" in path.name and "hydrogen" in reader.lower())):
+            if key in emitted_wave_hydrogen:
+                continue
+            emitted_wave_hydrogen.add(key)
+            entry = wave_hydrogen_best[key][2]
         if any(tok in reader.lower() for tok in local_tokens):
             local_by_stratum.setdefault(sid, []).append(entry)
         else:
@@ -2744,7 +2784,8 @@ def build_world_era(built: dict) -> dict:
                     continue
                 if split_id:
                     route = row.get("route") or "unknown"
-                    split_page_scores.setdefault((split_id, panel_kind, route), []).append(score)
+                    row_kind = "local" if route == "apple-vision" else panel_kind
+                    split_page_scores.setdefault((split_id, row_kind, route), []).append(score)
 
     exact_scores = {}
     open_routes = (pub.get("open_sweep") or {}).get("routes") or {}
@@ -2888,10 +2929,13 @@ def build_world_era(built: dict) -> dict:
         "N58": ["DE", "CH"],
         "N59": ["EG"],
         "N60": ["UA"],
+        "N61": ["AM"],
+        "N62": ["FR"],
         "N63": ["ES"],
         "N64": ["EG"],
         "N65": ["VN"],
         "N66": ["RO"],
+        "N67": ["ET"],
         "N68": ["GB"],
         "N69": ["EG"],
         "N71": ["US"],
@@ -2946,16 +2990,16 @@ def build_world_era(built: dict) -> dict:
         "E6": "print", "E7": "print", "E8": "print", "E9": "print", "E10": "print", "E11": "print",
         "E12": "newspaper", "E13": "handwriting", "E15": "typescript", "E16": "newspaper", "E17": "print",
         "E18": "print",
-        "E19": "handwriting", "E25": "typescript", "E26": "print", "E27": "print",
+        "E19": "handwriting", "E20": "typescript", "E21": "handwriting", "E24": "typescript", "E25": "typescript", "E26": "print", "E27": "print",
         "L10": "print", "L12": "handwriting", "L13": "print", "L14": "print", "L15": "handwriting", "L16": "handwriting",
         "L17": "newspaper", "L19": "handwriting", "L20": "print", "L21": "handwriting", "L22": "print",
-        "L23": "handwriting", "L24": "print", "L26": "print", "L27": "print", "L33": "handwriting", "L34": "handwriting", "L35": "print", "L36": "print", "L37": "typescript", "L38": "typescript", "L39": "typescript", "L40": "typescript", "L41": "handwriting", "L42": "handwriting", "L43": "print", "L44": "handwriting", "L45": "print", "L46": "handwriting", "L47": "handwriting",
+        "L23": "handwriting", "L24": "print", "L26": "print", "L27": "print", "L31": "handwriting", "L33": "handwriting", "L34": "handwriting", "L35": "print", "L36": "print", "L37": "typescript", "L38": "typescript", "L39": "typescript", "L40": "typescript", "L41": "handwriting", "L42": "handwriting", "L43": "print", "L44": "handwriting", "L45": "print", "L46": "handwriting", "L47": "handwriting",
         "N7": "print", "N8": "newspaper", "N9": "print",
         "N10": "print", "N11": "print", "N12": "print", "N13": "handwriting", "N14": "handwriting", "N15": "handwriting",
         "N16": "print", "N20": "print", "N21": "print", "N22": "print", "N23": "print", "N24": "print", "N25": "print", "N26": "print",
         "N27": "handwriting", "N28": "handwriting", "N29": "print", "N30": "print", "N31": "print", "N32": "print",
         "N33": "print", "N34": "print", "N35": "handwriting", "N36": "handwriting", "N37": "handwriting",
-        "N38": "print", "N39": "print", "N40": "handwriting", "N41": "handwriting", "N42": "handwriting", "N44": "print", "N45": "handwriting", "N48": "handwriting", "N49": "print", "N50": "handwriting", "N51": "handwriting", "N52": "handwriting", "N53": "handwriting", "N54": "handwriting", "N55": "handwriting", "N56": "handwriting", "N57": "handwriting", "N58": "handwriting", "N59": "handwriting", "N60": "handwriting", "N63": "handwriting", "N64": "handwriting", "N65": "print", "N66": "print", "N68": "handwriting", "N69": "handwriting", "N71": "print", "N70": "handwriting", "N72": "print", "N73": "handwriting", "N74": "handwriting", "N75": "handwriting",
+        "N38": "print", "N39": "print", "N40": "handwriting", "N41": "handwriting", "N42": "handwriting", "N44": "print", "N45": "handwriting", "N48": "handwriting", "N49": "print", "N50": "handwriting", "N51": "handwriting", "N52": "handwriting", "N53": "handwriting", "N54": "handwriting", "N55": "handwriting", "N56": "handwriting", "N57": "handwriting", "N58": "handwriting", "N59": "handwriting", "N60": "handwriting", "N61": "handwriting", "N62": "handwriting", "N63": "handwriting", "N64": "handwriting", "N65": "print", "N66": "print", "N67": "handwriting", "N68": "handwriting", "N69": "handwriting", "N71": "print", "N70": "handwriting", "N72": "print", "N73": "handwriting", "N74": "handwriting", "N75": "handwriting",
     }
 
     frozen_strata = pub.get("strata") or {}
@@ -2994,9 +3038,18 @@ def build_world_era(built: dict) -> dict:
             local_details.extend(exact_scores[sid]["local"])
         # A pick must have completed >= 90% of its pages (an answered-only score hides a model that refused most
         # of the stratum); readers below that stay listed in score_details but cannot be the stratum's best.
+        # For split sub-strata, prefer exact page_level scores over inherited parent_stratum aggregates.
         eligible = lambda x: (x.get("completion") is None or x["completion"] >= MIN_COMPLETION)
-        best_cloud = max((x for x in cloud_details if eligible(x)), key=lambda x: x["nes"], default=None)
-        best_local = max((x for x in local_details if eligible(x)), key=lambda x: x["nes"], default=None)
+
+        def _pick_best(details: list[dict], predicate=lambda _x: True) -> dict | None:
+            cands = [x for x in details if eligible(x) and predicate(x)]
+            if not cands:
+                return None
+            page_level = [x for x in cands if x.get("scope") == "page_level"]
+            return max(page_level if page_level else cands, key=lambda x: x["nes"])
+
+        best_cloud = _pick_best(cloud_details)
+        best_local = _pick_best(local_details)
         # Archive Processor offers built-in Apple Vision plus its managed local OCR picks
         # (Qwen3.5 9B, Qwen3-VL 8B, LightOnOCR-3 4B, OvisOCR3). Other open-weight readers
         # (e.g. PaddleOCR-VL 1.6, CHURRO-3B, Xiaomi-OCR-0, Indic-OCR-0.9B, MinerU2.5-Pro,
@@ -3011,7 +3064,7 @@ def build_world_era(built: dict) -> dict:
                 or "ovisocr3" in r
             )
 
-        best_app_local = max((x for x in local_details if _is_app_local(x["reader"])), key=lambda x: x["nes"], default=None)
+        best_app_local = _pick_best(local_details, lambda x: _is_app_local(x["reader"]))
         gap = round(best_cloud["nes"] - best_local["nes"], 2) if (best_cloud and best_local) else None
 
         def _meets_ready(pick: dict | None, cloud: dict | None) -> bool:

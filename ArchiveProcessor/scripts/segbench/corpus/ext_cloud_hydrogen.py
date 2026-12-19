@@ -1286,6 +1286,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--score-only", action="store_true", help="Score cached replies and emit cards without calling agy")
     parser.add_argument("--generic-prompt", action="store_true", help="Force ocr_panel.PROMPT instead of per-stratum prompt")
     parser.add_argument("--skip-usage-check", action="store_true", help="Skip pre/post agy usage --json checks")
+    parser.add_argument("--allow-rerun", action="store_true", help="Allow explicit --strata to re-run strata already scored in ext-wave*.json")
     parser.add_argument("--cache-dir", type=Path, default=CACHE_DEFAULT, help="Private reply cache directory")
     parser.add_argument("--results-dir", type=Path, default=RESULTS_DEFAULT, help="bench-corpus results directory")
     parser.add_argument("--panel-data", type=Path, default=PANEL_DATA_DEFAULT, help="ArchiveOCRBench panel-data.json")
@@ -1303,6 +1304,27 @@ def main(argv: list[str] | None = None) -> int:
     manifest_rows = load_extension_manifest(args.results_dir)
     if args.strata:
         strata = [s.strip() for s in args.strata.split(",") if s.strip()]
+        if not args.allow_rerun and not args.score_only and args.results_dir.exists():
+            wave_scored: dict[str, str] = {}
+            for wave_path in sorted(args.results_dir.glob("ext-wave*.json")):
+                try:
+                    wdoc = json.loads(wave_path.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    continue
+                for wrow in wdoc.get("rows") or []:
+                    if wrow.get("eligibility") == "recall-diagnostic":
+                        continue
+                    wsid = wrow.get("stratum")
+                    wreader = str(wrow.get("reader") or "").lower()
+                    if wsid and "hydrogen" in wreader:
+                        wave_scored[wsid] = wave_path.name
+            dup = [(s, wave_scored[s]) for s in strata if s in wave_scored]
+            if dup:
+                detail = ", ".join(f"{s} ({fn})" for s, fn in dup)
+                raise SystemExit(
+                    f"Refusing to re-run Hydrogen on strata already scored in ext-wave*: {detail}. "
+                    "Pass --allow-rerun only for an intentional rerun comparison."
+                )
     else:
         if args.next <= 0:
             raise SystemExit("--next must be >= 1")

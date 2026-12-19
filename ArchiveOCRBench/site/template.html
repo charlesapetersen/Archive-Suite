@@ -707,7 +707,7 @@ footer p { font-size: 13px; }
       <button type="button" id="pub-we-reset">Reset</button>
       <span class="meta" id="pub-we-count"></span>
     </div>
-    <div class="tbl"><table><thead><tr><th>Stratum</th><th>Region</th><th>Script / language</th><th>Era</th><th>Material</th><th class="num">Pages</th><th>Best cloud</th><th>Best local / open</th><th class="num">Gap</th><th>Status</th></tr></thead><tbody id="pub-world-era-rows"></tbody></table></div>
+    <div class="tbl"><table><thead><tr><th>Stratum</th><th>Region</th><th>Script / language</th><th>Era</th><th>Material</th><th class="num">Pages</th><th>Best cloud</th><th>Best local / open</th><th>Best local (in app)</th><th class="num">Gap</th><th>Status</th></tr></thead><tbody id="pub-world-era-rows"></tbody></table></div>
     <p class="note"><strong>Status basis:</strong> <em>Local ready (in app)</em> means a local reader Archive Processor offers (Apple Vision, Qwen3.5 9B, Qwen3-VL 8B, LightOnOCR-3 4B, or OvisOCR3) reaches ≥ 85% NES, or ≥ 75% NES within 5 points of the best cloud score. <em>Open-weight ready (not in app)</em> means an open-weight reader not shipped in Archive Processor meets that same bar while no in-app local reader does. Strata without a cloud score use the same ≥ 85% bar (75%–85% without a cloud score is marked <em>Awaiting cloud</em>).</p>
   </section>
   <section class="panel" id="pub-table">
@@ -2701,14 +2701,14 @@ if (PB?.world_era?.items?.length) {
       const tr = body.insertRow();
       const cells = [
         it.id, it.region_label, `${it.script} (${it.languages})`, it.period_detail, it.kind,
-        it.pages ? String(it.pages) : 'gap', fmt(it.best_cloud), fmt(it.best_local),
+        it.pages ? String(it.pages) : 'gap', fmt(it.best_cloud), fmt(it.best_local), fmt(it.best_app_local),
         it.cloud_local_gap == null ? '—' : `${it.cloud_local_gap >= 0 ? '+' : ''}${it.cloud_local_gap.toFixed(1)}`,
         verdictNames[it.verdict] || it.verdict,
       ];
       cells.forEach((val, idx) => {
         const td = tr.insertCell();
         td.textContent = val;
-        if (idx === 5 || idx === 8) td.className = 'num';
+        if (idx === 5 || idx === 9) td.className = 'num';
       });
     }
   }

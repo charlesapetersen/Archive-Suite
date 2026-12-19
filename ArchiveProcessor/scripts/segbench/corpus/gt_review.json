@@ -796,7 +796,7 @@
       "publisher_work": "https://github.com/FoNDUE-HTR/FONDUE-ES-PRINT-19"
     },
     "L43": {
-      "gt_origin": "external-human-verified",
+      "gt_origin": "external-human-unreviewed",
       "publisher": "French Wikisource (pinned q3/q4 revisions), Wikimedia Commons DjVu",
       "url_field": "reference_url",
       "host": "fr.wikisource.org",
@@ -893,7 +893,7 @@
       "review_evidence": "29 single-page folio sides (527 MainZone lines, 25,565 chars, 1953-1999x2338-2385 px) of ÖNB Cod. Syr. 1 (Syriac Gospels in Western Syriac / Serto script, copied in 1545 AD by Moses of Mardin in Vienna), drawn from Zenodo 14714089 (DOI 10.5281/zenodo.14714089, CC BY 4.0 per Zenodo metadata; CITATION.cff lists CC-BY-SA-4.0; page.zip MD5 1e06e5814a3c08daf4e9158289231dc1, images.zip MD5 a890f61ac5caa1a62c141327be56b696; publish_image=false). Deterministically selects all 29 strictly clean folios out of 140: MainZone + optional NumberingZone only (no MarginTextZone, MainZone-gold, or untyped regions), 0 unclear tags, 0 Latin/digits/brackets/PUA in MainZone, >=15 MainZone lines, Syriac letter ratio >=0.999. MainZone lines extracted in PAGE XML ReadingOrder, whitespace-collapsed, NFC-normalized, no vowel dots or qushoyo/rukokho dots (preserving syome and homograph/participle/pronoun dots and original Syriac punctuation). Byte-for-byte reproducible across two staging runs (draw_sha256 7094a1a7a830a228b843e7ed7614cfa8d47eadff93081a478dcd49a0a6dacbde). Visual alignment and watermark-free scan quality checked on folios 0002 (f. 2), 0040 (f. 21), and 0318 (f. 160 colophon). Full pinned CHURRO-DS cbeaba69 audit (107 shards / 99,491 rows, peak RSS 3171.91 MB): 0 Syriac-language records (4 unrelated script-regex hits), 0 metadata identifier hits, 0 text identifier hits, 0/894 passage hits, 0/99,491 image SHA-256 hits, 0/406 intra-draw matches (8 borderline), 0 manifest duplicates, and 0/67,860 heldout dev/test perceptual matches (0 borderline). Exclude Vienna Syriac Gospels and models trained on ÖNB Cod. Syr. 1."
     },
     "N71": {
-      "gt_origin": "external-human-verified",
+      "gt_origin": "external-human-unreviewed",
       "publisher": "Multilingual Wikisource (wikisource.org) ProofreadPage contributors over Wikimedia Commons File:Cherokee_Primer.djvu (Park Hill: Mission Press, 1854; Yale Beinecke Zc15 C5b 854ch)",
       "url_field": "reference_url",
       "host": "wikisource.org",
@@ -995,7 +995,7 @@
     "e21_htromance_italian.py": "69d975574c40ed6448a0c80e16fa182e483dd50b415bf546ed1de392e20cdb0c",
     "e23_fondue_es_print.py": "47845d7316ae26305a9f66987d8e562bdc2b4b4878cb769f2bc4b7368d32df41",
     "enh_ocr_cluster.py": "200197cfc0efcfe5a9b5c27822b8adb1cee39b8e49353ff4f62df77205283a74",
-    "ext_cloud_hydrogen.py": "a37e9ae253cdf5704fecb838cc495149a6ac4d25d1dfea3e5460b730938870bf",
+    "ext_cloud_hydrogen.py": "e690b065af7c25341bf0e49187d873a63e32724a05c9252b10a69b5fce2ce2c3",
     "ext_colab_batch.py": "92ec938e513dcd3c4a3916a40536e316d72470d0feef65cc1f01d14ead200f50",
     "ext_paddle_cached.py": "9a3f8dd8ffd730aac81e3091877c44d94ebd7f270c986a3bd9a561830267073e",
     "ext_vision_sweep.py": "f3d93ddf51b31bde3aa4d2fb331790a4c9ed50ea8a6574a8456af8b44286ffc0",

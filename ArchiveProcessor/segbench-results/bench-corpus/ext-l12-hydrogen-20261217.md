@@ -29,3 +29,10 @@ Normalized edit similarity (NES) measures character accuracy in sequence. Word F
 - **Model & route:** Exact `gemini-4-hydrogen-low` via `ops/autonomous/bin/agy` (`agy-subscription`, low effort, `prompt_sha256: 30810a8af248d0e0a39dd72c3876dbe217b763800c0e2e1cd700bf514077bd1f`).
 - **Execution:** 40/40 requests succeeded on attempt 1 (`0` transport retries, `0` image-read retries, 3 parallel workers, median **14.0s/page**, sum **559.0s**, **40,266** output tokens). Quota remained well within limits across 16 checks (`weekly 82.74% → 82.68%`, `5h 90.79% → 90.82%`).
 - **Scoring:** `ocr_panel_score.py` profile `extension-v1`, equal page weights, 10,000 bootstrap samples (seed `52`).
+
+## Measurement card
+
+- **Truth and selection:** Frozen `manifest-ext-v1.jsonl` pages for L12 (40/40 pages, Tier 1 (`external-human-verified`)) (`manifest_sha256: ac318519e1af0ee932133dbf8c6db141e905bc06764844f60f868bf003156bf3`).
+- **Reader and runtime:** `Gemini 4 Hydrogen (Low, Antigravity subscription)` (`gemini-4-hydrogen-low`, route `agy-subscription`, setting: 19th c. Colombian Spanish private letter prompt (matching manifest convention), low effort).
+- **Scoring and intervals:** Profile `extension-v1` (equal page weights; failed/empty pages scored 0 in strict NES); 95% intervals via 10,000 bootstrap resamples (seed 52).
+- **Spend and scope:** API spend $0.0000 (subscription); covers only the listed frozen draw(s) and does not generalize to unmeasured scripts, hands, or eras.

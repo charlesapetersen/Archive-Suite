@@ -122,10 +122,16 @@ class PublicationTests(unittest.TestCase):
         missing = [sid for sid, entry in strata.items() if not entry.get('review_evidence', '').strip()]
         self.assertEqual(missing, [])
         # Single-proofreader level-3 and mixed proofread/validated Wikisource strata are Tier 2.
-        expected_tier2 = {
-            'E12', 'E17', 'L24', 'L26', 'L27', 'L35',
-            'N7', 'N16', 'N20', 'N23', 'N24', 'N37', 'N39',
-        }
+        # Dynamically require every stratum with any level-3 page in manifest-ext-v1.jsonl to be Tier 2,
+        # plus the non-manifest-tagged Tier 2 strata recorded during the Pass 24 audit.
+        manifest_rows = [json.loads(line) for line in (build.PUBLIC / build.extension_manifest.NAME).read_text().splitlines()]
+        manifest_q3_strata = set()
+        for row in manifest_rows:
+            for key in ('reference_quality', 'quality', 'proofreading_level'):
+                val = row.get(key)
+                if val is not None and str(val).strip() in ('3', 'q3'):
+                    manifest_q3_strata.add(row['stratum'])
+        expected_tier2 = manifest_q3_strata | {'N16', 'N20', 'N23', 'N37'}
         actual_tier2 = {sid for sid, entry in strata.items() if entry['gt_origin'] == 'external-human-unreviewed'}
         self.assertTrue(expected_tier2.issubset(actual_tier2), f'missing Tier 2: {sorted(expected_tier2 - actual_tier2)}')
         # N50 stays Tier 1 under the Hybrid rule (peer-reviewed dataset paper + RTF cross-check).

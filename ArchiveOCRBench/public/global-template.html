@@ -1603,6 +1603,7 @@ function renderWorldMap() {
       if (marker.clusterSize > 1) tip.append(node("div", `· 1 of ${marker.clusterSize} collections here`, "we-tip-meta"));
       if (item.best_cloud) tip.append(node("div", `Cloud: ${item.best_cloud.nes.toFixed(1)}% (${item.best_cloud.reader})${weAnswered(item.best_cloud)}`));
       if (item.best_local) tip.append(node("div", `Local/open: ${item.best_local.nes.toFixed(1)}% (${item.best_local.reader})${weAnswered(item.best_local)}`));
+      if (item.best_app_local) tip.append(node("div", `Local (in app): ${item.best_app_local.nes.toFixed(1)}% (${item.best_app_local.reader})${weAnswered(item.best_app_local)}`));
       if (!item.best_cloud && !item.best_local) tip.append(node("div", "Awaiting OCR scores"));
       tip.hidden = false;
       const x = weClamp(ev.clientX - rect.left + 14, 8, Math.max(8, rect.width - 295));
@@ -1875,6 +1876,7 @@ function renderWorldEra() {
     ["Pages", row => number(row.pages), true, "pages"],
     ["Best cloud", row => fmtPick(row.best_cloud), false, "best_cloud"],
     ["Best local", row => fmtPick(row.best_local), false, "best_local"],
+    ["Best local (in app)", row => fmtPick(row.best_app_local), false, "best_app_local"],
     ["Gap", row => row.cloud_local_gap == null ? dash : `${row.cloud_local_gap >= 0 ? "+" : ""}${row.cloud_local_gap.toFixed(1)} pts`, true, "cloud_local_gap"],
     ["Status", row => node("span", weVerdictLabel[row.verdict] || row.verdict, "we-tag " + row.verdict + " " + weBandClass(row)), false, "verdict"],
     ["Details", row => { const button = node("button", "Details ▸", "we-detail-toggle"); button.type = "button"; return button; }, false, "details"],
@@ -1882,6 +1884,7 @@ function renderWorldEra() {
   const sortValue = (row, key) => {
     if (key === "best_cloud") return row.best_cloud?.nes ?? null;
     if (key === "best_local") return row.best_local?.nes ?? null;
+    if (key === "best_app_local") return row.best_app_local?.nes ?? null;
     if (key === "cloud_local_gap") return row.cloud_local_gap ?? null;
     if (key === "details") return row.id;
     return row[key] ?? null;

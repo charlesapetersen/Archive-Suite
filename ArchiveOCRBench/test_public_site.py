@@ -501,7 +501,17 @@ class PublicPageTests(unittest.TestCase):
             with self.subTest(stratum=item["id"]):
                 scores = [row for row in extension_scores if row["stratum"] == item["id"]]
                 sol = next(row for row in scores if "GPT-6.2 Sol" in row["reader"])
-                hydrogen = next(row for row in scores if "Gemini 4 Hydrogen" in row["reader"])
+                if setting := matched_settings.get(item["id"]):
+                    hydrogen = next(
+                        row for row in scores
+                        if "Gemini 4 Hydrogen" in row["reader"] and row["setting"] == setting
+                    )
+                else:
+                    h_rows = [row for row in scores if "Gemini 4 Hydrogen" in row["reader"]]
+                    hydrogen = next(
+                        (row for row in h_rows if row.get("setting") == "Whole scan, panel prompt"),
+                        h_rows[0],
+                    )
                 self.assertEqual((sol["pages"], hydrogen["pages"]), (40, 40))
                 if setting := matched_settings.get(item["id"]):
                     self.assertEqual((sol["setting"], hydrogen["setting"]), (setting, setting))
