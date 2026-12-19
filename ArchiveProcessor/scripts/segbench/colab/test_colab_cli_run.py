@@ -697,6 +697,98 @@ elif cmd == "exec":
         calls = self.calls_log.read_text().splitlines()
         self.assertEqual(calls[-2:], ["stop -s as-demo-pack", "sessions"])
 
+    def test_definition_reader_recovers_paused_slice_after_lost_connection(self) -> None:
+        pack_name = "def-pack"
+        pack_dir = self.dest / "packs" / pack_name
+        pack_dir.mkdir(parents=True, exist_ok=True)
+        (pack_dir / "colab-pack.json").write_text(json.dumps({"pack_type": "note-def-reader"}))
+        remote_fs = self.root / "remote-fs"
+        remote_pack = remote_fs / "content" / "ArchiveSuite-Colab" / "results" / pack_name
+        ls_count = self.root / "ls-count-def"
+        fake_bin = self.root / "fake-colab-def-continue"
+        fake_bin.write_text(
+            f"""#!/usr/bin/env python3
+import json, shutil, sys, tarfile
+from pathlib import Path
+
+args = sys.argv[1:]
+with open({str(self.calls_log)!r}, "a") as f:
+    f.write(" ".join(args) + "\\n")
+cmd = args[0] if args else ""
+remote_fs = Path({str(remote_fs)!r})
+remote_pack = Path({str(remote_pack)!r})
+ls_count = Path({str(ls_count)!r})
+
+if cmd == "usage":
+    print("Current balance: 500.00 compute units")
+elif cmd == "sessions":
+    print("[colab] No active sessions found on server.")
+elif cmd == "status":
+    print("[as-def-pack] m-s-demo | Hardware: L4 | Shape: Standard | Variant: GPU | Status: BUSY")
+elif cmd == "ls":
+    n = int(ls_count.read_text()) + 1 if ls_count.exists() else 1
+    ls_count.write_text(str(n))
+    if n >= 3:
+        (remote_pack / "resume.pt").write_bytes(b"resume-bytes")
+        (remote_pack / "run_status.json").write_text(json.dumps({{"state": "PAUSED_SLICE", "steps": 10, "total": 40}}))
+    target = remote_fs / args[-1].strip("/")
+    if not target.is_dir():
+        raise SystemExit(1)
+    for child in sorted(target.iterdir(), key=lambda p: (not p.is_dir(), p.name)):
+        print(f"{{child.name}}/" if child.is_dir() else child.name)
+elif cmd == "download":
+    src = remote_fs / args[-2].strip("/")
+    if not src.is_file():
+        raise SystemExit(1)
+    shutil.copy2(src, Path(args[-1]))
+elif cmd == "exec":
+    script = Path(args[args.index("-f") + 1])
+    source = script.read_text()
+    if "UPLOAD_EXTRACT_OK" in source:
+        print("UPLOAD_EXTRACT_OK")
+    elif "RESULT_CHUNKS:" in source:
+        with tarfile.open(remote_fs / "content" / "_rs_rs-def-pack_0000.part", "w:gz") as tf:
+            tf.add(remote_pack, arcname={pack_name!r})
+        print("RESULT_CHUNKS:1")
+    elif script.name == "run_pack_remote.py":
+        remote_pack.mkdir(parents=True, exist_ok=True)
+        (remote_pack / "run_status.json").write_text(json.dumps({{"state": "RUNNING", "steps": 0, "total": 40}}))
+        sys.stderr.write("RuntimeError: Connection was lost.\\n")
+        raise SystemExit(1)
+"""
+        )
+        fake_bin.chmod(0o755)
+        env = {"CLUSTER_COLAB": str(fake_bin), "COLAB_DISCONNECT_POLL_S": "0.05", "COLAB_DISCONNECT_STALL_S": "30"}
+        out_buf = io.StringIO()
+        real_check_call = colab_cli_run.subprocess.check_call
+
+        def fake_check_call(cmd, *a, **kw):
+            if any("note_def_pack.py" in str(part) for part in cmd):
+                return 0
+            return real_check_call(cmd, *a, **kw)
+
+        with (
+            patch.dict(os.environ, env, clear=False),
+            patch.object(colab_cli_run, "DISCONNECT_POLL_S", 0.05),
+            patch.object(colab_cli_run, "DISCONNECT_STALL_S", 30.0),
+            patch.object(colab_cli_run.subprocess, "check_call", side_effect=fake_check_call),
+            contextlib.redirect_stdout(out_buf),
+        ):
+            rc = colab_cli_run.main([
+                "run", pack_name, "--gpu", "L4", "--dest", str(self.dest),
+                "--max-wall-s", "300", "--env", "W52_MAX_SLICE_SECONDS=120", "--no-release",
+            ])
+        stdout = out_buf.getvalue()
+        self.assertEqual(rc, 0, stdout)
+        self.assertIn(f"Remote pack {pack_name} reached PAUSED_SLICE after the lost connection.", stdout)
+        self.assertIn(f"Recovered {pack_name} (PAUSED_SLICE) after the lost connection.", stdout)
+        self.assertIn("REMOTE_STATE:PAUSED_SLICE", stdout)
+        local_pack = self.dest / "results" / pack_name
+        self.assertEqual(json.loads((local_pack / "run_status.json").read_text())["state"], "PAUSED_SLICE")
+        self.assertEqual((local_pack / "resume.pt").read_bytes(), b"resume-bytes")
+        calls = self.calls_log.read_text().splitlines()
+        self.assertEqual(calls[-2:], [f"stop -s as-{pack_name}", "sessions"])
+
     def test_snapshot_is_atomic_incremental_and_clears_stale_error_records(self) -> None:
         remote_fs = self.root / "snap-remote"
         res = remote_fs / "content" / "ArchiveSuite-Colab" / "results" / "demo-pack" / "ext" / "m1"

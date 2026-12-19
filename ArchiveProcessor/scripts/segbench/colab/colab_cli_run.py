@@ -1210,7 +1210,7 @@ def run_session(args: argparse.Namespace, *, verify=None) -> int:
                 if exec_error is not None:
                     reattached = reattach_session(colab_bin, session)
                 if (reattached and exec_started is not None and is_connection_lost(exec_error)
-                        and verify is None and not definition_reader):
+                        and verify is None):
                     recovered_state = await_remote_after_disconnect(
                         colab_bin, session, args.dest, args.pack_name, args.drive_root,
                         deadline=exec_started + (max_wall_s + 120 if max_wall_s > 0 else 86400),
@@ -1253,6 +1253,9 @@ def run_session(args: argparse.Namespace, *, verify=None) -> int:
                                 )
         if recovered_state == "COMPLETED" and read_remote_status(results_dir) == "COMPLETED":
             print(f"Recovered {args.pack_name} in full after the lost connection.", flush=True)
+            exec_error = None
+        elif recovered_state == "PAUSED_SLICE" and read_remote_status(results_dir) == "PAUSED_SLICE":
+            print(f"Recovered {args.pack_name} (PAUSED_SLICE) after the lost connection.", flush=True)
             exec_error = None
         if exec_error is not None:
             raise exec_error
