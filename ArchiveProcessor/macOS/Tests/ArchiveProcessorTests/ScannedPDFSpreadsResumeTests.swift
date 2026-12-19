@@ -67,10 +67,11 @@ final class ScannedPDFSpreadsResumeTests: XCTestCase {
 
     /// Page 1 a portrait scan, page 2 a 2-up spread (gutter at 48 %, so the left page is the narrower), page 3 a
     /// portrait scan carrying a link annotation (proof the page object came across as it was).
-    private func book(_ name: String = "book.pdf") throws -> URL {
+    private func book(_ name: String = "book.pdf", password: String? = nil) throws -> URL {
         let url = scratch.appendingPathComponent(name)
         var box = Self.portrait
-        let ctx = try XCTUnwrap(CGContext(url as CFURL, mediaBox: &box, nil))
+        let info = password.map { [kCGPDFContextUserPassword as String: $0, kCGPDFContextOwnerPassword as String: $0] }
+        let ctx = try XCTUnwrap(CGContext(url as CFURL, mediaBox: &box, info as CFDictionary?))
         ctx.beginPDFPage(pageInfo(Self.portrait))
         ctx.draw(try scanImage(Self.portrait), in: Self.portrait)
         ctx.endPDFPage()
@@ -223,6 +224,75 @@ final class ScannedPDFSpreadsResumeTests: XCTestCase {
         let splitLeftovers = try FileManager.default.contentsOfDirectory(atPath: NSTemporaryDirectory())
             .filter { $0.hasPrefix("ScannedPDFSplit_NoBackup-") }
         XCTAssertTrue(splitLeftovers.isEmpty, "\(splitLeftovers)")
+    }
+
+    /// W49.proc-s346-verify (S-346): an unsplit page whose box Quartz reads a hair differently once qpdf respells it
+    /// (`636.05]` against `636.05 ]`, W49.storage-pilot) carries over, and a password holding a newline still works.
+    func testSplitCopyKeepsAFractionalBoxAndANewlinePassword() throws {
+        // Page 1's box respelled tight in place (same length, so the cross-reference offsets still hold).
+        let plain = try book("plain.pdf")
+        let qdf = scratch.appendingPathComponent("plain-qdf.pdf")
+        let tool = Process()
+        tool.executableURL = try XCTUnwrap(CompressedPage.qpdf)
+        tool.arguments = ["--qdf", "--object-streams=disable", plain.path, qdf.path]
+        try tool.run()
+        tool.waitUntilExit()
+        var bytes = try Data(contentsOf: qdf)
+        let pageOne = try XCTUnwrap(bytes.range(of: Data("%% Page 1\n".utf8)))
+        let start = try XCTUnwrap(bytes.range(of: Data("/MediaBox [".utf8), in: pageOne.upperBound..<bytes.endIndex))
+        let end = try XCTUnwrap(bytes.range(of: Data("]".utf8), in: start.upperBound..<bytes.endIndex))
+        let tight = "[0 0.00900 420 636.05]"
+        let span = end.upperBound - start.lowerBound
+        let replacement = "/MediaBox" + String(repeating: " ", count: span - 9 - tight.count) + tight
+        XCTAssertEqual(replacement.utf8.count, span)
+        bytes.replaceSubrange(start.lowerBound..<end.upperBound, with: Data(replacement.utf8))
+        let fractional = scratch.appendingPathComponent("fractional.pdf")
+        try bytes.write(to: fractional)
+        XCTAssertEqual(PDFDocument(url: fractional)?.page(at: 0)?.bounds(for: .mediaBox).height ?? 0, 636.041,
+                       accuracy: 1e-6)
+
+        let locked = try book("locked.pdf", password: "se cret")
+        for (source, password) in [(fractional, nil as String?), (locked, "se cret")] {
+            let plan = try XCTUnwrap(ScannedPDFSpreads.detect(in: source, password: password, order: .leftToRight))
+            let work = scratch.appendingPathComponent("work-" + source.lastPathComponent, isDirectory: true)
+            try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+            let out = work.appendingPathComponent("split.pdf")
+            XCTAssertEqual(try ScannedPDFSpreads.writeSplitCopy(of: source, password: password, plan: plan, to: out,
+                                                                work: work, control: RunControl()), 4)
+            XCTAssertFalse(try FileManager.default.contentsOfDirectory(atPath: work.path).contains("qpdf-password"),
+                           "the password file is removed")
+        }
+
+        // A password with a line break cannot reach qpdf whole: refused by name, nothing written.
+        let broken = try book("broken.pdf", password: "two\nlines")
+        let plan = try XCTUnwrap(ScannedPDFSpreads.detect(in: broken, password: "two\nlines", order: .leftToRight))
+        let work = scratch.appendingPathComponent("work-broken", isDirectory: true)
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        let out = work.appendingPathComponent("split.pdf")
+        XCTAssertThrowsError(try ScannedPDFSpreads.writeSplitCopy(of: broken, password: "two\nlines", plan: plan, to: out,
+                                                                  work: work, control: RunControl())) {
+            XCTAssertTrue($0.localizedDescription.contains("line break"), $0.localizedDescription)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: out.path))
+    }
+
+    /// W49.proc-s346-verify (S-348): Extract text on the built-in reader from a split copy names the source, never the
+    /// split copy in its scratch folder.
+    func testBuiltInExtractTextFromASplitCopyNamesTheSource() async throws {
+        let source = try book()
+        let plan = try XCTUnwrap(ScannedPDFSpreads.detect(in: source, password: nil, order: .leftToRight))
+        let s = settings {
+            $0.outputMode = .extractText
+            $0.textFormat = .json
+        }
+        let outcome = await ScannedPDFEngine.run(try request(source, s, spreads: plan, journal: false),
+                                                 control: RunControl(), reader: nil)
+        XCTAssertEqual(outcome.status, .succeeded, outcome.message)
+        let data = try Data(contentsOf: try XCTUnwrap(outcome.output))
+        let pages = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        XCTAssertEqual(pages.count, 4)
+        let paths = Set(pages.compactMap { ($0["source"] as? [String: Any])?["path"] as? String })
+        XCTAssertEqual(paths, [source.path])
     }
 
     func testAnnotatedSpreadIsRefusedWhileKeepingMarksAndSplitsOtherwise() async throws {

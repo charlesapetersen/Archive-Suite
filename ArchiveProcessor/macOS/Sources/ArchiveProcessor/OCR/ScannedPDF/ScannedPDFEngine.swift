@@ -726,9 +726,14 @@ enum ScannedPDFEngine {
             let staged = try await blocking { try makeStaged() }
             markStagingCreated()
             do {
+                // The source's own path in the output, not a split copy's; born-digital pages keep their own text,
+                // as on a reader's route (S-348).
+                let file = input.url, filePassword = input.password, shown = request.source.path
                 try await blocking {
-                    try CompressedDocument.extractText(from: input.url, to: staged, format: s.textFormat,
-                                                       password: input.password, options: snapshot,
+                    let digital = Set(CompressedDocument.digitalPageRoutes(in: file, password: filePassword).passThrough)
+                    try CompressedDocument.extractText(from: file, to: staged, format: s.textFormat,
+                                                       password: filePassword, options: snapshot,
+                                                       sourcePath: shown, digitalPages: digital,
                                                        control: control,
                                                        progress: { done, total in
                                                            progress(Double(done) / Double(max(total, 1)))
@@ -760,7 +765,10 @@ enum ScannedPDFEngine {
                     autoreleasepool {
                         let p = pdf.doc?.page(at: number - 1)
                         let box = p?.bounds(for: .cropBox) ?? .zero
-                        return (Int(box.width.rounded()), Int(box.height.rounded()), p?.string ?? "")
+                        // The crop box as the page is shown: width and height swapped for a quarter turn (S-348).
+                        let quarter = (((p?.rotation ?? 0) % 360) + 360) % 180 == 90
+                        let (w, h) = quarter ? (box.height, box.width) : (box.width, box.height)
+                        return (Int(w.rounded()), Int(h.rounded()), p?.string ?? "")
                     }
                 }
                 pages.append(TextExport.Page(number: number, width: digital.0, height: digital.1,

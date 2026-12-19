@@ -441,7 +441,8 @@ final class ScannedPDFProcessor: ObservableObject {
         if settings.warnDigitalText, let prompt = digitalTextPrompt {
             let source = job.source
             let hasText = (try? await ScannedPDFEngine.blocking {
-                CompressedDocument.hasEmbeddedText(in: source, password: password)
+                // Born digital only, as Vision OCR asks: every previously OCR'd scan has selectable text (S-347).
+                CompressedDocument.hasDigitalText(in: source, password: password)
             }) ?? false
             if control.isCancelled || Task.isCancelled { return nil }
             if hasText {

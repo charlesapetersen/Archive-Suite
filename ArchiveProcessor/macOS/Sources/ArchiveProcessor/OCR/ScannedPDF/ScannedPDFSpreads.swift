@@ -1,4 +1,5 @@
 import AppKit
+import ArchiveCore
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -112,6 +113,10 @@ enum ScannedPDFSpreads {
     static func writeSplitCopy(of source: URL, password: String?, plan: ScannedPDFSpreadPlan, to output: URL,
                                work: URL, control: RunControl) throws -> Int {
         guard let qpdf = CompressedPage.qpdf else { throw Failure.check("qpdf is not available") }
+        // qpdf reads a password file's first line only (see step 2), so refuse one with a line break before any work.
+        if let password, password.contains(where: \.isNewline) {
+            throw Failure.check("its password contains a line break, which the page splitter cannot pass on")
+        }
         guard let doc = PDFDocument(url: source) else { throw Failure.unreadable }
         if doc.isLocked, !doc.unlock(withPassword: password ?? "") { throw Failure.needsPassword }
         let count = doc.pageCount
@@ -188,21 +193,24 @@ enum ScannedPDFSpreads {
         }
         flush()
         var arguments = [source.path]
-        if let password, !password.isEmpty { arguments.append("--password=" + password) }
-        arguments += ["--decrypt", "--pages"] + selection + ["--", output.path]
-        // The password goes in a private argument file, never on a command line another process can read.
-        let argFile = work.appendingPathComponent("qpdf-args")
-        let lines = arguments.map { $0.replacingOccurrences(of: "\n", with: " ") }.joined(separator: "\n") + "\n"
-        guard FileManager.default.createFile(atPath: argFile.path, contents: Data(lines.utf8),
-                                             attributes: [.posixPermissions: 0o600]) else {
-            throw Failure.check("qpdf's arguments could not be written")
+        // The password goes in a private file (`--password-file`, as `JBIG2` does), never on a command line another
+        // process can read. qpdf reads only that file's first line, so a password holding a line break (which the
+        // single-line password field cannot take) was refused by name above rather than cut short (S-346).
+        let passwordFile = work.appendingPathComponent("qpdf-password")
+        if let password, !password.isEmpty {
+            guard FileManager.default.createFile(atPath: passwordFile.path, contents: Data(password.utf8),
+                                                 attributes: [.posixPermissions: 0o600]) else {
+                throw Failure.check("qpdf's password could not be written")
+            }
+            arguments.append("--password-file=" + passwordFile.path)
         }
-        defer { try? FileManager.default.removeItem(at: argFile) }
+        defer { try? FileManager.default.removeItem(at: passwordFile) }
+        arguments += ["--decrypt", "--pages"] + selection + ["--", output.path]
         let budget = PDFChildBudget(seconds: PDFChildBudget.secondsPerPage * Double(max(count, 1)),
                                     isCancelled: { control.isCancelled })
         let process = Process()
         process.executableURL = qpdf
-        process.arguments = ["@" + argFile.path]
+        process.arguments = arguments
         let message: Data
         do {
             // Adopted on `control`, so Cancel or a quit stops qpdf at once rather than at the budget's next poll (S-341).
@@ -240,8 +248,10 @@ enum ScannedPDFSpreads {
                     at += 2
                 } else {
                     guard let old = doc.page(at: index), let new = made.page(at: at),
-                          new.bounds(for: .mediaBox) == old.bounds(for: .mediaBox),
-                          new.bounds(for: .cropBox) == old.bounds(for: .cropBox),
+                          // Within one part in 10^9: Quartz reads one written real to different doubles by the
+                          // byte after it (`636.05]` against qpdf's `636.05 ]`; W49.storage-pilot, S-346).
+                          ReOCRPreservationCheck.sameRect(new.bounds(for: .mediaBox), old.bounds(for: .mediaBox)),
+                          ReOCRPreservationCheck.sameRect(new.bounds(for: .cropBox), old.bounds(for: .cropBox)),
                           new.rotation == old.rotation, (new.string ?? "") == (old.string ?? ""),
                           new.annotations.count == old.annotations.count else {
                         throw Failure.check("page \(index + 1) did not carry over as it was")

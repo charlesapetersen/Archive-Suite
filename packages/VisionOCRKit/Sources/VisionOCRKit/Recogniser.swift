@@ -284,20 +284,37 @@ public enum Recogniser {
     /// measured on `BUGS.md` C30's document, where page 5's published text layer holds a
     /// line no run of this path returns. `Tools/make-observations.swift` is the instrument
     /// built on it and carries the same correction.
+    ///
+    /// `sourcePath` names the file in the output when `file` is a stand-in for it (Archive Processor's Scanned PDFs
+    /// reads a split copy); `digitalPages` (1-based) are exported as their own text in the displayed crop box's size
+    /// rather than drawn and read again. Vision OCR passes neither.
     static func extract(from file: URL, to target: URL,
                         settings: Prefs.Snapshot, password: String? = nil,
+                        sourcePath: String? = nil, digitalPages: Set<Int> = [],
                         isCancelled: () -> Bool = { false },
                         onPage: (_ done: Int, _ total: Int) -> Void = { _, _ in }) throws {
         struct PageOut {
             let page: Int, width: Int, height: Int
             let observations: [SearchableWriter.Observation]
-            var text: String { observations.map(\.text).joined(separator: "\n") }
+            var ownText: String? = nil
+            var text: String { ownText ?? observations.map(\.text).joined(separator: "\n") }
         }
         var out: [PageOut] = []
+        let shownPath = sourcePath ?? file.path
 
         if let doc = Flattener.open(file, password: password), doc.pageCount > 0 {
             for index in 0..<doc.pageCount {
                 if isCancelled() { throw Failure.cancelled }
+                if digitalPages.contains(index + 1), let page = doc.page(at: index) {
+                    let box = page.bounds(for: .cropBox)
+                    let quarter = ((page.rotation % 360) + 360) % 180 == 90
+                    out.append(PageOut(page: index + 1,
+                                       width: Int((quarter ? box.height : box.width).rounded()),
+                                       height: Int((quarter ? box.width : box.height).rounded()),
+                                       observations: [], ownText: page.string ?? ""))
+                    onPage(index + 1, doc.pageCount)
+                    continue
+                }
                 guard let page = doc.page(at: index), let image = render(page, settings: settings)
                 else { throw Failure.unreadablePage(index + 1) }
                 out.append(PageOut(page: index + 1, width: image.width, height: image.height,
@@ -331,7 +348,7 @@ public enum Recogniser {
             [
                 "page": p.page, "pageCount": out.count,
                 "width": p.width, "height": p.height,
-                "source": ["path": file.path, "type": "file"],
+                "source": ["path": shownPath, "type": "file"],
                 "text": p.text,
                 "observations": p.observations.map { o in
                     [
@@ -357,7 +374,7 @@ public enum Recogniser {
             // every path component as a word.
             body = out.map { p in
                 out.count > 1
-                    ? "==> \(file.path) (page \(p.page)/\(out.count)) <==\n" + p.text
+                    ? "==> \(shownPath) (page \(p.page)/\(out.count)) <==\n" + p.text
                     : p.text
             }.joined(separator: "\n") + "\n"
         case .json:

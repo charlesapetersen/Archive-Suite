@@ -796,8 +796,12 @@ enum SearchablePDF {
             // empty and nothing was rasterised at all. An empty `recognised` set is
             // that case, and it gets no note: nothing was read because nothing
             // needed reading.
+            // A page whose reading follows on a text page (handwriting, or a host's unplaced reading) has text, even
+            // with none on the scan (S-348).
             let recognised = Set(byPage.keys).subtracting(passedThroughPages)
-            if !recognised.isEmpty, recognised.allSatisfy({ byPage[$0]?.isEmpty ?? true }) {
+            let withTextPage = Set(textPages.map(\.page))
+            if !recognised.isEmpty,
+               recognised.allSatisfy({ (byPage[$0]?.isEmpty ?? true) && !withTextPage.contains($0) }) {
                 // `recognised.count`, not `pageTotal`: the two are the same number on
                 // every document with no passthrough page in it — which is every
                 // document this string has ever been shown on — and on a mixed one

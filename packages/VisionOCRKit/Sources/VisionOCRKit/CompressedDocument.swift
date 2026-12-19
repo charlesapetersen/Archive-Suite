@@ -83,6 +83,13 @@ public enum CompressedDocument {
         Flattener.hasEmbeddedText(url, password: password)
     }
 
+    /// True only when the file looks born digital (C17, the question Vision OCR asks before warning): most of up to
+    /// four sampled pages carry substantial text and no page-sized scan. A previously OCR'd scan, or a scan with one
+    /// born-digital cover, answers false. False for a file that will not open.
+    public static func hasDigitalText(in url: URL, password: String? = nil) -> Bool {
+        Flattener.hasDigitalText(url, password: password)
+    }
+
     /// The 1-based pages the rebuild copies through as born digital (C29), and the short pages it rasterises although
     /// they carry exact text. Both empty for a file that will not open (a limit: indistinguishable from "none").
     public static func digitalPageRoutes(in url: URL, password: String? = nil)
@@ -225,8 +232,11 @@ public enum CompressedDocument {
     /// Recognises every page of `file` and writes its text to `target` as `format` (plain text, JSON or JSON Lines,
     /// Vision OCR's own shapes), atomically. A plain render of each page, not the rebuild's pixels. Throws on an
     /// unreadable page or a cancellation (and then writes nothing). Synchronous: never on the main thread.
+    /// `sourcePath` is the name the output gives the file (default `file`'s path); `digitalPages` (1-based) keep their
+    /// own text, unread (see `Recogniser.extract`).
     public static func extractText(from file: URL, to target: URL, format: Prefs.TextFormat,
                                    password: String? = nil, options: Prefs.Snapshot = .defaults,
+                                   sourcePath: String? = nil, digitalPages: Set<Int> = [],
                                    control: RunControl,
                                    progress: (_ done: Int, _ total: Int) -> Void = { _, _ in }) throws {
         assert(!Thread.isMainThread, "CompressedDocument.extractText on the main thread")
@@ -235,7 +245,7 @@ public enum CompressedDocument {
         settings.mode = .text
         settings.textFormat = format
         try Recogniser.extract(from: file, to: target, settings: settings, password: password,
-                               isCancelled: { control.isCancelled }, onPage: progress)
+                               sourcePath: sourcePath, digitalPages: digitalPages, isCancelled: { control.isCancelled }, onPage: progress)
     }
 
     /// When both exist, the same file by device and inode, which also catches a case-insensitive volume's `A.pdf`

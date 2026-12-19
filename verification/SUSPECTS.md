@@ -4126,9 +4126,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFSpreads.swift` `writeSplitCopy` (~L194–196, L241–247). Introduced by `0769df3eb` (`W52.proc-pdf-spreads-and-resume`).
 - **Would confirm it:** unit test `ScannedPDFSpreads.writeSplitCopy` on a scratch 2-page PDF whose unsplit page 1 has `/MediaBox [0 0 636.05 792]` (matching the `W49.storage-pilot` fixture) and page 2 is a 2-up spread; confirmed if it throws `Failure.check("page 1 did not carry over as it was")`.
 - **Would clear it:** `writeSplitCopy` compares `mediaBox` and `cropBox` with `ReOCRPreservationCheck.sameRect` (or equivalent `1e-9` relative tolerance) and passes passwords via `--password-file=` without newline substitution.
-- **Status:** `open` · `W49.proc-s346-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s346-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s346-verify (Claude Opus 5.5) — confirmed failing-first: `ScannedPDFSpreadsResumeTests.testSplitCopyKeepsAFractionalBoxAndANewlinePassword` on unpatched `writeSplitCopy` threw `page 1 did not carry over as it was` for an unsplit page boxed `[0 0.00900 420 636.05]` (Quartz 636.041 after qpdf's `636.05 ]` against 636.0409999999999), and a password with a newline failed as `invalid password`. Fixed: unsplit boxes compared with `ReOCRPreservationCheck.sameRect`; the password goes to qpdf in a private 0600 `--password-file` (no argument file). qpdf reads only that file's first line, so a password holding a line break (which the single-line field cannot take) is refused by name before any work rather than cut short.
 
 ### S-347 · `ScannedPDFProcessor.prepare` calls `CompressedDocument.hasEmbeddedText` instead of `Flattener.hasDigitalText`, prompting on every previously-OCR'd scan
 
@@ -4137,9 +4138,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFProcessor.swift` `prepare` (~L259–283, L262); `packages/VisionOCRKit/Sources/VisionOCRKit/CompressedDocument.swift` `hasEmbeddedText` (~L82–84); compare `Flattener.swift` `hasDigitalText` (~L988–1017). Introduced by `d4969a9da` (`W52.proc-pdf-engine`).
 - **Would confirm it:** run `ScannedPDFProcessor` with `warnDigitalText = true` and a recording `digitalTextPrompt` on a scratch previously-OCR'd scanned PDF (or 4-page scan with 1 born-digital cover page); confirmed if `digitalTextPrompt` fires when `Flattener.hasDigitalText` is `false`.
 - **Would clear it:** `CompressedDocument` exposes `Flattener.hasDigitalText` and `ScannedPDFProcessor.prepare` calls it, prompting only on born-digital PDFs.
-- **Status:** `open` · `W49.proc-s346-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s346-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s346-verify (Claude Opus 5.5) — confirmed failing-first: `ScannedPDFEngineTests.testDigitalTextPromptAsksOnlyOfBornDigitalFiles` on unpatched `prepare` prompted for a previously OCR'd scan and a scan with one born-digital page (`[1, 2, 3]`, expected `[3]`). Fixed: `CompressedDocument.hasDigitalText` exposes `Flattener.hasDigitalText` (C17) and `prepare` asks it; `testProcessorDigitalTextPromptProceedSkipAndRemember` now uses fully born-digital files.
 
 ### S-348 · `ScannedPDFEngine.writeText` leaks temp `split.pdf` path and re-OCRs born-digital pages on built-in route; all-handwritten `PageReader` PDFs show false empty-document warning
 
@@ -4148,9 +4150,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/OCR/ScannedPDF/ScannedPDFEngine.swift` `writeSearchable` (~L500–558) and `writeText` (~L666–717). Introduced by `d4969a9da` and `0769df3eb`.
 - **Would confirm it:** (a) run `ScannedPDFEngine.run` with `extractText` + `.json` + `splitFacingSpreads = true` + `reader = nil` on a scratch 2-up PDF and inspect `"source.path"` for `split.pdf`; (b) run `writeSearchable` with a fake `PageReader` returning `handwritten: true` on all pages and inspect `outcome.message`.
 - **Would clear it:** `writeText` reports `request.source` on both routes, handles born-digital pages and rotated crop boxes consistently, and `writeSearchable` suppresses `emptyDocumentNote` when `textPages` carries the readings.
-- **Status:** `open` · `W49.proc-s346-verify`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s346-verify` (2026-12-18).
 - **History:**
   - 2026-12-18 W49.proc-arch-review — raised.
+  - 2026-12-18 W49.proc-s346-verify (Claude Opus 5.5) — confirmed failing-first, all three parts: built-in extract text from a split copy wrote the `ScannedPDFSplit_NoBackup-…/split.pdf` path into every page's `source.path` (`testBuiltInExtractTextFromASplitCopyNamesTheSource`); the built-in route read a born-digital page again (4 observations, expected its own text) and a quarter-turned born-digital page reported 360×288 for a page shown 288×360 (`testExtractTextKeepsBornDigitalTextAndTurnedSizes`); an all-handwritten run whose readings do not align said `no text was found on any of its 2 pages` (`testAllHandwrittenReadingsDoNotReportAnEmptyDocument`; aligned handwriting did not trigger it). Fixed: `CompressedDocument.extractText` / `Recogniser.extract` take `sourcePath` and `digitalPages` (defaults leave Vision OCR unchanged) and the engine passes `request.source` and the reader route's passthrough set; reader-route born-digital sizes swap for a quarter turn; `SearchablePDF`'s empty-document note counts a page with a text page as having text (cross-family review: not by dropping it from the set, which would flag a blank verso beside a handwritten page).
 
 ### S-349 · Multi-page PDF “Keep Whole” spread decision is not persisted, causing re-prompts or silent page-result misalignment on resume
 

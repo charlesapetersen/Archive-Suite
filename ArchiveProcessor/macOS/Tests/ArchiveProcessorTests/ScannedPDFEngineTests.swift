@@ -98,6 +98,45 @@ final class ScannedPDFEngineTests: XCTestCase {
         }
     }
 
+    /// Every page born digital: real text, no scan.
+    private func bornDigital(_ name: String) throws -> URL {
+        let url = scratch.appendingPathComponent(name)
+        var box = CGRect(origin: .zero, size: Self.pageSize)
+        let ctx = try XCTUnwrap(CGContext(url as CFURL, mediaBox: &box, nil))
+        for _ in 0..<2 {
+            ctx.beginPDFPage(nil)
+            drawDigitalText(in: ctx, box: box)
+            ctx.endPDFPage()
+        }
+        ctx.closePDF()
+        return url
+    }
+
+    /// A scan OCR'd before (an Internet Archive or Acrobat scan): every page a full-page image under invisible text.
+    private func previouslyOCRdScan(_ name: String) throws -> URL {
+        let url = scratch.appendingPathComponent(name)
+        var box = CGRect(origin: .zero, size: Self.pageSize)
+        let ctx = try XCTUnwrap(CGContext(url as CFURL, mediaBox: &box, nil))
+        for _ in 0..<2 {
+            ctx.beginPDFPage(nil)
+            ctx.draw(try scanImage(), in: box)
+            ctx.setTextDrawingMode(.invisible)
+            drawDigitalText(in: ctx, box: box)
+            ctx.endPDFPage()
+        }
+        ctx.closePDF()
+        return url
+    }
+
+    private func drawDigitalText(in ctx: CGContext, box: CGRect) {
+        let frame = CTFramesetterCreateFrame(
+            CTFramesetterCreateWithAttributedString(NSAttributedString(string: Self.digitalText, attributes: [
+                NSAttributedString.Key(kCTFontAttributeName as String):
+                    CTFontCreateWithName("Helvetica" as CFString, 14, nil)])),
+            CFRange(location: 0, length: 0), CGPath(rect: box.insetBy(dx: 36, dy: 36), transform: nil), nil)
+        CTFrameDraw(frame, ctx)
+    }
+
     private func settings(_ change: (inout ScannedPDFSettings) -> Void = { _ in }) -> ScannedPDFSettings {
         var s = ScannedPDFSettings(readerTag: "direct|OpenRouter|some/model")
         change(&s)
@@ -585,9 +624,9 @@ final class ScannedPDFEngineTests: XCTestCase {
 
     @MainActor
     func testProcessorDigitalTextPromptProceedSkipAndRemember() async throws {
-        let a = try document("dig-a.pdf", digital: true)
-        let b = try document("dig-b.pdf", digital: true)
-        let c = try document("dig-c.pdf", digital: true)
+        let a = try bornDigital("dig-a.pdf")
+        let b = try bornDigital("dig-b.pdf")
+        let c = try bornDigital("dig-c.pdf")
         let promptCalls = Calls()
         let ranFiles = Calls()
         let processor = ScannedPDFProcessor(
@@ -610,6 +649,81 @@ final class ScannedPDFEngineTests: XCTestCase {
         XCTAssertEqual(promptCalls.all.count, 2, "skipAll on file 2 must be remembered for file 3")
         XCTAssertEqual(ranFiles.all, [1])
         XCTAssertEqual(processor.jobs.map(\.status), [.succeeded, .skipped, .skipped])
+    }
+
+    /// W49.proc-s346-verify (S-347): a previously OCR'd scan, or a scan with one born-digital page, is not asked about;
+    /// a born-digital file still is.
+    @MainActor
+    func testDigitalTextPromptAsksOnlyOfBornDigitalFiles() async throws {
+        let ocrd = try previouslyOCRdScan("ocrd.pdf")
+        let mixed = try document("mixed.pdf", digital: true)
+        let born = try bornDigital("born.pdf")
+        let asked = Calls()
+        let processor = ScannedPDFProcessor(
+            resolveRoute: { _ in ScannedPDFRunRoute(name: "Fake", builtIn: false, pageReader: nil) },
+            runFile: { req, _, _, _, _ in
+                ScannedPDFEngine.Outcome(status: .succeeded, output: req.destination, message: "Done.")
+            }
+        )
+        processor.add([ocrd, mixed, born])
+        processor.digitalTextPrompt = { job in
+            asked.add(job.source == ocrd ? 1 : (job.source == mixed ? 2 : 3))
+            return .proceed
+        }
+        var s = settings()
+        s.warnDigitalText = true
+        processor.start(settings: s)
+        await processor.waitUntilFinished()
+        XCTAssertEqual(asked.all, [3])
+        XCTAssertEqual(processor.jobs.map(\.status), [.succeeded, .succeeded, .succeeded])
+    }
+
+    /// W49.proc-s346-verify (S-348): every page read as handwriting goes on a text page, and the run does not say no text
+    /// was found.
+    func testAllHandwrittenReadingsDoNotReportAnEmptyDocument() async throws {
+        let source = try document("all-hand.pdf", digital: false)
+        for text in [Self.scanLines.joined(separator: "\n"), "Dear Madam, the parcel came today."] {
+            let outcome = await ScannedPDFEngine.run(request(source, settings()), control: RunControl(),
+                                                     reader: fakeReader(Calls(), text: text, handwritten: true))
+            XCTAssertEqual(outcome.status, .succeeded, outcome.message)
+            XCTAssertEqual(PDFDocument(url: try XCTUnwrap(outcome.output))?.pageCount, 4, "two pages and two text pages")
+            XCTAssertFalse(outcome.message.lowercased().contains("no text was found"), outcome.message)
+            if let output = outcome.output { try FileManager.default.removeItem(at: output) }
+        }
+        // One handwritten page and one blank page: still not an empty document.
+        let mixed = await ScannedPDFEngine.run(request(source, settings()), control: RunControl(), reader: { _, page in
+            page == 1 ? ScannedPDFPageReading(text: "Dear Madam, the parcel came today.", handwritten: true)
+                : ScannedPDFPageReading(text: "")
+        })
+        XCTAssertEqual(mixed.status, .succeeded, mixed.message)
+        XCTAssertFalse(mixed.message.lowercased().contains("no text was found"), mixed.message)
+    }
+
+    /// W49.proc-s346-verify (S-348): on the built-in reader a born-digital page's text is its own, as on a reader's
+    /// route; a quarter-turned born-digital page reports its shown width and height on a reader's route.
+    func testExtractTextKeepsBornDigitalTextAndTurnedSizes() async throws {
+        let source = try document("mixed-extract.pdf", digital: true)
+        let own = try XCTUnwrap(PDFDocument(url: source)?.page(at: 1)?.string)
+        let json = settings { $0.outputMode = .extractText; $0.textFormat = .json }
+        let builtIn = await ScannedPDFEngine.run(request(source, json), control: RunControl(), reader: nil)
+        XCTAssertEqual(builtIn.status, .succeeded, builtIn.message)
+        let pages = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: try XCTUnwrap(builtIn.output)))
+            as? [[String: Any]])
+        XCTAssertEqual(pages.count, 2)
+        XCTAssertEqual(pages[1]["text"] as? String, own)
+        XCTAssertEqual((pages[1]["observations"] as? [Any])?.count, 0, "page 2 was not read again")
+        XCTAssertEqual(pages.compactMap { ($0["source"] as? [String: Any])?["path"] as? String }, [source.path, source.path])
+
+        let doc = try XCTUnwrap(PDFDocument(url: source))
+        doc.page(at: 1)?.rotation = 90
+        let turned = scratch.appendingPathComponent("turned.pdf")
+        XCTAssertTrue(doc.write(to: turned))
+        let read = await ScannedPDFEngine.run(request(turned, json), control: RunControl(), reader: fakeReader(Calls()))
+        XCTAssertEqual(read.status, .succeeded, read.message)
+        let turnedPages = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: try XCTUnwrap(read.output)))
+            as? [[String: Any]])
+        XCTAssertEqual(turnedPages[1]["width"] as? Int, Int(Self.pageSize.height))
+        XCTAssertEqual(turnedPages[1]["height"] as? Int, Int(Self.pageSize.width))
     }
 
     @MainActor
