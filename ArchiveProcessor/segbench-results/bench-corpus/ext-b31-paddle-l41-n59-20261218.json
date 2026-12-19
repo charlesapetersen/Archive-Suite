@@ -1,0 +1,97 @@
+{
+  "report": "bench-corpus/ext-b31-paddle-l41-n59-20261218.md",
+  "pack_name": "b31-paddle-l41-n59-20261218",
+  "candidate": "paddle-vl16",
+  "model": "PaddlePaddle/PaddleOCR-VL-1.6",
+  "revision": "c5630abae1d940eafe0697512a0325494b02ab42",
+  "versions": {
+    "torch": "2.13.0",
+    "transformers": "5.17.0",
+    "vllm": "0.31.0",
+    "docling-core": null
+  },
+  "runtime": "Google Colab T4, vLLM 0.31.0, torch 2.13.0, transformers 5.17.0",
+  "settings": {
+    "adapter": "vllm",
+    "greedy": true,
+    "max_new_tokens": 8192,
+    "max_model_len": 16384,
+    "reduce": "plain",
+    "prompt_sha256": "d715a33c90db45b3c55e06be0210b87cbc9d97c0b84dc5d30edc331f8e65e2ff"
+  },
+  "input_manifest_sha256": "00599ab7c8f27d0abc31011a9bafc1fd51f016ed9116ec9fa39456a6afd4c2e1",
+  "timing": {
+    "pages": 61,
+    "load_seconds": 148.7,
+    "wall_seconds": 147.8,
+    "counts": {
+      "ok": 59,
+      "cap": 2,
+      "error": 0
+    }
+  },
+  "bootstrap": {
+    "unit": "page",
+    "iterations": 10000,
+    "seed": 52
+  },
+  "real_spend_usd": 0,
+  "rows": [
+    {
+      "stratum": "L41",
+      "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+      "setting": "vLLM greedy, T4 Std, 8192 max",
+      "pages": 40,
+      "with_text": 40,
+      "nes": 0.9258914925849444,
+      "word_f1": 0.857031162362056,
+      "chars_read": 10674,
+      "truth_chars": 10787,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.916341630813559,
+        0.9352030283749844
+      ],
+      "word_f1_ci95": [
+        0.8353251246780893,
+        0.8782128952546309
+      ],
+      "median_nes": 0.927007299270073,
+      "cap_pages": 0,
+      "error_pages": 0,
+      "non_cap_nes": 0.9258914925849444,
+      "non_cap_word_f1": 0.857031162362056,
+      "wall_seconds": 62.02,
+      "report": "bench-corpus/ext-b31-paddle-l41-n59-20261218.md"
+    },
+    {
+      "stratum": "N59",
+      "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+      "setting": "vLLM greedy, T4 Std, 8192 max",
+      "pages": 21,
+      "with_text": 21,
+      "nes": 0.1352140793843588,
+      "word_f1": 0.019803131733402486,
+      "chars_read": 28291,
+      "truth_chars": 7848,
+      "terms_found": 0,
+      "terms": 0,
+      "nes_ci95": [
+        0.07192782838349215,
+        0.20732417548734627
+      ],
+      "word_f1_ci95": [
+        0.006151201223228244,
+        0.036624667438730864
+      ],
+      "median_nes": 0.02604166666666663,
+      "cap_pages": 2,
+      "error_pages": 0,
+      "non_cap_nes": 0.14695431783075785,
+      "non_cap_word_f1": 0.021573313483678535,
+      "wall_seconds": 90.11,
+      "report": "bench-corpus/ext-b31-paddle-l41-n59-20261218.md"
+    }
+  ]
+}
