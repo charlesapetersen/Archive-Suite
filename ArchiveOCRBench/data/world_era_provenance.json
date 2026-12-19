@@ -771,6 +771,13 @@
       "precision": "provenance",
       "basis": "Twenty-one archival Ukrainian pages (1919–1935) held by the Central State Archive of Supreme Bodies of Power and Government of Ukraine (ЦДАВО, Kyiv), from the RUKOPYS v3.0 test split (Ukrainian Catholic University, CC BY 4.0). Coordinates follow GeoNames 703448 for Kyiv (holding archive)."
     },
+    "N61": {
+      "lon": 44.2946,
+      "lat": 40.1656,
+      "place": "Vagharshapat (Etchmiadzin), Armenia (Armenian Church canon law tradition)",
+      "precision": "regional_anchor",
+      "basis": "Twenty-one handwritten Classical Armenian canon law manuscript pages (BnF Arménien 172, ff. 215v–223v, Paris; UCLA Armenian MS 72, ff. 64v–73v, Los Angeles) transmitting the 7th-century Armenian Book of Canons, from nomikos-project/armenian-manuscript-htr (NOMOS project, LMU Munich). Exact codex copying sites are not stated in the release card, so the pin anchors the historical seat of the Armenian Apostolic Church at Vagharshapat (Etchmiadzin)."
+    },
     "E20": {
       "lon": 16.37208,
       "lat": 48.20849,

@@ -1,0 +1,184 @@
+{
+  "stratum": "N61",
+  "draw_sha256": "6b5a917b1efabc25f9ebd8ec46946ab8550e218de57186fee20b3cd350a3a8d8",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 611,
+  "anchor_len": 48,
+  "anchor_stride": 20,
+  "metadata_identifier_hits": [
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/purtscheller_alpinismus_1894_page_10"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/purtscheller_alpinismus_1894_page_9"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/purtscheller_alpinismus_1894_page_3"
+    ]
+  ],
+  "text_identifier_hits": 1267,
+  "text_identifier_samples": [
+    [
+      "dev-00000-of-00003",
+      "europeana",
+      "europeana/00008336"
+    ],
+    [
+      "test-00000-of-00003",
+      "reichsanzeiger",
+      "reichsanzeiger/1900_160_0099"
+    ],
+    [
+      "test-00000-of-00003",
+      "liber",
+      "liber/024-Trevet Lisboa 2 486"
+    ],
+    [
+      "test-00000-of-00003",
+      "gwalther",
+      "gwalther/1111745"
+    ],
+    [
+      "test-00000-of-00003",
+      "lidi",
+      "lidi/PirroLigorio_Ja_III_3_005a"
+    ],
+    [
+      "test-00001-of-00003",
+      "impact",
+      "impact/00446410"
+    ],
+    [
+      "test-00001-of-00003",
+      "impact",
+      "impact/00446235"
+    ],
+    [
+      "test-00001-of-00003",
+      "fondue-es-print-19",
+      "fondue-es-print-19/antonio_jose_valdes_delirio_1816_Delirio I, en La prensa argentina 18 jun 1816_page-0006"
+    ],
+    [
+      "test-00002-of-00003",
+      "iehhr2017",
+      "iehhr2017/Volum_069_Registres_0148"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00631075"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00662850"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00663656"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00663669"
+    ],
+    [
+      "train-00001-of-00101",
+      "impact",
+      "impact/00664421"
+    ],
+    [
+      "train-00002-of-00101",
+      "impact",
+      "impact/00667143"
+    ],
+    [
+      "train-00002-of-00101",
+      "impact",
+      "impact/00667147"
+    ],
+    [
+      "train-00002-of-00101",
+      "impact",
+      "impact/00667185"
+    ],
+    [
+      "train-00005-of-00101",
+      "dta",
+      "dta/bismarck_erinnerungen02_1898_page_4"
+    ],
+    [
+      "train-00005-of-00101",
+      "dta",
+      "dta/blumenbach_anatomie_1824_page_7"
+    ],
+    [
+      "train-00005-of-00101",
+      "dta",
+      "dta/blumenbach_naturgeschichte_1782_page_386"
+    ]
+  ],
+  "passage_hits": [],
+  "passage_hit_count": 0,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [],
+  "intradraw_pairs": 210,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 12,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": false,
+  "heldout_perceptual": {
+    "checked": true,
+    "skipped": false,
+    "dir": "/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52.bench-lang-script-expand-20261214-n20/churro-dev-test"
+  },
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 49140,
+  "heldout_matches": [],
+  "heldout_borderline_count": 2,
+  "heldout_borderline_top": [
+    [
+      "test-00000-of-00003.parquet",
+      269,
+      "ucla-armenian-ms-72-0010",
+      "borderline",
+      6,
+      91,
+      0.2196
+    ],
+    [
+      "dev-00000-of-00003.parquet",
+      173,
+      "ucla-armenian-ms-72-0006",
+      "borderline",
+      6,
+      98,
+      -0.1193
+    ]
+  ],
+  "peak_rss_mb": 3145.75,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+  "script_regex_records": 7
+}

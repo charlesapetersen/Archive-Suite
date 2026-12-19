@@ -2911,3 +2911,40 @@ python3 ArchiveProcessor/scripts/segbench/corpus/e21_htromance_italian.py \
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-e21-htromance-italian-freeze.md).
+
+### N61 — Classical Armenian canon law manuscripts (BnF Arménien 172 & UCLA Armenian MS 72)
+
+Twenty-one clean two-column handwritten Classical Armenian (`xcl`, `Armn`) canon
+law manuscript pages (1,034 lines, 16,110 reference characters incl. newlines;
+15,097 non-newline characters) transmitting the 7th-century *Armenian Book of
+Canons*, from [`nomikos-project/armenian-manuscript-htr`](https://huggingface.co/datasets/nomikos-project/armenian-manuscript-htr)
+(NOMOS project, LMU Munich; `data/pages/train-00000-of-00001.parquet`, LFS
+SHA-256 `b85c8ee1e46799cc9f68391aa11241da268f555cf6244591d2a2ffc10af9fdd2`):
+6 pages from Paris, BnF, Arménien 172, ff. 215v–223v (306 lines, 2479×3508 px)
+and 15 pages from Los Angeles, UCLA Library Special Collections, Armenian MS 72,
+ff. 64v–73v (728 lines, 3576–3640×4688–4728 px). Fixed non-text filter: keep
+every page where all segmented lines are paired (`unpaired == 0`) and no line
+contains ASCII letters or stray symbol noise (`[A-Za-z@|&]`) — 21/34 pages.
+Draw digest `6b5a917b1efabc25f9ebd8ec46946ab8550e218de57186fee20b3cd350a3a8d8`.
+
+Two-part licence (`nomikos-mixed`): transcriptions, line polygons, baselines,
+and PAGE XML are **CC BY 4.0** (credit: `Dr. Federico Alpi, NOMOS project, LMU
+Munich`); page images stay under holding-library terms (BnF/Gallica
+non-commercial research terms and UCLA Library Special Collections terms), so
+`publish_image: false` and `licence_permits_images: false`. Not a CHURRO-DS
+upstream corpus; the pinned CHURRO-DS `cbeaba69` audit record is
+`n61-nomikos-armenian-churro-audit.json` (0/611 passage hits, 0/99,491 exact
+image SHA-256 hits, 0/49,140 heldout dev/test perceptual matches, 0/210
+intra-draw matches, 0 manifest duplicates; 3 false-positive metadata substring
+hits on `alpi` from `dta/purtscheller_alpinismus_1894`). Exclude
+NOMIKOS-project models trained on BnF Arménien 172 / UCLA Armenian MS 72 and
+any specialist fine-tuned on `nomikos-project/armenian-manuscript-htr` from
+scoring on `N61`.
+
+```sh
+/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/kraken-venv/bin/python \
+  ArchiveProcessor/scripts/segbench/corpus/n61_nomikos_armenian.py \
+  /path/to/train-00000-of-00001.parquet /tmp/w52-n61-stage --keep
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-asia-mena-n61-armenian-freeze.md).

@@ -741,9 +741,17 @@
       "sha256": "04fab5afc7ae543010719dba71dde9b719e56f834d757968b765e4eb4dc2b654",
       "review_evidence": "30 full pages (5 non-canonical medieval & Renaissance Italian/Venetian BnF manuscripts, 14th–16th c.: bnf-it-912 Cataloghi di prezzi delle merci 5 pp., bnf-it-783 Andrea Dandolo Cronica 5 pp., bnf-it-594 El Sinibaldo 5 pp., bnf-it-820 Vita di Cola di Rienzo 5 pp., bnf-it-1534 G.B. Strozzi Rime 10 pp.) from HTRomance-Project/medieval-italian (DOI 10.5281/zenodo.8256728, CC BY 4.0): diplomatic human transcriptions by Rachele Alba and Giorgia Rubin under SegmOnto guidelines, published as .chocomufin.xml ALTO v4. Excludes canonical works (Dante bnf-it-70/79, Boccaccio bnf-it-481/583, Marco Polo bnf-it-434, Virgil bnf-it-590) and 1 short page (bnf-it-912/btv1b52501692k_f14, 102 chars). MainZone lines only, NFC-normalized, no-break spaces replaced with ASCII spaces, zero text edits. CHURRO-DS cbeaba69 includes medieval-it (30/30 exact image_byte_sha256 hits: 26 train, 2 dev, 2 test; 0 intra-draw duplicates across 435 pairs; 0 manifest duplicates); exclude CHURRO-3B, CHURRO-DS-trained models, and HTRomance-trained Kraken models (incl. Generic CREMMA Medieval if trained on this deposit).",
       "publisher_work": "https://github.com/HTRomance-Project/medieval-italian"
+    },
+    "N61": {
+      "gt_origin": "external-human-verified",
+      "publisher": "NOMOS project, LMU Munich (nomikos-project/armenian-manuscript-htr, Hugging Face)",
+      "url_field": "reference_url",
+      "host": "huggingface.co",
+      "sha256": "6b5a917b1efabc25f9ebd8ec46946ab8550e218de57186fee20b3cd350a3a8d8",
+      "review_evidence": "21 clean two-column handwritten Classical Armenian canon law manuscript pages (6 from Paris BnF Arménien 172 ff. 215v–223v, 15 from Los Angeles UCLA Armenian MS 72 ff. 64v–73v; 1,034 lines, 16,110 chars incl. newlines; 15,097 non-newline chars) from nomikos-project/armenian-manuscript-htr (data/pages/train-00000-of-00001.parquet, LFS SHA-256 b85c8ee1e46799cc9f68391aa11241da268f555cf6244591d2a2ffc10af9fdd2). Scholarly transcriptions by Dr. Federico Alpi (CC BY 4.0); page images under BnF/Gallica and UCLA Library Special Collections terms (publish_image=false, licence_permits_images=false). Fixed non-text filter: unpaired==0 and no ASCII letter/symbol noise ([A-Za-z@|&]) -> 21/34 pages. Reading order follows PAGE XML column-by-column order, NFC-normalized with zero edits (preserving mijaket U+2024 and Armenian numerals). Visual inspection verified on bnf-armenien-172-0000.jpg and ucla-armenian-ms-72-0001.jpg. Pinned CHURRO-DS cbeaba69 audit: 0/611 passage hits, 0/99,491 exact image SHA-256 hits, 0/49,140 heldout dev/test perceptual matches, 0/210 intra-draw matches, 0 manifest duplicates. Exclude NOMIKOS-project models trained on these manuscripts from scoring on N61."
     }
   },
-  "readme_sha256": "062112adb535d1b97019907775495e8f3c228198ba68f3d50bf22ebed15bf089",
+  "readme_sha256": "aa831b20ae3fc1967d9da6144b2bdf7ad17d690ed9f3aa2d738c3a62778a3651",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -930,6 +938,7 @@
     "test_src_tapus.py": "6e89a875b7a1cb1301ee387f4663fd4a3e0ae37228e2ecc178ad5e27a9680243",
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
-    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb"
+    "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
+    "n61_nomikos_armenian.py": "335e81e2f9eb237be7c73ba4c754e6c8dc44227f3e7089ad0ce8cd3f12de8738"
   }
 }
