@@ -932,6 +932,14 @@
       "geonames_id": "3173435",
       "precision": "provenance",
       "basis": "Twenty body pages across four 1940s Italian archival typewritten memoirs by Bishop Camillo Vittorino Facchinetti, O.F.M. (933 lines, 56,088 chars) held at Archivio Storico provinciale dei Frati Minori di Lombardia in Milan, Italy, paired with diplomatic ALTO v4 XML transcriptions from FoNDUE-HTR/FONDUE-IT-PRINT-20 (Simon Gabay & Maddalena Zaglio, University of Geneva, commit 3f8b19ed0714, v1.0, CC BY annotations)."
+    },
+    "E26": {
+      "lon": -46.63611,
+      "lat": -23.5475,
+      "place": "São Paulo & Salvador, Brazil",
+      "geonames_id": "3448439",
+      "precision": "regional_anchor",
+      "basis": "Forty double-validated (ProofreadPage quality level 4 / !Páginas validadas) pages across two public-domain pre-1930 Brazilian Portuguese printed books (45,020 chars, 230 lines/paragraphs): 20 pages from Manuel Querino's A arte culinária na Bahia (1928, Salvador, Papelaria Brasileira; 960x1248 px) and 20 pages from Eduardo Prado's A bandeira nacional (1903, São Paulo, Escola typographica salesiana; 500x831 px), drawn from Portuguese Wikisource and Wikimedia Commons. Pinned to São Paulo, Brazil (GeoNames 3448439); Salvador, Bahia imprint (GeoNames 3450554)."
     }
   }
 }

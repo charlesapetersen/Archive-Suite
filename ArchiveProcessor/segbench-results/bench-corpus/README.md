@@ -3598,3 +3598,22 @@ and **854** unrelated `text_identifier_hits`. Heldout dev/test perceptual skippe
 Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/n72_hr_wikisource_print.py <meta_dir> <out_dir> --keep`.
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-strata-europe-diaspora-n72-hr-wikisource-freeze.md).
+
+## E26 — Early 20th-c. Brazilian Portuguese printed books (`pt.wikisource`, 1903–1928)
+
+Track 2 (`"track": "depth"`) stratum **`E26`** (`Portuguese · Latn · 1900_present · standard print`, **40 pages**,
+**230 lines/paragraphs, 45,020 chars**; `publish_image: false`; `source-pairs.jsonl` sha256
+`49984901fe4c1cedb96586dcdb2d380f7aa03fbfae6328c346686fd698fdab81`):
+
+- *A arte culinária na Bahia: (breves apontamentos)* by Manuel Querino (1928, Salvador, Bahia, *Papelaria Brasileira*, Public domain): 20 evenly spaced clean `q4` body pages (`960×1248 px`).
+- *A bandeira nacional* by Eduardo Prado (1903, São Paulo, *Escola typographica salesiana*, Public domain): 20 evenly spaced clean `q4` body pages (`500×831 px`).
+- **Source & licence:** Public-domain pre-1930 Brazilian editions on Wikimedia Commons; double-validated transcriptions from Portuguese Wikisource (`!Páginas validadas`, ProofreadPage quality level 4, pinned `Special:PermanentLink`), CC BY-SA 4.0.
+- **Tier:** Tier 1 (`external-human-verified`). Zero raw wikitext markup (`{}<>[]`), NFC-normalized, pre-1943 Portuguese orthography preserved verbatim; small `Digitized by Google` margin watermark on `bandeira_1903` excluded by convention.
+
+Pinned CHURRO-DS `cbeaba69` audit (`e26-pt-print-churro-audit.json`, 107 shards / 99,491 rows, `86` Portuguese records,
+peak RSS `47.0` MB): **0** `metadata_identifier_hits`, **0** `text_identifier_hits`, **0** `passage_hits` across
+1,729 48-char anchors (stride 20), **0/99,491** exact `image_byte_sha256_hits`, **0/780** `intradraw_matches`
+(`28` borderline), **0** `manifest_duplicates`. Heldout dev/test perceptual skipped via `--skip-heldout-perceptual`
+(plain `python3` lacks `pyarrow`).
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-depth-e26-pt-print-freeze.md).
