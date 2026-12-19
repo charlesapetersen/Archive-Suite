@@ -1,0 +1,348 @@
+{
+ "all96": {
+  "gemini3.8-flash": {
+   "answered": 94,
+   "nes_all": 0.9471666711094168,
+   "nes_answered": 0.967319153473447,
+   "pages": 96
+  },
+  "gemini4-hydrogen": {
+   "answered": 96,
+   "nes_all": 0.9749070830467695,
+   "nes_answered": 0.9749070830467695,
+   "pages": 96
+  },
+  "helium_app": {
+   "answered": 96,
+   "nes_all": 0.9596246529431803,
+   "nes_answered": 0.9596246529431803,
+   "pages": 96
+  },
+  "hydrogen_app": {
+   "answered": 96,
+   "nes_all": 0.9626486717865009,
+   "nes_answered": 0.9626486717865009,
+   "pages": 96
+  },
+  "hydrogen_panel_sub": {
+   "answered": 96,
+   "nes_all": 0.9721603727947201,
+   "nes_answered": 0.9721603727947201,
+   "pages": 96
+  }
+ },
+ "api_usd": 0.0,
+ "app_aggregate": {
+  "add": 0.01669888674088394,
+  "chrf": 0.9747462546154312,
+  "cost": 0,
+  "failed": 0.0,
+  "miss": 0.021565228984734352,
+  "n": 96,
+  "nes": 0.9596246529431803,
+  "nes_answered": 0.9596246529431803,
+  "ok": 96,
+  "word_f1": 0.9807368013354826,
+  "word_f1_answered": 0.9807368013354826,
+  "words": 30002
+ },
+ "app_classifications": {
+  "document_continuation": 50,
+  "document_start": 46
+ },
+ "app_prompt_sha256": "f2fd2fee354a77cec597c9c23d53542389ffa0dd7cda73cb691ddf600d06438d",
+ "app_rotations": {
+  "0": 96
+ },
+ "by_kind": {
+  "handwritten": {
+   "gemini3.8-flash": {
+    "answered": 16,
+    "nes_all": 0.9581336773728941,
+    "nes_answered": 0.9581336773728941,
+    "pages": 16
+   },
+   "gemini4-hydrogen": {
+    "answered": 16,
+    "nes_all": 0.9481565725713819,
+    "nes_answered": 0.9481565725713819,
+    "pages": 16
+   },
+   "helium_app": {
+    "answered": 16,
+    "nes_all": 0.9577700345857855,
+    "nes_answered": 0.9577700345857855,
+    "pages": 16
+   },
+   "hydrogen_app": {
+    "answered": 16,
+    "nes_all": 0.9542126142333187,
+    "nes_answered": 0.9542126142333187,
+    "pages": 16
+   },
+   "hydrogen_panel_sub": {
+    "answered": 16,
+    "nes_all": 0.9554975576778946,
+    "nes_answered": 0.9554975576778946,
+    "pages": 16
+   }
+  },
+  "mixed": {
+   "gemini3.8-flash": {
+    "answered": 2,
+    "nes_all": 0.7706242302692834,
+    "nes_answered": 0.7706242302692834,
+    "pages": 2
+   },
+   "gemini4-hydrogen": {
+    "answered": 2,
+    "nes_all": 0.7575506254751538,
+    "nes_answered": 0.7575506254751538,
+    "pages": 2
+   },
+   "helium_app": {
+    "answered": 2,
+    "nes_all": 0.7132868563944446,
+    "nes_answered": 0.7132868563944446,
+    "pages": 2
+   },
+   "hydrogen_app": {
+    "answered": 2,
+    "nes_all": 0.7343106223907883,
+    "nes_answered": 0.7343106223907883,
+    "pages": 2
+   },
+   "hydrogen_panel_sub": {
+    "answered": 2,
+    "nes_all": 0.7815987629420466,
+    "nes_answered": 0.7815987629420466,
+    "pages": 2
+   }
+  },
+  "printed": {
+   "gemini3.8-flash": {
+    "answered": 26,
+    "nes_all": 0.8797206054769113,
+    "nes_answered": 0.9473914212828276,
+    "pages": 28
+   },
+   "gemini4-hydrogen": {
+    "answered": 28,
+    "nes_all": 0.9802789999696796,
+    "nes_answered": 0.9802789999696796,
+    "pages": 28
+   },
+   "helium_app": {
+    "answered": 28,
+    "nes_all": 0.9524486907901394,
+    "nes_answered": 0.9524486907901394,
+    "pages": 28
+   },
+   "hydrogen_app": {
+    "answered": 28,
+    "nes_all": 0.9626190483576476,
+    "nes_answered": 0.9626190483576476,
+    "pages": 28
+   },
+   "hydrogen_panel_sub": {
+    "answered": 28,
+    "nes_all": 0.9635810032013038,
+    "nes_answered": 0.9635810032013038,
+    "pages": 28
+   }
+  },
+  "typewritten": {
+   "gemini3.8-flash": {
+    "answered": 50,
+    "nes_all": 0.9884887234929124,
+    "nes_answered": 0.9884887234929124,
+    "pages": 50
+   },
+   "gemini4-hydrogen": {
+    "answered": 50,
+    "nes_all": 0.9891532312249288,
+    "nes_answered": 0.9891532312249288,
+    "pages": 50
+   },
+   "helium_app": {
+    "answered": 50,
+    "nes_all": 0.9740901814851992,
+    "nes_answered": 0.9740901814851992,
+    "pages": 50
+   },
+   "hydrogen_app": {
+    "answered": 50,
+    "nes_all": 0.9744983212995056,
+    "nes_answered": 0.9744983212995056,
+    "pages": 50
+   },
+   "hydrogen_panel_sub": {
+    "answered": 50,
+    "nes_all": 0.9899193849985245,
+    "nes_answered": 0.9899193849985245,
+    "pages": 50
+   }
+  }
+ },
+ "collection_meta": {
+  "at": "2026-12-19T08:02:22.227491+00:00",
+  "failure_count": 0,
+  "quota_delta": {
+   "5h_delta": -0.011324,
+   "weekly_delta": -0.003233
+  },
+  "quota_end": {
+   "5h": 0.870496392250061,
+   "weekly": 0.5556855201721191
+  },
+  "quota_start": {
+   "5h": 0.8818204402923584,
+   "weekly": 0.5589185357093811
+  },
+  "stats": {
+   "image_retries": 0,
+   "new": 96,
+   "retries": 0
+  }
+ },
+ "hands16": {
+  "gemini3.8-flash": {
+   "answered": 16,
+   "nes_all": 0.9581336773728941,
+   "nes_answered": 0.9581336773728941,
+   "pages": 16
+  },
+  "gemini4-hydrogen": {
+   "answered": 16,
+   "nes_all": 0.9481565725713819,
+   "nes_answered": 0.9481565725713819,
+   "pages": 16
+  },
+  "helium_app": {
+   "answered": 16,
+   "nes_all": 0.9577700345857855,
+   "nes_answered": 0.9577700345857855,
+   "pages": 16
+  },
+  "hydrogen_app": {
+   "answered": 16,
+   "nes_all": 0.9542126142333187,
+   "nes_answered": 0.9542126142333187,
+   "pages": 16
+  },
+  "hydrogen_panel_sub": {
+   "answered": 16,
+   "nes_all": 0.9554975576778946,
+   "nes_answered": 0.9554975576778946,
+   "pages": 16
+  }
+ },
+ "median_seconds": {
+  "helium_app": 29.709,
+  "hydrogen_app": 11.468
+ },
+ "model": "gemini-helium-low",
+ "names": {
+  "gemini3.8-flash": "Gemini 3.8 Flash, panel request (OpenRouter)",
+  "gemini4-hydrogen": "Hydrogen, panel request (AI Studio API)",
+  "helium_app": "Helium, app request (subscription)",
+  "hydrogen_app": "Hydrogen, app request (subscription)",
+  "hydrogen_panel_sub": "Hydrogen, panel request (subscription)"
+ },
+ "pages": 96,
+ "paired": {
+  "hands_helium_app_minus_38flash": {
+   "delta": -0.00036364278710868114,
+   "hi": 0.009961845139373239,
+   "lo": -0.0126882289784431,
+   "n": 16,
+   "p": 0.9526047395260474,
+   "verdict": "tie"
+  },
+  "hands_helium_app_minus_hydrogen_app": {
+   "delta": 0.0035574203524667072,
+   "hi": 0.014435817738718631,
+   "lo": -0.00805514601450013,
+   "n": 16,
+   "p": 0.5425457454254574,
+   "verdict": "tie"
+  },
+  "helium_app_minus_38flash": {
+   "delta": -0.006201638593935879,
+   "hi": 0.008183365462576185,
+   "lo": -0.021351959606624032,
+   "n": 94,
+   "p": 0.48085191480851913,
+   "verdict": "tie"
+  },
+  "helium_app_minus_38flash_all": {
+   "delta": 0.012457981833763584,
+   "hi": 0.04485309617298899,
+   "lo": -0.013382190489378512,
+   "n": 96,
+   "p": 0.4203579642035796,
+   "verdict": "tie"
+  },
+  "helium_app_minus_api_panel": {
+   "delta": -0.015282430103589243,
+   "hi": -0.0035834229457001785,
+   "lo": -0.030815053167981322,
+   "n": 96,
+   "p": 0.009099090090990901,
+   "verdict": "behind"
+  },
+  "helium_app_minus_hydrogen_app": {
+   "delta": -0.0030240188433205708,
+   "hi": 0.0009042621669955141,
+   "lo": -0.008201720159934879,
+   "n": 96,
+   "p": 0.2141785821417858,
+   "verdict": "tie"
+  },
+  "helium_app_minus_hydrogen_app_all": {
+   "delta": -0.0030240188433205708,
+   "hi": 0.0009042621669955141,
+   "lo": -0.008201720159934879,
+   "n": 96,
+   "p": 0.2141785821417858,
+   "verdict": "tie"
+  },
+  "helium_app_minus_hydrogen_panel_sub": {
+   "delta": -0.01253571985153982,
+   "hi": -0.0036164498226434667,
+   "lo": -0.025283582593451603,
+   "n": 96,
+   "p": 0.0026997300269973002,
+   "verdict": "behind"
+  },
+  "printed_helium_app_minus_hydrogen_app": {
+   "delta": -0.01017035756750821,
+   "hi": -0.0008383729291576594,
+   "lo": -0.02605757335438407,
+   "n": 28,
+   "p": 0.0390960903909609,
+   "verdict": "behind"
+  },
+  "typewritten_helium_app_minus_hydrogen_app": {
+   "delta": -0.0004081398143064963,
+   "hi": 0.0013875668078510062,
+   "lo": -0.0023698908685458077,
+   "n": 50,
+   "p": 0.6753324667533247,
+   "verdict": "tie"
+  }
+ },
+ "route": "agy subscription",
+ "tokens": {
+  "helium_app": {
+   "input_tokens": 1679610,
+   "output_tokens": 92188,
+   "thinking_tokens": 41379
+  },
+  "hydrogen_app": {
+   "input_tokens": 1600403,
+   "output_tokens": 87441,
+   "thinking_tokens": 37334
+  }
+ }
+}
