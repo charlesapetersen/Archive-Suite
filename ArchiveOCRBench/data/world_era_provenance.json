@@ -763,6 +763,13 @@
       "place": "Sydney, New South Wales, Australia",
       "precision": "provenance",
       "basis": "Forty handwritten vocabulary leaves from Vocabulary of New South Wales Aboriginal Dialects, Box 01 Volume 1 (A–CH, ca. 1908, Mitchell Library MLMSS 5677), compiled by Ida Leeson and Mitchell Library staff at the State Library of New South Wales in Sydney. The pin uses Sydney coordinates (GeoNames 2147714)."
+    },
+    "N60": {
+      "lon": 30.5238,
+      "lat": 50.45466,
+      "place": "Kyiv, Ukraine (ЦДАВО archival holdings; includes Prague & Berlin émigré items)",
+      "precision": "provenance",
+      "basis": "Twenty-one archival Ukrainian pages (1919–1935) held by the Central State Archive of Supreme Bodies of Power and Government of Ukraine (ЦДАВО, Kyiv), from the RUKOPYS v3.0 test split (Ukrainian Catholic University, CC BY 4.0). Coordinates follow GeoNames 703448 for Kyiv (holding archive)."
     }
   }
 }

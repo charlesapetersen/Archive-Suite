@@ -2738,3 +2738,49 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n59_geniza_arabic.py freeze --r
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-africa-north-sahel-n59-geniza-arabic-freeze.md).
+
+## N60 — Ukrainian archival pen-and-ink and mixed documents (ЦДАВО, 1919–1935)
+
+Twenty-one clean archival Ukrainian pages (17,809 characters, draw digest
+`0fe00389ab4d3a7b438eb9845fe07e5e7b87c82c7c15ec11cb6e069cd5efd05a`), the
+benchmark's first Ukrainian stratum, tagged `"track": "breadth"`. Drawn from the
+official **RUKOPYS v3.0** test split
+([UkrainianCatholicUniversity/rukopys](https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys),
+CC BY 4.0; Ukrainian Catholic University, re-annotated 2026-11-21) covering the
+Central State Archive of Supreme Bodies of Power and Government of Ukraine
+(ЦДАВО, Kyiv; includes Ukrainian émigré correspondence and institutional notices
+from Prague and Berlin):
+
+- 10 pure handwritten pen-and-ink archival pages (17–31 handwritten lines, 0 printed lines)
+- 9 mixed archival typed/printed and handwritten pages (10–58 lines)
+- 2 archival printed/typewritten pages (15–51 lines)
+
+Selection rule (fixed, non-text): every `source == "archive"` record in
+`test/metadata.jsonl` (sha256
+`05b9d8658a8d382b8af2f6b0621f72af4a63cb38c0d74092df6a6031a44d0147`) with no
+illegible region or `[illegible]` token, no `table`/`formula`/`graph` region, no
+strikethrough (`~~`) marker, no empty text region, ≥8 text lines, and ≥250
+characters (21/51 archive pages qualify). Text regions (`handwritten`, `printed`,
+`annotation`) are ordered by `(center_y // 15, center_x)` per the official
+RUKOPYS v3.0 evaluation rule, NFC-normalized with zero edits; three German words
+on the 1926 Berlin invitation line 34 carry Cyrillic-in-Latin homoglyphs in the
+published reference (`Ukrаіnіsсhеs Wіssеnsсhаftlісhеs Instіtut.`), preserved
+verbatim and documented as a minor caveat. The `silver` split is auto-annotated
+(Gemini-assisted) and is never used.
+
+Pinned CHURRO-DS `cbeaba69` audit (`n60-rukopys-ukrainian-churro-audit.json`):
+0 Ukrainian records in CHURRO-DS, 0 metadata identifier hits, 0 text identifier
+hits, 0/854 passage hits (NFKD alnum-folded 32-char anchors, stride 16),
+0/99,491 exact image SHA-256 hits, 0/210 intra-draw matches, and 0 manifest
+duplicates. (Heldout dev/test perceptual check skipped via
+`--skip-heldout-perceptual` because plain `python3` lacks `pyarrow`.) Exclude
+any model trained on RUKOPYS (e.g. `Hukyl/parseq-b-rukopys`,
+`cyrillic-trocr/trocr-ukrainian-handwritten`, or Kaggle Handwritten-to-Data
+submissions) from scoring on `N60`.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/n60_rukopys_ukrainian.py \
+  /path/to/test/metadata.jsonl /path/to/test/images /tmp/w52-n60-stage
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-europe-diaspora-n60-rukopys-ukrainian-freeze.md).

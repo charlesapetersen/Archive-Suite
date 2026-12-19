@@ -704,9 +704,17 @@
       "sha256": "6d62c5e095eef158f33765eca81f1c0edf80d8cba7be3b89ca64222dc47a5f0a",
       "review_evidence": "21 single-document, two-canvas (1r/1v) Cambridge University Library Cairo Geniza Arabic-script leaves (12 Fatimid/Ayyubid state documents, 3 legal deeds, 6 letters; dated 1012-1259 where dated) whose published scholarly transcriptions (Geoffrey Khan, Sabih Aodeh, Oded Zinger, Yusuf Umrethwala & Alan Elbaum) are mirrored in princetongenizalab/pgp-text at pinned commit 89c72c65 (CC BY-NC 4.0) with explicit IIIF data-canvas alignment. Each kept canvas consists solely of <ol><li> Arabic-script diplomatic lines with zero editorial brackets, slashes, parentheses, braces, angle brackets, ellipses, question marks, Hebrew characters, or PUA glyphs, >= 7 lines, >= 250 characters, Arabic ratio >= 0.88, and no cross-canvas side leakage. All 21 are disjoint from N51. Mechanical extraction only; zero scan-based edits.",
       "publisher_work": "https://doi.org/10.5281/zenodo.15839055"
+    },
+    "N60": {
+      "gt_origin": "external-human-verified",
+      "publisher": "RUKOPYS v3.0 (Ukrainian Catholic University, Hugging Face)",
+      "url_field": "reference_url",
+      "host": "huggingface.co",
+      "sha256": "0fe00389ab4d3a7b438eb9845fe07e5e7b87c82c7c15ec11cb6e069cd5efd05a",
+      "review_evidence": "21 clean archival Ukrainian pages (1919–1935, ЦДАВО, Kyiv; includes Ukrainian émigré correspondence and institutional notices in Prague and Berlin) from the official RUKOPYS v3.0 test split (UkrainianCatholicUniversity/rukopys, CC BY 4.0, released 2026-11-21): 10 pure handwritten pen-and-ink pages, 9 mixed typed/printed and handwritten documents, and 2 archival print/typescript pages (17,809 chars). Originally professionally annotated by Keymakr (annotation_source=annotator) and re-annotated in v3.0 by a second human reviewer (@Deelle: boxes redrawn, 2,740 transcriptions corrected). Fixed non-text filter: source=='archive', no illegible region/[illegible], no table/formula/graph, no strikethrough (~~), no empty text region, >=8 lines, >=250 chars (21/51 archive pages). Ordered by (center_y // 15, center_x) per RUKOPYS v3.0 evaluation rule, NFC-normalized with zero edits (3 German words on tsdavo-0425cda8-… line 34 carry Cyrillic-in-Latin homoglyphs in the published reference). Silver split (Gemini-assisted) never used. Pinned CHURRO-DS cbeaba69 audit: 0 Ukrainian records, 0/854 passage hits, 0/99,491 exact image SHA-256 hits, 0/210 intra-draw matches, 0 manifest duplicates. Exclude RUKOPYS-trained models from scoring on N60."
     }
   },
-  "readme_sha256": "c7440fc15818d5fe6d7f9767a9a236275be61ad7d718a5c2978386e752306dd7",
+  "readme_sha256": "9ed0e19e383097d71b706c625b2b44301d88ccdc0f1717dbed954b04a981c8f7",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -889,6 +897,7 @@
     "test_src_voc.py": "5e0314874a39e1e09c1a95de0575e6086d75bdf3a3284557327a14d95a3f8596",
     "trocr_lines.py": "6396f0f7fd99dbade707217e6e884fc6d5351b9a25a2cafdc3eb85e136b6d038",
     "zretry.py": "7273922c9a7e207ccbe7de9bf656f631cd28733e66a3c07a5699ee38edfb8eeb",
-    "n59_geniza_arabic.py": "2963756d9a3355f62908a1fac89c91f4ef5b2c37cdeafa495e74c0655e9aec58"
+    "n59_geniza_arabic.py": "2963756d9a3355f62908a1fac89c91f4ef5b2c37cdeafa495e74c0655e9aec58",
+    "n60_rukopys_ukrainian.py": "f9c7f2b155fb47a4930a6635269654a817ec50c0d2d9ec397248c15643f1657a"
   }
 }
