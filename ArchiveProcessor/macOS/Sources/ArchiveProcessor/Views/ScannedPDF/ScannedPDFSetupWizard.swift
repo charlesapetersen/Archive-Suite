@@ -31,11 +31,14 @@ struct ScannedPDFSetupWizard: View {
     @State private var folderError: String?
     // Read so the Reader menu follows a model download, a key, the gateway or the agent set up in Settings meanwhile.
     @ObservedObject private var managedOCR = ManagedLocalOCR.shared
+    @ObservedObject private var customModels = CustomModelStore.shared
     // Read so the Reader menu grays readers that send pages away while "Keep pages on this Mac" is on (S-343).
     @ObservedObject private var settingsLayers = SettingsLayerStore.shared
     @AppStorage(DefaultsKeys.gatewayBaseURL) private var gatewayBaseURL = ""
     @AppStorage(DefaultsKeys.gatewayModelID) private var gatewayModelID = ""
     @AppStorage(DefaultsKeys.gatewayLocalModel) private var gatewayLocalModel = false
+    @AppStorage(DefaultsKeys.gatewayDisplayName) private var gatewayDisplayName = ""
+    @AppStorage(OpenRouterListing.defaultsKey) private var openRouterListingData: Data?
     @AppStorage(DefaultsKeys.localAgentTool) private var localAgentTool: LocalAgentTool = .claude
     @AppStorage(DefaultsKeys.offerExperimentalRoutes) private var offerExperimental = false
 
@@ -113,7 +116,8 @@ struct ScannedPDFSetupWizard: View {
     // MARK: Step 1 — the reader
 
     private var readerSections: [ScannedPDFReaderSection] {
-        _ = (gatewayBaseURL, gatewayModelID, gatewayLocalModel, localAgentTool, offerExperimental)
+        _ = (gatewayBaseURL, gatewayModelID, gatewayLocalModel, gatewayDisplayName, localAgentTool, offerExperimental,
+             customModels.allCustomModels, openRouterListingData)
         return ScannedPDFReaderSection.available(current: draft.readerTag, keyed: keyed, defaults: defaults)
     }
 

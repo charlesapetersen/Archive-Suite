@@ -19,7 +19,14 @@ struct ScannedPDFSettings: Equatable, Sendable {
     }
 
     /// The reader for every page, as a `ReaderChoice` tag.
-    var readerTag: String
+    var readerTag: String {
+        didSet {
+            guard readerTag != oldValue else { return }
+            // Becoming the default clears an override. Clear matches to the previous default as well,
+            // since earlier versions saved those redundant entries.
+            pageKindReaderTags = pageKindReaderTags.filter { $0.value != readerTag && $0.value != oldValue }
+        }
+    }
     /// Optional readers for particular kinds of page (page-kind raw value → `ReaderChoice` tag); empty means the reader
     /// above reads everything (W52.proc-pdf-page-kind-readers).
     var pageKindReaderTags: [String: String] = [:]

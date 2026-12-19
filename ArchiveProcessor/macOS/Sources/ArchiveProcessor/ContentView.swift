@@ -259,10 +259,22 @@ struct ContentView: View {
             if workspace == .archivalPhotos && currentMode == .files { presentNextOnboardingSheet() }
         }
         .sheet(isPresented: $showsScannedPDFWizard) {
-            ScannedPDFSetupWizard(initial: scannedPDFSettings) { saved in
+            let wizard = ScannedPDFSetupWizard(initial: scannedPDFSettings) { saved in
                 showsScannedPDFWizard = false
                 if let saved { scannedPDFSettings = saved }
             }
+#if DEBUG
+            if ProcessorUITestConfiguration.ScannedPDFReaderFixture.active == .listing {
+                VStack {
+                    wizard
+                    scannedPDFReaderFixtureButton
+                }
+            } else {
+                wizard
+            }
+#else
+            wizard
+#endif
         }
         .onReceive(NotificationCenter.default.publisher(for: .reviewCatalogueSyncConflicts)) { _ in
             guard NSApp.keyWindow?.isMainWindow == true, cloudSyncLocation == nil else { return }
@@ -353,6 +365,12 @@ struct ContentView: View {
                     }
                 }
                 Spacer()
+#if DEBUG
+                if workspace == .scannedPDFs, let fixture = ProcessorUITestConfiguration.ScannedPDFReaderFixture.active,
+                   fixture != .listing {
+                    scannedPDFReaderFixtureButton
+                }
+#endif
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
@@ -412,6 +430,15 @@ struct ContentView: View {
             .nextSection: { if workspace == .archivalPhotos { cycleMode(1) } },
         ])
     }
+
+#if DEBUG
+    private var scannedPDFReaderFixtureButton: some View {
+        Button("Change test reader") {
+            ProcessorUITestConfiguration.ScannedPDFReaderFixture.active?.changeReaderAvailability()
+        }
+        .accessibilityIdentifier("ap.uitest.scannedPDF.changeReader")
+    }
+#endif
 
     private func cycleMode(_ direction: Int) {
         if let next = ProcessorNavigation.neighbor(in: Mode.allCases, from: mode, by: direction, wrapping: true) {

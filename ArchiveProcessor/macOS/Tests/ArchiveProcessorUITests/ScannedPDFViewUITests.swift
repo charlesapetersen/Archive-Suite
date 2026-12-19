@@ -276,6 +276,83 @@ final class ScannedPDFViewUITests: XCTestCase {
         takeShot(app, name: "s339-3-password-applied")
     }
 
+    func testUnavailablePageKindReaderBlocksStartAndRetry() {
+        let app = launch(reset: true, extra: ["-APUITestScannedPDFReaderFixture", "override",
+                                             "-APUITestScannedPDFLockedSample", "-APUITestScannedPDFSlowReader"])
+        defer { app.terminate() }
+
+        let workspace = element(app, "ap.workspace.picker")
+        XCTAssertTrue(workspace.waitForExistence(timeout: 30), app.debugDescription)
+        workspace.radioButtons["Scanned PDFs"].firstMatch.click()
+        let choose = element(app, "ap.scannedPDF.chooseFiles")
+        XCTAssertTrue(choose.waitForExistence(timeout: 10))
+        choose.click()
+        let start = element(app, "ap.scannedPDF.start")
+        XCTAssertTrue(element(app, "ap.scannedPDF.row").waitForExistence(timeout: 10))
+        XCTAssertFalse(start.isEnabled, "An unavailable Handwritten reader must block Start")
+        let warning = app.staticTexts["Choose an available reader in Options › Reader by page kind."].firstMatch
+        XCTAssertTrue(warning.waitForExistence(timeout: 5), app.debugDescription)
+        app.typeKey("r", modifierFlags: .command)
+        XCTAssertFalse(app.staticTexts["Password needed"].waitForExistence(timeout: 2),
+                       "The Start shortcut must respect the same reader guard")
+
+        let changeReader = element(app, "ap.uitest.scannedPDF.changeReader")
+        changeReader.click()
+        XCTAssertTrue(warning.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(start.isEnabled)
+        start.click()
+
+        let retry = element(app, "ap.scannedPDF.retryFailed")
+        XCTAssertTrue(retry.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(retry.isEnabled)
+        changeReader.click()
+        XCTAssertTrue(warning.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(retry.isEnabled, "An unavailable Handwritten reader must also block Retry Failed")
+        takeShot(app, name: "s370-unavailable-override-blocks-retry")
+    }
+
+    func testRemovingCustomReaderWhileScannedPDFsIsOpenBlocksStart() {
+        let app = launch(reset: true, extra: ["-APUITestScannedPDFReaderFixture", "custom",
+                                             "-APUITestStandInKey", "Gemini"])
+        defer { app.terminate() }
+
+        let workspace = element(app, "ap.workspace.picker")
+        XCTAssertTrue(workspace.waitForExistence(timeout: 30), app.debugDescription)
+        workspace.radioButtons["Scanned PDFs"].firstMatch.click()
+        let choose = element(app, "ap.scannedPDF.chooseFiles")
+        XCTAssertTrue(choose.waitForExistence(timeout: 10))
+        choose.click()
+        let start = element(app, "ap.scannedPDF.start")
+        XCTAssertTrue(element(app, "ap.scannedPDF.row").waitForExistence(timeout: 10))
+        XCTAssertTrue(start.isEnabled, app.debugDescription)
+
+        element(app, "ap.uitest.scannedPDF.changeReader").click()
+        let warning = app.staticTexts["Choose an available reader in Setup…"].firstMatch
+        XCTAssertTrue(warning.waitForExistence(timeout: 5), "The open workspace must react to a removed custom model")
+        XCTAssertFalse(start.isEnabled)
+    }
+
+    func testOpenSetupWizardRechecksReaderWhenOpenRouterListingChanges() {
+        let app = launch(reset: true, extra: ["-APUITestScannedPDFReaderFixture", "listing",
+                                             "-APUITestStandInKey", "OpenRouter"])
+        defer { app.terminate() }
+
+        let workspace = element(app, "ap.workspace.picker")
+        XCTAssertTrue(workspace.waitForExistence(timeout: 30), app.debugDescription)
+        workspace.radioButtons["Scanned PDFs"].firstMatch.click()
+        let setup = element(app, "ap.scannedPDF.setupButton")
+        XCTAssertTrue(setup.waitForExistence(timeout: 10))
+        setup.click()
+        let next = element(app, "ap.scannedPDF.wizard.next")
+        XCTAssertTrue(next.waitForExistence(timeout: 10))
+        XCTAssertTrue(next.isEnabled, app.debugDescription)
+
+        element(app, "ap.uitest.scannedPDF.changeReader").click()
+        let unavailable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == false"), object: next)
+        XCTAssertEqual(XCTWaiter.wait(for: [unavailable], timeout: 5), .completed,
+                       "The open wizard must disable Continue when the selected model drops out of the listing")
+    }
+
     /// W49.proc-s368-verify. S-368: with setup never completed, a run's selectable-text question asked while Archival
     /// Photos is shown brings Scanned PDFs back with the question's sheet, and the Setup Wizard does not open over the
     /// run, then or when the user switches away and back. S-369: a file stopped partway and then skipped at that question

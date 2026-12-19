@@ -426,6 +426,66 @@ enum ProcessorUITestConfiguration {
         })
     }
 
+    /// Drive Settings changes while the real Scanned PDFs views are mounted. These fixtures only run with the
+    /// headless UI test's scratch state and never make a live reader call.
+    enum ScannedPDFReaderFixture: String {
+        case override, custom, listing
+
+        private static let gatewayModel = "fixture-reader"
+        private static let modelID = "test/scanned-pdf-reader"
+        private static let listingJSON = """
+            {"data":[{"id":"test/scanned-pdf-reader","name":"Fixture Listed Reader",
+            "architecture":{"input_modalities":["image"],"output_modalities":["text"]},"pricing":{"image":"0.01"}}]}
+            """
+
+        static var active: Self? {
+            guard isActive, KeychainHelper.isHeadlessTestMode,
+                  ProcessInfo.processInfo.environment["ARCHIVEPROC_TEST_STATE_ROOT"] != nil,
+                  let argument = arguments.firstIndex(of: "-APUITestScannedPDFReaderFixture") else { return nil }
+            return arguments.dropFirst(argument + 1).first.flatMap(Self.init(rawValue:))
+        }
+
+        func seed() {
+            var settings = ScannedPDFSettings(readerTag: ScannedPDFSettings.builtInReaderTag)
+            let defaults = UserDefaults.standard
+            switch self {
+            case .override:
+                defaults.set("http://127.0.0.1:1", forKey: DefaultsKeys.gatewayBaseURL)
+                defaults.set(true, forKey: DefaultsKeys.gatewayLocalModel)
+                defaults.removeObject(forKey: DefaultsKeys.gatewayModelID)
+                settings.setPageKindReaderTag(ReaderChoice.gateway.tag, for: .handwritten)
+            case .custom:
+                let provider = LLMProvider.gemini
+                if !CustomModelStore.shared.models(for: provider).contains(where: { $0.id == Self.modelID }) {
+                    CustomModelStore.shared.add(LLMModel(id: Self.modelID, displayName: "Fixture Custom Reader",
+                                                        provider: provider, supportsThinking: false, returnsMd: false,
+                                                        inputCostPer1M: 0, outputCostPer1M: 0, batchDiscount: 1))
+                }
+                settings.readerTag = ReaderChoice.direct(provider, Self.modelID).tag
+            case .listing:
+                let entries = OpenRouterListing.parse(Data(Self.listingJSON.utf8)) ?? []
+                let data = try? JSONEncoder().encode(OpenRouterListing.Stored(entries: entries, fetched: Date()))
+                defaults.set(data, forKey: OpenRouterListing.defaultsKey)
+                settings.readerTag = ReaderChoice.direct(.openrouter, Self.modelID).tag
+            }
+            settings.hasCompletedSetup = true
+            ScannedPDFSettingsStore.save(settings, to: defaults)
+        }
+
+        @MainActor func changeReaderAvailability() {
+            let defaults = UserDefaults.standard
+            switch self {
+            case .override:
+                let present = defaults.string(forKey: DefaultsKeys.gatewayModelID) == Self.gatewayModel
+                defaults.set(present ? "" : Self.gatewayModel, forKey: DefaultsKeys.gatewayModelID)
+            case .custom:
+                CustomModelStore.shared.removeById(Self.modelID)
+            case .listing:
+                defaults.removeObject(forKey: OpenRouterListing.defaultsKey)
+            }
+        }
+    }
+
     /// A scratch six-page PDF whose four sampled pages (2–5) are born digital, so a run asks whether to process it,
     /// while pages 1 and 6 are scans the run reads (born-digital pages pass through unread): a run stopped on page 6
     /// keeps a journal of page 1, and the mode offers "Resume unfinished…".
@@ -598,6 +658,7 @@ enum ProcessorUITestConfiguration {
         if !arguments.contains("-APUITestKeepScannedPDF") {
             defaults.removeObject(forKey: DefaultsKeys.scannedPDFSettings)
         }
+        ScannedPDFReaderFixture.active?.seed()
         // A test that picks Light or Dark must not leave the next test in that mode; the relaunch check keeps it.
         if !arguments.contains("-APUITestKeepAppearance") {
             defaults.removeObject(forKey: AppAppearance.defaultsKey)

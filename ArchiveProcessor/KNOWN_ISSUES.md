@@ -2,6 +2,15 @@
 
 Tracked bugs we've chosen to come back to later. Each entry has enough context to resume cold.
 
+## FIXED (2026-12-19) — Scanned PDFs offered runs with unavailable readers
+
+- Start, its keyboard shortcut and Retry Failed now stop when a selected reader is unavailable. The warning points to
+  Setup for the default reader and to Options › Reader by page kind for an override.
+- Making an override the default removes that override. Changing the default again also clears redundant entries
+  saved by older builds, so a hidden override cannot silently return.
+- The open workspace and Setup wizard refresh their reader choices when custom models, the OpenRouter listing or the
+  gateway display name change. [Verification for S-370–S-372](../verification/evidence/processor/W49.proc-s370-verify.md).
+
 ## FIXED (2026-12-19) — Scanned PDFs resume and overlapping runs
 
 - A changed reader-language hint now starts a fresh reading with prompt-based readers. Older journals from those readers did not record the hint and may require one fresh run. Built-in Vision can still resume its earlier readings when this setting changes (accepted: fixed by W49.proc-s361-verify, S-361).

@@ -4412,9 +4412,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Views/ScannedPDF/ScannedPDFView.swift` `pageKindReaderKeptOff` / `canStart` / `bottomActionBar` (~L58–60, L79–81, L452–481); `Settings/ScannedPDFSettings+Readers.swift` `offers` / `grayedOffMac` (~L42–49, L98–103). Introduced by `b59708ee8`, incomplete guard in `b2eab0768`.
 - **Would confirm it:** configure `settings.pageKindReaderTags["handwritten"]` to an unkeyed cloud model or uninstalled managed model while `staysOnMac == false`, inspect `pageKindReaderKeptOff` / `canStart`, and verify `canStart == true` even though `ScannedPDFReaderRoute.resolve` throws `Failure.unavailable`.
 - **Would clear it:** check `!ScannedPDFReaderSection.offers($0, in: readerSections)` across `settings.activePageKindReaderTags.values` (distinguishing grayed-off-Mac vs unavailable copy in the warning) and gate both `canStart` and Retry Failed on all active page-kind override readers being offered.
-- **Status:** `open` · queued `W49.proc-s370-verify` `(agent: !gemini)`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s370-verify` (2026-12-19).
 - **History:**
   - 2026-12-19 W49.proc-arch-review — raised.
+  - 2026-12-19 W49.proc-s370-verify (Codex gpt-6.2-sol) — Reproduced on an unpatched build with the Handwritten gateway unconfigured. Tart verified the warning and disabled Start, ⌘R and Retry Failed after the fix. [Evidence](evidence/processor/W49.proc-s370-verify.md).
 
 ### S-371 · Stale `pageKindReaderTags` entries hidden as `"Default reader"` silently resurrect when main `readerTag` changes back
 
@@ -4423,9 +4424,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Settings/ScannedPDFSettings.swift` `readerTag` / `pageKindReaderTags` / `activePageKindReaderTags` / `setPageKindReaderTag` (~L22–25, L82–99); `Views/ScannedPDF/ScannedPDFSetupWizard.swift` `readerStep` (~L124). Introduced by `b59708ee8` (`W52.proc-pdf-page-kind-readers`).
 - **Would confirm it:** set `s.readerTag = "appleVision"`, call `s.setPageKindReaderTag("direct|Gemini|gemini-2.5-flash", for: .handwritten)`, change `s.readerTag = "direct|Gemini|gemini-2.5-flash"` (`activePageKindReaderTags` is now empty), then change `s.readerTag = "appleVision"` and assert `s.activePageKindReaderTags[.handwritten]` silently reappears.
 - **Would clear it:** prune any `pageKindReaderTags` entry matching the new `readerTag` (e.g., via `readerTag` `didSet` or on save / wizard commit) so an override that becomes `"Default reader"` is removed instead of hibernating.
-- **Status:** `open` · queued `W49.proc-s370-verify` `(agent: !gemini)`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s370-verify` (2026-12-19).
 - **History:**
   - 2026-12-19 W49.proc-arch-review — raised.
+  - 2026-12-19 W49.proc-s370-verify (Codex gpt-6.2-sol) — Two failing-first settings tests reproduced resurrected overrides after saving and changing the default. Overrides matching the old or new default are now cleared when the default changes. [Evidence](evidence/processor/W49.proc-s370-verify.md).
 
 ### S-372 · `ScannedPDFView` and `ScannedPDFSetupWizard` do not observe `CustomModelStore` or `OpenRouterListing`, leaving reader menus and Start guards stale after Settings edits
 
@@ -4434,9 +4436,10 @@ only once a failing test or a scripted run on scratch data reproduces it (phase 
 - **Where:** `ArchiveProcessor/macOS/Sources/ArchiveProcessor/Views/ScannedPDF/ScannedPDFView.swift` (~L38–51); `Views/ScannedPDF/ScannedPDFSetupWizard.swift` (~L32–41, L115–118). Introduced by `fe655962b` / `f18e56d18`, compounded by `b2eab0768`.
 - **Would confirm it:** add or remove a model via `CustomModelStore.shared` (or update `OpenRouterListing.defaultsKey`) while `ScannedPDFView` / `ScannedPDFSetupWizard` is mounted and observe that neither view invalidates `readerSections` until an unrelated state change occurs.
 - **Would clear it:** observe `@ObservedObject private var customModels = CustomModelStore.shared`, `@AppStorage(OpenRouterListing.defaultsKey)`, and `@AppStorage(DefaultsKeys.gatewayDisplayName)` in both `ScannedPDFView` and `ScannedPDFSetupWizard` (referencing them inside `readerSections`, matching `SettingsReaderPicker`).
-- **Status:** `open` · queued `W49.proc-s370-verify` `(agent: !gemini)`.
+- **Status:** `fixed` · verified and fixed by `W49.proc-s370-verify` (2026-12-19).
 - **History:**
   - 2026-12-19 W49.proc-arch-review — raised.
+  - 2026-12-19 W49.proc-s370-verify (Codex gpt-6.2-sol) — Two failing-first Tart tests reproduced stale availability after removing a custom model or an OpenRouter listing entry. The workspace and wizard now refresh from these stores. [Evidence](evidence/processor/W49.proc-s370-verify.md).
 
 ### S-373 · `WritingProfile.geminiSubscriptionRoute` `"registers"` check is dead code in the live Setup Wizard because `SettingsResolver.answers` strips `"registers"` first
 

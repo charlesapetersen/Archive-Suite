@@ -72,6 +72,31 @@ final class ScannedPDFSettingsTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: ScannedPDFSettingsStore.key), "loading writes nothing")
     }
 
+    func testMakingAnOverrideTheDefaultDoesNotBringItBackWhenChangingReadersAgain() {
+        var settings = ScannedPDFSettings(readerTag: "appleVision")
+        let cloudReader = "direct|Gemini|gemini-2.5-flash"
+        settings.setPageKindReaderTag(cloudReader, for: .handwritten)
+        settings.setPageKindReaderTag(cloudReader, for: .typewritten)
+        settings.setPageKindReaderTag("localAgent", for: .forms)
+
+        settings.readerTag = cloudReader
+        ScannedPDFSettingsStore.save(settings, to: defaults)
+        settings = ScannedPDFSettingsStore.load(defaults) { "appleVision" }
+        settings.readerTag = "appleVision"
+
+        XCTAssertEqual(settings.activePageKindReaderTags, [.forms: "localAgent"])
+        XCTAssertEqual(settings.pageKindReaderTags, ["forms": "localAgent"])
+    }
+
+    func testPreviouslySavedHiddenOverrideDoesNotReturnWhenTheDefaultChanges() {
+        let json = #"{"readerTag":"localAgent","pageKindReaderTags":{"handwritten":"localAgent","forms":"onDevice"}}"#
+        defaults.set(Data(json.utf8), forKey: ScannedPDFSettingsStore.key)
+        var settings = ScannedPDFSettingsStore.load(defaults) { "appleVision" }
+        settings.readerTag = "appleVision"
+
+        XCTAssertEqual(settings.activePageKindReaderTags, [.forms: "onDevice"])
+    }
+
     func testRoundTripKeepsEveryField() {
         let s = everyFieldChanged()
         ScannedPDFSettingsStore.save(s, to: defaults)
