@@ -731,9 +731,19 @@
       "sha256": "36eaf7362194117afb9cf77af30face0828aa9153d6bd6066741ede1707ce63e",
       "review_evidence": "32 Dutch Caribbean archival manuscript pages (1755–1845) across Nationaal Archief inventories 1.05.12.02 (Curaçao, Bonaire, Aruba; 15 pages), 1.05.13.01 (St. Eustatius, St. Maarten, Saba, 1709–1828; 12 pages), 1.05.13.02 (St. Eustatius and Saba, 1828–1845; 1 page), and 1.05.13.03 (St. Maarten, 1828–1845; 4 pages) from Zenodo 19450810 (GT_misc_totaal.zip, CC BY 4.0). Mechanical rule: all 32 pages with >= 200 characters across the four Dutch Antilles inventories (6 blank/page-number-only scans of 0–3 chars excluded). Human-transcribed PAGE XML ground truth extracted deterministically in TextLine order and NFC-normalized with zero amendments; two independent staging builds produced byte-identical outputs. Nationaal Archief, Loghi, and Transkribus Dutch models trained on Zenodo 19450810 are excluded from scoring on L42.",
       "publisher_work": "https://zenodo.org/records/19450810"
+    },
+    "E21": {
+      "gt_origin": "external-human-verified",
+      "track": "depth",
+      "publisher": "HTRomance Medieval Italian corpus (Thibault Clérice, Alix Chagué, Federico Boschetti, Franz Fischer, Rachele Alba, Giorgia Rubin et al.)",
+      "url_field": "reference_url",
+      "host": "raw.githubusercontent.com",
+      "sha256": "04fab5afc7ae543010719dba71dde9b719e56f834d757968b765e4eb4dc2b654",
+      "review_evidence": "30 full pages (5 non-canonical medieval & Renaissance Italian/Venetian BnF manuscripts, 14th–16th c.: bnf-it-912 Cataloghi di prezzi delle merci 5 pp., bnf-it-783 Andrea Dandolo Cronica 5 pp., bnf-it-594 El Sinibaldo 5 pp., bnf-it-820 Vita di Cola di Rienzo 5 pp., bnf-it-1534 G.B. Strozzi Rime 10 pp.) from HTRomance-Project/medieval-italian (DOI 10.5281/zenodo.8256728, CC BY 4.0): diplomatic human transcriptions by Rachele Alba and Giorgia Rubin under SegmOnto guidelines, published as .chocomufin.xml ALTO v4. Excludes canonical works (Dante bnf-it-70/79, Boccaccio bnf-it-481/583, Marco Polo bnf-it-434, Virgil bnf-it-590) and 1 short page (bnf-it-912/btv1b52501692k_f14, 102 chars). MainZone lines only, NFC-normalized, no-break spaces replaced with ASCII spaces, zero text edits. CHURRO-DS cbeaba69 includes medieval-it (30/30 exact image_byte_sha256 hits: 26 train, 2 dev, 2 test; 0 intra-draw duplicates across 435 pairs; 0 manifest duplicates); exclude CHURRO-3B, CHURRO-DS-trained models, and HTRomance-trained Kraken models (incl. Generic CREMMA Medieval if trained on this deposit).",
+      "publisher_work": "https://github.com/HTRomance-Project/medieval-italian"
     }
   },
-  "readme_sha256": "8411b3d74075fc24987b33a1fa00933d40a80d372eb7140974f84009b407ac26",
+  "readme_sha256": "062112adb535d1b97019907775495e8f3c228198ba68f3d50bf22ebed15bf089",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -755,6 +765,7 @@
     "e19_cremma_testaments.py": "88121d23b6ec4d1172def1a9a66e7f11ab9dc737a3aad359fdda57f0941727ae",
     "e1_trade_print.py": "95d386b1ed194c6a1af525d04a35f09c30f98fbe41876a39107c014297e29f7b",
     "e20_ehri_german_typescripts.py": "cf20201003b04c39581e6c6410d492cf4947ea1d82b402a49c0dfc2e496d717c",
+    "e21_htromance_italian.py": "69d975574c40ed6448a0c80e16fa182e483dd50b415bf546ed1de392e20cdb0c",
     "enh_ocr_cluster.py": "200197cfc0efcfe5a9b5c27822b8adb1cee39b8e49353ff4f62df77205283a74",
     "ext_cloud_hydrogen.py": "2ee0c6852c20e30b6f4b495ee5042d5fb3366f387f9856eb21ab18c451f31656",
     "ext_colab_batch.py": "00707609aa5e515bc499876b75c214ef5e900d1d8c580094625962caec9e3c12",

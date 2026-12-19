@@ -2862,3 +2862,52 @@ python3 ArchiveProcessor/scripts/segbench/corpus/l42_dutch_caribbean_manuscripts
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-americas-oceania-l42-dutch-caribbean-freeze.md).
+
+## E21 — Medieval & Renaissance Italian manuscripts (`HTRomance`, 14th–16th century)
+
+Thirty full single-page scans from five non-canonical medieval and Renaissance
+Italian/Venetian manuscripts held at the Bibliothèque nationale de France
+(Gallica), drawn from
+[`HTRomance-Project/medieval-italian`](https://github.com/HTRomance-Project/medieval-italian)
+([DOI `10.5281/zenodo.8256728`](https://doi.org/10.5281/zenodo.8256728) ·
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). To satisfy
+pre-freeze Check 1 (no heavily mirrored canonical classics), the draw excludes
+Dante (`bnf-it-70`, `bnf-it-79`), Boccaccio (`bnf-it-481`, `bnf-it-583`),
+Marco Polo (`bnf-it-434`), and Virgil (`bnf-it-590`). Of the 31 remaining pages,
+30 pass the completeness filter (`>=8` `MainZone` lines, `>=150` chars, skipping
+`bnf-it-912/btv1b52501692k_f14` at 102 chars): *Cataloghi di prezzi delle merci*
+(`bnf-it-912`, 14th c., 5 pp.), Andrea Dandolo's *Cronica* (`bnf-it-783`,
+14th c., 5 pp.), *El Sinibaldo* (`bnf-it-594`, 15th c., 5 pp.), *Vita di Cola
+di Rienzo (et alia)* (`bnf-it-820`, 16th c., 5 pp.), and G.B. Strozzi's *Rime*
+(`bnf-it-1534`, 16th c., 10 pp.). This is the benchmark's first Italian
+manuscript stratum (complementing `E4b` 1881 book print), tagged
+`"track": "depth"` (`W52.bench-expand-depth`).
+
+The reference text is Tier 1 (`external-human-verified`): diplomatic human
+transcriptions by Rachele Alba and Giorgia Rubin (supervised by Federico
+Boschetti, Franz Fischer, Alix Chagué, and Thibault Clérice), published in
+SegmOnto-normalized ALTO v4 XML (`.chocomufin.xml`). The builder scores
+`MainZone` lines only in top-to-bottom reading order (NFC-normalized, no-break
+spaces replaced with ASCII spaces, zero text edits; 26,150 characters across
+30 pages), preserving medieval diplomatic orthography and abbreviations
+(e.g. `⁊`, `ꝑ`, combining tildes, `ł`, `đ`, `¶`). `NumberingZone` folio
+numbers, `MarginTextZone` marginalia, `QuireMarksZone` catchwords, and
+standalone `DropCapitalZone` initials are excluded. Images are the original
+Gallica JPEGs deposited in the repository, matched to each ALTO XML's pixel
+dimensions.
+
+CHURRO-DS (pinned `cbeaba69`) includes this corpus as upstream `medieval-it`
+(30/30 exact `image_byte_sha256` hits: 26 `train` in `train-00062-of-00101`,
+2 `dev` in `dev-00000-of-00003`, 2 `test` in `test-00000-of-00003`). The pinned
+audit record is `e21-htromance-italian-churro-audit.json` (0 intra-draw
+duplicates across 435 pairs, 0 manifest duplicates). Exclude `CHURRO-3B`, any
+CHURRO-DS-trained model, and HTRomance-trained Kraken models (including
+Generic CREMMA Medieval models if trained with this deposit) from scoring on
+`E21`.
+
+```sh
+python3 ArchiveProcessor/scripts/segbench/corpus/e21_htromance_italian.py \
+  /path/to/HTRomance-medieval-italian /tmp/w52-e21-stage
+```
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-e21-htromance-italian-freeze.md).

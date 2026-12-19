@@ -1,0 +1,550 @@
+{
+  "stratum": "E21",
+  "draw_sha256": "04fab5afc7ae543010719dba71dde9b719e56f834d757968b765e4eb4dc2b654",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 980,
+  "anchor_len": 48,
+  "anchor_stride": 20,
+  "metadata_identifier_hits": [
+    [
+      "dev-00000-of-00003",
+      "medieval-it",
+      "medieval-it/btv1b52500670h_f12"
+    ],
+    [
+      "dev-00000-of-00003",
+      "medieval-it",
+      "medieval-it/btv1b52515037r_f29"
+    ],
+    [
+      "test-00000-of-00003",
+      "medieval-it",
+      "medieval-it/btv1b52504356m_f99"
+    ],
+    [
+      "test-00000-of-00003",
+      "medieval-it",
+      "medieval-it/btv1b8433322f_f56"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52500670h_f10"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52500670h_f11"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52500670h_f9"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52500670h_f13"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52501692k_f10"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52501692k_f13"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52501692k_f12"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52501692k_f11"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52504356m_f100"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52501692k_f9"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52504356m_f102"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52504356m_f101"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52504356m_f106"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52504356m_f104"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52504356m_f105"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52504356m_f103"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52504356m_f98"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52504356m_f97"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52515037r_f28"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52515037r_f30"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52515037r_f31"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b52515037r_f32"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b8433322f_f57"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b8433322f_f58"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b8433322f_f59"
+    ],
+    [
+      "train-00062-of-00101",
+      "medieval-it",
+      "medieval-it/btv1b8433322f_f55"
+    ]
+  ],
+  "text_identifier_hits": 64,
+  "text_identifier_samples": [
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00662996"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/nn_reichspost027_1896_page_1"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/nn_reichspost056_1913_page_1"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/nn_reichspost067_1909_page_8"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/nn_reichspost056_1913_page_8"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/nn_reichspost067_1909_page_6"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/nn_reichspost078_1897_page_1"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/nn_reichspost106_1910_page_8"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/nn_reichspost117_1908_page_6"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/nn_reichspost053_1909_page_6"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/nn_reichspost133_1898_page_1"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/nn_reichspost212_1906_page_3"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/nn_reichspost219_1899_page_1"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/nn_reichspost212_1906_page_1"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/nn_reichspost495_1913_page_1"
+    ],
+    [
+      "train-00021-of-00101",
+      "dta",
+      "dta/nn_reichspost495_1913_page_7"
+    ],
+    [
+      "train-00023-of-00101",
+      "germany",
+      "germany/Koelnische_Zeitung_1866-06_1866-09_0513"
+    ],
+    [
+      "train-00023-of-00101",
+      "germany",
+      "germany/Koelnische_Zeitung_1866-06_1866-09_0525"
+    ],
+    [
+      "train-00023-of-00101",
+      "germany",
+      "germany/Koelnische_Zeitung_1866-06_1866-09_0529"
+    ],
+    [
+      "train-00023-of-00101",
+      "germany",
+      "germany/Koelnische_Zeitung_1924_0013"
+    ]
+  ],
+  "passage_hits": [
+    "allexioimꝑadordelligregiincontraderubtouiscardoꝑ",
+    "degracieetellalosedespartietandeallesmirreetolse",
+    "doxeapeticiondallesioemꝑadordelligregilomandamol"
+  ],
+  "passage_hit_count": 3,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [
+    {
+      "shard": "dev-00000-of-00003",
+      "row_index": 333,
+      "image_sha256": "44a411a0064c9cca18d2ebb416be6a6fe60d807e7edd4bb24f62e0741b09e02e",
+      "candidate_page_id": "bnf-it-820_btv1b52500670h_f12"
+    },
+    {
+      "shard": "dev-00000-of-00003",
+      "row_index": 357,
+      "image_sha256": "05874bfde50f3917b1fad23b2e5add92e114945de55759270f887f7adb0b9bfc",
+      "candidate_page_id": "bnf-it-783_btv1b52515037r_f29"
+    },
+    {
+      "shard": "test-00000-of-00003",
+      "row_index": 337,
+      "image_sha256": "e5891216660da14c174d535c6cc549edc2a6135ae91ffc29fd94bd2f1646c9ef",
+      "candidate_page_id": "bnf-it-1534_btv1b52504356m_f99"
+    },
+    {
+      "shard": "test-00000-of-00003",
+      "row_index": 342,
+      "image_sha256": "4ba8272db3b3fa311b0ef546e170262ff3a98f0c9a6066fd32b2ddc9716ac95d",
+      "candidate_page_id": "bnf-it-594_btv1b8433322f_f56"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 540,
+      "image_sha256": "c29eca319c68f538c1ad8ef423f11968cd5185ca648ec622df97202eff66ed4b",
+      "candidate_page_id": "bnf-it-820_btv1b52500670h_f10"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 541,
+      "image_sha256": "a6b9cec1e9159bc1be509c757344076905c9f70061e1b511943148db7d39b89c",
+      "candidate_page_id": "bnf-it-820_btv1b52500670h_f11"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 542,
+      "image_sha256": "7c22319eeefa3405a0a0c3467ed1ccc9ddaf8e442ce7be6cf82a6ef6753e0c69",
+      "candidate_page_id": "bnf-it-820_btv1b52500670h_f9"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 543,
+      "image_sha256": "b62e001638d1c70eaebe80bce07b7f779c0ee43d8207020c7e60a9ac5a33f487",
+      "candidate_page_id": "bnf-it-820_btv1b52500670h_f13"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 544,
+      "image_sha256": "49a97b494408fa6e549b88477c808296d04a223e0c88f928afe836bf562f4b5a",
+      "candidate_page_id": "bnf-it-912_btv1b52501692k_f10"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 545,
+      "image_sha256": "3cb54221f199d5ec2193a0026a99ed31b2ea88edbcfcb123acbba8ed6ea0594f",
+      "candidate_page_id": "bnf-it-912_btv1b52501692k_f13"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 546,
+      "image_sha256": "3646de627e5fe20f5a543269fea977db22151817138273c3d4737a5e13ae9759",
+      "candidate_page_id": "bnf-it-912_btv1b52501692k_f12"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 547,
+      "image_sha256": "2d1a84bd8cd9526c1e9627d7a1679bbb48dd431671427b4c1c7348f2336048e5",
+      "candidate_page_id": "bnf-it-912_btv1b52501692k_f11"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 548,
+      "image_sha256": "1de0ed03a9f37c420c3da1bd660009c5fbf4b0e75d4cfdd7d48743d1cad34c0e",
+      "candidate_page_id": "bnf-it-1534_btv1b52504356m_f100"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 549,
+      "image_sha256": "20df6e5ee93a6a4f65f8a706c949c65656a0a1b4682d558cc464bf26aac894cc",
+      "candidate_page_id": "bnf-it-912_btv1b52501692k_f9"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 550,
+      "image_sha256": "d54f31b15593862a310df71815efdbcf3f8e00b478d85067e589e82a4bb66efb",
+      "candidate_page_id": "bnf-it-1534_btv1b52504356m_f102"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 551,
+      "image_sha256": "4d3f9f72887bb2f2ff171b023ddd43a83b8c60f8e3aea3be8706d4392cfc7e3d",
+      "candidate_page_id": "bnf-it-1534_btv1b52504356m_f101"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 552,
+      "image_sha256": "ddebaa5d340fa43b1e4a5c1c5445e2e8afcaeb18089a2baa418e0b457d281844",
+      "candidate_page_id": "bnf-it-1534_btv1b52504356m_f106"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 553,
+      "image_sha256": "0e8080db77e27927430ce3e3275b995b4d818dc77918d3b25f0a8800b1efbe40",
+      "candidate_page_id": "bnf-it-1534_btv1b52504356m_f104"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 554,
+      "image_sha256": "fa2529f58490b4cb756a85943986e42f3059db9325efbcd00384179041d50cf8",
+      "candidate_page_id": "bnf-it-1534_btv1b52504356m_f105"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 555,
+      "image_sha256": "e4daf6a78d5533e3a842547dbb1fe3cd2b4c26f8d3eb69622ec88817eab80439",
+      "candidate_page_id": "bnf-it-1534_btv1b52504356m_f103"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 556,
+      "image_sha256": "16b4c28f1eeb6a9bf354713a33eef0cc5ae37fbcb40566e5ef688bee37a0be1b",
+      "candidate_page_id": "bnf-it-1534_btv1b52504356m_f98"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 557,
+      "image_sha256": "9662ec77db08fb72cfc237f8a1c61cc819fd865f0cadd83b67c556bddc6bbf2e",
+      "candidate_page_id": "bnf-it-1534_btv1b52504356m_f97"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 558,
+      "image_sha256": "acf0e3df1129b6375dce7da59a718b47f1e0ac493edaf42ff3601a2e87b46697",
+      "candidate_page_id": "bnf-it-783_btv1b52515037r_f28"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 559,
+      "image_sha256": "bd34bf57e7058d83e64792179209ae71b84cedb67081dd6745316947a389a857",
+      "candidate_page_id": "bnf-it-783_btv1b52515037r_f30"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 561,
+      "image_sha256": "0bdbd94c4988662687fc40dc88dd3fe4da8b65565019b8acad97216e4e713a99",
+      "candidate_page_id": "bnf-it-783_btv1b52515037r_f31"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 562,
+      "image_sha256": "e966464856481c88c1d0bc6c65433fb1939e17174ff4ef387376cc29b1aa03cd",
+      "candidate_page_id": "bnf-it-783_btv1b52515037r_f32"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 579,
+      "image_sha256": "9a758c45eb6ddb8f05185d1a5a986de101bc5f2f16db0428d646ede0051ccb03",
+      "candidate_page_id": "bnf-it-594_btv1b8433322f_f57"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 580,
+      "image_sha256": "28b62973dae738cc5a850fb0b6f6c52d3421bb40df0189cb999e356ba1110773",
+      "candidate_page_id": "bnf-it-594_btv1b8433322f_f58"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 581,
+      "image_sha256": "caa4eb1339c5910fcc4848a79dd7d3b9016947d65fc9064381f3abd3a3cd69fa",
+      "candidate_page_id": "bnf-it-594_btv1b8433322f_f59"
+    },
+    {
+      "shard": "train-00062-of-00101",
+      "row_index": 582,
+      "image_sha256": "9c62a6dc6a8db7b116cb128b1e0d504112e270d828cf1faa029eade7ea98449f",
+      "candidate_page_id": "bnf-it-594_btv1b8433322f_f55"
+    }
+  ],
+  "intradraw_pairs": 435,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 3,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": false,
+  "heldout_perceptual": {
+    "checked": true,
+    "skipped": false,
+    "dir": "/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52.bench-lang-script-expand-20261214-n20/churro-dev-test"
+  },
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 70200,
+  "heldout_matches": [
+    [
+      "dev-00000-of-00003.parquet",
+      334,
+      "bnf-it-820_btv1b52500670h_f12",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "dev-00000-of-00003.parquet",
+      358,
+      "bnf-it-783_btv1b52515037r_f29",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      338,
+      "bnf-it-1534_btv1b52504356m_f99",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      343,
+      "bnf-it-594_btv1b8433322f_f56",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ]
+  ],
+  "heldout_borderline_count": 3,
+  "heldout_borderline_top": [
+    [
+      "dev-00000-of-00003.parquet",
+      67,
+      "bnf-it-1534_btv1b52504356m_f103",
+      "borderline",
+      6,
+      101,
+      0.2523
+    ],
+    [
+      "dev-00000-of-00003.parquet",
+      67,
+      "bnf-it-1534_btv1b52504356m_f101",
+      "borderline",
+      6,
+      100,
+      0.2169
+    ],
+    [
+      "test-00000-of-00003.parquet",
+      338,
+      "bnf-it-1534_btv1b52504356m_f103",
+      "borderline",
+      6,
+      81,
+      0.1753
+    ]
+  ],
+  "peak_rss_mb": 3057.84,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+  "italian_language_records": 480
+}
