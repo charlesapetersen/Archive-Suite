@@ -41438,6 +41438,22 @@ true,
 "pages":30
 },
 {
+"stratum":"L40",
+"language":"Danish",
+"script":"Latn",
+"era":"1941\u20131944 (WWII Danish diplomatic archival typescripts)",
+"kind":"Typewritten Danish diplomatic report/despatch (1941\u20131944)",
+"pages":32
+},
+{
+"stratum":"L41",
+"language":"NSW Aboriginal dialects / English",
+"script":"Latn",
+"era":"ca. 1908",
+"kind":"handwritten",
+"pages":40
+},
+{
 "stratum":"N10",
 "language":"Urdu",
 "script":"Aran",
@@ -42140,6 +42156,70 @@ true,
 "era":"3rd century BCE (c. 260\u2013240 BCE)",
 "kind":"Documentary Greek papyrus (Ptolemaic Egypt)",
 "pages":21
+},
+{
+"stratum":"N58",
+"language":"Latin",
+"script":"Latn",
+"era":"10th century CE (late)",
+"kind":"Caroline Minuscule didactic/logical treatise (parchment manuscript)",
+"pages":9
+},
+{
+"stratum":"N58",
+"language":"Latin",
+"script":"Latn",
+"era":"9th century CE",
+"kind":"Caroline Minuscule encyclopedia (parchment manuscript)",
+"pages":11
+},
+{
+"stratum":"N58",
+"language":"Latin",
+"script":"Latn",
+"era":"9th/10th century CE",
+"kind":"Caroline Minuscule historical chronicle (parchment manuscript)",
+"pages":10
+},
+{
+"stratum":"N58",
+"language":"Latin",
+"script":"Latn",
+"era":"9th/10th century CE (c. 900)",
+"kind":"Caroline Minuscule grammatical treatise (parchment manuscript)",
+"pages":10
+},
+{
+"stratum":"N59",
+"language":"Arabic",
+"script":"Arab",
+"era":"Medieval (11th\u201313th century)",
+"kind":"Handwritten documentary manuscript",
+"pages":21
+},
+{
+"stratum":"N60",
+"language":"Ukrainian",
+"script":"Cyrl",
+"era":"1919\u20131935 (archival Ukrainian pen-and-ink and mixed documents)",
+"kind":"Archival Ukrainian mixed typed/printed and handwritten document (\u0426\u0414\u0410\u0412\u041e, 1919\u20131935)",
+"pages":9
+},
+{
+"stratum":"N60",
+"language":"Ukrainian",
+"script":"Cyrl",
+"era":"1919\u20131935 (archival Ukrainian pen-and-ink and mixed documents)",
+"kind":"Archival Ukrainian pen-and-ink handwritten document (\u0426\u0414\u0410\u0412\u041e, 1919\u20131935)",
+"pages":10
+},
+{
+"stratum":"N60",
+"language":"Ukrainian",
+"script":"Cyrl",
+"era":"1919\u20131935 (archival Ukrainian pen-and-ink and mixed documents)",
+"kind":"Archival Ukrainian printed/typewritten document (\u0426\u0414\u0410\u0412\u041e, 1919\u20131935)",
+"pages":2
 },
 {
 "stratum":"N7",
@@ -43482,6 +43562,34 @@ true,
 "non_cap_word_f1":0.14436018665372113,
 "wall_seconds":429.86,
 "report":"bench-corpus/ext-b27-paddle-l23-20261217.md"
+},
+{
+"stratum":"N58",
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"setting":"vLLM greedy, T4 Std, 8192 max",
+"pages":40,
+"with_text":40,
+"nes":0.6115194411881013,
+"word_f1":0.19616321323349853,
+"chars_read":38537,
+"truth_chars":40241,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.5552295413481302,
+0.6578791133695152
+],
+"word_f1_ci95":[
+0.1664521740002665,
+0.22617247407019664
+],
+"median_nes":0.6590136054421769,
+"cap_pages":2,
+"error_pages":0,
+"non_cap_nes":0.642849589760739,
+"non_cap_word_f1":0.20628823083589956,
+"wall_seconds":169.05,
+"report":"bench-corpus/ext-b29-n58-paddle-20261218.md"
 },
 {
 "stratum":"E3",
@@ -47378,6 +47486,74 @@ true,
 "report":"bench-corpus/ext-l39-hydrogen-20261218.md"
 },
 {
+"stratum":"L40",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":32,
+"with_text":32,
+"nes":0.9628736377511535,
+"nes_answered":0.9628736377511535,
+"median_nes":0.9872560525786332,
+"word_f1":0.9629984358431384,
+"chrf":0.9813176860208689,
+"cer":0.043377897609164155,
+"nes_ci95":[
+0.9399637514622519,
+0.9802870568132711
+],
+"word_f1_ci95":[
+0.9483118486220777,
+0.9741509195503174
+],
+"chrf_ci95":[
+0.974926776383845,
+0.9862944601160467
+],
+"chars_read":43386,
+"truth_chars":42079,
+"terms_found":0,
+"terms":0,
+"target_script_pages":32,
+"status_counts":{
+"ok":32
+},
+"report":"bench-corpus/ext-l40-hydrogen-20261218.md"
+},
+{
+"stratum":"L41",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.9645725517357221,
+"nes_answered":0.9645725517357221,
+"median_nes":0.9690609016813466,
+"word_f1":0.9780746884189717,
+"chrf":0.9484092373188497,
+"cer":0.03639658985009326,
+"nes_ci95":[
+0.9562619268102546,
+0.9723645909489618
+],
+"word_f1_ci95":[
+0.9683780853862488,
+0.9859010261421483
+],
+"chrf_ci95":[
+0.9365837215676049,
+0.9592565536013229
+],
+"chars_read":11636,
+"truth_chars":10787,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-l41-hydrogen-20261218.md"
+},
+{
 "stratum":"N10",
 "reader":"Apple Vision",
 "setting":"Automatic language (macOS 27.2.1)",
@@ -48768,6 +48944,109 @@ true,
 "ok":21
 },
 "report":"bench-corpus/ext-n57-hydrogen-20261218.md"
+},
+{
+"stratum":"N58",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.834388824447091,
+"nes_answered":0.834388824447091,
+"median_nes":0.8354246636824265,
+"word_f1":0.6819293133028403,
+"chrf":0.6931536834628071,
+"cer":0.1671844067905113,
+"nes_ci95":[
+0.8179056344713476,
+0.8502188179917065
+],
+"word_f1_ci95":[
+0.63870678520753,
+0.7223192034454788
+],
+"chrf_ci95":[
+0.6624358779643378,
+0.7228787785054324
+],
+"chars_read":38563,
+"truth_chars":40241,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-n58-hydrogen-20261218.md"
+},
+{
+"stratum":"N59",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":21,
+"with_text":21,
+"nes":0.3127451032547048,
+"nes_answered":0.3127451032547048,
+"median_nes":0.20735785953177255,
+"word_f1":0.23385744514857465,
+"chrf":0.25352946187421643,
+"cer":0.7029257399716671,
+"nes_ci95":[
+0.18426923521857538,
+0.44679417028959506
+],
+"word_f1_ci95":[
+0.12766828046876064,
+0.34695861521442595
+],
+"chrf_ci95":[
+0.140933896496807,
+0.3737031705139613
+],
+"chars_read":4832,
+"truth_chars":7848,
+"terms_found":0,
+"terms":0,
+"target_script_pages":21,
+"status_counts":{
+"ok":21
+},
+"report":"bench-corpus/ext-n59-hydrogen-20261218.md"
+},
+{
+"stratum":"N60",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":21,
+"with_text":20,
+"nes":0.8810159093905008,
+"nes_answered":0.9250667048600258,
+"median_nes":0.9491017964071856,
+"word_f1":0.8701561473298997,
+"chrf":0.8909620477695684,
+"cer":0.12273821263752269,
+"nes_ci95":[
+0.7784526679459907,
+0.949070622779452
+],
+"word_f1_ci95":[
+0.7718972872255314,
+0.9314638534725658
+],
+"chrf_ci95":[
+0.7969545065650443,
+0.9438926343126792
+],
+"chars_read":14387,
+"truth_chars":15019,
+"terms_found":0,
+"terms":0,
+"target_script_pages":20,
+"status_counts":{
+"copyright_refusal":1,
+"ok":20
+},
+"report":"bench-corpus/ext-n60-hydrogen-20261218.md"
 },
 {
 "stratum":"N7",
@@ -78835,6 +79114,566 @@ true,
 "sample_image_url":null
 },
 {
+"id":"L40",
+"corpus":"extension",
+"gt_origin":"external-human-verified",
+"gt_tier":"Tier 1",
+"status":"scored",
+"region":"northern_europe",
+"region_label":"Northern Europe",
+"era":"1900_present",
+"era_label":"1900\u2013Present (20th\u201321st c.)",
+"period_detail":"1941\u20131944",
+"script":"Latin",
+"languages":"Danish",
+"kind":"Archival WWII diplomatic typescripts",
+"medium":"typescript",
+"medium_label":"Typescripts",
+"pages":32,
+"countries":[
+"DK"
+],
+"place":"Copenhagen, Denmark",
+"place_precision":"provenance",
+"place_basis":"Thirty-two full single-page Danish typewritten diplomatic reports and despatches (1941\u20131944) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0), held at the Danish National Archives (Rigsarkivet) in Copenhagen. The pin uses Copenhagen coordinates (GeoNames 2618425).",
+"lon":12.5683,
+"lat":55.6761,
+"x":507.77,
+"y":80.62,
+"best_cloud":{
+"nes":96.29,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":96.29,
+"answered_pages":32,
+"refused_pages":0,
+"pages_scored":32,
+"completion":1.0,
+"metric":"answered"
+},
+"best_local":null,
+"best_app_local":null,
+"score_scope":"stratum",
+"score_details":{
+"cloud":[
+{
+"nes":96.29,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":96.29,
+"answered_pages":32,
+"refused_pages":0,
+"pages_scored":32,
+"completion":1.0,
+"metric":"answered"
+}
+],
+"local":[]
+},
+"parent_stratum":null,
+"cloud_local_gap":null,
+"verdict":"awaiting_local",
+"note":"Thirty-two full single-page Danish typewritten diplomatic reports and despatches (1941\u20131944, Danish National Archives / Rigsarkivet, Copenhagen) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0). Track 2 depth stratum; Tier 1 reference from EHRI Online Editions ALTO v4 XML. Not in CHURRO-DS; EHRI Kraken models (danish_nfd_9783.mlmodel, ehri_nfd_9720.mlmodel) are excluded.",
+"source_links":[
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19410127-DK_01.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19410127-DK_01.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19410127-DK_02.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19410127-DK_02.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19410127-DK_03.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19410127-DK_03.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19410127-DK_04.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19410127-DK_04.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19410701-DK_01.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19410701-DK_01.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19410701-DK_02.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19410701-DK_02.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19410701-DK_03.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19410701-DK_03.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19410701-DK_04.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19410701-DK_04.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19410701-DK_05.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19410701-DK_05.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19420129-DK_01.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19420129-DK_01.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19420615-DK_01.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19420615-DK_01.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19420615-DK_02.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19420615-DK_02.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19420615-DK_03.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19420615-DK_03.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19420615-DK_04.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19420615-DK_04.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19420615-DK_05.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19420615-DK_05.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19420615-DK_06.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19420615-DK_06.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19420910-DK_01.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19420910-DK_01.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19420910-DK_02.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19420910-DK_02.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19420910-DK_03.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19420910-DK_03.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19431002-DK_01.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19431002-DK_01.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19431002-DK_02.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19431002-DK_02.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19431002-DK_03.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19431002-DK_03.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19431025_DK_01.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19431025_DK_01.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19431111-DK_01.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19431111-DK_01.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19431111-DK_02.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19431111-DK_02.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19431111-DK_03.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19431111-DK_03.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19431213-DK_01.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19431213-DK_01.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19431213-DK_02.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19431213-DK_02.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19431213-DK_04.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19431213-DK_04.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19440419-DK_01.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19440419-DK_01.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19440419-DK_02.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19440419-DK_02.xml"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://github.com/FloChiff/ehri-dataset/blob/main/data/danish/EHRI-DR-19440419-DK_03.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://raw.githubusercontent.com/FloChiff/ehri-dataset/main/data/danish/EHRI-DR-19440419-DK_03.xml"
+}
+],
+"licences":[
+"EHRI Multilingual Dataset (European Holocaust Research Infrastructure / Floriane Chiffoleau, Michal Frankl, Magdalena Sedlick\u00e1, Daniela Bart\u00e1kov\u00e1 et al.; FloChiff/ehri-dataset): Creative Commons Attribution 4.0 International (CC BY 4.0)."
+],
+"has_sample":false,
+"sample_url":null,
+"sample_image_url":null
+},
+{
+"id":"L41",
+"corpus":"extension",
+"gt_origin":"external-human-verified",
+"gt_tier":"Tier 1",
+"status":"scored",
+"region":"oceania",
+"region_label":"Oceania",
+"era":"1900_present",
+"era_label":"1900\u2013Present (20th\u201321st c.)",
+"period_detail":"ca. 1908",
+"script":"Latin",
+"languages":"NSW Aboriginal dialects / English",
+"kind":"Handwritten vocabulary slips",
+"medium":"handwriting",
+"medium_label":"Handwriting",
+"pages":40,
+"countries":[
+"AU"
+],
+"place":"Sydney, New South Wales, Australia",
+"place_precision":"provenance",
+"place_basis":"Forty handwritten vocabulary leaves from Vocabulary of New South Wales Aboriginal Dialects, Box 01 Volume 1 (A\u2013CH, ca. 1908, Mitchell Library MLMSS 5677), compiled by Ida Leeson and Mitchell Library staff at the State Library of New South Wales in Sydney. The pin uses Sydney coordinates (GeoNames 2147714).",
+"lon":151.2093,
+"lat":-33.8688,
+"x":853.6,
+"y":350.51,
+"best_cloud":{
+"nes":96.46,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":96.46,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
+},
+"best_local":null,
+"best_app_local":null,
+"score_scope":"stratum",
+"score_details":{
+"cloud":[
+{
+"nes":96.46,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":96.46,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
+}
+],
+"local":[]
+},
+"parent_stratum":null,
+"cloud_local_gap":null,
+"verdict":"awaiting_local",
+"note":"Forty handwritten vocabulary leaves from Vocabulary of New South Wales Aboriginal Dialects, Box 01 Volume 1 (A\u2013CH, ca. 1908, Mitchell Library MLMSS 5677, State Library of New South Wales), compiling NSW Aboriginal dialect headwords with English glosses. Tier 1 multi-contributor FromThePage transcriptions marked Status: Complete.",
+"source_links":[
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194272"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194273"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194274"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194275"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194278"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194279"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194280"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194283"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194285"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194286"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194287"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194289"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194290"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194291"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194292"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194295"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194296"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194302"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194305"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194306"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194307"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194312"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194314"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194315"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194318"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194320"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194321"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194324"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194326"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194327"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194328"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194330"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194331"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194337"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194339"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194343"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194344"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194345"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194346"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://fromthepage.com/statelibrarynsw/vocabulary-of-new-south-wales-aboriginal-dialects/box-01-volume-1-indigenous-australian-to-english-a-ch-ca-1908-note-from-ida-leeson-17-may-1933/display/33194347"
+}
+],
+"licences":[
+"Public domain (State Library of New South Wales Mitchell Library manuscript MLMSS 5677, ca. 1908); credit the Mitchell Library and the volunteer transcription project"
+],
+"has_sample":false,
+"sample_url":null,
+"sample_image_url":null
+},
+{
 "id":"L27",
 "corpus":"extension",
 "gt_origin":"external-human-unreviewed",
@@ -88941,6 +89780,511 @@ true,
 "sample_image_url":null
 },
 {
+"id":"N58",
+"corpus":"extension",
+"gt_origin":"external-human-verified",
+"gt_tier":"Tier 1",
+"status":"scored",
+"region":"west_europe_americas",
+"region_label":"Western Europe & Americas",
+"era":"0_1000",
+"era_label":"0\u20131000 CE (1st Millennium)",
+"period_detail":"9th\u201310th c. CE",
+"script":"Latin (Caroline Minuscule)",
+"languages":"Latin",
+"kind":"Non-scriptural parchment manuscripts (grammar, logic, history, encyclopedia)",
+"medium":"handwriting",
+"medium_label":"Handwriting",
+"pages":40,
+"countries":[
+"DE",
+"CH"
+],
+"place":"St. Gallen, Switzerland (with Freising/Tegernsee, Bavaria)",
+"place_precision":"provenance",
+"place_basis":"Forty single-page 9th\u201310th century CE Latin Caroline Minuscule manuscript pages across four non-scriptural works: 21 pages from Stiftsbibliothek St. Gallen (Cod. Sang. 231, Isidore Etymologiae; Cod. Sang. 614, Ratpert Casus Sancti Galli) and 19 pages from Bayerische Staatsbibliothek Munich (Clm 6417, Eutyches Ars de Verbo; Clm 19437, Alcuin Dialogus de dialectica), from the CMM dataset (Geelhaar & P\u00fcrstinger, Zenodo 16613534, CC BY 4.0). The pin anchors St. Gallen (the largest share, 21/40 pages).",
+"lon":9.3767,
+"lat":47.4239,
+"x":501.81,
+"y":104.97,
+"best_cloud":{
+"nes":83.44,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":83.44,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
+},
+"best_local":{
+"nes":61.15,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+"best_app_local":null,
+"score_scope":"stratum",
+"score_details":{
+"cloud":[
+{
+"nes":83.44,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":83.44,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
+}
+],
+"local":[
+{
+"nes":61.15,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
+},
+"parent_stratum":null,
+"cloud_local_gap":22.29,
+"verdict":"cloud_leads",
+"note":"Forty single-page 9th\u201310th century CE Latin Caroline Minuscule manuscript pages across four non-scriptural works from BSB Munich and Stiftsbibliothek St. Gallen (Eutyches Ars de Verbo, Alcuin Dialogus de dialectica, Ratpert Casus Sancti Galli, and Isidore Etymologiae), from the Caroline Minuscule Model (CMM) dataset (Geelhaar & P\u00fcrstinger; Zenodo 16613534, CC BY 4.0) paired with institutional IIIF scans. First 0\u20131000 CE stratum. Transkribus CMM, CHURRO-3B, and CHURRO-DS-/CMM-trained models are excluded here.",
+"source_links":[
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.digitale-sammlungen.de/de/details/bsb00065409"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://zenodo.org/records/16613534"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.digitale-sammlungen.de/de/details/bsb00065177"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.e-codices.unifr.ch/en/list/one/csg/0614"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://www.e-codices.unifr.ch/en/list/one/csg/0231"
+}
+],
+"licences":[
+"The Caroline Minuscule Model (CMM) \u2014 Documentation, Dataset, Guidelines and Evaluation Results (Tim Geelhaar & Leon P\u00fcrstinger, Zenodo 16613534, DOI 10.5281/zenodo.16613534): Creative Commons Attribution 4.0 International (CC BY 4.0). Manuscript scans served via public IIIF by Bayerische Staatsbibliothek (BSB Munich, Clm 6417 & Clm 19437) and e-codices / Stiftsbibliothek St. Gallen (Cod. Sang. 231 & Cod. Sang. 614)."
+],
+"has_sample":false,
+"sample_url":null,
+"sample_image_url":null
+},
+{
+"id":"N59",
+"corpus":"extension",
+"gt_origin":"external-human-verified",
+"gt_tier":"Tier 1",
+"status":"scored",
+"region":"mena",
+"region_label":"Middle East & North Africa",
+"era":"1000_1500",
+"era_label":"1000\u20131500 CE (High & Late Medieval)",
+"period_detail":"1012\u20131259 (11th\u201313th c.)",
+"script":"Arabic (documentary chancery & mercantile hands)",
+"languages":"Arabic",
+"kind":"Handwritten state documents, legal deeds & letters",
+"medium":"handwriting",
+"medium_label":"Handwriting",
+"pages":21,
+"countries":[
+"EG"
+],
+"place":"Cairo (Fustat), Egypt",
+"place_precision":"regional_anchor",
+"place_basis":"Twenty-one medieval Egyptian Arabic-script documentary leaves (12 Fatimid/Ayyubid state documents, 3 legal deeds, and 6 letters, dated 1012\u20131259 where dated) preserved in the Ben Ezra Synagogue Geniza in Fustat (Old Cairo), Egypt, now in Cambridge University Library (CUDL) and transcribed in published scholarly editions mirrored by the Princeton Geniza Project (Khan, Aodeh, Zinger, Umrethwala & Elbaum). All 21 are disjoint from N51 (Judaeo-Arabic). The pin uses the Cairo city point in GeoNames record 360630 as a regional anchor for Fustat.",
+"lon":31.24967,
+"lat":30.06263,
+"x":558.18,
+"y":156.98,
+"best_cloud":{
+"nes":31.27,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":31.27,
+"answered_pages":21,
+"refused_pages":0,
+"pages_scored":21,
+"completion":1.0,
+"metric":"answered"
+},
+"best_local":null,
+"best_app_local":null,
+"score_scope":"stratum",
+"score_details":{
+"cloud":[
+{
+"nes":31.27,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":31.27,
+"answered_pages":21,
+"refused_pages":0,
+"pages_scored":21,
+"completion":1.0,
+"metric":"answered"
+}
+],
+"local":[]
+},
+"parent_stratum":null,
+"cloud_local_gap":null,
+"verdict":"both_struggle",
+"note":"Twenty-one medieval Egyptian Arabic-script documentary leaves (12 Fatimid/Ayyubid state documents, 3 legal deeds, and 6 letters) from the Cairo Geniza at Cambridge University Library (CUDL), paired with pinned scholarly diplomatic editions in the Princeton Geniza Project (Khan, Aodeh, Zinger, Umrethwala & Elbaum). All 21 are disjoint from N51 (Judaeo-Arabic).",
+"source_links":[
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/8056/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/08000/8056/PGPID8056_s1238_zinger_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/8270/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/08000/8270/PGPID8270_s21_aodeh_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/8797/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/08000/8797/PGPID8797_s135_khan_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/16242/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/16000/16242/PGPID16242_s135_khan_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/16243/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/16000/16243/PGPID16243_s135_khan_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/16256/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/16000/16256/PGPID16256_s135_khan_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/16257/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/16000/16257/PGPID16257_s135_khan_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/16263/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/16000/16263/PGPID16263_s135_khan_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/16719/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/16000/16719/PGPID16719_s135_khan_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/16723/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/16000/16723/PGPID16723_s135_khan_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/18599/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/18000/18599/PGPID18599_s135_khan_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/18707/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/18000/18707/PGPID18707_s135_khan_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/19851/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/19000/19851/PGPID19851_s135_khan_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/20605/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/20000/20605/PGPID20605_s1039_umrethwala-elbaum_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/21037/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/21000/21037/PGPID21037_s1040_umrethwala_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/21106/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/21000/21106/PGPID21106_s21_aodeh_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/25139/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/25000/25139/PGPID25139_s21_aodeh_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/29021/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/29000/29021/PGPID29021_s135_khan_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/34348/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/34000/34348/PGPID34348_s135_khan_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/37783/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/37000/37783/PGPID37783_s953_elbaum_transcription.html"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://geniza.princeton.edu/documents/38380/"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://github.com/princetongenizalab/pgp-text/blob/89c72c6537125c6ee46824684781b9fae106c50f/38000/38380/PGPID38380_s21_aodeh_transcription.html"
+}
+],
+"licences":[
+"Images copyright Syndics of Cambridge University Library (CC BY-NC 3.0; not published here). Transcriptions from the Princeton Geniza Project (CC BY-NC 4.0)."
+],
+"has_sample":false,
+"sample_url":null,
+"sample_image_url":null
+},
+{
+"id":"N60",
+"corpus":"extension",
+"gt_origin":"external-human-verified",
+"gt_tier":"Tier 1",
+"status":"scored",
+"region":"central_eastern_europe",
+"region_label":"Central & Eastern Europe",
+"era":"1900_present",
+"era_label":"1900\u2013Present (20th\u201321st c.)",
+"period_detail":"1919\u20131935",
+"script":"Cyrillic (Ukrainian archival cursive & print)",
+"languages":"Ukrainian",
+"kind":"Archival pen-and-ink letters & mixed documents (\u0426\u0414\u0410\u0412\u041e)",
+"medium":"handwriting",
+"medium_label":"Handwriting",
+"pages":21,
+"countries":[
+"UA"
+],
+"place":"Kyiv, Ukraine (\u0426\u0414\u0410\u0412\u041e archival holdings; includes Prague & Berlin \u00e9migr\u00e9 items)",
+"place_precision":"provenance",
+"place_basis":"Twenty-one archival Ukrainian pages (1919\u20131935) held by the Central State Archive of Supreme Bodies of Power and Government of Ukraine (\u0426\u0414\u0410\u0412\u041e, Kyiv), from the RUKOPYS v3.0 test split (Ukrainian Catholic University, CC BY 4.0). Coordinates follow GeoNames 703448 for Kyiv (holding archive).",
+"lon":30.5238,
+"lat":50.45466,
+"x":549.76,
+"y":96.01,
+"best_cloud":{
+"nes":92.51,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":88.1,
+"answered_pages":20,
+"refused_pages":1,
+"pages_scored":21,
+"completion":0.9524,
+"metric":"answered"
+},
+"best_local":null,
+"best_app_local":null,
+"score_scope":"stratum",
+"score_details":{
+"cloud":[
+{
+"nes":92.51,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":88.1,
+"answered_pages":20,
+"refused_pages":1,
+"pages_scored":21,
+"completion":0.9524,
+"metric":"answered"
+}
+],
+"local":[]
+},
+"parent_stratum":null,
+"cloud_local_gap":null,
+"verdict":"awaiting_local",
+"note":"Twenty-one clean archival Ukrainian pages (1919\u20131935) from the Central State Archive of Supreme Bodies of Power and Government of Ukraine (\u0426\u0414\u0410\u0412\u041e, including Ukrainian \u00e9migr\u00e9 correspondence in Prague and Berlin): ten pure pen-and-ink handwritten pages, nine mixed typed/printed and handwritten documents, and two archival print/typescript pages, from the twice-human-verified RUKOPYS v3.0 test split (Ukrainian Catholic University, CC BY 4.0). First Ukrainian stratum. RUKOPYS-trained models are excluded here.",
+"source_links":[
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/0425cda8-0aef-4c01-a241-1c66e73a2153.jpg"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/raw/main/test/metadata.jsonl"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/04cf4a71-95e9-442b-8b09-ffbba912e1e9.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/0aa00698-470c-4193-9b38-4dfa1fc11adb.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/0c3a5c00-b135-48c0-9f46-a3d152c68e2e.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/1642dd31-e018-441a-97ee-3b9a619798ed.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/17fd976f-8a79-4d74-a066-61bdb02a3afb.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/1d50d7b6-f5a7-4b32-86c7-65c7e965f800.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/26b25869-e0e6-486e-a7bd-ebe8433cc1ae.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/4a02ea8b-1756-4ed4-92e2-e72e642e9ed9.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/4fd37fb0-ca93-47fd-b836-5f2ca7d77a5d.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/56d2fff8-7789-436a-bde0-66572f6198a7.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/65b3b7b6-9db2-4a89-bd82-30cc6842318e.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/7a57be4d-b57a-428b-b271-d142f87d9173.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/7c4f5130-ca60-48c7-85e4-096c8de64ed2.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/7e6a6ceb-632c-4862-8ca3-a06ed6f51891.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/8c457781-c5c3-4648-90d3-22c5c95d2abf.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/8f730993-8a0f-436f-b56a-e710851adad4.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/99680234-73e0-4696-a6b1-44f884eb9dec.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/a54bea3f-86b5-42f9-802d-46a818434a8c.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/c7f47b50-f77b-419f-9e95-029d0b5e106e.jpg"
+},
+{
+"label":"Original archive / source \u2197",
+"url":"https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys/blob/main/test/images/e0e8c060-88c6-443d-90b3-79b1aa3da848.jpg"
+}
+],
+"licences":[
+"RUKOPYS v3.0 (Ukrainian Catholic University: Dmytro Voitekh, Volodymyr Zmiivskyi, Oleksii Molchanovskyi, Roman Kyslyi, Mariana Romanyshyn; UkrainianCatholicUniversity/rukopys): Creative Commons Attribution 4.0 International (CC BY 4.0)."
+],
+"has_sample":false,
+"sample_url":null,
+"sample_image_url":null
+},
+{
 "id":"N40",
 "corpus":"extension",
 "gt_origin":"external-human-verified",
@@ -89575,16 +90919,16 @@ true,
 }
 ],
 "summary":{
-"captured_strata":98,
-"captured_pages":3780,
+"captured_strata":103,
+"captured_pages":3934,
 "frozen_pages":895,
-"extension_pages":2890,
-"total_pages":3785,
+"extension_pages":3044,
+"total_pages":3939,
 "local_ready":28,
 "open_ready":6,
-"cloud_leads":20,
-"both_struggle":26,
-"awaiting_local":18,
+"cloud_leads":21,
+"both_struggle":27,
+"awaiting_local":21,
 "awaiting_cloud":0
 }
 }
