@@ -805,6 +805,13 @@
       "place": "Saint-Amand-les-Eaux, France (held at ÖNB Vienna)",
       "precision": "provenance",
       "basis": "Forty single-page 9th-century CE (c. 869 CE) Latin Caroline Minuscule folios of the Liber Pontificalis from Wien, Österreichische Nationalbibliothek, Cod. 473 (Abbey of Saint-Amand historical compendium; manuscripta.at ID 12335), from HTR Winter School 2023/2024 - Carolingian Latin (Grifoni, Pürstinger, Stein et al., IMAFO / Austrian Academy of Sciences; Zenodo 10610704, CC BY 4.0). The pin anchors Saint-Amand, the manuscript's place of production."
+    },
+    "E22": {
+      "lon": 2.15899,
+      "lat": 41.38879,
+      "place": "Barcelona, Spain",
+      "precision": "provenance",
+      "basis": "Twenty-four full single-page scans from six distinct non-canonical 18th–19th century Catalan two-column chapbooks (pliegos de cordel: BCN_023, BCN_024, BCN_054, BCN_056, BCN_057, BCN_058) from FoNDUE / Desenrollando El Cordel (FoNDUE-HTR/CORDEL-CA-PRINT-19, CC BY-SA 4.0; University of Geneva collection). Explicit colophons place printing at Barcelona (Hereus de Joan Jolis and Hereus de la Viuda Pla, carrer dels Cotoners). The pin uses Barcelona coordinates (GeoNames 3128760)."
     }
   }
 }

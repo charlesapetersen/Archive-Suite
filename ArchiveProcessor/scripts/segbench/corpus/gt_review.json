@@ -757,9 +757,19 @@
       "host": "zenodo.org",
       "sha256": "a1c8d705ce0acd702e574089bf109f1daf7dcc97390ac3d5749d5bfd3ee40ff7",
       "review_evidence": "40 single-page, non-scriptural 9th c. CE (c. 869 CE) Latin Caroline Minuscule folios of the Liber Pontificalis from Wien, Österreichische Nationalbibliothek, Cod. 473 (Abbey of Saint-Amand historical compendium, manuscripta.at ID 12335). Pulled from Zenodo 10610704 (DOI 10.5281/zenodo.10610704, CC BY 4.0): TEI XML MD5 0893282631fe6a7da4a3efb52660cde7 paired with full-res JPEGs from pinned zip MD5 dd93accb7e242dd6b44f122729ce6dcc (40/46 <pb> surfaces kept; excludes facs_17–18 lacking rubricated initials and facs_42, 51–53 containing <unclear>). Extracted deterministically in reading order keeping <add> and <abbr> inside <choice>, skipping <del>/<deletion> and empty <expan>, collapsing per-line whitespace, and NFC-normalizing; preserves U+2027 punctus elevatus, U+00AC EOL hyphenation mark, and ę e-caudata; 0 PUA glyphs, 0 manifest duplicates, 0/99,491 CHURRO-DS exact image hits, 0 actual ONB Cod. 473 metadata hits, 1 generic Latin passage hit. Visual alignment verified on onb473-0024, onb473-0048, and onb473-0073. Exclude Transkribus CMM, CHURRO-3B, and CHURRO-DS- or CMM-trained models."
+    },
+    "E22": {
+      "gt_origin": "external-human-verified",
+      "track": "depth",
+      "publisher": "FoNDUE / Desenrollando El Cordel (Constance Carta, Élina Leblanc, Pauline Jacsont, Belinda Palacios, Luana Bermudez; University of Geneva)",
+      "url_field": "reference_url",
+      "host": "raw.githubusercontent.com",
+      "sha256": "d8aafb01be611309aab037009d93bc6d28c3f076614de607d3a258dc47096e7f",
+      "review_evidence": "24 full pages (6 distinct non-canonical 18th–19th century Catalan two-column chapbooks / pliegos de cordel printed in Barcelona: BCN_023, BCN_024, BCN_054, BCN_056, BCN_057, BCN_058, 4 pp. each) from FoNDUE-HTR/CORDEL-CA-PRINT-19 data/Barcelona/ (CC BY-SA 4.0). Visual inspection confirmed Barcelona/ matches the published SegmOnto ALTO v4 XML cleanly (whereas data/Varios/ was rejected after Varios_201_1.jpg revealed uncorrected OCR errors in display headers). Excludes duplicate copies (BCN_055, BCN_059) and scripture-adjacent items (BCN_060, BCN_065). MainZone (MainZone:columns) lines only in left-to-right column order, top-to-bottom, NFC-normalized, no-break spaces mapped to ASCII spaces, zero text edits. Pinned CHURRO-DS cbeaba69 audit: 0 exact image_byte_sha256 hits (99,491 checked), 0 passage hits, 0 heldout perceptual matches (56,160 pairs), 0 intra-draw duplicates (276 pairs), 0 manifest duplicates. Exclude any FoNDUE / Desenrollando El Cordel / CORDEL-CA-PRINT-19-trained Kraken model from scoring on E22.",
+      "publisher_work": "https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19"
     }
   },
-  "readme_sha256": "b801a9d4ab260d699876bb85b1cb15eda36d78b527d85158cf420997ce5fdd1b",
+  "readme_sha256": "a8b625a6cdcd007555c3aaa027ea35bfc8594f9a0a6d17dc5debcde209e4cd94",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",

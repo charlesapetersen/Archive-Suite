@@ -2992,3 +2992,33 @@ python3 ArchiveProcessor/scripts/segbench/corpus/n62_onb473_liber_pontificalis.p
 ```
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-strata-ancient-n62-onb473-freeze.md).
+## E22 — 19th-century Catalan chapbooks (Barcelona, CORDEL-CA-PRINT-19)
+
+Twenty-four full single-page scans across six distinct non-canonical 18th–19th century
+Catalan two-column chapbooks (*pliegos de cordel*) printed in Barcelona, from
+[`FoNDUE-HTR/CORDEL-CA-PRINT-19`](https://github.com/FoNDUE-HTR/CORDEL-CA-PRINT-19)
+(`data/Barcelona/`, CC BY-SA 4.0; University of Geneva / *Desenrollando El Cordel*
+collection): `BCN_023` (Hereus de Joan Jolis), `BCN_024`, `BCN_054` (Hereus de la Viuda
+Pla), `BCN_056` (Hereus de la Viuda Pla), `BCN_057` (Hereus de la Viuda Pla), and
+`BCN_058` (4 pages each). Duplicate copies (`BCN_055`, `BCN_059`) and scripture-adjacent
+items (`BCN_060`, `BCN_065`) were excluded. Tagged `"track": "depth"`
+(`W52.bench-expand-depth`).
+
+The `data/Varios/` subset of the same repository was rejected after visual inspection
+found uncorrected OCR errors in display headers (e.g. `Varios_201_1.jpg`). The retained
+`data/Barcelona/` subset is Tier 1 (`external-human-verified`) SegmOnto ALTO v4 XML:
+`MainZone` (`MainZone:columns`) lines only in left-to-right column order, top-to-bottom,
+NFC-normalized with no-break spaces mapped to ASCII spaces (1,798 lines, 45,995 chars,
+zero text edits), preserving pre-Fabra historical Catalan orthography, accents, and
+punctuation. `CustomZone:title`, `MarginTextZone:colophon`, `QuireMarksZone:signature`,
+and `GraphicZone:*` are excluded.
+
+Pinned CHURRO-DS `cbeaba69` audit (`e22-cordel-catalan-churro-audit.json`): 0 exact
+`image_byte_sha256` hits (99,491 checked), 0 passage hits, 0 heldout perceptual matches
+(56,160 pairs across dev/test), 0 intra-draw duplicates (276 pairs), and 0 manifest
+duplicates. Sister dataset `fondue-chapbooks` (Spanish `Moreno_*`/`Varios_*` items)
+appears in CHURRO-DS, but none of the six drawn `Barcelona/BCN_*` chapbooks appear there.
+Exclude any FoNDUE / Desenrollando El Cordel / `CORDEL-CA-PRINT-19`-trained Kraken model
+from scoring on `E22`.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261218-W52.bench-expand-depth-e22-cordel-catalan-freeze.md).
