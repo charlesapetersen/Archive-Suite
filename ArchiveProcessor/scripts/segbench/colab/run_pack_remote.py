@@ -20,6 +20,7 @@ import runpy
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -950,10 +951,36 @@ def run_note_link_vlm_v2_pack(pack_dir: Path, res_dir: Path, *, definition_reade
         bufsize=1,
         env=run_env,
     )
-    assert proc.stdout is not None
-    for line in proc.stdout:
-        print(line, end="", flush=True)
-    rc = proc.wait()
+    started_at = time.monotonic()
+    last_output = [started_at]
+    stop_heartbeat = threading.Event()
+    status_path = res_dir / "run_status.json"
+
+    def _heartbeat() -> None:
+        while not stop_heartbeat.wait(60.0):
+            now = time.monotonic()
+            if now - last_output[0] < 55.0:
+                continue
+            detail = ""
+            if status_path.is_file():
+                try:
+                    detail = f" status={status_path.read_text().strip()}"
+                except OSError:
+                    detail = ""
+            print(f"[heartbeat] elapsed={now - started_at:.0f}s{detail}", flush=True)
+            last_output[0] = now
+
+    hb_thread = threading.Thread(target=_heartbeat, name="note-link-heartbeat", daemon=True)
+    hb_thread.start()
+    try:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            last_output[0] = time.monotonic()
+            print(line, end="", flush=True)
+        rc = proc.wait()
+    finally:
+        stop_heartbeat.set()
+        hb_thread.join(timeout=5.0)
     if rc != 0:
         raise RuntimeError(f"{Path(cmd[2]).name} failed with rc={rc}")
 

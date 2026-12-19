@@ -35,6 +35,7 @@ import base64
 from contextlib import contextmanager
 from contextvars import ContextVar
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -859,14 +860,26 @@ def is_connection_lost(exc: BaseException | None) -> bool:
             and "os.chdir('/content')" not in stderr)
 
 
-def _local_results_fingerprint(local_results: Path) -> tuple[int, int]:
+def _local_results_fingerprint(local_results: Path) -> tuple[int, int, str]:
     count = size = 0
+    digest = hashlib.sha256()
     if local_results.is_dir():
-        for path in local_results.rglob("*"):
-            if path.is_file() and not path.name.startswith("."):
-                count += 1
-                size += path.stat().st_size
-    return count, size
+        files = sorted(
+            (p for p in local_results.rglob("*") if p.is_file() and not p.name.startswith(".")),
+            key=lambda p: p.relative_to(local_results).as_posix(),
+        )
+        for path in files:
+            rel = path.relative_to(local_results).as_posix()
+            file_hash = hashlib.sha256()
+            file_size = 0
+            with path.open("rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 20), b""):
+                    file_size += len(chunk)
+                    file_hash.update(chunk)
+            count += 1
+            size += file_size
+            digest.update(f"{rel}\0{file_size}\0{file_hash.hexdigest()}\n".encode("utf-8"))
+    return count, size, digest.hexdigest()
 
 
 def await_remote_after_disconnect(

@@ -697,6 +697,17 @@ elif cmd == "exec":
         calls = self.calls_log.read_text().splitlines()
         self.assertEqual(calls[-2:], ["stop -s as-demo-pack", "sessions"])
 
+    def test_local_results_fingerprint_detects_same_size_status_update(self) -> None:
+        res_dir = self.root / "fp-results"
+        res_dir.mkdir(parents=True, exist_ok=True)
+        status = res_dir / "run_status.json"
+        status.write_text(json.dumps({"state": "RUNNING", "steps": 104, "total": 500, "mode": "standalone"}))
+        fp1 = colab_cli_run._local_results_fingerprint(res_dir)
+        status.write_text(json.dumps({"state": "RUNNING", "steps": 288, "total": 500, "mode": "standalone"}))
+        fp2 = colab_cli_run._local_results_fingerprint(res_dir)
+        self.assertEqual(fp1[:2], fp2[:2])
+        self.assertNotEqual(fp1, fp2)
+
     def test_definition_reader_recovers_paused_slice_after_lost_connection(self) -> None:
         pack_name = "def-pack"
         pack_dir = self.dest / "packs" / pack_name
