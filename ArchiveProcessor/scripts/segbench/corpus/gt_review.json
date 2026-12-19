@@ -934,9 +934,18 @@
       "host": "zenodo.org",
       "sha256": "5f2ed066a7ebaa50b966a57405c77ec7681d5ad5429e153374cfd7bdaaad2141",
       "review_evidence": "21 full portrait manuscript pages (pp. 2-22; 349 lines, 23,991 chars, 2149x2665 px, Arabic/Ajami script ratio 1.000) of 19th-century Sokoto Caliphate Hausa Ajami poetry by Nana Asma'u bint al-Shaykh Uthman ibn Fudi (Godaben Gaskiya 9 pp., Tabbat Haqiqan 1 10 pp., Wa'azi 2 pp.; decorative cover page 1 excluded) from the undated Sokoto History Bureau offset edition (P.M.B. 2180), extracted via HTTP Range + ZIP CRC32 validation from Hausa.zip (MD5 16a4453e6a8192c88b6a071bcb79e2d9) in Zenodo 20392539 (CC BY 4.0). Original PNGs byte-for-byte, NFC-normalized diplomatic manual ALTO XML preserving extended Hausa Ajami Unicode (e.g. U+0872, U+08BD). Completely disjoint from N15 (Infiraji 4, 20th c.). Pinned CHURRO-DS cbeaba69 audit (audited as N73 before renumbering to N74 with identical 21 image/truth byte pairs): 0 Hausa records, 0 metadata ID hits, 2 unrelated text ID hits, 0/544 passage hits, 0/99,491 exact image SHA-256 hits, 0/210 intradraw matches (5 borderline), 0 manifest duplicates, 0/49,140 heldout dev/test perceptual matches (1 borderline, r=0.3177). Exclude Hausa/Ajami HTR models trained on Zenodo 20392539 or 15691686."
+    },
+    "N73": {
+      "gt_origin": "external-human-verified",
+      "publisher": "htr_cpgr23 (Maxime Guénette, Mathilde Verstraete, Alix Chagué & Marcello Vitali-Rosati; Canada Research Chair on Digital Textualities, anthologiagraeca.org)",
+      "url_field": "reference_url",
+      "host": "gitlab.huma-num.fr",
+      "sha256": "39d4909dc6a8c5321899740f2f1a414e8a2815a7b5f70b6439b61a37c47f1501",
+      "review_evidence": "40 single-page, non-scriptural 10th-century CE (c. 900–1000 CE, Constantinople) Byzantine round minuscule Ancient Greek parchment folios of Codex Heidelbergensis Palatinus graecus 23 (Anthologia Palatina / Greek Anthology; DOI 10.11588/diglit.3449; 1,716 MainZone lines, 60,760 chars; full-res 3242x5052 / 3269x5080 px original JPEGs copied verbatim). Source: htr_cpgr23 (CC BY 4.0; archive htr_cpgr23-master.tar.gz SHA-256 36cce469bb493837c4a3b783990d237c288499faee365c6192891f4ed6955d70). Excludes 4 XMLs without JPGs and 4 folios with 0 MainZone lines; selects the 40 MainZone-bearing folios with the fewest MarginTextZone lines (0–8 excluded). Deterministic extraction: MainZone lines sorted by (VPOS, HPOS), whitespace collapsed, empty lines dropped, NFC-normalized, 0 PUA, preserving σ throughout, middle dot · (U+00B7), and structural marks ⁛ ⋇ ※ ∻. Visual alignment verified on 6 spread folios (174, 187, 202, 215, cpgraec23_0228, cpgraec23_0243). Full pinned CHURRO-DS cbeaba69 audit (107 shards / 99,491 rows, torch-env with pyarrow, peak RSS 3065.27 MB): 40/40 exact image SHA-256 hits (31 train, 4 dev, 5 test), 9/9 heldout matches, 24 metadata hits, 0/2,337 passage hits, 0/780 intra-draw (104 borderline), 0 manifest duplicates. Rule 6: EXCLUDE CHURRO-3B, any CHURRO-DS-trained model, Meleagre HTR models, and any model trained on htr_cpgr23 / CPgr23.",
+      "publisher_work": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23"
     }
   },
-  "readme_sha256": "d56691fc0e6b0a8b50604b158438338c17d33a827b3c942fcf6be8b8034dcc63",
+  "readme_sha256": "4ab97c0d8a9f8857f213258215180cdef41a8d457fd7b6a86b147f1da0f05a9d",
   "modules": {
     "cells_l4_draft.py": "5ffc531ad00cae9cb60af93c5a91f1251b1c682723b16406851959f133fcb325",
     "cells_l4_sheet.py": "62430355c03bbc7376babeae93a84fa65c149fde5dca8e69998f83722811508d",
@@ -1141,6 +1150,7 @@
     "n71_cherokee_primer.py": "aac20304646a1d5a50beed96ad16f6de0db6d6fbf25e61554ee42c713d8eb16c",
     "l47_newnorcia_ngarla.py": "017c4f7b6fe5ff74dc8c19bfaaed7b256cce7118b35bc6788bb3dc43a25693b0",
     "n72_hr_wikisource_print.py": "b892919d15f35f0c2af883e2918ab6bc2f5570887c34391675c1df5645834b4b",
-    "n74_hausa_ajami_nana_asmaau.py": "7119255bf341cf4f6cdbb92c013527dd32bbf3c04fc564df7d920deff1354364"
+    "n74_hausa_ajami_nana_asmaau.py": "7119255bf341cf4f6cdbb92c013527dd32bbf3c04fc564df7d920deff1354364",
+    "n73_cpgr23_anthology.py": "abd0a7889e61e29f75b4f2d1f8682df5cfb667d15afc64e24c36256350f95bbd"
   }
 }

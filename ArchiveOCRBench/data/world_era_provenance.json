@@ -947,6 +947,14 @@
       "place": "Sokoto, Nigeria (Sokoto History Bureau, P.M.B. 2180)",
       "precision": "regional_anchor",
       "basis": "Twenty-one portrait manuscript pages (pp. 2–22; Godaben Gaskiya 9 pp., Tabbat Haqiqan 1 10 pp., Wa’azi 2 pp.) of 19th-century Sokoto Caliphate Hausa Ajami poetry by Nana Asmāʾu bint al-Shaykh ʿUthmān ibn Fūdī (1793–1864), from the undated Sokoto History Bureau offset edition (P.M.B. 2180) distributed via Boston University African Ajami Library / Arewa House and Yousuf et al., Ajami HTR Dataset v2 (Zenodo 20392539, CC BY 4.0). Pinned to Sokoto, Nigeria (GeoNames 2322909)."
+    },
+    "N73": {
+      "lon": 28.9784,
+      "lat": 41.0082,
+      "place": "Constantinople (Istanbul, Turkey; held at Universitätsbibliothek Heidelberg, Cod. Pal. graec. 23)",
+      "geonames_id": "745044",
+      "precision": "regional_anchor",
+      "basis": "Forty single-page 10th-century CE (c. 900–1000 CE) Byzantine round minuscule Ancient Greek parchment folios of Codex Heidelbergensis Palatinus graecus 23 (Anthologia Palatina / Greek Anthology; DOI 10.11588/diglit.3449; 1,716 MainZone lines, 60,760 chars), paired with eScriptorium ALTO v4 XML transcriptions from htr_cpgr23 (Guénette, Verstraete, Chagué & Vitali-Rosati, Canada Research Chair on Digital Textualities, CC BY 4.0). Pinned to Constantinople (Istanbul), the manuscript's place of origin."
     }
   }
 }

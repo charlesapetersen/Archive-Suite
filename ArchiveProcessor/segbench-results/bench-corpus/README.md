@@ -3654,3 +3654,40 @@ exact `image_byte_sha256_hits`, **0/210** `intradraw_matches` (`5` borderline), 
 Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/n74_hausa_ajami_nana_asmaau.py <raw-dir> <stage-dir>`.
 
 [Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-strata-africa-n74-hausa-ajami-freeze.md).
+
+## N73 — 10th-century CE Byzantine Greek minuscule (*Codex Palatinus graecus 23*, *Anthologia Palatina*)
+
+Forty single-page 10th-century CE (c. 900–1000 CE, Constantinople) Byzantine round minuscule parchment folios
+of **Codex Heidelbergensis Palatinus graecus 23** (*Anthologia Palatina* / Greek Anthology,
+[`doi:10.11588/diglit.3449`](https://doi.org/10.11588/diglit.3449)), paired with manually corrected
+eScriptorium ALTO v4 XML transcriptions from
+[`htr_cpgr23`](https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23) (Maxime Guénette, Mathilde Verstraete,
+Alix Chagué & Marcello Vitali-Rosati; Canada Research Chair on Digital Textualities, CC BY 4.0;
+`htr_cpgr23-master.tar.gz`, `158,648,382` bytes, SHA-256
+`36cce469bb493837c4a3b783990d237c288499faee365c6192891f4ed6955d70`; `publish_image: false`).
+**First `0–1000 CE` Greek manuscript stratum** (joining `N58`, `N62`, and `N68` in `0_1000`, and `N57` in `pre0`).
+
+- **Selection (40 of 66 paired folios):** Excludes 4 XMLs without paired JPGs
+  (`cpgraec23-0174/0189/0190/0191.pdf_page_1`) and 4 folios with 0 `MainZone`-labeled lines (`177`, `235`, `236`, `241`).
+  From the 62 remaining folios (`>=20` `MainZone` lines, 0 PUA), selects the **40 folios with the fewest
+  `MarginTextZone` lines** (`0–8` excluded margin lines; tie-broken by scan filename) to minimize marginalia noise
+  under the `MainZone`-only reading convention. Original JPEG bytes copied verbatim (`3242×5052` / `3269×5080 px`).
+- **Stats:** **40 folios**, **1,716 `MainZone` lines** (`139` margin lines excluded), **60,760 chars**;
+  **0 PUA**, **0 empty lines**. Preserves diplomatic polytonic Greek (`σ` throughout, never `ς`), unresolved
+  abbreviations, normalized middle dot `·` (`U+00B7`), and documented structural symbols (`⁛` `U+205B`,
+  `⋇` `U+22C7`, `※` `U+203B`, `∻` `U+223B`).
+- **Draw digest (`source-pairs.jsonl` SHA-256):** `39d4909dc6a8c5321899740f2f1a414e8a2815a7b5f70b6439b61a37c47f1501`.
+- **Tier:** Tier 1 (`external-human-verified`).
+
+**CHURRO-DS `cbeaba69` overlap & model exclusions (`n73-cpgr23-churro-audit.json`):** Full audit across all
+107 shards / 99,491 rows (including heldout dev/test perceptual check via `torch-env/bin/python`; peak RSS
+`3065.27` MB) found **40/40 exact `image_byte_sha256_hits`** (**31** `train-00069-of-00101`, **4** `dev-00001-of-00003`,
+**5** `test-00001-of-00003`), **9/9 `heldout_matches`**, **24 `metadata_identifier_hits`** (`heidelberg/cpgraec23_*`),
+`259` `text_identifier_hits`, `0/2,337` `passage_hits`, `0/780` `intradraw_matches` (`104` borderline),
+and **0 `manifest_duplicates`**. Per Rule 6, this stratum uses the original upstream `htr_cpgr23` deposit only.
+**Excluded from scoring on N73:** `CHURRO-3B`, any CHURRO-DS-trained model, Meleagre HTR models
+(`Meleagre-NFC`, `Meleagre-NFD`, `Meleagre-NFD-finetuned`), and any model trained on `htr_cpgr23` / `CPgr23`.
+
+Rebuild: `python3 ArchiveProcessor/scripts/segbench/corpus/n73_cpgr23_anthology.py --archive <tar.gz> --out <out_dir> --keep`.
+
+[Pre-freeze audit](../../../execution-plans/items/W52.bench-expand-slices/20261219-W52.bench-expand-strata-ancient-n73-cpgr23-freeze.md).

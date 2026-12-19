@@ -1,0 +1,775 @@
+{
+  "stratum": "N73",
+  "draw_sha256": "39d4909dc6a8c5321899740f2f1a414e8a2815a7b5f70b6439b61a37c47f1501",
+  "release": "cbeaba69179d5de122fbbc9e97b2a7d97942f688",
+  "inventory_source": "local_index",
+  "inventory_root": "/Users/cp1/Library/Caches/ArchiveSuiteRehearsal/churro-index",
+  "shards": 107,
+  "split_rows": {
+    "dev": 1170,
+    "test": 1170,
+    "train": 97151
+  },
+  "anchors": 2337,
+  "anchor_len": 48,
+  "anchor_stride": 20,
+  "metadata_identifier_hits": [
+    [
+      "dev-00001-of-00003",
+      "heidelberg",
+      "heidelberg/cpgraec23_0239"
+    ],
+    [
+      "dev-00001-of-00003",
+      "heidelberg",
+      "heidelberg/cpgraec23_0234"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23-0189.pdf_page_1"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23-0190.pdf_page_1"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23_0225"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23-0191.pdf_page_1"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23_0226"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23_0224"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23_0227"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23_0228"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23-0174.pdf_page_1"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23_0229"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23_0231"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23_0233"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23_0232"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23_0230"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23_0235"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23_0237"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23_0236"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23_0238"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23_0240"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23_0243"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23_0242"
+    ],
+    [
+      "train-00069-of-00101",
+      "heidelberg",
+      "heidelberg/cpgraec23_0241"
+    ]
+  ],
+  "text_identifier_hits": 259,
+  "text_identifier_samples": [
+    [
+      "dev-00000-of-00003",
+      "clarysse",
+      "clarysse/26_corrected"
+    ],
+    [
+      "dev-00000-of-00003",
+      "lidi",
+      "lidi/PirroLigorio_Ja_III_3_066b"
+    ],
+    [
+      "dev-00001-of-00003",
+      "heidelberg",
+      "heidelberg/207_20114_default"
+    ],
+    [
+      "dev-00001-of-00003",
+      "heidelberg",
+      "heidelberg/206_34881_default"
+    ],
+    [
+      "dev-00001-of-00003",
+      "heidelberg",
+      "heidelberg/200_61dae_default"
+    ],
+    [
+      "dev-00001-of-00003",
+      "heidelberg",
+      "heidelberg/211_5f26a_default"
+    ],
+    [
+      "dev-00001-of-00003",
+      "europeana",
+      "europeana/00674544"
+    ],
+    [
+      "dev-00002-of-00003",
+      "impact",
+      "impact/00423629"
+    ],
+    [
+      "test-00000-of-00003",
+      "siecle-imprime-18",
+      "siecle-imprime-18/bpt6k70173w_f5"
+    ],
+    [
+      "test-00000-of-00003",
+      "lidi",
+      "lidi/PirroLigorio_Ja_III_3_048b"
+    ],
+    [
+      "test-00000-of-00003",
+      "lidi",
+      "lidi/PirroLigorio_Ja_III_3_078b"
+    ],
+    [
+      "test-00001-of-00003",
+      "heidelberg",
+      "heidelberg/204_1d1df_default"
+    ],
+    [
+      "train-00000-of-00101",
+      "impact",
+      "impact/00619006"
+    ],
+    [
+      "train-00002-of-00101",
+      "impact",
+      "impact/00667147"
+    ],
+    [
+      "train-00002-of-00101",
+      "impact",
+      "impact/00667153"
+    ],
+    [
+      "train-00004-of-00101",
+      "dta",
+      "dta/527026_page_6"
+    ],
+    [
+      "train-00004-of-00101",
+      "dta",
+      "dta/beatus_amphitheatrum_1614_page_223"
+    ],
+    [
+      "train-00004-of-00101",
+      "dta",
+      "dta/beatus_amphitheatrum_1614_page_225"
+    ],
+    [
+      "train-00004-of-00101",
+      "dta",
+      "dta/beatus_amphitheatrum_1614_page_231"
+    ],
+    [
+      "train-00007-of-00101",
+      "dta",
+      "dta/bruemmer_lexikon04_1913_page_100"
+    ]
+  ],
+  "passage_hits": [],
+  "passage_hit_count": 0,
+  "image_byte_sha256_checked": 99491,
+  "image_byte_sha256_hits": [
+    {
+      "shard": "dev-00001-of-00003",
+      "row_index": 152,
+      "image_sha256": "d1db17b247a7d44aadd119feda93e7f2753f00cf45c74ea8b07308b68bf9755a",
+      "candidate_page_id": "207-20114-default"
+    },
+    {
+      "shard": "dev-00001-of-00003",
+      "row_index": 164,
+      "image_sha256": "774867c37983a470345619e3b53c66dd5b32f88144e595263847e91d5fe3d080",
+      "candidate_page_id": "cpgraec23-0239"
+    },
+    {
+      "shard": "dev-00001-of-00003",
+      "row_index": 169,
+      "image_sha256": "78f6b35e8ee721d9f932e4c2a28be96812d76c2b01abc59374e2d04b1b5dd364",
+      "candidate_page_id": "cpgraec23-0234"
+    },
+    {
+      "shard": "dev-00001-of-00003",
+      "row_index": 179,
+      "image_sha256": "9dcce9245e84a056038ed666ff74a1ae07ce2351f900dfee79da34516cc7cc62",
+      "candidate_page_id": "211-5f26a-default"
+    },
+    {
+      "shard": "test-00001-of-00003",
+      "row_index": 152,
+      "image_sha256": "f6d78fe8fdc9bb8c472221a140e7b88070f4407414a8c1aced170c75411082f8",
+      "candidate_page_id": "209-b8122-default"
+    },
+    {
+      "shard": "test-00001-of-00003",
+      "row_index": 157,
+      "image_sha256": "b925f09b961491087bab6eedcac274e13862fd8aae3cf325a806e1f6c18b70dc",
+      "candidate_page_id": "213-0e2c4-default"
+    },
+    {
+      "shard": "test-00001-of-00003",
+      "row_index": 162,
+      "image_sha256": "d0a2c459d3adafa27efd7ae1860facfb54e80fbf40774e55ae82aa4c35739085",
+      "candidate_page_id": "201-f5d8c-default"
+    },
+    {
+      "shard": "test-00001-of-00003",
+      "row_index": 167,
+      "image_sha256": "8d371c69cc206600c589f289ff109ffc19b45f448a843cacc1420b322097d3e6",
+      "candidate_page_id": "204-1d1df-default"
+    },
+    {
+      "shard": "test-00001-of-00003",
+      "row_index": 172,
+      "image_sha256": "b92de105347646ed3a6735b993dfef0e51784d8c254ed7a492d908baf071ddd1",
+      "candidate_page_id": "215-6788c-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 130,
+      "image_sha256": "0c435a71b4a6da830bddf708cef7376f1a4d5216a969e70214ea4c0a105de8b5",
+      "candidate_page_id": "183-db9fe-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 133,
+      "image_sha256": "3d894e85f0c4f2ac7a945684ca2b0da21c17b2850cace1262277df37abf04b54",
+      "candidate_page_id": "179-03c41-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 137,
+      "image_sha256": "c8dbf7f71c3d5f67ce87a3353c934a81980300d12f4698ccb0c53c47cda84e9f",
+      "candidate_page_id": "185-5c6f8-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 139,
+      "image_sha256": "9675eb6cf0ad86bf3c3ec5a1b2655a5550d386f93a3c50177a2c84cee3a211af",
+      "candidate_page_id": "191-3ec64-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 140,
+      "image_sha256": "97dc9b4f07dd17f6b25eabf15182a4612e4364cbaea1a5746480499cff0f1322",
+      "candidate_page_id": "198-9e5c3-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 141,
+      "image_sha256": "444aecd4af85fe81209fa0b8e7fbaaf5c148798b9dd3797c28f5e6102da56fc3",
+      "candidate_page_id": "193-d8b7f-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 143,
+      "image_sha256": "ee1f242de55257838d10c4c87817fa5098252181f8c499005fce796e7a5e2dc4",
+      "candidate_page_id": "187-b2344-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 145,
+      "image_sha256": "e149225d8f4c8bb7b9ae81befa34a7271c567c0ba8ac964f5a90fab3f45c7358",
+      "candidate_page_id": "197-0065d-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 146,
+      "image_sha256": "355311021db1e244c98673709072908fab385aea29a00edae559085c04959dda",
+      "candidate_page_id": "195-ee5d5-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 148,
+      "image_sha256": "60abd12a5b24796b25f50444f6f9b4708c1f2e67e8f1d8abb7037ae7d2314509",
+      "candidate_page_id": "199-d6b80-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 149,
+      "image_sha256": "a6ade1dbc7eb550565914f9d5baee20509f6ab688ce8e298db03ce95bcf13314",
+      "candidate_page_id": "175-042ca-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 150,
+      "image_sha256": "3b5fdd839a1812dc42a127a6e706bd18567090d39367831c3024ac409802cc5d",
+      "candidate_page_id": "203-246e1-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 151,
+      "image_sha256": "0c37c0e7b708f143a1fefd608eeebeda73cece4146e25df3dcac056bbb569e1e",
+      "candidate_page_id": "210-43a06-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 152,
+      "image_sha256": "15809dc27858fd6bd442901424c399c5c3b5f8db8e38834a901e303e015e3d55",
+      "candidate_page_id": "202-db219-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 153,
+      "image_sha256": "525adf2a7678020b388be46fc150892edf14be9bba879643a5bf0562a7c90da5",
+      "candidate_page_id": "205-34c89-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 155,
+      "image_sha256": "fceaa4012730fb1c2ef22460ca8c7c44786073869d50459f36c412a14ae43518",
+      "candidate_page_id": "214-5e272-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 157,
+      "image_sha256": "3815cb684af76750a97581c86f655ae206162aecbef272778c8785660682798c",
+      "candidate_page_id": "216-05603-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 158,
+      "image_sha256": "b64e9f9a5e6147d4afc282cfc6b4b5c7860d890cd71114569087bb7339a6702f",
+      "candidate_page_id": "217-1cd2b-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 159,
+      "image_sha256": "a66811d2549211ceb54e6abae8e6d4734b4296c25e6b18b1f2b492403300dd96",
+      "candidate_page_id": "218-ec39b-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 160,
+      "image_sha256": "f6743f61c96f97adfee3cf08f6b47c5d17fcd57bc8923aba09c7b0ba7443b33b",
+      "candidate_page_id": "219-78be6-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 162,
+      "image_sha256": "4f1404f569499045cb5e5c4937befbcf100198242344cbc2bd12f45a27c702ef",
+      "candidate_page_id": "221-6c7e4-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 163,
+      "image_sha256": "3de97897bef8251a5cdf02fd8bde4cd80a215af9c7aef6f1a64c6c93170a2cd1",
+      "candidate_page_id": "222-52b7a-default"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 166,
+      "image_sha256": "aaad89998a2f03333370c0c3eeb748c08c17548267107056e81fcf71c1740181",
+      "candidate_page_id": "cpgraec23-0225"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 168,
+      "image_sha256": "6dd48298fcbd29cd73acaa1ace90729c12b413a9339c32d688a492ef5039ba1e",
+      "candidate_page_id": "cpgraec23-0226"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 170,
+      "image_sha256": "6a751edfced7de729ea4f3941b3dd4c0b177c9efb7274da9d2582d181d3ecafe",
+      "candidate_page_id": "cpgraec23-0227"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 171,
+      "image_sha256": "102d28a0bd85e603a2f2bae71fb7cc34b0e0234d40ff585d12b7b1a910018ee6",
+      "candidate_page_id": "cpgraec23-0228"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 175,
+      "image_sha256": "b023bb7179a7fc13742cb284f14b0ad5127b6a100ea6d0d596f83dcec97f1964",
+      "candidate_page_id": "cpgraec23-0233"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 179,
+      "image_sha256": "e2ea720a4403287771a4ccdf818324701f19eea8cb0bfb9b314f9d67bfb3fd70",
+      "candidate_page_id": "cpgraec23-0237"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 182,
+      "image_sha256": "e0f90781f8c3aec5c61192d3142ae0d99403a1feddac9e686726c0577d540ce9",
+      "candidate_page_id": "cpgraec23-0240"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 183,
+      "image_sha256": "e16555a2e10f6ca21ceebb38916830152819e176b9c101cd478966590cd93f53",
+      "candidate_page_id": "cpgraec23-0243"
+    },
+    {
+      "shard": "train-00069-of-00101",
+      "row_index": 184,
+      "image_sha256": "959878f6cba27a753621f69f84c7572dc3bb27db6d4e15cf6a4444dbe7701f5a",
+      "candidate_page_id": "cpgraec23-0242"
+    }
+  ],
+  "intradraw_pairs": 780,
+  "intradraw_matches": [],
+  "intradraw_borderline_count": 104,
+  "manifest_duplicates": {
+    "image": [],
+    "truth": [],
+    "page_id": []
+  },
+  "heldout_perceptual_skipped": false,
+  "heldout_perceptual": {
+    "checked": true,
+    "skipped": false,
+    "dir": "/Volumes/Archive Test/ArchiveSuiteRehearsal-offload/W52.bench-lang-script-expand-20261214-n20/churro-dev-test"
+  },
+  "heldout_pages": {
+    "dev": 1170,
+    "test": 1170
+  },
+  "heldout_pairs": 93600,
+  "heldout_matches": [
+    [
+      "dev-00001-of-00003.parquet",
+      543,
+      "207-20114-default",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      555,
+      "cpgraec23-0239",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      560,
+      "cpgraec23-0234",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      570,
+      "211-5f26a-default",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      543,
+      "209-b8122-default",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      548,
+      "213-0e2c4-default",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      553,
+      "201-f5d8c-default",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      558,
+      "204-1d1df-default",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      563,
+      "215-6788c-default",
+      "exact_bytes",
+      0,
+      0,
+      1.0
+    ]
+  ],
+  "heldout_borderline_count": 62,
+  "heldout_borderline_top": [
+    [
+      "dev-00001-of-00003.parquet",
+      565,
+      "204-1d1df-default",
+      "borderline",
+      6,
+      70,
+      0.9785
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      570,
+      "209-b8122-default",
+      "borderline",
+      4,
+      63,
+      0.9772
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      543,
+      "211-5f26a-default",
+      "borderline",
+      4,
+      63,
+      0.9772
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      543,
+      "219-78be6-default",
+      "borderline",
+      6,
+      49,
+      0.9703
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      558,
+      "214-5e272-default",
+      "borderline",
+      4,
+      68,
+      0.9693
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      550,
+      "204-1d1df-default",
+      "borderline",
+      8,
+      70,
+      0.9692
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      550,
+      "198-9e5c3-default",
+      "borderline",
+      8,
+      72,
+      0.9687
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      548,
+      "cpgraec23-0228",
+      "borderline",
+      12,
+      39,
+      0.9682
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      543,
+      "211-5f26a-default",
+      "borderline",
+      8,
+      48,
+      0.9681
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      570,
+      "207-20114-default",
+      "borderline",
+      8,
+      48,
+      0.9681
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      543,
+      "179-03c41-default",
+      "borderline",
+      7,
+      53,
+      0.9678
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      548,
+      "215-6788c-default",
+      "borderline",
+      8,
+      49,
+      0.9678
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      563,
+      "213-0e2c4-default",
+      "borderline",
+      8,
+      49,
+      0.9678
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      565,
+      "214-5e272-default",
+      "borderline",
+      8,
+      68,
+      0.9672
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      543,
+      "209-b8122-default",
+      "borderline",
+      6,
+      51,
+      0.9671
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      543,
+      "207-20114-default",
+      "borderline",
+      6,
+      51,
+      0.9671
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      543,
+      "213-0e2c4-default",
+      "borderline",
+      7,
+      55,
+      0.9667
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      548,
+      "209-b8122-default",
+      "borderline",
+      7,
+      55,
+      0.9667
+    ],
+    [
+      "test-00001-of-00003.parquet",
+      553,
+      "205-34c89-default",
+      "borderline",
+      8,
+      56,
+      0.9667
+    ],
+    [
+      "dev-00001-of-00003.parquet",
+      570,
+      "179-03c41-default",
+      "borderline",
+      7,
+      58,
+      0.9665
+    ]
+  ],
+  "peak_rss_mb": 3065.27,
+  "method": "All 107 pinned shards (99,491 records) streamed locally via churro_audit_stream.py against verified metadata/text snapshots and image-SHA-256 receipts on local internal-SSD index; NFKD alnum-folded 48-char passage anchors (stride 20).",
+  "ancient_greek_language_records": 0,
+  "script_regex_records": 1964
+}
