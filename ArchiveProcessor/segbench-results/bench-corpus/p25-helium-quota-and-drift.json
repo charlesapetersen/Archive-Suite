@@ -1,0 +1,536 @@
+{
+  "item": "W46.p25-helium-quota-and-default",
+  "generated_at": "2026-12-19",
+  "route": "Antigravity CLI (ops/autonomous/bin/agy), workers=1, $0 subscription",
+  "paid_api_spend_usd": 0.0,
+  "decision": "reverse_default_to_gemini-4-hydrogen-low",
+  "key_findings": {
+    "quiet_e11_r2_pair": {
+      "hydrogen_weekly_pct_per_page": 0.0015,
+      "helium_weekly_pct_per_page": 0.00122,
+      "hydrogen_weekly_pct_per_100k_out": 0.0763,
+      "helium_weekly_pct_per_100k_out": 0.0626,
+      "hydrogen_to_helium_ratio_per_page": 1.23,
+      "hydrogen_to_helium_ratio_per_100k_out": 1.22,
+      "hydrogen_to_helium_ratio_per_100k_out_plus_think": 1.22
+    },
+    "clean_4x_contamination_proof": {
+      "e11_helium_low_r1_ratio": 4.001,
+      "e11_helium_low_r1_dw_pct": 0.0687,
+      "e11_helium_low_r2_ratio": 4.008,
+      "e11_helium_low_r2_dw_pct": 0.0122,
+      "discrepancy_factor": 5.63,
+      "note": "Identical 10 pages, model, and prompt both reported ratio ~4.00 yet differed 5.63x, proving ratio ~4.00 only excludes bucket resets, not concurrent Gemini sessions on the shared account."
+    },
+    "owner96_app_request_wizard_impact": {
+      "hydrogen_app_median_s_per_page": 11.47,
+      "helium_app_median_s_per_page": 29.71,
+      "default_1000p_8h_hydrogen_hours": "3.83-4.41",
+      "default_1000p_8h_helium_hours": "8.90-9.48"
+    }
+  },
+  "rerun_drift_and_pairs": [
+    {
+      "from": "e11_hydrogen_low_r1",
+      "to": "e11_hydrogen_low_r2",
+      "n_pages": 10,
+      "exact_text_matches": 0,
+      "mean_delta_nes_pp": -0.24,
+      "min_delta_nes_pp": -3.01,
+      "max_delta_nes_pp": 1.3,
+      "max_abs_delta_nes_pp": 3.01,
+      "mean_delta_wf1_pp": -0.52,
+      "min_delta_wf1_pp": -6.17,
+      "max_delta_wf1_pp": 5.17,
+      "max_abs_delta_wf1_pp": 6.17
+    },
+    {
+      "from": "e11_helium_low_r1",
+      "to": "e11_helium_low_r2",
+      "n_pages": 10,
+      "exact_text_matches": 0,
+      "mean_delta_nes_pp": 0.11,
+      "min_delta_nes_pp": -4.87,
+      "max_delta_nes_pp": 7.52,
+      "max_abs_delta_nes_pp": 7.52,
+      "mean_delta_wf1_pp": 0.34,
+      "min_delta_wf1_pp": -7.28,
+      "max_delta_wf1_pp": 16.9,
+      "max_abs_delta_wf1_pp": 16.9
+    },
+    {
+      "from": "e11_hydrogen_low_r1",
+      "to": "e11_helium_low_r1",
+      "n_pages": 10,
+      "exact_text_matches": 0,
+      "mean_delta_nes_pp": -0.21,
+      "min_delta_nes_pp": -6.25,
+      "max_delta_nes_pp": 3.91,
+      "max_abs_delta_nes_pp": 6.25,
+      "mean_delta_wf1_pp": 0.6,
+      "min_delta_wf1_pp": -12.32,
+      "max_delta_wf1_pp": 7.03,
+      "max_abs_delta_wf1_pp": 12.32
+    },
+    {
+      "from": "e11_hydrogen_low_r2",
+      "to": "e11_helium_low_r2",
+      "n_pages": 10,
+      "exact_text_matches": 0,
+      "mean_delta_nes_pp": 0.14,
+      "min_delta_nes_pp": -1.4,
+      "max_delta_nes_pp": 3.31,
+      "max_abs_delta_nes_pp": 3.31,
+      "mean_delta_wf1_pp": 1.46,
+      "min_delta_wf1_pp": -6.08,
+      "max_delta_wf1_pp": 6.18,
+      "max_abs_delta_wf1_pp": 6.18
+    },
+    {
+      "from": "e17_hydrogen_low_r1",
+      "to": "e17_helium_low_r1",
+      "n_pages": 10,
+      "exact_text_matches": 5,
+      "mean_delta_nes_pp": 0.13,
+      "min_delta_nes_pp": -0.28,
+      "max_delta_nes_pp": 0.66,
+      "max_abs_delta_nes_pp": 0.66,
+      "mean_delta_wf1_pp": 0.29,
+      "min_delta_wf1_pp": -1.52,
+      "max_delta_wf1_pp": 4.47,
+      "max_abs_delta_wf1_pp": 4.47
+    },
+    {
+      "from": "e18_hydrogen_low_r1",
+      "to": "e18_helium_low_r1",
+      "n_pages": 10,
+      "exact_text_matches": 0,
+      "mean_delta_nes_pp": -0.2,
+      "min_delta_nes_pp": -2.4,
+      "max_delta_nes_pp": 0.94,
+      "max_abs_delta_nes_pp": 2.4,
+      "mean_delta_wf1_pp": -0.15,
+      "min_delta_wf1_pp": -0.7,
+      "max_delta_wf1_pp": 0.8,
+      "max_abs_delta_wf1_pp": 0.8
+    }
+  ],
+  "windows": [
+    {
+      "label": "e17_helium_low_r1",
+      "stratum": "E17",
+      "model": "gemini-helium-low",
+      "prompt_name": "W52.bench-expand-cloud-hydrogen-20261217-E17/collect_e17.py:PROMPT",
+      "prompt_sha256": "66d042214e6174a213a669c0d0dcd9daba9e2d7dcdfd834a0d6a039fc42406c2",
+      "n_pages": 10,
+      "n_new_in_window": 10,
+      "retries": 0,
+      "at_before": "2026-12-19T18:48:24.465866+00:00",
+      "at_after": "2026-12-19T18:51:05.776987+00:00",
+      "window_wall_s": 153.767,
+      "quota_before": {
+        "weekly": {
+          "remaining": 0.44292813539505005,
+          "reset": "2026-12-24T00:52:17Z"
+        },
+        "5h": {
+          "remaining": 0.8533803820610046,
+          "reset": "2026-12-19T21:57:37Z"
+        }
+      },
+      "quota_after": {
+        "weekly": {
+          "remaining": 0.4421100616455078,
+          "reset": "2026-12-24T00:52:17Z"
+        },
+        "5h": {
+          "remaining": 0.8535780310630798,
+          "reset": "2026-12-19T21:57:37Z"
+        }
+      },
+      "delta_weekly_pct": 0.0818,
+      "delta_5h_pct": -0.0198,
+      "ratio_5h_to_weekly": -0.242,
+      "clean_4x_window": false,
+      "input_tokens": 178713,
+      "output_tokens": 12834,
+      "thinking_tokens": 7031,
+      "output_plus_thinking_tokens": 19865,
+      "cache_read_tokens": 117118,
+      "total_tokens": 191547,
+      "weekly_pct_per_page": 0.00818,
+      "weekly_pct_per_100k_out": 0.6374,
+      "weekly_pct_per_100k_out_plus_think": 0.4118,
+      "weekly_pct_per_100k_total": 0.0427,
+      "mean_nes_pct": 99.51,
+      "mean_wf1_pct": 97.92,
+      "mean_cer_pct": 0.49,
+      "median_wall_s": 15.35,
+      "mean_wall_s": 15.37
+    },
+    {
+      "label": "e17_hydrogen_low_r1",
+      "stratum": "E17",
+      "model": "gemini-4-hydrogen-low",
+      "prompt_name": "W52.bench-expand-cloud-hydrogen-20261217-E17/collect_e17.py:PROMPT",
+      "prompt_sha256": "66d042214e6174a213a669c0d0dcd9daba9e2d7dcdfd834a0d6a039fc42406c2",
+      "n_pages": 10,
+      "n_new_in_window": 10,
+      "retries": 0,
+      "at_before": "2026-12-19T18:51:05.823559+00:00",
+      "at_after": "2026-12-19T18:53:51.116814+00:00",
+      "window_wall_s": 153.81,
+      "quota_before": {
+        "weekly": {
+          "remaining": 0.4419143795967102,
+          "reset": "2026-12-24T00:52:17Z"
+        },
+        "5h": {
+          "remaining": 0.8523009419441223,
+          "reset": "2026-12-19T21:57:37Z"
+        }
+      },
+      "quota_after": {
+        "weekly": {
+          "remaining": 0.4415208399295807,
+          "reset": "2026-12-24T00:52:17Z"
+        },
+        "5h": {
+          "remaining": 0.8512211441993713,
+          "reset": "2026-12-19T21:57:37Z"
+        }
+      },
+      "delta_weekly_pct": 0.0394,
+      "delta_5h_pct": 0.108,
+      "ratio_5h_to_weekly": 2.741,
+      "clean_4x_window": false,
+      "input_tokens": 186085,
+      "output_tokens": 12137,
+      "thinking_tokens": 6303,
+      "output_plus_thinking_tokens": 18440,
+      "cache_read_tokens": 124290,
+      "total_tokens": 198222,
+      "weekly_pct_per_page": 0.00394,
+      "weekly_pct_per_100k_out": 0.3246,
+      "weekly_pct_per_100k_out_plus_think": 0.2137,
+      "weekly_pct_per_100k_total": 0.0199,
+      "mean_nes_pct": 99.38,
+      "mean_wf1_pct": 97.62,
+      "mean_cer_pct": 0.62,
+      "median_wall_s": 15.41,
+      "mean_wall_s": 15.37
+    },
+    {
+      "label": "e18_hydrogen_low_r1",
+      "stratum": "E18",
+      "model": "gemini-4-hydrogen-low",
+      "prompt_name": "W52.bench-expand-cloud-hydrogen-20261217-E18/collect_e18.py:PROMPT",
+      "prompt_sha256": "8df77dd4b3960b499cfdd315782c97414dbfc93d719c52c147bbde0d84dd8e0e",
+      "n_pages": 10,
+      "n_new_in_window": 10,
+      "retries": 0,
+      "at_before": "2026-12-19T18:53:51.167546+00:00",
+      "at_after": "2026-12-19T18:56:27.701847+00:00",
+      "window_wall_s": 147.331,
+      "quota_before": {
+        "weekly": {
+          "remaining": 0.4412572681903839,
+          "reset": "2026-12-24T00:52:17Z"
+        },
+        "5h": {
+          "remaining": 0.8501668572425842,
+          "reset": "2026-12-19T21:57:37Z"
+        }
+      },
+      "quota_after": {
+        "weekly": {
+          "remaining": 0.43979930877685547,
+          "reset": "2026-12-24T00:52:17Z"
+        },
+        "5h": {
+          "remaining": 0.8443350791931152,
+          "reset": "2026-12-19T21:57:37Z"
+        }
+      },
+      "delta_weekly_pct": 0.1458,
+      "delta_5h_pct": 0.5832,
+      "ratio_5h_to_weekly": 4.0,
+      "clean_4x_window": true,
+      "input_tokens": 184625,
+      "output_tokens": 10823,
+      "thinking_tokens": 7255,
+      "output_plus_thinking_tokens": 18078,
+      "cache_read_tokens": 124257,
+      "total_tokens": 195448,
+      "weekly_pct_per_page": 0.01458,
+      "weekly_pct_per_100k_out": 1.3471,
+      "weekly_pct_per_100k_out_plus_think": 0.8065,
+      "weekly_pct_per_100k_total": 0.0746,
+      "mean_nes_pct": 88.34,
+      "mean_wf1_pct": 92.99,
+      "mean_cer_pct": 12.8,
+      "median_wall_s": 14.91,
+      "mean_wall_s": 14.73
+    },
+    {
+      "label": "e18_helium_low_r1",
+      "stratum": "E18",
+      "model": "gemini-helium-low",
+      "prompt_name": "W52.bench-expand-cloud-hydrogen-20261217-E18/collect_e18.py:PROMPT",
+      "prompt_sha256": "8df77dd4b3960b499cfdd315782c97414dbfc93d719c52c147bbde0d84dd8e0e",
+      "n_pages": 10,
+      "n_new_in_window": 10,
+      "retries": 0,
+      "at_before": "2026-12-19T18:56:27.757927+00:00",
+      "at_after": "2026-12-19T18:58:55.605711+00:00",
+      "window_wall_s": 141.074,
+      "quota_before": {
+        "weekly": {
+          "remaining": 0.4397942125797272,
+          "reset": "2026-12-24T00:52:17Z"
+        },
+        "5h": {
+          "remaining": 0.844314694404602,
+          "reset": "2026-12-19T21:57:37Z"
+        }
+      },
+      "quota_after": {
+        "weekly": {
+          "remaining": 0.43948620557785034,
+          "reset": "2026-12-24T00:52:17Z"
+        },
+        "5h": {
+          "remaining": 0.8430826663970947,
+          "reset": "2026-12-19T21:57:37Z"
+        }
+      },
+      "delta_weekly_pct": 0.0308,
+      "delta_5h_pct": 0.1232,
+      "ratio_5h_to_weekly": 4.0,
+      "clean_4x_window": true,
+      "input_tokens": 177601,
+      "output_tokens": 11370,
+      "thinking_tokens": 7818,
+      "output_plus_thinking_tokens": 19188,
+      "cache_read_tokens": 117139,
+      "total_tokens": 188971,
+      "weekly_pct_per_page": 0.00308,
+      "weekly_pct_per_100k_out": 0.2709,
+      "weekly_pct_per_100k_out_plus_think": 0.1605,
+      "weekly_pct_per_100k_total": 0.0163,
+      "mean_nes_pct": 88.14,
+      "mean_wf1_pct": 92.84,
+      "mean_cer_pct": 13.01,
+      "median_wall_s": 14.15,
+      "mean_wall_s": 14.1
+    },
+    {
+      "label": "e11_hydrogen_low_r1",
+      "stratum": "E11",
+      "model": "gemini-4-hydrogen-low",
+      "prompt_name": "n7_sol.E11_PROMPT",
+      "prompt_sha256": "4e709e60b985d375e2aa2bd839ae7c11cb5b1a3c93eb3a18708776cbffde3ded",
+      "n_pages": 10,
+      "n_new_in_window": 10,
+      "retries": 0,
+      "at_before": "2026-12-19T18:58:55.668960+00:00",
+      "at_after": "2026-12-19T19:02:03.900708+00:00",
+      "window_wall_s": 182.265,
+      "quota_before": {
+        "weekly": {
+          "remaining": 0.43420666456222534,
+          "reset": "2026-12-24T00:52:17Z"
+        },
+        "5h": {
+          "remaining": 0.8432567715644836,
+          "reset": "2026-12-19T21:57:37Z"
+        }
+      },
+      "quota_after": {
+        "weekly": {
+          "remaining": 0.4388451874256134,
+          "reset": "2026-12-24T00:52:17Z"
+        },
+        "5h": {
+          "remaining": 0.840518593788147,
+          "reset": "2026-12-19T21:57:37Z"
+        }
+      },
+      "delta_weekly_pct": -0.4639,
+      "delta_5h_pct": 0.2738,
+      "ratio_5h_to_weekly": null,
+      "clean_4x_window": false,
+      "input_tokens": 185877,
+      "output_tokens": 19453,
+      "thinking_tokens": 11097,
+      "output_plus_thinking_tokens": 30550,
+      "cache_read_tokens": 124300,
+      "total_tokens": 205330,
+      "weekly_pct_per_page": -0.04639,
+      "weekly_pct_per_100k_out": -2.3847,
+      "weekly_pct_per_100k_out_plus_think": -1.5185,
+      "weekly_pct_per_100k_total": -0.2259,
+      "mean_nes_pct": 88.75,
+      "mean_wf1_pct": 64.56,
+      "mean_cer_pct": 11.25,
+      "median_wall_s": 18.12,
+      "mean_wall_s": 18.22
+    },
+    {
+      "label": "e11_helium_low_r1",
+      "stratum": "E11",
+      "model": "gemini-helium-low",
+      "prompt_name": "n7_sol.E11_PROMPT",
+      "prompt_sha256": "4e709e60b985d375e2aa2bd839ae7c11cb5b1a3c93eb3a18708776cbffde3ded",
+      "n_pages": 10,
+      "n_new_in_window": 10,
+      "retries": 0,
+      "at_before": "2026-12-19T19:02:03.968091+00:00",
+      "at_after": "2026-12-19T19:05:11.337766+00:00",
+      "window_wall_s": 181.115,
+      "quota_before": {
+        "weekly": {
+          "remaining": 0.4388451874256134,
+          "reset": "2026-12-24T00:52:17Z"
+        },
+        "5h": {
+          "remaining": 0.840518593788147,
+          "reset": "2026-12-19T21:57:37Z"
+        }
+      },
+      "quota_after": {
+        "weekly": {
+          "remaining": 0.43815797567367554,
+          "reset": "2026-12-24T00:52:17Z"
+        },
+        "5h": {
+          "remaining": 0.8377696871757507,
+          "reset": "2026-12-19T21:57:37Z"
+        }
+      },
+      "delta_weekly_pct": 0.0687,
+      "delta_5h_pct": 0.2749,
+      "ratio_5h_to_weekly": 4.001,
+      "clean_4x_window": true,
+      "input_tokens": 162019,
+      "output_tokens": 20580,
+      "thinking_tokens": 12045,
+      "output_plus_thinking_tokens": 32625,
+      "cache_read_tokens": 135007,
+      "total_tokens": 182599,
+      "weekly_pct_per_page": 0.00687,
+      "weekly_pct_per_100k_out": 0.3338,
+      "weekly_pct_per_100k_out_plus_think": 0.2106,
+      "weekly_pct_per_100k_total": 0.0376,
+      "mean_nes_pct": 88.54,
+      "mean_wf1_pct": 65.16,
+      "mean_cer_pct": 11.5,
+      "median_wall_s": 18.44,
+      "mean_wall_s": 18.1
+    },
+    {
+      "label": "e11_hydrogen_low_r2",
+      "stratum": "E11",
+      "model": "gemini-4-hydrogen-low",
+      "prompt_name": "n7_sol.E11_PROMPT",
+      "prompt_sha256": "4e709e60b985d375e2aa2bd839ae7c11cb5b1a3c93eb3a18708776cbffde3ded",
+      "n_pages": 10,
+      "n_new_in_window": 10,
+      "retries": 0,
+      "at_before": "2026-12-19T19:05:11.405450+00:00",
+      "at_after": "2026-12-19T19:08:19.907751+00:00",
+      "window_wall_s": 181.216,
+      "quota_before": {
+        "weekly": {
+          "remaining": 0.43815797567367554,
+          "reset": "2026-12-24T00:52:17Z"
+        },
+        "5h": {
+          "remaining": 0.8377696871757507,
+          "reset": "2026-12-19T21:57:37Z"
+        }
+      },
+      "quota_after": {
+        "weekly": {
+          "remaining": 0.438007652759552,
+          "reset": "2026-12-24T00:52:17Z"
+        },
+        "5h": {
+          "remaining": 0.8371684551239014,
+          "reset": "2026-12-19T21:57:37Z"
+        }
+      },
+      "delta_weekly_pct": 0.015,
+      "delta_5h_pct": 0.0601,
+      "ratio_5h_to_weekly": 4.007,
+      "clean_4x_window": true,
+      "input_tokens": 198253,
+      "output_tokens": 19671,
+      "thinking_tokens": 11236,
+      "output_plus_thinking_tokens": 30907,
+      "cache_read_tokens": 111847,
+      "total_tokens": 217924,
+      "weekly_pct_per_page": 0.0015,
+      "weekly_pct_per_100k_out": 0.0763,
+      "weekly_pct_per_100k_out_plus_think": 0.0485,
+      "weekly_pct_per_100k_total": 0.0069,
+      "mean_nes_pct": 88.51,
+      "mean_wf1_pct": 64.04,
+      "mean_cer_pct": 11.5,
+      "median_wall_s": 18.28,
+      "mean_wall_s": 18.11
+    },
+    {
+      "label": "e11_helium_low_r2",
+      "stratum": "E11",
+      "model": "gemini-helium-low",
+      "prompt_name": "n7_sol.E11_PROMPT",
+      "prompt_sha256": "4e709e60b985d375e2aa2bd839ae7c11cb5b1a3c93eb3a18708776cbffde3ded",
+      "n_pages": 10,
+      "n_new_in_window": 10,
+      "retries": 0,
+      "at_before": "2026-12-19T19:08:19.968114+00:00",
+      "at_after": "2026-12-19T19:11:23.184035+00:00",
+      "window_wall_s": 176.548,
+      "quota_before": {
+        "weekly": {
+          "remaining": 0.438007652759552,
+          "reset": "2026-12-24T00:52:17Z"
+        },
+        "5h": {
+          "remaining": 0.8371684551239014,
+          "reset": "2026-12-19T21:57:37Z"
+        }
+      },
+      "quota_after": {
+        "weekly": {
+          "remaining": 0.4378853142261505,
+          "reset": "2026-12-24T00:52:17Z"
+        },
+        "5h": {
+          "remaining": 0.8366790413856506,
+          "reset": "2026-12-19T21:57:37Z"
+        }
+      },
+      "delta_weekly_pct": 0.0122,
+      "delta_5h_pct": 0.0489,
+      "ratio_5h_to_weekly": 4.008,
+      "clean_4x_window": true,
+      "input_tokens": 175510,
+      "output_tokens": 19479,
+      "thinking_tokens": 11208,
+      "output_plus_thinking_tokens": 30687,
+      "cache_read_tokens": 121267,
+      "total_tokens": 194989,
+      "weekly_pct_per_page": 0.00122,
+      "weekly_pct_per_100k_out": 0.0626,
+      "weekly_pct_per_100k_out_plus_think": 0.0398,
+      "weekly_pct_per_100k_total": 0.0063,
+      "mean_nes_pct": 88.66,
+      "mean_wf1_pct": 65.49,
+      "mean_cer_pct": 11.36,
+      "median_wall_s": 17.81,
+      "mean_wall_s": 17.64
+    }
+  ]
+}

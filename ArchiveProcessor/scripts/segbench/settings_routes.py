@@ -476,10 +476,11 @@ def reading_rows():
             ["Read through agy on the Google subscription with the app's OCR request, upload size and parser (hydrogen-app-request-96.md).",
              "96 only: no public reading with the app's request.",
              "The 96's truth was drafted by Gemini 3.8 Flash, a relative of the scored model (OCR-1; the report's measurement card).",
-             "The Setup Wizard pins `--model gemini-4-hydrogen-low` on agy for Hebrew, multi-column tabular handwriting, and hard low-resource non-Latin scripts."],
+             "The Setup Wizard pins `--model gemini-4-hydrogen-low` on agy as the default (W46.p25-helium-quota-and-default reversed the Helium default: no verified 2–3.5x quota discount, and Hydrogen stays inside the 1,000p/8h wizard budget)."],
             conditions=("setup preview only",))
-    # W52.proc-gemini-helium-language-routing: Helium Low through `agy` with the app's OCR request, measured on the
-    # owner's 96 by W52.bench-helium-policy-and-parity (tie vs hydrogen-app, p=0.214; ~2.5-3.5x less weekly quota).
+    # W52.proc-gemini-helium-language-routing / W46.p25-helium-quota-and-default: Helium Low through `agy` with the app's
+    # OCR request (tie vs hydrogen-app on Owner 96, p=0.214; ~1.22x less weekly quota in quietest paired 4.00x E11 window,
+    # NOT 2.5-3.5x; 29.71 s/p puts default 1,000p/8h batches at 8.90-9.48 h).
     if resolve(HEAR):
         hear = load(HEAR)
         truth = "owner-96 (drafted by Gemini 3.8 Flash, a relative of the scored model)"
@@ -503,7 +504,7 @@ def reading_rows():
             ["Read through agy on the Google subscription with the app's OCR request, upload size and parser (helium-app-request-96.md).",
              "96 only: no public reading with the app's request.",
              "The 96's truth was drafted by Gemini 3.8 Flash, a relative of the scored model (OCR-1; the report's measurement card).",
-             "The Setup Wizard pins `--model gemini-helium-low` on agy by default, routing Hebrew, multi-column tabular handwriting, and hard low-resource non-Latin scripts to `gemini-4-hydrogen-low`."],
+             "Optional on agy for clean print/modern archives; NOT the default after W46.p25-helium-quota-and-default (29.71 s/p exceeds default 1,000p/8h budget; no verified 2–3.5x quota discount)."],
             conditions=("setup preview only",))
 
     # ---- cluster (R7)
