@@ -707,7 +707,7 @@ footer p { font-size: 13px; }
       <button type="button" id="pub-we-reset">Reset</button>
       <span class="meta" id="pub-we-count"></span>
     </div>
-    <div class="tbl"><table><thead><tr><th>Stratum</th><th>Region</th><th>Script / language</th><th>Era</th><th>Material</th><th class="num">Pages</th><th>Best cloud</th><th>Best local / open</th><th class="num">Gap</th><th>Status</th></tr></thead><tbody id="pub-world-era-rows"></tbody></table></div>
+    <div class="tbl"><table><thead><tr><th>Stratum</th><th>Region</th><th>Script / language</th><th>Era</th><th>Material</th><th class="num">Pages</th><th>Best cloud</th><th>Best local / open</th><th>Best local (in app)</th><th class="num">Gap</th><th>Status</th></tr></thead><tbody id="pub-world-era-rows"></tbody></table></div>
     <p class="note"><strong>Status basis:</strong> <em>Local ready (in app)</em> means a local reader Archive Processor offers (Apple Vision, Qwen3.5 9B, Qwen3-VL 8B, LightOnOCR-3 4B, or OvisOCR3) reaches ≥ 85% NES, or ≥ 75% NES within 5 points of the best cloud score. <em>Open-weight ready (not in app)</em> means an open-weight reader not shipped in Archive Processor meets that same bar while no in-app local reader does. Strata without a cloud score use the same ≥ 85% bar (75%–85% without a cloud score is marked <em>Awaiting cloud</em>).</p>
   </section>
   <section class="panel" id="pub-table">
@@ -43054,6 +43054,14 @@ true,
 "pages":12
 },
 {
+"stratum":"N75",
+"language":"Newar (Nepal Bhasa)",
+"script":"Newa",
+"era":"Early Modern (17th century, 1675 CE)",
+"kind":"Handwritten pothi manuscript (Pracalit / Newa)",
+"pages":40
+},
+{
 "stratum":"N8",
 "language":"Persian",
 "script":"Arab",
@@ -46262,6 +46270,34 @@ true,
 "non_cap_word_f1":0.4076830850659576,
 "wall_seconds":641.4,
 "report":"bench-corpus/ext-b62-ov-l47-20261219.md"
+},
+{
+"stratum":"E25",
+"reader":"OvisOCR3 (Colab T4)",
+"setting":"vLLM greedy, max_new_tokens=8192, max_model_len=16384",
+"pages":20,
+"with_text":20,
+"nes":0.9720978287162414,
+"word_f1":0.9376796917415549,
+"chars_read":46697,
+"truth_chars":47015,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.9669223909424373,
+0.9768730443937266
+],
+"word_f1_ci95":[
+0.9274275094182824,
+0.9480423919153422
+],
+"median_nes":0.9754470242860955,
+"cap_pages":0,
+"error_pages":0,
+"non_cap_nes":0.9720978287162414,
+"non_cap_word_f1":0.9376796917415549,
+"wall_seconds":258.89,
+"report":"bench-corpus/ext-b63b-ov-e25-20261219.md"
 },
 {
 "stratum":"E26",
@@ -49969,6 +50005,40 @@ true,
 "report":"bench-corpus/ext-l46-helium-20261219.md"
 },
 {
+"stratum":"L46",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.8910099343324089,
+"nes_answered":0.8910099343324089,
+"median_nes":0.8955105697169412,
+"word_f1":0.7357684792851662,
+"chrf":0.7501583293972127,
+"cer":0.10920461723919428,
+"nes_ci95":[
+0.8842754141785483,
+0.897426042728195
+],
+"word_f1_ci95":[
+0.7207434345164576,
+0.7505182799954142
+],
+"chrf_ci95":[
+0.7393862241636454,
+0.7605104687056239
+],
+"chars_read":65020,
+"truth_chars":65773,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-l46-hydrogen-20261219.md"
+},
+{
 "stratum":"L47",
 "reader":"Gemini Helium (Low, Antigravity subscription)",
 "setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
@@ -50001,6 +50071,40 @@ true,
 "ok":23
 },
 "report":"bench-corpus/ext-l47-helium-20261219.md"
+},
+{
+"stratum":"L47",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":23,
+"with_text":23,
+"nes":0.9306047541517618,
+"nes_answered":0.9306047541517618,
+"median_nes":0.9404096834264432,
+"word_f1":0.7906228355828332,
+"chrf":0.8525290998510411,
+"cer":0.07286594236970055,
+"nes_ci95":[
+0.9057580681649279,
+0.951114419708377
+],
+"word_f1_ci95":[
+0.7454774453053695,
+0.8311912284248242
+],
+"chrf_ci95":[
+0.8173913898175813,
+0.8830643839536013
+],
+"chars_read":9541,
+"truth_chars":9441,
+"terms_found":0,
+"terms":0,
+"target_script_pages":23,
+"status_counts":{
+"ok":23
+},
+"report":"bench-corpus/ext-l47-hydrogen-20261219.md"
 },
 {
 "stratum":"N10",
@@ -52006,6 +52110,40 @@ true,
 "ok":40
 },
 "report":"bench-corpus/ext-n68-helium-20261219.md"
+},
+{
+"stratum":"N68",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.8185317052770179,
+"nes_answered":0.8185317052770179,
+"median_nes":0.8306320231283342,
+"word_f1":0.6530530826959312,
+"chrf":0.8029698313503904,
+"cer":0.20783460273048496,
+"nes_ci95":[
+0.8004634389154223,
+0.8327066491610252
+],
+"word_f1_ci95":[
+0.6239837708072757,
+0.6815931041490302
+],
+"chrf_ci95":[
+0.7849964656009868,
+0.8200257616032646
+],
+"chars_read":34555,
+"truth_chars":30743,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-n68-hydrogen-20261219.md"
 },
 {
 "stratum":"N69",
@@ -67804,16 +67942,14 @@ true,
 "parent_stratum":"L2"
 },
 "best_local":{
-"nes":80.03,
-"reader":"infinity-parser2-pro",
-"scope":"parent_stratum",
-"parent_stratum":"L2"
+"nes":71.43,
+"reader":"lightonocr3-4b",
+"scope":"page_level"
 },
 "best_app_local":{
-"nes":77.39,
+"nes":71.43,
 "reader":"lightonocr3-4b",
-"scope":"parent_stratum",
-"parent_stratum":"L2"
+"scope":"page_level"
 },
 "score_scope":"page_level",
 "score_details":{
@@ -68034,8 +68170,8 @@ true,
 ]
 },
 "parent_stratum":"L2",
-"cloud_local_gap":1.53,
-"verdict":"local_ready",
+"cloud_local_gap":10.13,
+"verdict":"cloud_leads",
 "note":"Washington Papers pages from Mount Vernon / Virginia; score inherited from parent stratum L2 unless an exact page-level route is available.",
 "source_links":[
 {
@@ -69161,11 +69297,6 @@ true,
 "nes":67.16,
 "reader":"Qwen3-VL 235B",
 "scope":"page_level"
-},
-{
-"nes":50.76,
-"reader":"Apple Vision",
-"scope":"page_level"
 }
 ],
 "local":[
@@ -69300,6 +69431,11 @@ true,
 "reader":"mineru25-pro",
 "scope":"parent_stratum",
 "parent_stratum":"L5"
+},
+{
+"nes":50.76,
+"reader":"Apple Vision",
+"scope":"page_level"
 },
 {
 "nes":59.45,
@@ -69393,22 +69529,19 @@ true,
 "x":457.84,
 "y":130.9,
 "best_cloud":{
-"nes":67.6,
-"reader":"GPT-6.2 Sol (low)",
-"scope":"parent_stratum",
-"parent_stratum":"L5"
+"nes":44.64,
+"reader":"Gemini 3.8 Flash",
+"scope":"page_level"
 },
 "best_local":{
-"nes":62.78,
-"reader":"churro-3b",
-"scope":"parent_stratum",
-"parent_stratum":"L5"
+"nes":39.18,
+"reader":"fs-churro",
+"scope":"page_level"
 },
 "best_app_local":{
-"nes":58.9,
+"nes":33.95,
 "reader":"lightonocr3-4b",
-"scope":"parent_stratum",
-"parent_stratum":"L5"
+"scope":"page_level"
 },
 "score_scope":"page_level",
 "score_details":{
@@ -69445,11 +69578,6 @@ true,
 {
 "nes":28.96,
 "reader":"Qwen3-VL 235B",
-"scope":"page_level"
-},
-{
-"nes":22.06,
-"reader":"Apple Vision",
 "scope":"page_level"
 }
 ],
@@ -69587,6 +69715,11 @@ true,
 "parent_stratum":"L5"
 },
 {
+"nes":22.06,
+"reader":"Apple Vision",
+"scope":"page_level"
+},
+{
 "nes":22.02,
 "reader":"glm-ocr",
 "scope":"page_level"
@@ -69634,7 +69767,7 @@ true,
 ]
 },
 "parent_stratum":"L5",
-"cloud_local_gap":4.82,
+"cloud_local_gap":5.46,
 "verdict":"both_struggle",
 "note":"iForal pages from Portugal; score inherited from parent stratum L5 unless an exact page-level route is available. Three Dutch pages from the frozen 895-page baseline are omitted because the split is too small for a standalone map stratum.",
 "source_links":[
@@ -74933,18 +75066,6 @@ true,
 "parent_stratum":null
 },
 {
-"nes":86.92,
-"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
-"scope":"stratum",
-"parent_stratum":null,
-"nes_strict":86.92,
-"answered_pages":40,
-"refused_pages":0,
-"pages_scored":40,
-"completion":1.0,
-"metric":"answered"
-},
-{
 "nes":87.78,
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "scope":"stratum",
@@ -75449,18 +75570,6 @@ true,
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
 "parent_stratum":null
-},
-{
-"nes":35.52,
-"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
-"scope":"stratum",
-"parent_stratum":null,
-"nes_strict":35.52,
-"answered_pages":40,
-"refused_pages":0,
-"pages_scored":40,
-"completion":1.0,
-"metric":"answered"
 },
 {
 "nes":38.51,
@@ -76126,18 +76235,6 @@ true,
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
 "parent_stratum":null
-},
-{
-"nes":32.68,
-"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
-"scope":"stratum",
-"parent_stratum":null,
-"nes_strict":32.68,
-"answered_pages":40,
-"refused_pages":0,
-"pages_scored":40,
-"completion":1.0,
-"metric":"answered"
 },
 {
 "nes":34.26,
@@ -77337,8 +77434,8 @@ true,
 "script":"Latin",
 "languages":"German",
 "kind":"Archival WWII & postwar typescripts",
-"medium":"print",
-"medium_label":"Print",
+"medium":"typescript",
+"medium_label":"Typescripts",
 "pages":40,
 "countries":[
 "AT",
@@ -77748,8 +77845,8 @@ true,
 "script":"Latin",
 "languages":"Italian",
 "kind":"Medieval & Renaissance manuscripts",
-"medium":"print",
-"medium_label":"Print",
+"medium":"handwriting",
+"medium_label":"Handwriting",
 "pages":30,
 "countries":[
 "IT"
@@ -78467,8 +78564,8 @@ true,
 "script":"Latin",
 "languages":"French",
 "kind":"Archival typescripts",
-"medium":"print",
-"medium_label":"Print",
+"medium":"typescript",
+"medium_label":"Typescripts",
 "pages":28,
 "countries":[
 "FR"
@@ -78704,8 +78801,18 @@ true,
 "completion":1.0,
 "metric":"answered"
 },
-"best_local":null,
-"best_app_local":null,
+"best_local":{
+"nes":97.21,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+"best_app_local":{
+"nes":97.21,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "score_scope":"stratum",
 "score_details":{
 "cloud":[
@@ -78722,11 +78829,18 @@ true,
 "metric":"answered"
 }
 ],
-"local":[]
+"local":[
+{
+"nes":97.21,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"awaiting_local",
+"cloud_local_gap":0.7,
+"verdict":"local_ready",
 "note":"Twenty body pages across four 1940s Italian archival typewritten memoirs by Bishop Camillo Vittorino Facchinetti, O.F.M. (Archivio Storico provinciale dei Frati Minori di Lombardia, Milan), paired with diplomatic ALTO v4 XML transcriptions from FoNDUE-HTR/FONDUE-IT-PRINT-20 (CC BY). Track 2 depth stratum.",
 "source_links":[
 {
@@ -80522,18 +80636,6 @@ true,
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
 "parent_stratum":null
-},
-{
-"nes":64.88,
-"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
-"scope":"stratum",
-"parent_stratum":null,
-"nes_strict":64.88,
-"answered_pages":40,
-"refused_pages":0,
-"pages_scored":40,
-"completion":1.0,
-"metric":"answered"
 },
 {
 "nes":64.26,
@@ -85485,8 +85587,8 @@ true,
 {
 "id":"L43",
 "corpus":"extension",
-"gt_origin":"external-human-verified",
-"gt_tier":"Tier 1",
+"gt_origin":"external-human-unreviewed",
+"gt_tier":"Tier 2",
 "status":"scored",
 "region":"west_europe_americas",
 "region_label":"Western Europe & Americas",
@@ -85556,7 +85658,7 @@ true,
 "parent_stratum":null,
 "cloud_local_gap":2.59,
 "verdict":"open_ready",
-"note":"Forty two-column bilingual French\u2013Wendat (Huron) dictionary and phrasebook pages from Gabriel Sagard\u2019s Dictionaire de la langue huronne (1632 text; Librairie Tross reprint, Paris, 1865; leaves 322\u2013338 [12 q4, 5 q3] and 400\u2013422 [23 q3] on French Wikisource, CC BY-SA 4.0). Preserves historical long s (\u017f), u/v, i/j, and 17th-century Wendat orthography verbatim. Not in CHURRO-DS.",
+"note":"Forty two-column bilingual French\u2013Wendat (Huron) dictionary and phrasebook pages from Gabriel Sagard\u2019s Dictionaire de la langue huronne (1632 text; Librairie Tross reprint, Paris, 1865; leaves 322\u2013338 [12 q4, 5 q3] and 400\u2013422 [23 q3] on French Wikisource, CC BY-SA 4.0). Tier 2 (mixed q3/q4 Wikisource revisions). Preserves historical long s (\u017f), u/v, i/j, and 17th-century Wendat orthography verbatim. Not in CHURRO-DS.",
 "source_links":[
 {
 "label":"Original archive / source \u2197",
@@ -86412,11 +86514,11 @@ true,
 "x":499.36,
 "y":106.08,
 "best_cloud":{
-"nes":88.65,
-"reader":"Gemini Helium (Low, Antigravity subscription)",
+"nes":89.1,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "scope":"stratum",
 "parent_stratum":null,
-"nes_strict":88.65,
+"nes_strict":89.1,
 "answered_pages":40,
 "refused_pages":0,
 "pages_scored":40,
@@ -86434,6 +86536,18 @@ true,
 "scope":"stratum",
 "parent_stratum":null,
 "nes_strict":88.65,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
+},
+{
+"nes":89.1,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":89.1,
 "answered_pages":40,
 "refused_pages":0,
 "pages_scored":40,
@@ -86648,11 +86762,11 @@ true,
 "x":769.93,
 "y":341.76,
 "best_cloud":{
-"nes":92.92,
-"reader":"Gemini Helium (Low, Antigravity subscription)",
+"nes":93.06,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "scope":"stratum",
 "parent_stratum":null,
-"nes_strict":92.92,
+"nes_strict":93.06,
 "answered_pages":23,
 "refused_pages":0,
 "pages_scored":23,
@@ -86685,6 +86799,18 @@ true,
 "pages_scored":23,
 "completion":1.0,
 "metric":"answered"
+},
+{
+"nes":93.06,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":93.06,
+"answered_pages":23,
+"refused_pages":0,
+"pages_scored":23,
+"completion":1.0,
+"metric":"answered"
 }
 ],
 "local":[
@@ -86697,7 +86823,7 @@ true,
 ]
 },
 "parent_stratum":null,
-"cloud_local_gap":10.52,
+"cloud_local_gap":10.66,
 "verdict":"cloud_leads",
 "note":"Twenty-three manuscript vocabulary pages (NewNorcia38c-4004..4043, ca. 1864\u20131868) from Pietro Ferrara\u2019s Italian\u2013Ngarla manuscript held in the New Norcia Benedictine Mission Archives (Pilbara WA, AIATSIS W40) via the Nyingarn Repository. NFC-normalized diplomatic transcription; modern English glosses excluded. Not in CHURRO-DS.",
 "source_links":[
@@ -87213,8 +87339,8 @@ true,
 "script":"Latin",
 "languages":"Dutch",
 "kind":"Handwritten colonial archival manuscripts",
-"medium":"print",
-"medium_label":"Print",
+"medium":"handwriting",
+"medium_label":"Handwriting",
 "pages":40,
 "countries":[
 "GH"
@@ -89547,18 +89673,6 @@ true,
 "parent_stratum":null
 },
 {
-"nes":73.79,
-"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
-"scope":"stratum",
-"parent_stratum":null,
-"nes_strict":73.79,
-"answered_pages":40,
-"refused_pages":0,
-"pages_scored":40,
-"completion":1.0,
-"metric":"answered"
-},
-{
 "nes":74.13,
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "scope":"stratum",
@@ -89647,11 +89761,11 @@ true,
 "x":500.01,
 "y":214.52,
 "best_cloud":{
-"nes":24.39,
+"nes":21.4,
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "scope":"stratum",
 "parent_stratum":null,
-"nes_strict":24.39,
+"nes_strict":21.4,
 "answered_pages":40,
 "refused_pages":0,
 "pages_scored":40,
@@ -89678,18 +89792,6 @@ true,
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
 "parent_stratum":null
-},
-{
-"nes":24.39,
-"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
-"scope":"stratum",
-"parent_stratum":null,
-"nes_strict":24.39,
-"answered_pages":40,
-"refused_pages":0,
-"pages_scored":40,
-"completion":1.0,
-"metric":"answered"
 },
 {
 "nes":21.4,
@@ -89738,7 +89840,7 @@ true,
 ]
 },
 "parent_stratum":null,
-"cloud_local_gap":-2.12,
+"cloud_local_gap":-5.11,
 "verdict":"both_struggle",
 "note":"Forty pages of Aliyu Namangi\u2019s Infiraji 4, photographed in full. The manual reference preserves Hausa Ajami letters, vowel marks and Arabic phrases.",
 "source_links":[
@@ -91400,18 +91502,6 @@ true,
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
 "parent_stratum":null
-},
-{
-"nes":5.06,
-"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
-"scope":"stratum",
-"parent_stratum":null,
-"nes_strict":5.06,
-"answered_pages":40,
-"refused_pages":0,
-"pages_scored":40,
-"completion":1.0,
-"metric":"answered"
 },
 {
 "nes":4.85,
@@ -97573,10 +97663,12 @@ true,
 "script":"Armenian (two-column minuscule/cursive)",
 "languages":"Classical Armenian",
 "kind":"Handwritten canon law manuscripts",
-"medium":"print",
-"medium_label":"Print",
+"medium":"handwriting",
+"medium_label":"Handwriting",
 "pages":21,
-"countries":[],
+"countries":[
+"AM"
+],
 "place":"Vagharshapat (Etchmiadzin), Armenia (Armenian Church canon law tradition)",
 "place_precision":"regional_anchor",
 "place_basis":"Twenty-one handwritten Classical Armenian canon law manuscript pages (BnF Arm\u00e9nien 172, ff. 215v\u2013223v, Paris; UCLA Armenian MS 72, ff. 64v\u201373v, Los Angeles) transmitting the 7th-century Armenian Book of Canons, from nomikos-project/armenian-manuscript-htr (NOMOS project, LMU Munich). Exact codex copying sites are not stated in the release card, so the pin anchors the historical seat of the Armenian Apostolic Church at Vagharshapat (Etchmiadzin).",
@@ -97667,10 +97759,12 @@ true,
 "script":"Latin (Caroline Minuscule)",
 "languages":"Latin",
 "kind":"Non-scriptural historical chronicle (Liber Pontificalis)",
-"medium":"print",
-"medium_label":"Print",
+"medium":"handwriting",
+"medium_label":"Handwriting",
 "pages":40,
-"countries":[],
+"countries":[
+"FR"
+],
 "place":"Saint-Amand-les-Eaux, France (held at \u00d6NB Vienna)",
 "place_precision":"provenance",
 "place_basis":"Forty single-page 9th-century CE (c. 869 CE) Latin Caroline Minuscule folios of the Liber Pontificalis from Wien, \u00d6sterreichische Nationalbibliothek, Cod. 473 (Abbey of Saint-Amand historical compendium; manuscripta.at ID 12335), from HTR Winter School 2023/2024 - Carolingian Latin (Grifoni, P\u00fcrstinger, Stein et al., IMAFO / Austrian Academy of Sciences; Zenodo 10610704, CC BY 4.0). The pin anchors Saint-Amand, the manuscript's place of production.",
@@ -98596,10 +98690,12 @@ true,
 "script":"Ethiopic (bichromatic manuscript hands)",
 "languages":"Classical Ethiopic (Ge\u02beez)",
 "kind":"Handwritten hagiographical parchment manuscripts",
-"medium":"print",
-"medium_label":"Print",
+"medium":"handwriting",
+"medium_label":"Handwriting",
 "pages":20,
-"countries":[],
+"countries":[
+"ET"
+],
 "place":"Lalibela, Ethiopia (with Gondar/Ethiopia)",
 "place_precision":"regional_anchor",
 "place_basis":"Twenty two-column Classical Ethiopic (Ge\u02bcez) parchment manuscript folio sides from the British Library via geezorg/emufi-training-set (commit 205878a7): 11 folios of BL Or 719 (1431\u20131434, Gadla Qeddus L\u0101libal\u0101, The Acts of L\u0101libal\u0101, ff. 7r\u201312r) and 9 folios of BL Or 699 (1746\u20131755, Gadl\u014dmu la-qeddus\u0101n Baral\u0101m wa-Yew\u0101sef, The History of Baralam and Yewasef, ff. 4r\u20138r). Disjoint from N14 (BL Or 718, Amharic) and N41 (BnF \u00c9th. 616, Amharic). The pin uses Lalibela coordinates (GeoNames 332746) as a regional anchor for the majority manuscript (11/20 pages, Or 719).",
@@ -98718,6 +98814,18 @@ true,
 "scope":"stratum",
 "parent_stratum":null,
 "nes_strict":82.24,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
+},
+{
+"nes":81.85,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":81.85,
 "answered_pages":40,
 "refused_pages":0,
 "pages_scored":40,
@@ -98999,8 +99107,8 @@ true,
 {
 "id":"N71",
 "corpus":"extension",
-"gt_origin":"external-human-verified",
-"gt_tier":"Tier 1",
+"gt_origin":"external-human-unreviewed",
+"gt_tier":"Tier 2",
 "status":"scored",
 "region":"west_europe_americas",
 "region_label":"Western Europe & Americas",
@@ -99070,7 +99178,7 @@ true,
 "parent_stratum":null,
 "cloud_local_gap":null,
 "verdict":"both_struggle",
-"note":"Twenty secular printed pages (leaves 1\u201320; 7,043 chars; leaves 21\u201324 Catechism excluded) of Cherokee Primer (Park Hill: Mission Press, Edwin Archer, Printer, 1854; Yale Beinecke Zc15 C5b 854ch), paired with pinned q3/q4 ProofreadPage revisions on multilingual Wikisource (wikisource.org). Covers title page, full Cherokee syllabary chart, illustrated vocabulary tables, short reading lessons, punctuation guide, and Cherokee numerals 1\u20131000. First printed Cherokee syllabary stratum (complementary to N42 handwritten Cherokee manuscripts).",
+"note":"Twenty secular printed pages (leaves 1\u201320; 7,043 chars; leaves 21\u201324 Catechism excluded) of Cherokee Primer (Park Hill: Mission Press, Edwin Archer, Printer, 1854; Yale Beinecke Zc15 C5b 854ch), paired with pinned q3/q4 ProofreadPage revisions on multilingual Wikisource (wikisource.org). Tier 2 (mixed q3/q4 Wikisource revisions: 4 q4, 16 q3). Covers title page, full Cherokee syllabary chart, illustrated vocabulary tables, short reading lessons, punctuation guide, and Cherokee numerals 1\u20131000. First printed Cherokee syllabary stratum (complementary to N42 handwritten Cherokee manuscripts).",
 "source_links":[
 {
 "label":"Original archive / source \u2197",
@@ -99898,6 +100006,62 @@ true,
 "sample_image_url":null
 },
 {
+"id":"N75",
+"corpus":"extension",
+"gt_origin":"external-human-verified",
+"gt_tier":"Tier 1",
+"status":"frozen_unscored",
+"region":"south_asia",
+"region_label":"South Asia",
+"era":"1500_1750",
+"era_label":"1500\u20131750 (Early Modern)",
+"period_detail":"1675 CE (17th c.)",
+"script":"Pracalit / Newa",
+"languages":"Newar (Nepal Bhasa)",
+"kind":"Handwritten pothi manuscript (Vet\u0101lapa\u00f1cavi\u1e43\u015bati)",
+"medium":"handwriting",
+"medium_label":"Handwriting",
+"pages":40,
+"countries":[
+"NP"
+],
+"place":"Kathmandu Valley, Nepal (held at Staatsbibliothek zu Berlin, HS. Or. 6414)",
+"place_precision":"regional_anchor",
+"place_basis":"Forty single-page landscape pothi folio sides (240 lines, 13,780 chars, 998\u2013999\u00d7320\u2013324 px) of the 1675 CE Newar Vet\u0101lapa\u00f1cavi\u1e43\u015bati manuscript (Staatsbibliothek zu Berlin, HS. Or. 6414), drawn from Dr Alexander O'Neill's Transkribus GT PAGE XML (Zenodo 6967421, DOI 10.5281/zenodo.6967421, CC BY 4.0). Pinned to Kathmandu Valley, Nepal (GeoNames 1283240).",
+"lon":85.324,
+"lat":27.7172,
+"x":694.93,
+"y":164.07,
+"best_cloud":null,
+"best_local":null,
+"best_app_local":null,
+"score_scope":"stratum",
+"score_details":{
+"cloud":[],
+"local":[]
+},
+"parent_stratum":null,
+"cloud_local_gap":null,
+"verdict":"frozen_unscored",
+"note":"Forty single-page landscape pothi folio sides (240 lines, 13,780 chars, 998\u2013999\u00d7320\u2013324 px) of Staatsbibliothek zu Berlin MS HS. Or. 6414 (Vet\u0101lapa\u00f1cavi\u1e43\u015bati, Newar, dated 1675 CE), drawn from Dr Alexander O'Neill's Transkribus GT PAGE XML (Zenodo 6967421, DOI 10.5281/zenodo.6967421, CC BY 4.0; scriptio continua in pure Pracalit / Newa Unicode U+11400\u2013U+1147F; single TextRegion, 6 lines/folio, marginal folio numerals excluded). First Newar (new) and first Pracalit / Newa (Newa) script stratum. CHURRO-DS cbeaba69 contains 13/40 exact image SHA-256 hits (10 train, 1 dev, 2 test), so CHURRO-3B, CHURRO-DS-trained models, Alexander O'Neill's Transkribus model_id=41561, and any model trained on Zenodo 6967421 / HS. Or. 6414 are excluded here.",
+"source_links":[
+{
+"label":"Original archive / source \u2197",
+"url":"https://zenodo.org/records/6967421"
+},
+{
+"label":"Reference transcription \u2197",
+"url":"https://doi.org/10.5281/zenodo.6967421"
+}
+],
+"licences":[
+"OCR model for Pracalit for Sanskrit and Newar MSS 16th to 19th C., Ground Truth (Dr Alexander O'Neill, SOAS University of London; Zenodo 6967421, DOI 10.5281/zenodo.6967421): Creative Commons Attribution 4.0 International (CC BY 4.0) per Zenodo record metadata. Source scans of HS. Or. 6414 (Vet\u0101lapa\u00f1cavi\u1e43\u015bati, 1675 CE) from Staatsbibliothek zu Berlin; transcription aided by unpublished materials from Dr Felix Otter (Philipps-Universit\u00e4t Marburg). Bench images stay outside the published bench (publish_image: false)."
+],
+"has_sample":false,
+"sample_url":null,
+"sample_image_url":null
+},
+{
 "id":"N40",
 "corpus":"extension",
 "gt_origin":"external-human-verified",
@@ -100532,16 +100696,16 @@ true,
 }
 ],
 "summary":{
-"captured_strata":131,
-"captured_pages":4780,
+"captured_strata":132,
+"captured_pages":4820,
 "frozen_pages":895,
-"extension_pages":3890,
-"total_pages":4785,
+"extension_pages":3930,
+"total_pages":4825,
 "local_ready":35,
 "open_ready":10,
-"cloud_leads":30,
+"cloud_leads":31,
 "both_struggle":33,
-"awaiting_local":22,
+"awaiting_local":21,
 "awaiting_cloud":0
 }
 }
@@ -140672,14 +140836,14 @@ if (PB?.world_era?.items?.length) {
       const tr = body.insertRow();
       const cells = [
         it.id, it.region_label, `${it.script} (${it.languages})`, it.period_detail, it.kind,
-        it.pages ? String(it.pages) : 'gap', fmt(it.best_cloud), fmt(it.best_local),
+        it.pages ? String(it.pages) : 'gap', fmt(it.best_cloud), fmt(it.best_local), fmt(it.best_app_local),
         it.cloud_local_gap == null ? '—' : `${it.cloud_local_gap >= 0 ? '+' : ''}${it.cloud_local_gap.toFixed(1)}`,
         verdictNames[it.verdict] || it.verdict,
       ];
       cells.forEach((val, idx) => {
         const td = tr.insertCell();
         td.textContent = val;
-        if (idx === 5 || idx === 8) td.className = 'num';
+        if (idx === 5 || idx === 9) td.className = 'num';
       });
     }
   }
