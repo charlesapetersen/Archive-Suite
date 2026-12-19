@@ -36,9 +36,11 @@
 | Numeric footnotes | 11 | 8 | 1.000 / 0.875 | 1.000 / 1.000 | inconclusive |
 | Worn | 8 | 9 | 0.778 / 0.778 | 1.000 / 1.000 | inconclusive |
 
-Symbol recall on Torch: `†` 45/45 (Gate 3's dense-dagger floor is ≥ 75%), `*` 34/39, `‡` 15/25, `§` 11/20. On the symbol stratum, 57 of Torch's 63 false-positive boxes and all eight schema failures occurred. A pixel check of six false-positive hard negatives showed regression-table significance stars (`0.378*`, `0.20**`) and table daggers (`0.25†`). The validation labels treat those as non-notes. Seven of the nine invalid replies use the unsupported `**` label on such tables.
+Symbol recall on Torch: `†` 45/45 (Gate 3's dense-dagger floor is ≥ 75%), `*` 34/39, `‡` 15/25, `§` 11/20. The symbol stratum accounts for 57 of Torch’s 63 false-positive boxes and eight of its nine invalid replies. Seven were schema rejections for the unsupported `**` label, and one was malformed JSON. The ninth invalid reply was a schema rejection in the worn-scan stratum. A pixel check of six false-positive hard negatives showed regression-table significance stars (`0.378*`, `0.20**`) and table daggers (`0.25†`). The validation labels treat those as non-notes.
 
 ### Quantization parity (frozen 60 strips, `b13_v3_strict`)
+
+All 60 parity rows are also in the 400-strip Gate 3 validation set.
 
 | Build | Grid match | Worst GT-anchored displacement | p90 | ΔF1 vs Torch | Newly incorrect hard negatives | Verdict |
 |---|---:|---:|---:|---:|---:|---|
@@ -56,7 +58,7 @@ The 4-bit build's box geometry stays close to Torch. Its failure comes from ten 
 ## Measurement card
 
 - **Truth.** These are the 400 validation strips frozen for v3. They were admitted with two teachers (Sol and Claude Sonnet 5.5) and visually reviewed, from 155 works disjoint from training. Printed context decided whether table marks are notes. No scored route drafted these labels. The owner did not check them.
-- **Selection.** The strips were chosen by stratum and rare-symbol coverage before training, not by any tested route.
+- **Selection.** The strips were chosen by stratum and rare-symbol coverage before training. The run used those same 400 strips to rank epochs by F1, and the top epoch was also the final epoch. Treat Gate 3 here as validation evidence. Adoption requires independent evidence on the sealed shelf for the chosen checkpoint and the owner’s blind check of about 20 symbol-stratum validation strips.
 - **Comparison.** Torch and MLX used the same strips, prompt, processor bounds (3,136–500,192 px, patch 16), thinking off and a 512-token cap. Frozen v2 was not rerun on these strips, so this card does not establish whether v3 is better or worse than v2. Gate 5's split diag-8 replay does that.
 - **Noise.** n = 400 strips and 275 boxes, from one seed. The gaps to the bars (F1 −0.10, precision −18 points) are far outside any plausible rerun spread. The 4-bit versus Torch gap of 0.020 F1 on 400 strips is within the range one seed can move.
 - **Scope.** This run does not settle the final candidate, which `W52.note-link-vlm-v3-ablate-polish` and `W52.note-link-vlm-v3-confirm` decide. Nor does it settle real `LocalModelWorker.py` parity or Gate 5/6. `W52.note-link-vlm-v3-mac-eval` covers those for the winning checkpoint. Whether a 6-bit or mixed-precision build would hold 8-bit parity at an acceptable Mac footprint is unmeasured.
