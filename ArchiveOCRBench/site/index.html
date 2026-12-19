@@ -45296,6 +45296,34 @@ true,
 "report":"bench-corpus/ext-b38-ov-e22-20261218.md"
 },
 {
+"stratum":"N64",
+"reader":"PaddleOCR-VL 1.6 (Colab T4)",
+"setting":"vllm greedy max_tokens=8192 reduce=plain",
+"pages":20,
+"with_text":20,
+"nes":0.012822653984659881,
+"word_f1":0.0,
+"chars_read":74640,
+"truth_chars":9893,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.008826051734482887,
+0.017238666510445838
+],
+"word_f1_ci95":[
+0.0,
+0.0
+],
+"median_nes":0.013565891472868241,
+"cap_pages":11,
+"error_pages":0,
+"non_cap_nes":0.014460575155613534,
+"non_cap_word_f1":0.0,
+"wall_seconds":354.82,
+"report":"bench-corpus/ext-b41-paddle-n64-20261218.md"
+},
+{
 "stratum":"L43",
 "reader":"PaddleOCR-VL-1.6 (Colab T4)",
 "setting":"vLLM greedy, max_new_tokens=8192, max_model_len=16384",
@@ -45406,6 +45434,62 @@ true,
 "non_cap_word_f1":0.8440619078139121,
 "wall_seconds":120.87,
 "report":"bench-corpus/ext-b46-ov-n66-20261218.md"
+},
+{
+"stratum":"L45",
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"setting":"vLLM greedy, max_new_tokens=8192, max_model_len=16384",
+"pages":40,
+"with_text":40,
+"nes":0.9130082714289213,
+"word_f1":0.6707908048367466,
+"chars_read":35329,
+"truth_chars":34696,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.906105832727477,
+0.9192663050568687
+],
+"word_f1_ci95":[
+0.6499376657114584,
+0.6891239014706575
+],
+"median_nes":0.9150326797385621,
+"cap_pages":0,
+"error_pages":0,
+"non_cap_nes":0.9130082714289213,
+"non_cap_word_f1":0.6707908048367466,
+"wall_seconds":61.55,
+"report":"bench-corpus/ext-b55-paddle-l45-20261219.md"
+},
+{
+"stratum":"N69",
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"setting":"vLLM greedy, max_new_tokens=8192, max_model_len=16384",
+"pages":20,
+"with_text":20,
+"nes":0.1843105120930789,
+"word_f1":0.04521945775715876,
+"chars_read":166296,
+"truth_chars":49224,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.14366774100964513,
+0.2235402233074713
+],
+"word_f1_ci95":[
+0.0224827204016297,
+0.07100912727693845
+],
+"median_nes":0.15503713044696654,
+"cap_pages":11,
+"error_pages":0,
+"non_cap_nes":0.27502193294266697,
+"non_cap_word_f1":0.09155291961541842,
+"wall_seconds":374.19,
+"report":"bench-corpus/ext-b57b-paddle-n69-20261219.md"
 },
 {
 "stratum":"E17",
@@ -46134,6 +46218,62 @@ true,
 "non_cap_word_f1":0.4463506268696448,
 "wall_seconds":1222.54,
 "report":"bench-corpus/ext-b6-spec-qari-20261217.md"
+},
+{
+"stratum":"L47",
+"reader":"OvisOCR3 (Colab T4)",
+"setting":"vLLM greedy, max_new_tokens=8192, max_model_len=16384",
+"pages":23,
+"with_text":23,
+"nes":0.8240312114777816,
+"word_f1":0.4076830850659576,
+"chars_read":9401,
+"truth_chars":9441,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.7983268081660463,
+0.8459692287716479
+],
+"word_f1_ci95":[
+0.3471310653189464,
+0.4629396165713244
+],
+"median_nes":0.8324742268041238,
+"cap_pages":0,
+"error_pages":0,
+"non_cap_nes":0.8240312114777816,
+"non_cap_word_f1":0.4076830850659576,
+"wall_seconds":641.4,
+"report":"bench-corpus/ext-b62-ov-l47-20261219.md"
+},
+{
+"stratum":"E26",
+"reader":"OvisOCR3 (Colab T4)",
+"setting":"vLLM greedy, max_new_tokens=8192, max_model_len=16384",
+"pages":40,
+"with_text":40,
+"nes":0.9657627549579993,
+"word_f1":0.9196581376092798,
+"chars_read":37865,
+"truth_chars":37561,
+"terms_found":0,
+"terms":0,
+"nes_ci95":[
+0.9587124613969266,
+0.972459371072967
+],
+"word_f1_ci95":[
+0.9084842175575781,
+0.9302386442689926
+],
+"median_nes":0.9776714513556619,
+"cap_pages":0,
+"error_pages":0,
+"non_cap_nes":0.9657627549579993,
+"non_cap_word_f1":0.9196581376092798,
+"wall_seconds":60.32,
+"report":"bench-corpus/ext-b64-ov-e26-20261219.md"
 },
 {
 "stratum":"E11",
@@ -47641,6 +47781,40 @@ true,
 "terms":0
 },
 {
+"stratum":"E11",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"E11 prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.8692069437898763,
+"nes_answered":0.8692069437898763,
+"median_nes":0.873066404589255,
+"word_f1":0.5860505117180709,
+"chrf":0.6279633460465737,
+"cer":0.13094192728860676,
+"nes_ci95":[
+0.858130580178835,
+0.8799175313610635
+],
+"word_f1_ci95":[
+0.550885812597817,
+0.6202786459099262
+],
+"chrf_ci95":[
+0.6023493920008322,
+0.652852068065946
+],
+"chars_read":47944,
+"truth_chars":50133,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-e11-hydrogen-20261219.md"
+},
+{
 "stratum":"E12",
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "setting":"Panel prompt, low effort",
@@ -47699,6 +47873,40 @@ true,
 "truth_chars":19002,
 "terms_found":0,
 "terms":0
+},
+{
+"stratum":"E13",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.35516688849422173,
+"nes_answered":0.35516688849422173,
+"median_nes":0.35141390338326883,
+"word_f1":0.6425798252364052,
+"chrf":0.2969830973021211,
+"cer":0.9458991691103803,
+"nes_ci95":[
+0.2927025330315722,
+0.41804222635963123
+],
+"word_f1_ci95":[
+0.574226891668429,
+0.7034196517346757
+],
+"chrf_ci95":[
+0.24336581490371462,
+0.35110359928961227
+],
+"chars_read":23956,
+"truth_chars":17877,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-e13-hydrogen-20261219.md"
 },
 {
 "stratum":"E15",
@@ -47783,6 +47991,40 @@ true,
 "truth_chars":737615,
 "terms_found":0,
 "terms":0
+},
+{
+"stratum":"E16",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"E16 prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.32682672124314455,
+"nes_answered":0.32682672124314455,
+"median_nes":0.3146060903695984,
+"word_f1":0.7969935788104365,
+"chrf":0.8476585520430266,
+"cer":0.7540475859182941,
+"nes_ci95":[
+0.3065794475635842,
+0.34734749462119413
+],
+"word_f1_ci95":[
+0.7684055132990185,
+0.8240999684112892
+],
+"chrf_ci95":[
+0.8294335785880078,
+0.8654422296661544
+],
+"chars_read":695649,
+"truth_chars":636417,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-e16-hydrogen-20261219.md"
 },
 {
 "stratum":"E17",
@@ -48203,6 +48445,40 @@ true,
 "ok":20
 },
 "report":"bench-corpus/ext-e25-helium-20261219.md"
+},
+{
+"stratum":"E26",
+"reader":"Gemini Helium (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.9619731799645969,
+"nes_answered":0.9619731799645969,
+"median_nes":0.9649789763206981,
+"word_f1":0.9296039046448301,
+"chrf":0.9639036985676862,
+"cer":0.03979153459332598,
+"nes_ci95":[
+0.95347905047565,
+0.9700067588205403
+],
+"word_f1_ci95":[
+0.9191832585837876,
+0.9399437363899025
+],
+"chrf_ci95":[
+0.9561119074363519,
+0.9703626688652355
+],
+"chars_read":38330,
+"truth_chars":37561,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-e26-helium-20261219.md"
 },
 {
 "stratum":"E3",
@@ -48779,6 +49055,40 @@ true,
 "truth_chars":100053,
 "terms_found":0,
 "terms":0
+},
+{
+"stratum":"L15",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.6487957521324781,
+"nes_answered":0.6487957521324781,
+"median_nes":0.646659608357504,
+"word_f1":0.5866652624909394,
+"chrf":0.5169619504099916,
+"cer":0.37513157733561553,
+"nes_ci95":[
+0.5998541529778135,
+0.6974380301737128
+],
+"word_f1_ci95":[
+0.5589063667768677,
+0.6138731077477845
+],
+"chrf_ci95":[
+0.4728724593698877,
+0.5594375242071594
+],
+"chars_read":86234,
+"truth_chars":83448,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-l15-hydrogen-20261219.md"
 },
 {
 "stratum":"L16",
@@ -49755,6 +50065,40 @@ true,
 "terms":0
 },
 {
+"stratum":"N11",
+"reader":"Gemini Helium (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.9839974094287435,
+"nes_answered":0.9839974094287435,
+"median_nes":0.9859967589325387,
+"word_f1":0.9692476489856071,
+"chrf":0.9824217849946392,
+"cer":0.016388010325193623,
+"nes_ci95":[
+0.978688001098759,
+0.9877420985682306
+],
+"word_f1_ci95":[
+0.9626176021422664,
+0.9756019926451902
+],
+"chrf_ci95":[
+0.979275095535837,
+0.9854926530124886
+],
+"chars_read":26084,
+"truth_chars":26201,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-n11-helium-20261219.md"
+},
+{
 "stratum":"N12",
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "setting":"Historical Vietnamese survey column prompt, low effort",
@@ -49810,6 +50154,40 @@ true,
 "terms":0
 },
 {
+"stratum":"N14",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"N14 prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.7379040562389795,
+"nes_answered":0.7379040562389795,
+"median_nes":0.7347791988772724,
+"word_f1":0.00032679738562091506,
+"chrf":0.766710125917843,
+"cer":0.2620959437610205,
+"nes_ci95":[
+0.7312169819176202,
+0.7445532683976113
+],
+"word_f1_ci95":[
+0.0,
+0.000980392156862745
+],
+"chrf_ci95":[
+0.7480133782613712,
+0.7851537146806923
+],
+"chars_read":20997,
+"truth_chars":20932,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-n14-hydrogen-20261219.md"
+},
+{
 "stratum":"N15",
 "reader":"Apple Vision",
 "setting":"Automatic language (macOS 27.2.1)",
@@ -49844,6 +50222,40 @@ true,
 "truth_chars":28786,
 "terms_found":0,
 "terms":0
+},
+{
+"stratum":"N15",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.24393692768783293,
+"nes_answered":0.24393692768783293,
+"median_nes":0.24346533308250246,
+"word_f1":0.011839162266363737,
+"chrf":0.16361538874421355,
+"cer":0.7977382232237139,
+"nes_ci95":[
+0.19655264665788683,
+0.29066963350979036
+],
+"word_f1_ci95":[
+0.0058964617088073865,
+0.018690627940080914
+],
+"chrf_ci95":[
+0.12238660973584246,
+0.20458525638936317
+],
+"chars_read":19434,
+"truth_chars":25779,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-n15-hydrogen-20261219.md"
 },
 {
 "stratum":"N16",
@@ -49943,6 +50355,40 @@ true,
 "truth_chars":43754,
 "terms_found":0,
 "terms":0
+},
+{
+"stratum":"N22",
+"reader":"Gemini Helium (Low, Antigravity subscription)",
+"setting":"N22 prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.9859844578900395,
+"nes_answered":0.9859844578900395,
+"median_nes":0.9874499659156456,
+"word_f1":0.9657525583006539,
+"chrf":0.976064653030733,
+"cer":0.014051276596288069,
+"nes_ci95":[
+0.983652751099147,
+0.9880581498958009
+],
+"word_f1_ci95":[
+0.9595634196147899,
+0.9713643109925749
+],
+"chrf_ci95":[
+0.9708134274004049,
+0.9806683851091161
+],
+"chars_read":43790,
+"truth_chars":43754,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-n22-helium-20261219.md"
 },
 {
 "stratum":"N23",
@@ -50055,6 +50501,40 @@ true,
 "truth_chars":26196,
 "terms_found":0,
 "terms":0
+},
+{
+"stratum":"N25",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.05055471193266248,
+"nes_answered":0.05055471193266248,
+"median_nes":0.04362416107382555,
+"word_f1":0.002486801889413726,
+"chrf":0.0404527065909456,
+"cer":0.9950532799397738,
+"nes_ci95":[
+0.036761610206342235,
+0.06526395875670832
+],
+"word_f1_ci95":[
+0.0,
+0.006612948041122535
+],
+"chrf_ci95":[
+0.02386313423729533,
+0.05899417423178204
+],
+"chars_read":9465,
+"truth_chars":25344,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-n25-hydrogen-20261219.md"
 },
 {
 "stratum":"N26",
@@ -51609,6 +52089,40 @@ true,
 "report":"bench-corpus/ext-n71-helium-20261219.md"
 },
 {
+"stratum":"N71",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":20,
+"with_text":20,
+"nes":0.6379309113773893,
+"nes_answered":0.6379309113773893,
+"median_nes":0.6400218756615623,
+"word_f1":0.40951009029781893,
+"chrf":0.4009542345491421,
+"cer":0.4207040018785862,
+"nes_ci95":[
+0.5876631665804952,
+0.6853585295466037
+],
+"word_f1_ci95":[
+0.3252211117012474,
+0.4983428082305877
+],
+"chrf_ci95":[
+0.33413219452342885,
+0.4712258891181866
+],
+"chars_read":6078,
+"truth_chars":5622,
+"terms_found":0,
+"terms":0,
+"target_script_pages":20,
+"status_counts":{
+"ok":20
+},
+"report":"bench-corpus/ext-n71-hydrogen-20261219.md"
+},
+{
 "stratum":"N72",
 "reader":"Gemini Helium (Low, Antigravity subscription)",
 "setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
@@ -51641,6 +52155,108 @@ true,
 "ok":39
 },
 "report":"bench-corpus/ext-n72-helium-20261219.md"
+},
+{
+"stratum":"N73",
+"reader":"Gemini Helium (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.4036611465058704,
+"nes_answered":0.4036611465058704,
+"median_nes":0.41363094807538975,
+"word_f1":0.21419360982783336,
+"chrf":0.3233152903411253,
+"cer":0.7098916282025188,
+"nes_ci95":[
+0.3680241528113282,
+0.4349573392216867
+],
+"word_f1_ci95":[
+0.18307600382745506,
+0.2460836995223682
+],
+"chrf_ci95":[
+0.28886349720573534,
+0.3556408021963694
+],
+"chars_read":59266,
+"truth_chars":51514,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-n73-helium-20261219.md"
+},
+{
+"stratum":"N73",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":40,
+"with_text":40,
+"nes":0.408979340968959,
+"nes_answered":0.408979340968959,
+"median_nes":0.419561576324065,
+"word_f1":0.23751189882355694,
+"chrf":0.3301937578986483,
+"cer":0.6777630027562367,
+"nes_ci95":[
+0.3764586541127668,
+0.4391970873272499
+],
+"word_f1_ci95":[
+0.20809757712081542,
+0.2672381446409925
+],
+"chrf_ci95":[
+0.29901792155787377,
+0.3603606888434417
+],
+"chars_read":57872,
+"truth_chars":51514,
+"terms_found":0,
+"terms":0,
+"target_script_pages":40,
+"status_counts":{
+"ok":40
+},
+"report":"bench-corpus/ext-n73-hydrogen-20261219.md"
+},
+{
+"stratum":"N74",
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"setting":"Panel prompt (matched to GPT-6.2 Sol), low effort",
+"pages":21,
+"with_text":21,
+"nes":0.38358767819158457,
+"nes_answered":0.38358767819158457,
+"median_nes":0.3970315398886828,
+"word_f1":0.05822750128689281,
+"chrf":0.3074155792097442,
+"cer":0.6217065684684292,
+"nes_ci95":[
+0.33003559881727274,
+0.4364974784495534
+],
+"word_f1_ci95":[
+0.040029563886341865,
+0.0798919132874438
+],
+"chrf_ci95":[
+0.2729106457993755,
+0.33557570450900964
+],
+"chars_read":19557,
+"truth_chars":21280,
+"terms_found":0,
+"terms":0,
+"target_script_pages":21,
+"status_counts":{
+"ok":21
+},
+"report":"bench-corpus/ext-n74-hydrogen-20261219.md"
 },
 {
 "stratum":"N8",
@@ -74267,6 +74883,18 @@ true,
 "parent_stratum":null
 },
 {
+"nes":86.92,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":86.92,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
+},
+{
 "nes":87.78,
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "scope":"stratum",
@@ -74771,6 +75399,18 @@ true,
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
 "parent_stratum":null
+},
+{
+"nes":35.52,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":35.52,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
 },
 {
 "nes":38.51,
@@ -75436,6 +76076,18 @@ true,
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
 "parent_stratum":null
+},
+{
+"nes":32.68,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":32.68,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
 },
 {
 "nes":34.26,
@@ -78136,7 +78788,7 @@ true,
 "corpus":"extension",
 "gt_origin":"external-human-verified",
 "gt_tier":"Tier 1",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"south_america",
 "region_label":"South America",
 "era":"1900_present",
@@ -78158,17 +78810,58 @@ true,
 "lat":-23.5475,
 "x":361.28,
 "y":319.3,
-"best_cloud":null,
-"best_local":null,
-"best_app_local":null,
+"best_cloud":{
+"nes":96.2,
+"reader":"Gemini Helium (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":96.2,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
+},
+"best_local":{
+"nes":96.58,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+"best_app_local":{
+"nes":96.58,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "score_scope":"stratum",
 "score_details":{
-"cloud":[],
-"local":[]
+"cloud":[
+{
+"nes":96.2,
+"reader":"Gemini Helium (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":96.2,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
+}
+],
+"local":[
+{
+"nes":96.58,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"cloud_local_gap":-0.38,
+"verdict":"local_ready",
 "note":"Forty double-validated (ProofreadPage level 4) pages across two public-domain pre-1930 Brazilian Portuguese printed books (Manuel Querino 1928, Salvador; Eduardo Prado 1903, S\u00e3o Paulo) from Portuguese Wikisource (CC BY-SA 4.0). Track 2 depth stratum. Not in CHURRO-DS.",
 "source_links":[
 {
@@ -79563,6 +80256,18 @@ true,
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
 "parent_stratum":null
+},
+{
+"nes":64.88,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":64.88,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
 },
 {
 "nes":64.26,
@@ -85048,7 +85753,12 @@ true,
 "completion":1.0,
 "metric":"answered"
 },
-"best_local":null,
+"best_local":{
+"nes":91.3,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "best_app_local":null,
 "score_scope":"stratum",
 "score_details":{
@@ -85066,11 +85776,18 @@ true,
 "metric":"answered"
 }
 ],
-"local":[]
+"local":[
+{
+"nes":91.3,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"awaiting_local",
+"cloud_local_gap":2.18,
+"verdict":"open_ready",
 "note":"Forty full single-page scans of 16th-century Neo-Latin humanist letterpress prints by Johann Sapidus (1514\u20131537, Strasbourg, S\u00e9lestat, Basel) from FoNDUE-HTR/FONDUE-LA-PRINT-16 (CC BY 4.0). Track 2 depth stratum.",
 "source_links":[
 {
@@ -85676,8 +86393,18 @@ true,
 "completion":1.0,
 "metric":"answered"
 },
-"best_local":null,
-"best_app_local":null,
+"best_local":{
+"nes":82.4,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
+"best_app_local":{
+"nes":82.4,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "score_scope":"stratum",
 "score_details":{
 "cloud":[
@@ -85694,11 +86421,18 @@ true,
 "metric":"answered"
 }
 ],
-"local":[]
+"local":[
+{
+"nes":82.4,
+"reader":"OvisOCR3 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"awaiting_local",
+"cloud_local_gap":10.52,
+"verdict":"cloud_leads",
 "note":"Twenty-three manuscript vocabulary pages (NewNorcia38c-4004..4043, ca. 1864\u20131868) from Pietro Ferrara\u2019s Italian\u2013Ngarla manuscript held in the New Norcia Benedictine Mission Archives (Pilbara WA, AIATSIS W40) via the Nyingarn Repository. NFC-normalized diplomatic transcription; modern English glosses excluded. Not in CHURRO-DS.",
 "source_links":[
 {
@@ -87795,11 +88529,11 @@ true,
 "x":705.45,
 "y":179.66,
 "best_cloud":{
-"nes":98.05,
-"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"nes":98.4,
+"reader":"Gemini Helium (Low, Antigravity subscription)",
 "scope":"stratum",
 "parent_stratum":null,
-"nes_strict":98.05,
+"nes_strict":98.4,
 "answered_pages":40,
 "refused_pages":0,
 "pages_scored":40,
@@ -87826,6 +88560,18 @@ true,
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
 "parent_stratum":null
+},
+{
+"nes":98.4,
+"reader":"Gemini Helium (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":98.4,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
 },
 {
 "nes":98.05,
@@ -87886,7 +88632,7 @@ true,
 ]
 },
 "parent_stratum":null,
-"cloud_local_gap":6.95,
+"cloud_local_gap":7.3,
 "verdict":"local_ready",
 "note":"Two Calcutta editions with validated Bengali Wikisource references.",
 "source_links":[
@@ -88535,6 +89281,18 @@ true,
 "parent_stratum":null
 },
 {
+"nes":73.79,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":73.79,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
+},
+{
 "nes":74.13,
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "scope":"stratum",
@@ -88623,11 +89381,11 @@ true,
 "x":500.01,
 "y":214.52,
 "best_cloud":{
-"nes":21.4,
+"nes":24.39,
 "reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "scope":"stratum",
 "parent_stratum":null,
-"nes_strict":21.4,
+"nes_strict":24.39,
 "answered_pages":40,
 "refused_pages":0,
 "pages_scored":40,
@@ -88654,6 +89412,18 @@ true,
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
 "parent_stratum":null
+},
+{
+"nes":24.39,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":24.39,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
 },
 {
 "nes":21.4,
@@ -88702,7 +89472,7 @@ true,
 ]
 },
 "parent_stratum":null,
-"cloud_local_gap":-5.11,
+"cloud_local_gap":-2.12,
 "verdict":"both_struggle",
 "note":"Forty pages of Aliyu Namangi\u2019s Infiraji 4, photographed in full. The manual reference preserves Hausa Ajami letters, vowel marks and Arabic phrases.",
 "source_links":[
@@ -89227,11 +89997,11 @@ true,
 "x":665.01,
 "y":178.28,
 "best_cloud":{
-"nes":98.59,
-"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"nes":98.6,
+"reader":"Gemini Helium (Low, Antigravity subscription)",
 "scope":"stratum",
 "parent_stratum":null,
-"nes_strict":98.59,
+"nes_strict":98.6,
 "answered_pages":40,
 "refused_pages":0,
 "pages_scored":40,
@@ -89258,6 +90028,18 @@ true,
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
 "parent_stratum":null
+},
+{
+"nes":98.6,
+"reader":"Gemini Helium (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":98.6,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
 },
 {
 "nes":98.59,
@@ -89324,7 +90106,7 @@ true,
 ]
 },
 "parent_stratum":null,
-"cloud_local_gap":8.6,
+"cloud_local_gap":8.61,
 "verdict":"open_ready",
 "note":"Twenty pages each from Mahadevbhai Desai\u2019s accounts of the Ahmedabad mill strike and Bardoli Satyagraha. Validated Gujarati Wikisource body text omits running heads and folios.",
 "source_links":[
@@ -90352,6 +91134,18 @@ true,
 "reader":"GPT-6.2 Sol (Codex subscription)",
 "scope":"stratum",
 "parent_stratum":null
+},
+{
+"nes":5.06,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":5.06,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
 },
 {
 "nes":4.85,
@@ -96910,7 +97704,12 @@ true,
 "completion":1.0,
 "metric":"answered"
 },
-"best_local":null,
+"best_local":{
+"nes":1.28,
+"reader":"PaddleOCR-VL 1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "best_app_local":null,
 "score_scope":"stratum",
 "score_details":{
@@ -96928,10 +97727,17 @@ true,
 "metric":"answered"
 }
 ],
-"local":[]
+"local":[
+{
+"nes":1.28,
+"reader":"PaddleOCR-VL 1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
+"cloud_local_gap":63.53,
 "verdict":"both_struggle",
 "note":"Twenty medieval Egyptian Hebrew- and Aramaic-language documentary and occasional leaves (7 legal deeds, 5 letters, 3 praise poems, 3 memorial/genealogical lists, 1 colophon, 1 legal responsum; 346 lines, 12,226 chars) from the Cairo Geniza (17 CUL/Mosseri via CUDL, 2 Bodleian, 1 JTS), paired with pinned scholarly diplomatic editions in the Princeton Geniza Project (Gil, Mann, Friedman, Goitein, Goitein-Friedman, Ashur & Weiss). All 20 are disjoint from N51 (Judaeo-Arabic) and N59 (Arabic-script).",
 "source_links":[
@@ -97871,7 +98677,12 @@ true,
 "completion":1.0,
 "metric":"answered"
 },
-"best_local":null,
+"best_local":{
+"nes":18.43,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+},
 "best_app_local":null,
 "score_scope":"stratum",
 "score_details":{
@@ -97889,11 +98700,18 @@ true,
 "metric":"answered"
 }
 ],
-"local":[]
+"local":[
+{
+"nes":18.43,
+"reader":"PaddleOCR-VL-1.6 (Colab T4)",
+"scope":"stratum",
+"parent_stratum":null
+}
+]
 },
 "parent_stratum":null,
-"cloud_local_gap":null,
-"verdict":"awaiting_local",
+"cloud_local_gap":72.25,
+"verdict":"cloud_leads",
 "note":"Twenty two-page right-to-left microfilm openings (893 lines, 59,630 chars) of the 17th-century (A.D. 1626) Christian Arabic Menologion of Antioch manuscript Sinai Arabic 423 (St. Catherine's Monastery, Mount Sinai, Egypt), drawn from the Agapet Christian Arabic HTR Model Training Datasets (Ibrahim & DiRusso, Zenodo 15473122, CC BY 4.0). Spotless zero-bracket expert-corrected PAGE XML transcriptions in original-script Arabic Unicode. First medieval/early-modern Christian Arabic Sinai stratum. Exclude Agapet and models trained on Sinai Arabic 423.",
 "source_links":[
 {
@@ -97940,11 +98758,11 @@ true,
 "x":247.11,
 "y":139.49,
 "best_cloud":{
-"nes":59.43,
-"reader":"Gemini Helium (Low, Antigravity subscription)",
+"nes":63.79,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
 "scope":"stratum",
 "parent_stratum":null,
-"nes_strict":59.43,
+"nes_strict":63.79,
 "answered_pages":20,
 "refused_pages":0,
 "pages_scored":20,
@@ -97962,6 +98780,18 @@ true,
 "scope":"stratum",
 "parent_stratum":null,
 "nes_strict":59.43,
+"answered_pages":20,
+"refused_pages":0,
+"pages_scored":20,
+"completion":1.0,
+"metric":"answered"
+},
+{
+"nes":63.79,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":63.79,
 "answered_pages":20,
 "refused_pages":0,
 "pages_scored":20,
@@ -98453,7 +99283,7 @@ true,
 "corpus":"extension",
 "gt_origin":"external-human-verified",
 "gt_tier":"Tier 1",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"central_eastern_europe",
 "region_label":"Central & Eastern Europe",
 "era":"0_1000",
@@ -98476,17 +99306,53 @@ true,
 "lat":41.0082,
 "x":549.59,
 "y":124.06,
-"best_cloud":null,
+"best_cloud":{
+"nes":40.9,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":40.9,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
+},
 "best_local":null,
 "best_app_local":null,
 "score_scope":"stratum",
 "score_details":{
-"cloud":[],
+"cloud":[
+{
+"nes":40.37,
+"reader":"Gemini Helium (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":40.37,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
+},
+{
+"nes":40.9,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":40.9,
+"answered_pages":40,
+"refused_pages":0,
+"pages_scored":40,
+"completion":1.0,
+"metric":"answered"
+}
+],
 "local":[]
 },
 "parent_stratum":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"both_struggle",
 "note":"Forty single-page 10th-century CE (c. 900\u20131000 CE, Constantinople) Byzantine round minuscule parchment folios of Codex Heidelbergensis Palatinus graecus 23 (Anthologia Palatina / Greek Anthology; DOI 10.11588/diglit.3449; 1,716 MainZone lines, 60,760 chars; 3242\u00d75052 / 3269\u00d75080 px), from htr_cpgr23 (Gu\u00e9nette, Verstraete, Chagu\u00e9 & Vitali-Rosati; CC BY 4.0). Selects the 40 MainZone-bearing folios with the fewest MarginTextZone lines (0\u20138 excluded margin lines). First 0\u20131000 CE Greek manuscript stratum. CHURRO-DS cbeaba69 contains 40/40 images (31 train, 4 dev, 5 test), so CHURRO-3B, CHURRO-DS-trained models, Meleagre HTR models, and any model trained on htr_cpgr23 / CPgr23 are excluded here.",
 "source_links":[
 {
@@ -98666,7 +99532,7 @@ true,
 "corpus":"extension",
 "gt_origin":"external-human-verified",
 "gt_tier":"Tier 1",
-"status":"frozen_unscored",
+"status":"scored",
 "region":"west_africa",
 "region_label":"West Africa",
 "era":"1750_1900",
@@ -98688,17 +99554,41 @@ true,
 "lat":13.0627,
 "x":493.6,
 "y":208.48,
-"best_cloud":null,
+"best_cloud":{
+"nes":38.36,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":38.36,
+"answered_pages":21,
+"refused_pages":0,
+"pages_scored":21,
+"completion":1.0,
+"metric":"answered"
+},
 "best_local":null,
 "best_app_local":null,
 "score_scope":"stratum",
 "score_details":{
-"cloud":[],
+"cloud":[
+{
+"nes":38.36,
+"reader":"Gemini 4 Hydrogen (Low, Antigravity subscription)",
+"scope":"stratum",
+"parent_stratum":null,
+"nes_strict":38.36,
+"answered_pages":21,
+"refused_pages":0,
+"pages_scored":21,
+"completion":1.0,
+"metric":"answered"
+}
+],
 "local":[]
 },
 "parent_stratum":null,
 "cloud_local_gap":null,
-"verdict":"frozen_unscored",
+"verdict":"both_struggle",
 "note":"Twenty-one portrait manuscript pages (pp. 2\u201322; 349 lines, 23,991 chars, 2149\u00d72665 px) of 19th-century Sokoto Caliphate Hausa Ajami poetry by Nana Asm\u0101\u02beu bint al-Shaykh \u02bfUthm\u0101n ibn F\u016bd\u012b (Godaben Gaskiya 9 pp., Tabbat Haqiqan 1 10 pp., Wa\u2019azi 2 pp.; decorative cover excluded) from the undated Sokoto History Bureau offset edition (P.M.B. 2180), paired with manually transcribed diplomatic ALTO XML from Yousuf et al., Ajami Handwritten Text Recognition Dataset v2 (Zenodo 20392539, CC BY 4.0). Completely disjoint from N15 (Aliyu Namangi, Infiraji 4, 20th c.). Exclude Hausa/Ajami HTR models trained on Zenodo 20392539 or 15691686.",
 "source_links":[
 {
@@ -99357,11 +100247,11 @@ true,
 "frozen_pages":895,
 "extension_pages":3850,
 "total_pages":4745,
-"local_ready":34,
-"open_ready":9,
-"cloud_leads":28,
-"both_struggle":30,
-"awaiting_local":25,
+"local_ready":35,
+"open_ready":10,
+"cloud_leads":30,
+"both_struggle":32,
+"awaiting_local":22,
 "awaiting_cloud":0
 }
 }
