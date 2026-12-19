@@ -40244,6 +40244,54 @@
     "pages": 6
    },
    {
+    "stratum": "E25",
+    "language": "Italian",
+    "script": "Latn",
+    "era": "1900_present",
+    "kind": "20th-century Italian archival typescript essay/memoir with typed strike-outs (Camillo Vittorino Facchinetti)",
+    "pages": 4
+   },
+   {
+    "stratum": "E25",
+    "language": "Italian",
+    "script": "Latn",
+    "era": "1900_present",
+    "kind": "20th-century Italian archival typescript memoir (WWII Libya, Camillo Vittorino Facchinetti)",
+    "pages": 7
+   },
+   {
+    "stratum": "E25",
+    "language": "Italian",
+    "script": "Latn",
+    "era": "1900_present",
+    "kind": "20th-century Italian archival typescript memoir with handwritten author marginalia (Camillo Vittorino Facchinetti)",
+    "pages": 4
+   },
+   {
+    "stratum": "E25",
+    "language": "Italian",
+    "script": "Latn",
+    "era": "1900_present",
+    "kind": "20th-century Italian archival typescript travel memoir with handwritten author corrections (Camillo Vittorino Facchinetti)",
+    "pages": 5
+   },
+   {
+    "stratum": "E26",
+    "language": "Portuguese",
+    "script": "Latn",
+    "era": "1903\u20131928 (early 20th-c. Brazilian Portuguese printed books)",
+    "kind": "Historical printed Brazilian Portuguese book (ethnography/cuisine, 1928)",
+    "pages": 20
+   },
+   {
+    "stratum": "E26",
+    "language": "Portuguese",
+    "script": "Latn",
+    "era": "1903\u20131928 (early 20th-c. Brazilian Portuguese printed books)",
+    "kind": "Historical printed Brazilian Portuguese book (history, 1903)",
+    "pages": 20
+   },
+   {
     "stratum": "E3",
     "language": "English",
     "script": "Latn",
@@ -40722,6 +40770,62 @@
     "era": "19th century (1836\u20131850)",
     "kind": "handwritten",
     "pages": 21
+   },
+   {
+    "stratum": "L45",
+    "language": "Latin",
+    "script": "Latn",
+    "era": "1514\u20131537 (16th-century Upper-Rhine Neo-Latin humanist print)",
+    "kind": "Early-modern Neo-Latin humanist letterpress print (Johann Froben, Basel, 1518)",
+    "pages": 4
+   },
+   {
+    "stratum": "L45",
+    "language": "Latin",
+    "script": "Latn",
+    "era": "1514\u20131537 (16th-century Upper-Rhine Neo-Latin humanist print)",
+    "kind": "Early-modern Neo-Latin humanist letterpress print (Johann Froben, Basel, 1536-1537)",
+    "pages": 14
+   },
+   {
+    "stratum": "L45",
+    "language": "Latin",
+    "script": "Latn",
+    "era": "1514\u20131537 (16th-century Upper-Rhine Neo-Latin humanist print)",
+    "kind": "Early-modern Neo-Latin humanist letterpress print (Lazare Sch\u00fcrer, S\u00e9lestat, 1520)",
+    "pages": 14
+   },
+   {
+    "stratum": "L45",
+    "language": "Latin",
+    "script": "Latn",
+    "era": "1514\u20131537 (16th-century Upper-Rhine Neo-Latin humanist print)",
+    "kind": "Early-modern Neo-Latin humanist letterpress print (Matthias Sch\u00fcrer, Strasbourg, 1514)",
+    "pages": 6
+   },
+   {
+    "stratum": "L45",
+    "language": "Latin",
+    "script": "Latn",
+    "era": "1514\u20131537 (16th-century Upper-Rhine Neo-Latin humanist print)",
+    "kind": "Early-modern Neo-Latin humanist letterpress print (Wolfgang K\u00f6pfel, Strasbourg, 1526)",
+    "pages": 2
+   },
+   {
+    "stratum": "L46",
+    "language": "German",
+    "script": "Latn",
+    "era": "1500_1750",
+    "kind": "18th-century German Kurrent musical-correspondence & protocol manuscript",
+    "pages": 40
+   },
+   {
+    "stratum": "L47",
+    "language": "Ngarla / Italian",
+    "script": "Latn",
+    "era": "19th century (ca. 1864\u20131868)",
+    "kind": "handwritten",
+    "pages": 23
    },
    {
     "stratum": "N10",
@@ -41876,12 +41980,140 @@
     "pages": 3
    },
    {
+    "stratum": "N67",
+    "language": "Classical Ethiopic (Ge\u02beez)",
+    "script": "Ethi",
+    "era": "Early Modern (18th century)",
+    "kind": "Handwritten parchment manuscript",
+    "pages": 9
+   },
+   {
+    "stratum": "N67",
+    "language": "Classical Ethiopic (Ge\u02beez)",
+    "script": "Ethi",
+    "era": "Medieval (15th century)",
+    "kind": "Handwritten parchment manuscript",
+    "pages": 11
+   },
+   {
+    "stratum": "N68",
+    "language": "Latin",
+    "script": "Latn",
+    "era": "10th century CE (c. 970\u2013999 CE)",
+    "kind": "Non-scriptural monastic rule (Regula Sancti Benedicti, bilingual OE + Latin)",
+    "pages": 10
+   },
+   {
+    "stratum": "N68",
+    "language": "Old English",
+    "script": "Latn",
+    "era": "10th century CE (c. 970\u2013999 CE)",
+    "kind": "Non-scriptural monastic rule (Regula Sancti Benedicti, bilingual OE + Latin)",
+    "pages": 20
+   },
+   {
+    "stratum": "N68",
+    "language": "Old English, Latin",
+    "script": "Latn",
+    "era": "10th century CE (c. 970\u2013999 CE)",
+    "kind": "Non-scriptural monastic rule (Regula Sancti Benedicti, bilingual OE + Latin)",
+    "pages": 10
+   },
+   {
+    "stratum": "N69",
+    "language": "Arabic (Christian Arabic)",
+    "script": "Arab",
+    "era": "Early Modern (17th century)",
+    "kind": "Handwritten hagiographical manuscript",
+    "pages": 20
+   },
+   {
     "stratum": "N7",
     "language": "Japanese",
     "script": "Jpan",
     "era": "Meiji (1905)",
     "kind": "Printed vertical book text",
     "pages": 23
+   },
+   {
+    "stratum": "N70",
+    "language": "Classical Syriac",
+    "script": "Syrj",
+    "era": "Early Modern (16th century, 1545 AD)",
+    "kind": "Handwritten biblical manuscript (Serto)",
+    "pages": 29
+   },
+   {
+    "stratum": "N71",
+    "language": "Cherokee",
+    "script": "Cher",
+    "era": "19th-century North America / Cherokee Nation (1854)",
+    "kind": "Printed syllabary reading primer",
+    "pages": 20
+   },
+   {
+    "stratum": "N72",
+    "language": "Croatian",
+    "script": "Latn",
+    "era": "1889\u20131908 (historical printed Croatian books)",
+    "kind": "Historical printed Croatian book (historical ethnography, 1889)",
+    "pages": 1
+   },
+   {
+    "stratum": "N72",
+    "language": "Croatian",
+    "script": "Latn",
+    "era": "1889\u20131908 (historical printed Croatian books)",
+    "kind": "Historical printed Croatian book (history, 1908)",
+    "pages": 1
+   },
+   {
+    "stratum": "N72",
+    "language": "Croatian",
+    "script": "Latn",
+    "era": "1889\u20131908 (historical printed Croatian books)",
+    "kind": "Historical printed Croatian book (literary criticism, 1894)",
+    "pages": 28
+   },
+   {
+    "stratum": "N72",
+    "language": "Croatian",
+    "script": "Latn",
+    "era": "1889\u20131908 (historical printed Croatian books)",
+    "kind": "Historical printed Croatian book (literary preface, 1894)",
+    "pages": 2
+   },
+   {
+    "stratum": "N72",
+    "language": "Croatian",
+    "script": "Latn",
+    "era": "1889\u20131908 (historical printed Croatian books)",
+    "kind": "Historical printed Croatian book (orthography manual, 1893)",
+    "pages": 7
+   },
+   {
+    "stratum": "N73",
+    "language": "Ancient Greek",
+    "script": "Grek",
+    "era": "10th century CE (c. 900\u20131000 CE)",
+    "kind": "Non-scriptural classical Greek epigrams & poetry (Anthologia Palatina)",
+    "pages": 40
+   },
+   {
+    "stratum": "N74",
+    "language": "Hausa",
+    "script": "Arab",
+    "era": "19th century (composed c. 1842; undated Sokoto offset manuscript edition)",
+    "kind": "Handwritten/offset Ajami poetry",
+    "pages": 9
+   },
+   {
+    "stratum": "N74",
+    "language": "Hausa",
+    "script": "Arab",
+    "era": "19th century (composed; undated Sokoto offset manuscript edition)",
+    "kind": "Handwritten/offset Ajami poetry",
+    "pages": 12
    },
    {
     "stratum": "N8",
@@ -44002,6 +44234,34 @@
     "report": "bench-corpus/ext-b32-lo-n60-20261218.md"
    },
    {
+    "stratum": "E20",
+    "reader": "LightOnOCR-3-4B (Colab L4)",
+    "setting": "Whole page, no prompt, greedy (8,192 tok cap)",
+    "pages": 40,
+    "with_text": 39,
+    "nes": 0.9367941572010295,
+    "word_f1": 0.8910794616159375,
+    "chars_read": 80972,
+    "truth_chars": 81989,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.8802390815100145,
+     0.9690196937607981
+    ],
+    "word_f1_ci95": [
+     0.8373560505017101,
+     0.9229306238508832
+    ],
+    "median_nes": 0.974946532233425,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.9367941572010295,
+    "non_cap_word_f1": 0.8910794616159375,
+    "wall_seconds": 229.02,
+    "report": "bench-corpus/ext-b33b-lo-e20-20261218.md"
+   },
+   {
     "stratum": "E21",
     "reader": "PaddleOCR-VL-1.6 (Colab T4)",
     "setting": "vLLM greedy, max_new_tokens=8192, max_model_len=16384",
@@ -44112,6 +44372,118 @@
     "non_cap_word_f1": 0.960990821484204,
     "wall_seconds": 144.43,
     "report": "bench-corpus/ext-b38-ov-e22-20261218.md"
+   },
+   {
+    "stratum": "L43",
+    "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+    "setting": "vLLM greedy, max_new_tokens=8192, max_model_len=16384",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9226516311722456,
+    "word_f1": 0.7403776968263368,
+    "chars_read": 29412,
+    "truth_chars": 28768,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.9113617380014668,
+     0.9322812069846901
+    ],
+    "word_f1_ci95": [
+     0.71934767407229,
+     0.7606621016156316
+    ],
+    "median_nes": 0.9312820512820513,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.9226516311722456,
+    "non_cap_word_f1": 0.7403776968263368,
+    "wall_seconds": 58.27,
+    "report": "bench-corpus/ext-b43-paddle-l43-20261218.md"
+   },
+   {
+    "stratum": "L44",
+    "reader": "OvisOCR3 (Colab T4)",
+    "setting": "T4 High-RAM float16, vLLM whole page",
+    "pages": 21,
+    "with_text": 21,
+    "nes": 0.8508117183578935,
+    "word_f1": 0.6373907098461156,
+    "chars_read": 6702,
+    "truth_chars": 6821,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.819566660699596,
+     0.8801158157527786
+    ],
+    "word_f1_ci95": [
+     0.5786604267508465,
+     0.6938784192014964
+    ],
+    "median_nes": 0.852803738317757,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.8508117183578935,
+    "non_cap_word_f1": 0.6373907098461156,
+    "wall_seconds": 43.57,
+    "report": "bench-corpus/ext-b44-ov-l44-20261218.md"
+   },
+   {
+    "stratum": "N65",
+    "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+    "setting": "vLLM greedy, max_new_tokens=8192, max_model_len=16384",
+    "pages": 21,
+    "with_text": 21,
+    "nes": 0.7746506389917167,
+    "word_f1": 0.7990874644175173,
+    "chars_read": 6065,
+    "truth_chars": 3407,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.6599111840646066,
+     0.8652229095277351
+    ],
+    "word_f1_ci95": [
+     0.704198404337959,
+     0.8708007800271543
+    ],
+    "median_nes": 0.8352941176470589,
+    "cap_pages": 1,
+    "error_pages": 0,
+    "non_cap_nes": 0.8129170540535291,
+    "non_cap_word_f1": 0.8363170419980662,
+    "wall_seconds": 78.73,
+    "report": "bench-corpus/ext-b45-paddle-n65-20261218.md"
+   },
+   {
+    "stratum": "N66",
+    "reader": "OvisOCR3 (Colab T4)",
+    "setting": "T4 High-RAM float16, vLLM whole page",
+    "pages": 38,
+    "with_text": 38,
+    "nes": 0.9594994481994409,
+    "word_f1": 0.8440619078139121,
+    "chars_read": 55201,
+    "truth_chars": 54764,
+    "terms_found": 0,
+    "terms": 0,
+    "nes_ci95": [
+     0.9514446427309575,
+     0.9669679757997965
+    ],
+    "word_f1_ci95": [
+     0.81668885581682,
+     0.8693614682583893
+    ],
+    "median_nes": 0.9696356275303644,
+    "cap_pages": 0,
+    "error_pages": 0,
+    "non_cap_nes": 0.9594994481994409,
+    "non_cap_word_f1": 0.8440619078139121,
+    "wall_seconds": 120.87,
+    "report": "bench-corpus/ext-b46-ov-n66-20261218.md"
    },
    {
     "stratum": "E17",
@@ -46360,6 +46732,40 @@
     "terms": 0
    },
    {
+    "stratum": "E12",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 32,
+    "with_text": 32,
+    "nes": 0.7418297999001255,
+    "nes_answered": 0.7418297999001255,
+    "median_nes": 0.7854472246189244,
+    "word_f1": 0.9473798590424768,
+    "chrf": 0.6044012246822651,
+    "cer": 0.27529257557622017,
+    "nes_ci95": [
+     0.6847390196310257,
+     0.7904425181346687
+    ],
+    "word_f1_ci95": [
+     0.9385935006512357,
+     0.9557384797210416
+    ],
+    "chrf_ci95": [
+     0.5622057696442951,
+     0.649557776739321
+    ],
+    "chars_read": 8805,
+    "truth_chars": 9056,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 32,
+    "status_counts": {
+     "ok": 32
+    },
+    "report": "bench-corpus/ext-e12-helium-20261219.md"
+   },
+   {
     "stratum": "E13",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Panel prompt, low effort",
@@ -46384,6 +46790,41 @@
     "truth_chars": 96699,
     "terms_found": 0,
     "terms": 0
+   },
+   {
+    "stratum": "E15",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 40,
+    "with_text": 34,
+    "nes": 0.7864489807683419,
+    "nes_answered": 0.9252340950215787,
+    "median_nes": 0.9944283878424386,
+    "word_f1": 0.8131457653990939,
+    "chrf": 0.8195229837126821,
+    "cer": 0.21690360905769845,
+    "nes_ci95": [
+     0.6627580777692561,
+     0.8965516008590865
+    ],
+    "word_f1_ci95": [
+     0.6913205258304043,
+     0.9129849970237375
+    ],
+    "chrf_ci95": [
+     0.6958285310687374,
+     0.9217261319851668
+    ],
+    "chars_read": 69235,
+    "truth_chars": 81142,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 34,
+    "status_counts": {
+     "ok": 34,
+     "copyright_refusal": 6
+    },
+    "report": "bench-corpus/ext-e15-helium-20261219.md"
    },
    {
     "stratum": "E16",
@@ -46774,6 +47215,74 @@
     "report": "bench-corpus/ext-e23-hydrogen-20261218.md"
    },
    {
+    "stratum": "E24",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 28,
+    "with_text": 28,
+    "nes": 0.9346811345688447,
+    "nes_answered": 0.9346811345688447,
+    "median_nes": 0.9721796881756974,
+    "word_f1": 0.9776995939453617,
+    "chrf": 0.9689507554843816,
+    "cer": 0.06632312586337598,
+    "nes_ci95": [
+     0.9062553200107685,
+     0.960780859217508
+    ],
+    "word_f1_ci95": [
+     0.9714981489933009,
+     0.9833918029248397
+    ],
+    "chrf_ci95": [
+     0.9548040554651804,
+     0.9799912465379722
+    ],
+    "chars_read": 20929,
+    "truth_chars": 20592,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 28,
+    "status_counts": {
+     "ok": 28
+    },
+    "report": "bench-corpus/ext-e24-helium-20261219.md"
+   },
+   {
+    "stratum": "E25",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 20,
+    "with_text": 20,
+    "nes": 0.9790660331055943,
+    "nes_answered": 0.9790660331055943,
+    "median_nes": 0.9829339573807264,
+    "word_f1": 0.9753285296319373,
+    "chrf": 0.9600155069286501,
+    "cer": 0.0209813153256904,
+    "nes_ci95": [
+     0.9742610822791224,
+     0.9832484393622161
+    ],
+    "word_f1_ci95": [
+     0.9713650224962778,
+     0.979291023268405
+    ],
+    "chrf_ci95": [
+     0.955608394046342,
+     0.9642741235151112
+    ],
+    "chars_read": 46994,
+    "truth_chars": 47015,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 20,
+    "status_counts": {
+     "ok": 20
+    },
+    "report": "bench-corpus/ext-e25-helium-20261219.md"
+   },
+   {
     "stratum": "E3",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Panel prompt, low effort",
@@ -46785,6 +47294,40 @@
     "truth_chars": 58609,
     "terms_found": 0,
     "terms": 0
+   },
+   {
+    "stratum": "E3",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9571618490995633,
+    "nes_answered": 0.9571618490995633,
+    "median_nes": 0.9838239532298572,
+    "word_f1": 0.9775409096038373,
+    "chrf": 0.972338711940037,
+    "cer": 0.04320470946198267,
+    "nes_ci95": [
+     0.9310490094318733,
+     0.9776518363681329
+    ],
+    "word_f1_ci95": [
+     0.9717772986284283,
+     0.9827848544808504
+    ],
+    "chrf_ci95": [
+     0.9632371992428398,
+     0.9802430046732361
+    ],
+    "chars_read": 46597,
+    "truth_chars": 46521,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    },
+    "report": "bench-corpus/ext-e3-helium-20261219.md"
    },
    {
     "stratum": "E4",
@@ -46800,6 +47343,40 @@
     "terms": 0
    },
    {
+    "stratum": "E4",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 35,
+    "with_text": 35,
+    "nes": 0.98377155561771,
+    "nes_answered": 0.98377155561771,
+    "median_nes": 0.9904534606205251,
+    "word_f1": 0.9280955336879005,
+    "chrf": 0.9615242034415717,
+    "cer": 0.016409370836647428,
+    "nes_ci95": [
+     0.9783362627167437,
+     0.9885662437200406
+    ],
+    "word_f1_ci95": [
+     0.9051730816851055,
+     0.9485575132740042
+    ],
+    "chrf_ci95": [
+     0.9449405110438389,
+     0.9764471427498959
+    ],
+    "chars_read": 48068,
+    "truth_chars": 47832,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 35,
+    "status_counts": {
+     "ok": 35
+    },
+    "report": "bench-corpus/ext-e4-helium-20261219.md"
+   },
+   {
     "stratum": "E5",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Panel prompt, low effort",
@@ -46811,6 +47388,40 @@
     "truth_chars": 75305,
     "terms_found": 0,
     "terms": 0
+   },
+   {
+    "stratum": "E5",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 27,
+    "with_text": 27,
+    "nes": 0.9868318032098449,
+    "nes_answered": 0.9868318032098449,
+    "median_nes": 0.9861000794281175,
+    "word_f1": 0.9720550824117898,
+    "chrf": 0.9909223085619706,
+    "cer": 0.013414129574314598,
+    "nes_ci95": [
+     0.9836214968988071,
+     0.9899416281428021
+    ],
+    "word_f1_ci95": [
+     0.9680025921527188,
+     0.9759126024401665
+    ],
+    "chrf_ci95": [
+     0.9896473447683817,
+     0.992178622877112
+    ],
+    "chars_read": 65327,
+    "truth_chars": 64628,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 27,
+    "status_counts": {
+     "ok": 27
+    },
+    "report": "bench-corpus/ext-e5-helium-20261219.md"
    },
    {
     "stratum": "E6",
@@ -46826,6 +47437,40 @@
     "terms": 0
    },
    {
+    "stratum": "E6",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 30,
+    "with_text": 30,
+    "nes": 0.956522062925267,
+    "nes_answered": 0.956522062925267,
+    "median_nes": 0.9577678092170846,
+    "word_f1": 0.8364767205382827,
+    "chrf": 0.8760878345895262,
+    "cer": 0.04383396054254347,
+    "nes_ci95": [
+     0.9511591464937034,
+     0.9617831357911155
+    ],
+    "word_f1_ci95": [
+     0.8127375179433439,
+     0.860456380252046
+    ],
+    "chrf_ci95": [
+     0.8562716492880531,
+     0.8960084939822224
+    ],
+    "chars_read": 35074,
+    "truth_chars": 35211,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 30,
+    "status_counts": {
+     "ok": 30
+    },
+    "report": "bench-corpus/ext-e6-helium-20261219.md"
+   },
+   {
     "stratum": "E7",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Panel prompt, low effort",
@@ -46837,6 +47482,40 @@
     "truth_chars": 55756,
     "terms_found": 0,
     "terms": 0
+   },
+   {
+    "stratum": "E7",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 33,
+    "with_text": 33,
+    "nes": 0.9710596113127065,
+    "nes_answered": 0.9710596113127065,
+    "median_nes": 0.9755620723362659,
+    "word_f1": 0.9270470759539547,
+    "chrf": 0.9777374490458991,
+    "cer": 0.030274105195490345,
+    "nes_ci95": [
+     0.9622895921421845,
+     0.9761578201552018
+    ],
+    "word_f1_ci95": [
+     0.9197241642389381,
+     0.9339871649966687
+    ],
+    "chrf_ci95": [
+     0.9753378008741055,
+     0.9799924818671584
+    ],
+    "chars_read": 48160,
+    "truth_chars": 47252,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 33,
+    "status_counts": {
+     "ok": 33
+    },
+    "report": "bench-corpus/ext-e7-helium-20261219.md"
    },
    {
     "stratum": "E8",
@@ -46852,6 +47531,40 @@
     "terms": 0
    },
    {
+    "stratum": "E8",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 35,
+    "with_text": 35,
+    "nes": 0.97409761119021,
+    "nes_answered": 0.97409761119021,
+    "median_nes": 0.9749082007343941,
+    "word_f1": 0.9445647404187215,
+    "chrf": 0.9635903032276937,
+    "cer": 0.026695203764673835,
+    "nes_ci95": [
+     0.9685502310087575,
+     0.9793911924404468
+    ],
+    "word_f1_ci95": [
+     0.9346402405851513,
+     0.9541652669171627
+    ],
+    "chrf_ci95": [
+     0.9577442348490501,
+     0.9691609706021695
+    ],
+    "chars_read": 28975,
+    "truth_chars": 28375,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 35,
+    "status_counts": {
+     "ok": 35
+    },
+    "report": "bench-corpus/ext-e8-helium-20261219.md"
+   },
+   {
     "stratum": "E9",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Panel prompt, low effort",
@@ -46865,6 +47578,40 @@
     "terms": 0
    },
    {
+    "stratum": "E9",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 35,
+    "with_text": 35,
+    "nes": 0.95279816604552,
+    "nes_answered": 0.95279816604552,
+    "median_nes": 0.96723044397463,
+    "word_f1": 0.9299919772720984,
+    "chrf": 0.9195546432343873,
+    "cer": 0.048562039284436594,
+    "nes_ci95": [
+     0.9340363004410556,
+     0.9678316130090756
+    ],
+    "word_f1_ci95": [
+     0.8845852669713662,
+     0.9621326845735765
+    ],
+    "chrf_ci95": [
+     0.8745393257753534,
+     0.9531874280381745
+    ],
+    "chars_read": 52098,
+    "truth_chars": 51693,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 35,
+    "status_counts": {
+     "ok": 35
+    },
+    "report": "bench-corpus/ext-e9-hydrogen-20261219.md"
+   },
+   {
     "stratum": "L10",
     "reader": "GPT-6.2 Sol (Codex subscription)",
     "setting": "Panel prompt, low effort",
@@ -46876,6 +47623,40 @@
     "truth_chars": 30115,
     "terms_found": 0,
     "terms": 0
+   },
+   {
+    "stratum": "L10",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9631243979297228,
+    "nes_answered": 0.9631243979297228,
+    "median_nes": 0.9589960289965977,
+    "word_f1": 0.8909094968856337,
+    "chrf": 0.9633085879705463,
+    "cer": 0.038627864285943454,
+    "nes_ci95": [
+     0.9571749804601298,
+     0.9690499350217386
+    ],
+    "word_f1_ci95": [
+     0.8790199962674664,
+     0.9028274802144943
+    ],
+    "chrf_ci95": [
+     0.9594344110467177,
+     0.9671412337336778
+    ],
+    "chars_read": 25979,
+    "truth_chars": 25323,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    },
+    "report": "bench-corpus/ext-l10-helium-20261219.md"
    },
    {
     "stratum": "L12",
@@ -46941,6 +47722,40 @@
     "truth_chars": 69023,
     "terms_found": 0,
     "terms": 0
+   },
+   {
+    "stratum": "L13",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 35,
+    "with_text": 35,
+    "nes": 0.9743220394938029,
+    "nes_answered": 0.9743220394938029,
+    "median_nes": 0.9830895795246801,
+    "word_f1": 0.9529900695251482,
+    "chrf": 0.9569960985537179,
+    "cer": 0.02590025429739674,
+    "nes_ci95": [
+     0.9660003284912109,
+     0.9814473647789679
+    ],
+    "word_f1_ci95": [
+     0.9478176219793479,
+     0.958044012160458
+    ],
+    "chrf_ci95": [
+     0.9440989173837464,
+     0.9679523813295625
+    ],
+    "chars_read": 58468,
+    "truth_chars": 57513,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 35,
+    "status_counts": {
+     "ok": 35
+    },
+    "report": "bench-corpus/ext-l13-helium-20261219.md"
    },
    {
     "stratum": "L14",
@@ -47770,6 +48585,176 @@
     "report": "bench-corpus/ext-l42-hydrogen-20261218.md"
    },
    {
+    "stratum": "L43",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9485758684237732,
+    "nes_answered": 0.9485758684237732,
+    "median_nes": 0.9538749589158462,
+    "word_f1": 0.7987474592645232,
+    "chrf": 0.9063188207300736,
+    "cer": 0.05316347095113206,
+    "nes_ci95": [
+     0.9430509094777639,
+     0.9537639974035145
+    ],
+    "word_f1_ci95": [
+     0.7769937748311564,
+     0.8202567531884642
+    ],
+    "chrf_ci95": [
+     0.889046802785247,
+     0.9222742106776642
+    ],
+    "chars_read": 29426,
+    "truth_chars": 28768,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    },
+    "report": "bench-corpus/ext-l43-helium-20261219.md"
+   },
+   {
+    "stratum": "L44",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 21,
+    "with_text": 21,
+    "nes": 0.9708510271116803,
+    "nes_answered": 0.9708510271116803,
+    "median_nes": 0.9820466786355476,
+    "word_f1": 0.9534554223241358,
+    "chrf": 0.9355410816773897,
+    "cer": 0.029357989890423413,
+    "nes_ci95": [
+     0.958078610524244,
+     0.9813482280039308
+    ],
+    "word_f1_ci95": [
+     0.9249891526328945,
+     0.9753593559674189
+    ],
+    "chrf_ci95": [
+     0.9121693133512785,
+     0.9555563656542325
+    ],
+    "chars_read": 6807,
+    "truth_chars": 6821,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 21,
+    "status_counts": {
+     "ok": 21
+    },
+    "report": "bench-corpus/ext-l44-helium-20261219.md"
+   },
+   {
+    "stratum": "L45",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.9347911976149662,
+    "nes_answered": 0.9347911976149662,
+    "median_nes": 0.9393446088794926,
+    "word_f1": 0.7622703339293264,
+    "chrf": 0.8739564848920105,
+    "cer": 0.06754054505810246,
+    "nes_ci95": [
+     0.9240173108298427,
+     0.944276561724952
+    ],
+    "word_f1_ci95": [
+     0.7178545576571675,
+     0.8018999711951799
+    ],
+    "chrf_ci95": [
+     0.856191281096358,
+     0.8931425876060922
+    ],
+    "chars_read": 35688,
+    "truth_chars": 34696,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    },
+    "report": "bench-corpus/ext-l45-helium-20261219.md"
+   },
+   {
+    "stratum": "L46",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.8864744554165757,
+    "nes_answered": 0.8864744554165757,
+    "median_nes": 0.893813244524145,
+    "word_f1": 0.7272411035787671,
+    "chrf": 0.745528530106929,
+    "cer": 0.11365810924651348,
+    "nes_ci95": [
+     0.8774218114794319,
+     0.8945032522210495
+    ],
+    "word_f1_ci95": [
+     0.7121640167666312,
+     0.7420771628037961
+    ],
+    "chrf_ci95": [
+     0.7329888266615683,
+     0.7571380153330692
+    ],
+    "chars_read": 64806,
+    "truth_chars": 65773,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    },
+    "report": "bench-corpus/ext-l46-helium-20261219.md"
+   },
+   {
+    "stratum": "L47",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 23,
+    "with_text": 23,
+    "nes": 0.9292076075671918,
+    "nes_answered": 0.9292076075671918,
+    "median_nes": 0.9402985074626866,
+    "word_f1": 0.8059479943352725,
+    "chrf": 0.858118834704124,
+    "cer": 0.07432871673008903,
+    "nes_ci95": [
+     0.9039340623690111,
+     0.9510497002502816
+    ],
+    "word_f1_ci95": [
+     0.7626788905643064,
+     0.8453936192149777
+    ],
+    "chrf_ci95": [
+     0.8249251543371917,
+     0.8894445418408778
+    ],
+    "chars_read": 9552,
+    "truth_chars": 9441,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 23,
+    "status_counts": {
+     "ok": 23
+    },
+    "report": "bench-corpus/ext-l47-helium-20261219.md"
+   },
+   {
     "stratum": "N10",
     "reader": "Apple Vision",
     "setting": "Automatic language (macOS 27.2.1)",
@@ -48049,6 +49034,40 @@
     "truth_chars": 43028,
     "terms_found": 0,
     "terms": 0
+   },
+   {
+    "stratum": "N23",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 37,
+    "with_text": 37,
+    "nes": 0.9565640208887931,
+    "nes_answered": 0.9565640208887931,
+    "median_nes": 0.9617321248741189,
+    "word_f1": 0.42334850874084845,
+    "chrf": 0.9725394488679303,
+    "cer": 0.044715154333636674,
+    "nes_ci95": [
+     0.9507204235086668,
+     0.9615613282599641
+    ],
+    "word_f1_ci95": [
+     0.3802266673189556,
+     0.46857960689338535
+    ],
+    "chrf_ci95": [
+     0.9669004584649724,
+     0.9778460269954218
+    ],
+    "chars_read": 41632,
+    "truth_chars": 41255,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 37,
+    "status_counts": {
+     "ok": 37
+    },
+    "report": "bench-corpus/ext-n23-helium-20261219.md"
    },
    {
     "stratum": "N24",
@@ -49401,6 +50420,210 @@
     "report": "bench-corpus/ext-n64-hydrogen-20261218.md"
    },
    {
+    "stratum": "N65",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 21,
+    "with_text": 21,
+    "nes": 0.6097303620849365,
+    "nes_answered": 0.6097303620849365,
+    "median_nes": 0.7014218009478673,
+    "word_f1": 0.7851090750554849,
+    "chrf": 0.4775554118187029,
+    "cer": 0.46349434599827816,
+    "nes_ci95": [
+     0.48884756667093815,
+     0.7253548439702969
+    ],
+    "word_f1_ci95": [
+     0.7312648744338958,
+     0.8372888068441348
+    ],
+    "chrf_ci95": [
+     0.3893593381434716,
+     0.5691152817592839
+    ],
+    "chars_read": 3814,
+    "truth_chars": 3407,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 21,
+    "status_counts": {
+     "ok": 21
+    },
+    "report": "bench-corpus/ext-n65-helium-20261219.md"
+   },
+   {
+    "stratum": "N65",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 21,
+    "with_text": 21,
+    "nes": 0.602300086293471,
+    "nes_answered": 0.602300086293471,
+    "median_nes": 0.7696335078534031,
+    "word_f1": 0.7920714624418634,
+    "chrf": 0.48448111661052246,
+    "cer": 0.46871862712045936,
+    "nes_ci95": [
+     0.47649002815431,
+     0.7243718269101302
+    ],
+    "word_f1_ci95": [
+     0.742132659698861,
+     0.8414405857743663
+    ],
+    "chrf_ci95": [
+     0.3976827775973403,
+     0.5759018271118531
+    ],
+    "chars_read": 3854,
+    "truth_chars": 3407,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 21,
+    "status_counts": {
+     "ok": 21
+    },
+    "report": "bench-corpus/ext-n65-hydrogen-20261219.md"
+   },
+   {
+    "stratum": "N66",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 38,
+    "with_text": 38,
+    "nes": 0.9637240110851245,
+    "nes_answered": 0.9637240110851245,
+    "median_nes": 0.9671667265540783,
+    "word_f1": 0.868185739056005,
+    "chrf": 0.9225415681229397,
+    "cer": 0.03743491076892421,
+    "nes_ci95": [
+     0.9563272143149517,
+     0.9705211228155246
+    ],
+    "word_f1_ci95": [
+     0.845696051098396,
+     0.8910297560846278
+    ],
+    "chrf_ci95": [
+     0.9077003922243693,
+     0.9373801322855669
+    ],
+    "chars_read": 55555,
+    "truth_chars": 54764,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 38,
+    "status_counts": {
+     "ok": 38
+    },
+    "report": "bench-corpus/ext-n66-helium-20261219.md"
+   },
+   {
+    "stratum": "N67",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 20,
+    "with_text": 20,
+    "nes": 0.935464762186103,
+    "nes_answered": 0.935464762186103,
+    "median_nes": 0.9358763789658098,
+    "word_f1": 0.4989562917085092,
+    "chrf": 0.8306975167802522,
+    "cer": 0.06549088459935394,
+    "nes_ci95": [
+     0.9253481065316995,
+     0.9444091994867618
+    ],
+    "word_f1_ci95": [
+     0.4238122037703036,
+     0.5751610736521222
+    ],
+    "chrf_ci95": [
+     0.8138306815857056,
+     0.8476831790130136
+    ],
+    "chars_read": 12063,
+    "truth_chars": 12036,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 20,
+    "status_counts": {
+     "ok": 20
+    },
+    "report": "bench-corpus/ext-n67-hydrogen-20261219.md"
+   },
+   {
+    "stratum": "N68",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 40,
+    "with_text": 40,
+    "nes": 0.8223800174117406,
+    "nes_answered": 0.8223800174117406,
+    "median_nes": 0.8359236060834622,
+    "word_f1": 0.6713893392894063,
+    "chrf": 0.8103660270335954,
+    "cer": 0.20338320781783295,
+    "nes_ci95": [
+     0.8044154608962155,
+     0.8373259443567346
+    ],
+    "word_f1_ci95": [
+     0.6365029788416848,
+     0.7046747800987447
+    ],
+    "chrf_ci95": [
+     0.7886223629161087,
+     0.831140282879826
+    ],
+    "chars_read": 34452,
+    "truth_chars": 30743,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 40,
+    "status_counts": {
+     "ok": 40
+    },
+    "report": "bench-corpus/ext-n68-helium-20261219.md"
+   },
+   {
+    "stratum": "N69",
+    "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 20,
+    "with_text": 20,
+    "nes": 0.9068378950293072,
+    "nes_answered": 0.9068378950293072,
+    "median_nes": 0.9066968914400209,
+    "word_f1": 0.7372759515058334,
+    "chrf": 0.7694181481136482,
+    "cer": 0.09458034951630201,
+    "nes_ci95": [
+     0.8990096084744437,
+     0.9146288195501647
+    ],
+    "word_f1_ci95": [
+     0.714390394604754,
+     0.7615117575494695
+    ],
+    "chrf_ci95": [
+     0.7491683972392449,
+     0.7881297157032507
+    ],
+    "chars_read": 47817,
+    "truth_chars": 49224,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 20,
+    "status_counts": {
+     "ok": 20
+    },
+    "report": "bench-corpus/ext-n69-hydrogen-20261219.md"
+   },
+   {
     "stratum": "N7",
     "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
     "setting": "Printed Meiji vertical Japanese book prompt (ky\u016bjitai), low effort",
@@ -49428,6 +50651,74 @@
      "ok": 23
     },
     "report": "bench-corpus/ext-n7-hydrogen-20261217.md"
+   },
+   {
+    "stratum": "N71",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 20,
+    "with_text": 20,
+    "nes": 0.5942603768506395,
+    "nes_answered": 0.5942603768506395,
+    "median_nes": 0.5668737812737548,
+    "word_f1": 0.3013012580440125,
+    "chrf": 0.33239189626276144,
+    "cer": 0.4657726082771799,
+    "nes_ci95": [
+     0.5568788344187505,
+     0.6345898439312265
+    ],
+    "word_f1_ci95": [
+     0.21238140497684177,
+     0.3976357686398991
+    ],
+    "chrf_ci95": [
+     0.2554148021018078,
+     0.41742454757744707
+    ],
+    "chars_read": 6174,
+    "truth_chars": 5622,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 20,
+    "status_counts": {
+     "ok": 20
+    },
+    "report": "bench-corpus/ext-n71-helium-20261219.md"
+   },
+   {
+    "stratum": "N72",
+    "reader": "Gemini Helium (Low, Antigravity subscription)",
+    "setting": "Panel prompt (matched to GPT-6.2 Sol), low effort",
+    "pages": 39,
+    "with_text": 39,
+    "nes": 0.9811418135028922,
+    "nes_answered": 0.9811418135028922,
+    "median_nes": 0.979933110367893,
+    "word_f1": 0.9614346453967436,
+    "chrf": 0.9856704679478951,
+    "cer": 0.01929329206954793,
+    "nes_ci95": [
+     0.9782289570001006,
+     0.9840278474330303
+    ],
+    "word_f1_ci95": [
+     0.9564195869971369,
+     0.9667757765054966
+    ],
+    "chrf_ci95": [
+     0.983532743584217,
+     0.9877413384393561
+    ],
+    "chars_read": 64088,
+    "truth_chars": 63028,
+    "terms_found": 0,
+    "terms": 0,
+    "target_script_pages": 39,
+    "status_counts": {
+     "ok": 39
+    },
+    "report": "bench-corpus/ext-n72-helium-20261219.md"
    },
    {
     "stratum": "N8",
@@ -70212,11 +71503,11 @@
      "x": 249.88,
      "y": 130.07,
      "best_cloud": {
-      "nes": 95.66,
-      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "nes": 95.72,
+      "reader": "Gemini Helium (Low, Antigravity subscription)",
       "scope": "stratum",
       "parent_stratum": null,
-      "nes_strict": 95.66,
+      "nes_strict": 95.72,
       "answered_pages": 40,
       "refused_pages": 0,
       "pages_scored": 40,
@@ -70243,6 +71534,18 @@
         "reader": "GPT-6.2 Sol (Codex subscription)",
         "scope": "stratum",
         "parent_stratum": null
+       },
+       {
+        "nes": 95.72,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 95.72,
+        "answered_pages": 40,
+        "refused_pages": 0,
+        "pages_scored": 40,
+        "completion": 1.0,
+        "metric": "answered"
        },
        {
         "nes": 95.66,
@@ -70297,7 +71600,7 @@
       ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": 1.83,
+     "cloud_local_gap": 1.89,
      "verdict": "local_ready",
      "note": "Includes negative-image copies, annotated pages, and government tables and indexes. Reviewed Library of Congress transcriptions are publicly available.",
      "source_links": [
@@ -70405,6 +71708,18 @@
         "reader": "GPT-6.2 Sol (Codex subscription)",
         "scope": "parent_stratum",
         "parent_stratum": "E4"
+       },
+       {
+        "nes": 98.38,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "parent_stratum",
+        "parent_stratum": "E4",
+        "nes_strict": 98.38,
+        "answered_pages": 35,
+        "refused_pages": 0,
+        "pages_scored": 35,
+        "completion": 1.0,
+        "metric": "answered"
        }
       ],
       "local": [
@@ -70583,6 +71898,18 @@
         "reader": "GPT-6.2 Sol (Codex subscription)",
         "scope": "parent_stratum",
         "parent_stratum": "E4"
+       },
+       {
+        "nes": 98.38,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "parent_stratum",
+        "parent_stratum": "E4",
+        "nes_strict": 98.38,
+        "answered_pages": 35,
+        "refused_pages": 0,
+        "pages_scored": 35,
+        "completion": 1.0,
+        "metric": "answered"
        }
       ],
       "local": [
@@ -70772,6 +72099,18 @@
         "reader": "GPT-6.2 Sol (Codex subscription)",
         "scope": "stratum",
         "parent_stratum": null
+       },
+       {
+        "nes": 98.68,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 98.68,
+        "answered_pages": 27,
+        "refused_pages": 0,
+        "pages_scored": 27,
+        "completion": 1.0,
+        "metric": "answered"
        }
       ],
       "local": [
@@ -70981,6 +72320,18 @@
         "reader": "GPT-6.2 Sol (Codex subscription)",
         "scope": "stratum",
         "parent_stratum": null
+       },
+       {
+        "nes": 95.65,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 95.65,
+        "answered_pages": 30,
+        "refused_pages": 0,
+        "pages_scored": 30,
+        "completion": 1.0,
+        "metric": "answered"
        }
       ],
       "local": [
@@ -71229,6 +72580,18 @@
         "reader": "GPT-6.2 Sol (Codex subscription)",
         "scope": "stratum",
         "parent_stratum": null
+       },
+       {
+        "nes": 97.11,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 97.11,
+        "answered_pages": 33,
+        "refused_pages": 0,
+        "pages_scored": 33,
+        "completion": 1.0,
+        "metric": "answered"
        }
       ],
       "local": [
@@ -71470,6 +72833,18 @@
         "reader": "GPT-6.2 Sol (Codex subscription)",
         "scope": "stratum",
         "parent_stratum": null
+       },
+       {
+        "nes": 97.41,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 97.41,
+        "answered_pages": 35,
+        "refused_pages": 0,
+        "pages_scored": 35,
+        "completion": 1.0,
+        "metric": "answered"
        }
       ],
       "local": [
@@ -71727,6 +73102,18 @@
         "reader": "GPT-6.2 Sol (Codex subscription)",
         "scope": "stratum",
         "parent_stratum": null
+       },
+       {
+        "nes": 95.28,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 95.28,
+        "answered_pages": 35,
+        "refused_pages": 0,
+        "pages_scored": 35,
+        "completion": 1.0,
+        "metric": "answered"
        }
       ],
       "local": [
@@ -72234,6 +73621,18 @@
         "reader": "GPT-6.2 Sol (Codex subscription)",
         "scope": "stratum",
         "parent_stratum": null
+       },
+       {
+        "nes": 74.18,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 74.18,
+        "answered_pages": 32,
+        "refused_pages": 0,
+        "pages_scored": 32,
+        "completion": 1.0,
+        "metric": "answered"
        }
       ],
       "local": [
@@ -72694,6 +74093,18 @@
         "reader": "GPT-6.2 Sol (Codex subscription)",
         "scope": "stratum",
         "parent_stratum": null
+       },
+       {
+        "nes": 92.52,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 78.64,
+        "answered_pages": 34,
+        "refused_pages": 6,
+        "pages_scored": 40,
+        "completion": 0.85,
+        "metric": "answered"
        },
        {
         "nes": 94.85,
@@ -74329,8 +75740,18 @@
       "completion": 1.0,
       "metric": "answered"
      },
-     "best_local": null,
-     "best_app_local": null,
+     "best_local": {
+      "nes": 93.68,
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 93.68,
+      "reader": "LightOnOCR-3-4B (Colab L4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
       "cloud": [
@@ -74347,11 +75768,18 @@
         "metric": "answered"
        }
       ],
-      "local": []
+      "local": [
+       {
+        "nes": 93.68,
+        "reader": "LightOnOCR-3-4B (Colab L4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "awaiting_local",
+     "cloud_local_gap": 3.19,
+     "verdict": "local_ready",
      "note": "Forty full single-page German archival typescripts (1938\u20131946: 5 BeGrenzte Flucht security/border reports, 5 Die Nisko-Deportationen reports, 4 Jewish Museum in Prague protocols, and 26 Wiener Holocaust Library eyewitness testimonies) from the EHRI Multilingual Dataset (FloChiff/ehri-dataset, CC BY 4.0). Track 2 depth stratum; Tier 1 reference from EHRI Online Editions ALTO v4 XML. Not in CHURRO-DS; EHRI Kraken models (german_nfd_9791.mlmodel, ehri_nfd_9720.mlmodel) are excluded.",
      "source_links": [
       {
@@ -75406,7 +76834,7 @@
      "corpus": "extension",
      "gt_origin": "external-human-verified",
      "gt_tier": "Tier 1",
-     "status": "frozen_unscored",
+     "status": "scored",
      "region": "west_europe_americas",
      "region_label": "Western Europe & Americas",
      "era": "1900_present",
@@ -75428,17 +76856,41 @@
      "lat": 48.85661,
      "x": 485.43,
      "y": 100.73,
-     "best_cloud": null,
+     "best_cloud": {
+      "nes": 93.47,
+      "reader": "Gemini Helium (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 93.47,
+      "answered_pages": 28,
+      "refused_pages": 0,
+      "pages_scored": 28,
+      "completion": 1.0,
+      "metric": "answered"
+     },
      "best_local": null,
      "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [],
+      "cloud": [
+       {
+        "nes": 93.47,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 93.47,
+        "answered_pages": 28,
+        "refused_pages": 0,
+        "pages_scored": 28,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
       "local": []
      },
      "parent_stratum": null,
      "cloud_local_gap": null,
-     "verdict": "frozen_unscored",
+     "verdict": "awaiting_local",
      "note": "Twenty-eight full single-page scans of 20th-century French archival typescripts across seven Paris-held works/dossiers (BnF Gallica, Archives nationales, BLJD Sorbonne) from HTR-United/tapuscorpus (CC BY 4.0). Track 2 depth stratum; Tier 1 SegmOnto ALTO v4 truth. In CHURRO-DS as tapus; CHURRO-3B, CHURRO-DS-trained, and Tapuscorpus-trained Kraken models are excluded.",
      "source_links": [
       {
@@ -75590,6 +77042,390 @@
      "sample_image_url": null
     },
     {
+     "id": "E25",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1940s",
+     "script": "Latin",
+     "languages": "Italian",
+     "kind": "Archival typescripts",
+     "medium": "typescript",
+     "medium_label": "Typescripts",
+     "pages": 20,
+     "countries": [
+      "IT"
+     ],
+     "place": "Milan, Italy",
+     "place_precision": "provenance",
+     "place_basis": "Twenty body pages across four 1940s Italian archival typewritten memoirs by Bishop Camillo Vittorino Facchinetti, O.F.M. (933 lines, 56,088 chars) held at Archivio Storico provinciale dei Frati Minori di Lombardia in Milan, Italy, paired with diplomatic ALTO v4 XML transcriptions from FoNDUE-HTR/FONDUE-IT-PRINT-20 (Simon Gabay & Maddalena Zaglio, University of Geneva, commit 3f8b19ed0714, v1.0, CC BY annotations).",
+     "lon": 9.18951,
+     "lat": 45.46427,
+     "x": 501.6,
+     "y": 110.78,
+     "best_cloud": {
+      "nes": 97.91,
+      "reader": "Gemini Helium (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 97.91,
+      "answered_pages": 20,
+      "refused_pages": 0,
+      "pages_scored": 20,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 97.91,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 97.91,
+        "answered_pages": 20,
+        "refused_pages": 0,
+        "pages_scored": 20,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Twenty body pages across four 1940s Italian archival typewritten memoirs by Bishop Camillo Vittorino Facchinetti, O.F.M. (Archivio Storico provinciale dei Frati Minori di Lombardia, Milan), paired with diplomatic ALTO v4 XML transcriptions from FoNDUE-HTR/FONDUE-IT-PRINT-20 (CC BY). Track 2 depth stratum.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/tree/3f8b19ed07146623ea03723745374a64a53b9b1f/data/Come_mi_accadde_di_diventare_questore"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/Come_mi_accadde_di_diventare_questore/PhD_Sources_Facchinetti_Come_mi_accadde_di_diventare_questore.pdf_page_3.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/Come_mi_accadde_di_diventare_questore/PhD_Sources_Facchinetti_Come_mi_accadde_di_diventare_questore.pdf_page_4.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/Come_mi_accadde_di_diventare_questore/PhD_Sources_Facchinetti_Come_mi_accadde_di_diventare_questore.pdf_page_5.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/Come_mi_accadde_di_diventare_questore/PhD_Sources_Facchinetti_Come_mi_accadde_di_diventare_questore.pdf_page_6.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/Come_mi_accadde_di_diventare_questore/PhD_Sources_Facchinetti_Come_mi_accadde_di_diventare_questore.pdf_page_7.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/Come_mi_accadde_di_diventare_questore/PhD_Sources_Facchinetti_Come_mi_accadde_di_diventare_questore.pdf_page_8.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/Come_mi_accadde_di_diventare_questore/PhD_Sources_Facchinetti_Come_mi_accadde_di_diventare_questore.pdf_page_9.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/tree/3f8b19ed07146623ea03723745374a64a53b9b1f/data/La_Provvidenza_in_viaggio"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/La_Provvidenza_in_viaggio/PhD_Sources_Facchinetti_La_Provvidenza_in_viaggio.pdf_page_1.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/La_Provvidenza_in_viaggio/PhD_Sources_Facchinetti_La_Provvidenza_in_viaggio.pdf_page_2.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/La_Provvidenza_in_viaggio/PhD_Sources_Facchinetti_La_Provvidenza_in_viaggio.pdf_page_3.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/La_Provvidenza_in_viaggio/PhD_Sources_Facchinetti_La_Provvidenza_in_viaggio.pdf_page_4.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/La_Provvidenza_in_viaggio/PhD_Sources_Facchinetti_La_Provvidenza_in_viaggio.pdf_page_5.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/tree/3f8b19ed07146623ea03723745374a64a53b9b1f/data/Le_mie_disavventure_come_oratore_come_pubblicista_come_Vescovo"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/Le_mie_disavventure_come_oratore_come_pubblicista_come_Vescovo/PhD_Sources_Facchinetti_Le_mie_disavventure_come_oratore_pubblicista_e_Vescovo.pdf_page_3.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/Le_mie_disavventure_come_oratore_come_pubblicista_come_Vescovo/PhD_Sources_Facchinetti_Le_mie_disavventure_come_oratore_pubblicista_e_Vescovo.pdf_page_4.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/Le_mie_disavventure_come_oratore_come_pubblicista_come_Vescovo/PhD_Sources_Facchinetti_Le_mie_disavventure_come_oratore_pubblicista_e_Vescovo.pdf_page_5.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/Le_mie_disavventure_come_oratore_come_pubblicista_come_Vescovo/PhD_Sources_Facchinetti_Le_mie_disavventure_come_oratore_pubblicista_e_Vescovo.pdf_page_6.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/tree/3f8b19ed07146623ea03723745374a64a53b9b1f/data/Maledizione_alla_guerra"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/Maledizione_alla_guerra/PhD_Sources_Facchinetti_Maledizione_alla_guerra.pdf_page_2.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/Maledizione_alla_guerra/PhD_Sources_Facchinetti_Maledizione_alla_guerra.pdf_page_3.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/Maledizione_alla_guerra/PhD_Sources_Facchinetti_Maledizione_alla_guerra.pdf_page_4.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-IT-PRINT-20/3f8b19ed07146623ea03723745374a64a53b9b1f/data/Maledizione_alla_guerra/PhD_Sources_Facchinetti_Maledizione_alla_guerra.pdf_page_5.xml"
+      }
+     ],
+     "licences": [
+      "FONDUE-IT-PRINT-20 annotations (Simon Gabay & Maddalena Zaglio, University of Geneva, v1.0, 2023-12-02): CC BY 4.0 (htr-united.yml) / CC BY 2.0 (README badge). Digital images belong to Archivio Storico provinciale dei Frati Minori di Lombardia; publish_image: false."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "E26",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "frozen_unscored",
+     "region": "south_america",
+     "region_label": "South America",
+     "era": "1900_present",
+     "era_label": "1900\u2013Present (20th\u201321st c.)",
+     "period_detail": "1903\u20131928",
+     "script": "Latin",
+     "languages": "Portuguese",
+     "kind": "Printed books",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "BR"
+     ],
+     "place": "S\u00e3o Paulo & Salvador, Brazil",
+     "place_precision": "regional_anchor",
+     "place_basis": "Forty double-validated (ProofreadPage quality level 4 / !P\u00e1ginas validadas) pages across two public-domain pre-1930 Brazilian Portuguese printed books (45,020 chars, 230 lines/paragraphs): 20 pages from Manuel Querino's A arte culin\u00e1ria na Bahia (1928, Salvador, Papelaria Brasileira; 960x1248 px) and 20 pages from Eduardo Prado's A bandeira nacional (1903, S\u00e3o Paulo, Escola typographica salesiana; 500x831 px), drawn from Portuguese Wikisource and Wikimedia Commons. Pinned to S\u00e3o Paulo, Brazil (GeoNames 3448439); Salvador, Bahia imprint (GeoNames 3450554).",
+     "lon": -46.63611,
+     "lat": -23.5475,
+     "x": 361.28,
+     "y": 319.3,
+     "best_cloud": null,
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Forty double-validated (ProofreadPage level 4) pages across two public-domain pre-1930 Brazilian Portuguese printed books (Manuel Querino 1928, Salvador; Eduardo Prado 1903, S\u00e3o Paulo) from Portuguese Wikisource (CC BY-SA 4.0). Track 2 depth stratum. Not in CHURRO-DS.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:A_arte_culin%C3%A1ria_na_Bahia_-_Manuel_Querino.pdf"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/503842"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/538128"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/503803"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/503804"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/503836"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/503864"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/503891"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/504092"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/504332"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/503895"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/504334"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/504335"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/504329"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/504336"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/504338"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/504339"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/504342"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/504344"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/504351"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/504396"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:A_bandeira_nacional_(Eduardo_Prado).pdf"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/352421"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/459960"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/512835"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/476969"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/477045"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/477051"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/477060"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/477069"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/477089"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/477184"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/477123"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/477126"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/477128"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/477131"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/477134"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/477136"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/477140"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/477141"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/477143"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://pt.wikisource.org/wiki/Special:PermanentLink/477145"
+      }
+     ],
+     "licences": [
+      "Page scans: Public domain (pre-1930 Brazilian editions on Wikimedia Commons and pt.wikisource.org). Transcriptions: Portuguese Wikisource (pt.wikisource.org, ProofreadPage quality level 4 / !P\u00e1ginas validadas), CC BY-SA 4.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
      "id": "L10",
      "corpus": "extension",
      "gt_origin": "external-human-verified",
@@ -75648,6 +77484,18 @@
         "reader": "GPT-6.2 Sol (Codex subscription)",
         "scope": "stratum",
         "parent_stratum": null
+       },
+       {
+        "nes": 96.31,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 96.31,
+        "answered_pages": 40,
+        "refused_pages": 0,
+        "pages_scored": 40,
+        "completion": 1.0,
+        "metric": "answered"
        }
       ],
       "local": [
@@ -76149,6 +77997,18 @@
         "reader": "GPT-6.2 Sol (Codex subscription)",
         "scope": "stratum",
         "parent_stratum": null
+       },
+       {
+        "nes": 97.43,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 97.43,
+        "answered_pages": 35,
+        "refused_pages": 0,
+        "pages_scored": 35,
+        "completion": 1.0,
+        "metric": "answered"
        }
       ],
       "local": [
@@ -81734,7 +83594,7 @@
      "corpus": "extension",
      "gt_origin": "external-human-verified",
      "gt_tier": "Tier 1",
-     "status": "frozen_unscored",
+     "status": "scored",
      "region": "west_europe_americas",
      "region_label": "Western Europe & Americas",
      "era": "1500_1750",
@@ -81756,17 +83616,53 @@
      "lat": 44.75,
      "x": 291.49,
      "y": 112.91,
-     "best_cloud": null,
-     "best_local": null,
+     "best_cloud": {
+      "nes": 94.86,
+      "reader": "Gemini Helium (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 94.86,
+      "answered_pages": 40,
+      "refused_pages": 0,
+      "pages_scored": 40,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": {
+      "nes": 92.27,
+      "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [],
-      "local": []
+      "cloud": [
+       {
+        "nes": 94.86,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 94.86,
+        "answered_pages": 40,
+        "refused_pages": 0,
+        "pages_scored": 40,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": [
+       {
+        "nes": 92.27,
+        "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "frozen_unscored",
+     "cloud_local_gap": 2.59,
+     "verdict": "open_ready",
      "note": "Forty two-column bilingual French\u2013Wendat (Huron) dictionary and phrasebook pages from Gabriel Sagard\u2019s Dictionaire de la langue huronne (1632 text; Librairie Tross reprint, Paris, 1865; leaves 322\u2013338 [12 q4, 5 q3] and 400\u2013422 [23 q3] on French Wikisource, CC BY-SA 4.0). Preserves historical long s (\u017f), u/v, i/j, and 17th-century Wendat orthography verbatim. Not in CHURRO-DS.",
      "source_links": [
       {
@@ -82102,7 +83998,7 @@
      "corpus": "extension",
      "gt_origin": "external-human-verified",
      "gt_tier": "Tier 1",
-     "status": "frozen_unscored",
+     "status": "scored",
      "region": "oceania",
      "region_label": "Oceania",
      "era": "1750_1900",
@@ -82124,17 +84020,58 @@
      "lat": 21.3069,
      "x": 76.16,
      "y": 183.49,
-     "best_cloud": null,
-     "best_local": null,
-     "best_app_local": null,
+     "best_cloud": {
+      "nes": 97.09,
+      "reader": "Gemini Helium (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 97.09,
+      "answered_pages": 21,
+      "refused_pages": 0,
+      "pages_scored": 21,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": {
+      "nes": 85.08,
+      "reader": "OvisOCR3 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 85.08,
+      "reader": "OvisOCR3 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [],
-      "local": []
+      "cloud": [
+       {
+        "nes": 97.09,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 97.09,
+        "answered_pages": 21,
+        "refused_pages": 0,
+        "pages_scored": 21,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": [
+       {
+        "nes": 85.08,
+        "reader": "OvisOCR3 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "frozen_unscored",
+     "cloud_local_gap": 12.01,
+     "verdict": "local_ready",
      "note": "Twenty-one 19th-century handwritten Hawaiian letters by ali\u02bbi (King Kamehameha III / Kauikeaouli, Governor M. Kek\u016bana\u014d\u02bba, and Queen Kalama, 1836\u20131850) from the Hawaiian Mission Houses Historic Site and Archives Ali\u02bbi Letters collection via the held-out test and validation splits of Jaxson123/Hawaiian-Alii-Letters-HTR (pinned revision 4b1e58b0). Tier 1 institutional human transcriptions (eScriptorium PAGE-XML, zero editorial brackets, original 19th-century orthography and handwritten insertion carets preserved verbatim). Not in CHURRO-DS.",
      "source_links": [
       {
@@ -82144,6 +84081,799 @@
      ],
      "licences": [
       "HMHHSA Digital Archive terms: All Rights Reserved on digital objects (underlying 1836\u20131850 manuscripts predate modern copyright; Awaiaulu/HMHHSA transcriptions). Internal sealed evaluation only (publish_image: false; no redistribution, no training)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "L45",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1500_1750",
+     "era_label": "1500\u20131750 (Early Modern)",
+     "period_detail": "1514\u20131537",
+     "script": "Latin",
+     "languages": "Latin",
+     "kind": "16th-century humanist letterpress print",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 40,
+     "countries": [
+      "FR",
+      "CH"
+     ],
+     "place": "Strasbourg, France (Upper-Rhine humanist triangle: Strasbourg, S\u00e9lestat, Basel)",
+     "place_precision": "regional_anchor",
+     "place_basis": "Forty full single-page scans of 16th-century Neo-Latin humanist letterpress prints by Johann Sapidus (1514\u20131537) from FoNDUE-HTR/FONDUE-LA-PRINT-16 (CC BY 4.0) across five editions printed in Strasbourg (Matthias Sch\u00fcrer 1514, 6 pp.; Wolfgang K\u00f6pfel 1526, 2 pp.), S\u00e9lestat (Lazare Sch\u00fcrer 1520, 14 pp.), and Basel (Johann Froben 1518, 4 pp.; 1536\u20131537, 14 pp.). Pinned to Strasbourg (GeoNames 2973783) as the regional anchor for the Upper-Rhine humanist print triangle.",
+     "lon": 7.74553,
+     "lat": 48.58392,
+     "x": 497.9,
+     "y": 101.54,
+     "best_cloud": {
+      "nes": 93.48,
+      "reader": "Gemini Helium (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 93.48,
+      "answered_pages": 40,
+      "refused_pages": 0,
+      "pages_scored": 40,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 93.48,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 93.48,
+        "answered_pages": 40,
+        "refused_pages": 0,
+        "pages_scored": 40,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Forty full single-page scans of 16th-century Neo-Latin humanist letterpress prints by Johann Sapidus (1514\u20131537, Strasbourg, S\u00e9lestat, Basel) from FoNDUE-HTR/FONDUE-LA-PRINT-16 (CC BY 4.0). Track 2 depth stratum.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Ad_Leonem_1514/3_615f0_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Ad_Leonem_1514/3_615f0_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Ad_Leonem_1514/4_760bb_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Ad_Leonem_1514/4_760bb_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Ad_Leonem_1514/5_03975_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Ad_Leonem_1514/5_03975_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Ad_Leonem_1514/6_31df9_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Ad_Leonem_1514/6_31df9_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Ad_Leonem_1514/7_16665_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Ad_Leonem_1514/7_16665_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Ad_Leonem_1514/8_c5baf_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Ad_Leonem_1514/8_c5baf_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Ad_Sodales_1518/00000173.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Ad_Sodales_1518/00000173.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Ad_Sodales_1518/00000174.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Ad_Sodales_1518/00000174.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Ad_Sodales_1518/00000175.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Ad_Sodales_1518/00000175.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Ad_Sodales_1518/00000176.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Ad_Sodales_1518/00000176.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/In_Fabrum_1526/0_cbb1c_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/In_Fabrum_1526/0_cbb1c_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/In_Fabrum_1526/41_63350_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/In_Fabrum_1526/41_63350_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Epigrammata_1520/3_e7096_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Epigrammata_1520/3_e7096_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Epigrammata_1520/9_989dd_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Epigrammata_1520/9_989dd_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Epigrammata_1520/14_8e3a0_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Epigrammata_1520/14_8e3a0_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Epigrammata_1520/18_7759b_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Epigrammata_1520/18_7759b_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Epigrammata_1520/23_81ab9_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Epigrammata_1520/23_81ab9_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Epigrammata_1520/27_9c54d_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Epigrammata_1520/27_9c54d_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Epigrammata_1520/31_f334f_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Epigrammata_1520/31_f334f_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Epigrammata_1520/36_f33c6_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Epigrammata_1520/36_f33c6_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Epigrammata_1520/40_8d746_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Epigrammata_1520/40_8d746_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Epigrammata_1520/44_d33b4_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Epigrammata_1520/44_d33b4_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Epigrammata_1520/49_c8f8d_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Epigrammata_1520/49_c8f8d_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Epigrammata_1520/53_8f47b_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Epigrammata_1520/53_8f47b_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Epigrammata_1520/58_7ea4c_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Epigrammata_1520/58_7ea4c_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Epigrammata_1520/62_ff52f_default.jpg"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Epigrammata_1520/62_ff52f_default.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_13.png"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_13.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_14.png"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_14.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_15.png"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_15.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_16.png"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_16.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_17.png"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_17.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_18.png"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_18.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_19.png"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_19.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_20.png"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_20.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_21.png"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_21.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_22.png"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_22.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_23.png"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_23.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_24.png"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_24.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_25.png"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_25.xml"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/blob/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_26.png"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-LA-PRINT-16/main/data/Apothesosis_Poculo_1536-7/Epitaphiorum_ac_tumulorum_libellus_quibus_Des_Erasmi_Roterodami_mors_defletur.pdf_page_26.xml"
+      }
+     ],
+     "licences": [
+      "FoNDUE-LA-PRINT-16 (University of Geneva / FoNDUE-HTR; Simon Gabay, Marie Jeannot-Tirole, Floriane Goy): annotations Creative Commons Attribution 4.0 International (CC BY 4.0); page scans from public digital libraries (BSB Munich, \u00d6NB Vienna, e-rara)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "L46",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1500_1750",
+     "era_label": "1500\u20131750 (Early Modern)",
+     "period_detail": "18th c.",
+     "script": "Latin (German Kurrent)",
+     "languages": "German",
+     "kind": "Handwritten archival manuscript",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 40,
+     "countries": [
+      "CH"
+     ],
+     "place": "Luzern, Switzerland (Luzerner Bibliothek)",
+     "place_precision": "provenance",
+     "place_basis": "Forty full single-page camera scans of the first-half 18th-century German Kurrent manuscript Ausf\u00fchrlich Musicalisches Protocoll held at Luzerner Bibliothek, from FoNDUE-HTR/FONDUE-DE-MSS-18 (CC BY 2.0 annotations; Ch. Riedo & S. Gabay). Pinned to Luzern, Switzerland (GeoNames 2659811).",
+     "lon": 8.30635,
+     "lat": 47.05048,
+     "x": 499.36,
+     "y": 106.08,
+     "best_cloud": {
+      "nes": 88.65,
+      "reader": "Gemini Helium (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 88.65,
+      "answered_pages": 40,
+      "refused_pages": 0,
+      "pages_scored": 40,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 88.65,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 88.65,
+        "answered_pages": 40,
+        "refused_pages": 0,
+        "pages_scored": 40,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Forty full single-page camera scans of the first-half 18th-century German Kurrent manuscript Ausf\u00fchrlich Musicalisches Protocoll (Luzerner Bibliothek) from FoNDUE-HTR/FONDUE-DE-MSS-18 (CC BY 2.0). Track 2 depth stratum.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://github.com/FoNDUE-HTR/FONDUE-DE-MSS-18/tree/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120114.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120115.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120119.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120120.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120121.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120122.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120124.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120125.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120126.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120128.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120129.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120130.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120131.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120133.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120134.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120135.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120137.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120139.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120140.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120141.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120143.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120144.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120145.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120146.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120148.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120149.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120150.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120152.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120153.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120154.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120155.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120157.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120158.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120159.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120161.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120162.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120163.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120164.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120166.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://raw.githubusercontent.com/FoNDUE-HTR/FONDUE-DE-MSS-18/ca92a35cca1b89851233fbe29483bbea88d6479b/data/ausfuhrlich_musicalisches_protocoll/P1120167.xml"
+      }
+     ],
+     "licences": [
+      "FoNDUE-DE-MSS-18 annotations (Simon Gabay & Christoph Riedo, University of Geneva, v1.0, 2024-01-16): CC BY 2.0. Digital images belong to Luzerner Bibliothek; publish_image: false."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "L47",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "oceania",
+     "region_label": "Oceania",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "ca. 1864\u20131868",
+     "script": "Latin",
+     "languages": "Ngarla / Italian",
+     "kind": "Handwritten bilingual vocabulary",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 23,
+     "countries": [
+      "AU"
+     ],
+     "place": "New Norcia, Western Australia, Australia",
+     "place_precision": "provenance",
+     "place_basis": "Twenty-three manuscript vocabulary pages (NewNorcia38c-4004..4043, ca. 1864\u20131868) from Pietro Ferrara's Italian\u2013Ngarla manuscript held in the New Norcia Benedictine Mission Archives (Pilbara WA, AIATSIS W40), distributed via the Nyingarn Repository with NFC-normalized diplomatic transcriptions. Pinned to New Norcia, Western Australia.",
+     "lon": 116.2133,
+     "lat": -30.9692,
+     "x": 769.93,
+     "y": 341.76,
+     "best_cloud": {
+      "nes": 92.92,
+      "reader": "Gemini Helium (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 92.92,
+      "answered_pages": 23,
+      "refused_pages": 0,
+      "pages_scored": 23,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 92.92,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 92.92,
+        "answered_pages": 23,
+        "refused_pages": 0,
+        "pages_scored": 23,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Twenty-three manuscript vocabulary pages (NewNorcia38c-4004..4043, ca. 1864\u20131868) from Pietro Ferrara\u2019s Italian\u2013Ngarla manuscript held in the New Norcia Benedictine Mission Archives (Pilbara WA, AIATSIS W40) via the Nyingarn Repository. NFC-normalized diplomatic transcription; modern English glosses excluded. Not in CHURRO-DS.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4004"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4005"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4006"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4007"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4009"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4013"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4014"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4016"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4019"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4021"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4022"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4023"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4024"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4026"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4030"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4031"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4032"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4033"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4034"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4035"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4039"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4040"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://repository.nyingarn.net/repository/item/NewNorcia38c/NewNorcia38c-4043"
+      }
+     ],
+     "licences": [
+      "Out of copyright manuscript (ca. 1864\u20131868, New Norcia Mission); Nyingarn Conditions of Access (OpenAccess, AgreeToTerms). Internal sealed evaluation only (publish_image: false; no redistribution, no training)."
      ],
      "has_sample": false,
      "sample_url": null,
@@ -85906,6 +88636,18 @@
         "reader": "GPT-6.2 Sol (Codex subscription)",
         "scope": "stratum",
         "parent_stratum": null
+       },
+       {
+        "nes": 95.66,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 95.66,
+        "answered_pages": 37,
+        "refused_pages": 0,
+        "pages_scored": 37,
+        "completion": 1.0,
+        "metric": "answered"
        }
       ],
       "local": [
@@ -93446,7 +96188,7 @@
      "corpus": "extension",
      "gt_origin": "external-human-verified",
      "gt_tier": "Tier 1",
-     "status": "frozen_unscored",
+     "status": "scored",
      "region": "se_asia_other",
      "region_label": "Southeast Asia & Other",
      "era": "1750_1900",
@@ -93468,17 +96210,65 @@
      "lat": 21.0245,
      "x": 750.93,
      "y": 184.35,
-     "best_cloud": null,
-     "best_local": null,
+     "best_cloud": {
+      "nes": 60.97,
+      "reader": "Gemini Helium (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 60.97,
+      "answered_pages": 21,
+      "refused_pages": 0,
+      "pages_scored": 21,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": {
+      "nes": 77.47,
+      "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "best_app_local": null,
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [],
-      "local": []
+      "cloud": [
+       {
+        "nes": 60.97,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 60.97,
+        "answered_pages": 21,
+        "refused_pages": 0,
+        "pages_scored": 21,
+        "completion": 1.0,
+        "metric": "answered"
+       },
+       {
+        "nes": 60.23,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 60.23,
+        "answered_pages": 21,
+        "refused_pages": 0,
+        "pages_scored": 21,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": [
+       {
+        "nes": 77.47,
+        "reader": "PaddleOCR-VL-1.6 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "frozen_unscored",
+     "cloud_local_gap": -16.5,
+     "verdict": "open_ready",
      "note": "Twenty-one clean, high-resolution, watermark-free, standard-Unicode Vietnamese H\u00e1n-N\u00f4m woodblock pages (3,757 chars incl. newlines) across five works from Aerbote88/nom-ocr-data (Digitizing Vietnam, Columbia \u00d7 Fulbright; CC-BY-4.0 annotations over VNPF/NLV/Columbia scans, publish_image=false): B\u1ea3o x\u00edch ti\u1ec7n ng\u00e2m (7 pp.), Chi\u00eau Qu\u00e2n t\u00e2n truy\u1ec7n (1 p., 1923), C\u1ed5 Ch\u00e2u Ph\u1eadt b\u1ea3n h\u1ea1nh (7 pp.), H\u01b0\u01a1ng S\u01a1n Quan Th\u1ebf \u00c2m ch\u00e2n kinh t\u00e2n d\u1ecbch (3 pp.), and L\u1ea1c thi\u1ec7n qu\u1ed1c \u00e2m ch\u00e2n kinh (3 pp., 1905). Excludes Vatican-watermarked low-res scans, PUA/IDS/uncertain chars, and heavy interlinear commentary. First Ch\u1eef N\u00f4m stratum. Kandianguji, N\u00f4m Na Vi\u1ec7t, and nom-ocr-data-trained models are excluded here.",
      "source_links": [
       {
@@ -93502,7 +96292,7 @@
      "corpus": "extension",
      "gt_origin": "external-human-verified",
      "gt_tier": "Tier 1",
-     "status": "frozen_unscored",
+     "status": "scored",
      "region": "central_eastern_europe",
      "region_label": "Central & Eastern Europe",
      "era": "1900_present",
@@ -93524,17 +96314,58 @@
      "lat": 44.43225,
      "x": 541.68,
      "y": 113.85,
-     "best_cloud": null,
-     "best_local": null,
-     "best_app_local": null,
+     "best_cloud": {
+      "nes": 96.37,
+      "reader": "Gemini Helium (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 96.37,
+      "answered_pages": 38,
+      "refused_pages": 0,
+      "pages_scored": 38,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": {
+      "nes": 95.95,
+      "reader": "OvisOCR3 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
+     "best_app_local": {
+      "nes": 95.95,
+      "reader": "OvisOCR3 (Colab T4)",
+      "scope": "stratum",
+      "parent_stratum": null
+     },
      "score_scope": "stratum",
      "score_details": {
-      "cloud": [],
-      "local": []
+      "cloud": [
+       {
+        "nes": 96.37,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 96.37,
+        "answered_pages": 38,
+        "refused_pages": 0,
+        "pages_scored": 38,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": [
+       {
+        "nes": 95.95,
+        "reader": "OvisOCR3 (Colab T4)",
+        "scope": "stratum",
+        "parent_stratum": null
+       }
+      ]
      },
      "parent_stratum": null,
-     "cloud_local_gap": null,
-     "verdict": "frozen_unscored",
+     "cloud_local_gap": 0.42,
+     "verdict": "local_ready",
      "note": "Thirty-eight double-validated (ProofreadPage quality level 4 / Category:Validat) pages across fifteen distinct pre-1950 public-domain Romanian printed books (1891\u20131945; 65,599 chars, 960\u20131280 px wide; literary criticism, essays, history, philosophy, travel, ethnography, lectures, and novel) from Romanian Wikisource and Wikimedia Commons. First Romanian stratum; preserves historical orthography (incl. 1891 breve-i/u \u012d, \u016d, \u0115 and 1925 Megleno-Romanian phonetic glyphs) with canonical comma-below diacritics (\u0219, \u021b).",
      "source_links": [
       {
@@ -93752,6 +96583,1213 @@
      ],
      "licences": [
       "Page scans: Public domain (pre-1950 Romanian editions on Wikimedia Commons). Transcriptions: Romanian Wikisource (ro.wikisource.org, ProofreadPage quality level 4 / Validat), CC BY-SA 4.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "N67",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "east_africa",
+     "region_label": "East Africa",
+     "era": "1000_1500",
+     "era_label": "1000\u20131500 CE (High & Late Medieval)",
+     "period_detail": "1431\u20131434 & 1746\u20131755",
+     "script": "Ethiopic (bichromatic manuscript hands)",
+     "languages": "Classical Ethiopic (Ge\u02beez)",
+     "kind": "Handwritten hagiographical parchment manuscripts",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 20,
+     "countries": [],
+     "place": "Lalibela, Ethiopia (with Gondar/Ethiopia)",
+     "place_precision": "regional_anchor",
+     "place_basis": "Twenty two-column Classical Ethiopic (Ge\u02bcez) parchment manuscript folio sides from the British Library via geezorg/emufi-training-set (commit 205878a7): 11 folios of BL Or 719 (1431\u20131434, Gadla Qeddus L\u0101libal\u0101, The Acts of L\u0101libal\u0101, ff. 7r\u201312r) and 9 folios of BL Or 699 (1746\u20131755, Gadl\u014dmu la-qeddus\u0101n Baral\u0101m wa-Yew\u0101sef, The History of Baralam and Yewasef, ff. 4r\u20138r). Disjoint from N14 (BL Or 718, Amharic) and N41 (BnF \u00c9th. 616, Amharic). The pin uses Lalibela coordinates (GeoNames 332746) as a regional anchor for the majority manuscript (11/20 pages, Or 719).",
+     "lon": 39.04756,
+     "lat": 12.03194,
+     "x": 581.38,
+     "y": 211.6,
+     "best_cloud": {
+      "nes": 93.55,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 93.55,
+      "answered_pages": 20,
+      "refused_pages": 0,
+      "pages_scored": 20,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 93.55,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 93.55,
+        "answered_pages": 20,
+        "refused_pages": 0,
+        "pages_scored": 20,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Twenty two-column Classical Ethiopic (Ge\u02beez) parchment manuscript folio sides from the British Library via geezorg/emufi-training-set (pinned commit 205878a7): 11 folios of BL Or 719 (1431\u20131434, Gadla Qeddus L\u0101libal\u0101, ff. 7r\u201312r) and 9 folios of BL Or 699 (1746\u20131755, History of Baralam and Yewasef, ff. 4r\u20138r; 787 lines, 12,827 chars). EMUFI private-use bichromatic punctuation and rubricated numerals are mapped deterministically to standard Unicode Ethiopic (\u1362, \u1363, \u1369\u2013\u1372); ornamental borders omitted. Disjoint from N14 and N41 (Amharic). Exclude Ethiopic models fine-tuned on BL Or 719/699 or EMUFI.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.bl.uk/manuscripts/FullDisplay.aspx?ref=Or_719"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/geezorg/emufi-training-set/blob/205878a7b80902a61777d39bc14dc075f9655990/OR-719/OR-719-EMUFI.docx"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://www.bl.uk/manuscripts/FullDisplay.aspx?ref=Or_699"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://github.com/geezorg/emufi-training-set/blob/205878a7b80902a61777d39bc14dc075f9655990/OR-699/OR-699-EMUFI.docx"
+      }
+     ],
+     "licences": [
+      "British Library Ethiopian manuscript usage statement: not in copyright under Ethiopian law (cultural heritage reuse with respect). Transcription from geezorg/emufi-training-set (GNU AGPL-3.0 / EMUFI project)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "N68",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "0_1000",
+     "era_label": "0\u20131000 CE (1st Millennium)",
+     "period_detail": "Late 10th c. CE (c. 970\u2013999 CE)",
+     "script": "Latin (Insular & Caroline Minuscule)",
+     "languages": "Old English / Latin",
+     "kind": "Non-scriptural bilingual monastic rule (Rule of St. Benedict)",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 40,
+     "countries": [
+      "GB"
+     ],
+     "place": "Oxford, England (Corpus Christi College, MS 197; Winchester/Worcester origin)",
+     "place_precision": "regional_anchor",
+     "place_basis": "Forty single-page late-10th-century CE (c. 970\u2013999 CE) Old English and Latin parchment folios of Oxford, Corpus Christi College, MS 197 (Digital Bodleian 5d0e482b-2222-455a-b75e-d8ca73e93c6b; oldest surviving witness of \u00c6thelwold's Old English translation of the Regula Sancti Benedicti), from the bilingual Rule of St. Benedict dataset (Malamatenia Vlachou Efstathiou, Mark Faulkner & Elisabetta Magnanti; Zenodo 21242748, DOI 10.5281/zenodo.21242748, CC BY 4.0). The pin anchors Oxford, the holding institution of MS 197 (GeoNames 2640729).",
+     "lon": -1.2577,
+     "lat": 51.752,
+     "x": 477.15,
+     "y": 92.18,
+     "best_cloud": {
+      "nes": 82.24,
+      "reader": "Gemini Helium (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 82.24,
+      "answered_pages": 40,
+      "refused_pages": 0,
+      "pages_scored": 40,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 82.24,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 82.24,
+        "answered_pages": 40,
+        "refused_pages": 0,
+        "pages_scored": 40,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Forty single-page late-10th-century CE (c. 970\u2013999 CE) Old English and Latin parchment folios of Oxford, Corpus Christi College, MS 197 (oldest surviving witness of \u00c6thelwold's Old English translation of the Regula Sancti Benedicti, interleaved with Latin chapters; 10 bilingual, 10 Latin-only, 20 Old English-only; 944 lines, 37,499 chars), from the bilingual Rule of St. Benedict dataset (Vlachou Efstathiou, Faulkner & Magnanti; Zenodo 21242748, CC BY 4.0, published 2026-07-07). Excludes mid-11th c. witnesses (CCCC178, BL-CTAiv), partial folios (<15 lines), and 27 folios with MUFI PUA glyphs. Third 0\u20131000 CE stratum and first Old English stratum. Exclude models fine-tuned on Zenodo 21242748.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://digital.bodleian.ox.ac.uk/objects/5d0e482b-2222-455a-b75e-d8ca73e93c6b/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_8r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_8v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_20r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_32v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_37r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_40v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_41v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_42r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_43r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_43v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_49v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_52v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_53r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_53v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_57v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_58r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_60r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_66r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_67v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_72v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_73r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_77r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_78r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_78v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_79v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_80r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_80v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_81v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_89r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_92r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_92v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_93r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_93v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_95r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_95v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_97v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_98r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_98v.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_104r.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/api/records/21242748/files/bilingual_RSB_GT.zip/content#annotations/OCCC197_104v.xml"
+      }
+     ],
+     "licences": [
+      "Dataset for the bilingual Rule of St. Benedict (manuscripts: OCCC197, CCCC178, BLCTaiv) (Malamatenia Vlachou Efstathiou, IRHT; Mark Faulkner & Elisabetta Magnanti, Trinity College Dublin; Zenodo 21242748, DOI 10.5281/zenodo.21242748, published 2026-07-07): Creative Commons Attribution 4.0 International (CC BY 4.0). Digital images from Oxford, Corpus Christi College, MS 197 (Digital Bodleian object 5d0e482b-2222-455a-b75e-d8ca73e93c6b)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "N69",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "mena",
+     "region_label": "Middle East & North Africa",
+     "era": "1500_1750",
+     "era_label": "1500\u20131750 (Early Modern)",
+     "period_detail": "1626 CE (17th c.)",
+     "script": "Arabic (Christian Arabic Naskh)",
+     "languages": "Arabic (Christian Arabic)",
+     "kind": "Handwritten hagiographical manuscript (Menologion)",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 20,
+     "countries": [
+      "EG"
+     ],
+     "place": "St. Catherine's Monastery, Mount Sinai, Egypt",
+     "place_precision": "provenance",
+     "place_basis": "Twenty two-page right-to-left microfilm openings of Sinai Arabic 423 (A.D. 1626, abbreviated Menologion of Antioch; 893 lines, 59,630 chars) held at St. Catherine's Monastery on Mount Sinai, Egypt, paired with gold-standard expert-corrected PAGE XML transcriptions from the Agapet (Christian Arabic HTR Model) Training Datasets (Habib Ibrahim & Giovanni DiRusso; Zenodo 15473122, DOI 10.5281/zenodo.15473122, CC BY 4.0).",
+     "lon": 33.97605,
+     "lat": 28.55594,
+     "x": 565.38,
+     "y": 161.53,
+     "best_cloud": {
+      "nes": 90.68,
+      "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 90.68,
+      "answered_pages": 20,
+      "refused_pages": 0,
+      "pages_scored": 20,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 90.68,
+        "reader": "Gemini 4 Hydrogen (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 90.68,
+        "answered_pages": 20,
+        "refused_pages": 0,
+        "pages_scored": 20,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Twenty two-page right-to-left microfilm openings (893 lines, 59,630 chars) of the 17th-century (A.D. 1626) Christian Arabic Menologion of Antioch manuscript Sinai Arabic 423 (St. Catherine's Monastery, Mount Sinai, Egypt), drawn from the Agapet Christian Arabic HTR Model Training Datasets (Ibrahim & DiRusso, Zenodo 15473122, CC BY 4.0). Spotless zero-bracket expert-corrected PAGE XML transcriptions in original-script Arabic Unicode. First medieval/early-modern Christian Arabic Sinai stratum. Exclude Agapet and models trained on Sinai Arabic 423.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://zenodo.org/records/15473122"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://doi.org/10.5281/zenodo.15473122"
+      }
+     ],
+     "licences": [
+      "Agapet (Christian Arabic HTR Model) Training Datasets (Habib Ibrahim & Giovanni DiRusso, University of T\u00fcbingen / Harvard University; Zenodo 15473122, DOI 10.5281/zenodo.15473122): Creative Commons Attribution 4.0 International (CC BY 4.0). Microfilm images of Sinai Arabic 423 (St. Catherine's Monastery, Mount Sinai, Egypt); bench images stay outside the published bench (publish_image: false)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "N71",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "west_europe_americas",
+     "region_label": "Western Europe & Americas",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1854",
+     "script": "Cherokee syllabary (letterpress print)",
+     "languages": "Cherokee",
+     "kind": "Printed syllabary reading primer",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 20,
+     "countries": [
+      "US"
+     ],
+     "place": "Park Hill, Cherokee Nation, Indian Territory (Oklahoma, USA)",
+     "place_precision": "provenance",
+     "place_basis": "Twenty secular printed pages (leaves 1\u201320; leaves 21\u201324 Catechism excluded) of Cherokee Primer, printed at Mission Press, Park Hill, Cherokee Nation (now Cherokee County, Oklahoma) by Edwin Archer in 1854 (Yale Collection of Western Americana, Beinecke Rare Book and Manuscript Library, Zc15 C5b 854ch), paired with pinned q3/q4 ProofreadPage revisions on multilingual Wikisource (wikisource.org).",
+     "lon": -94.9486,
+     "lat": 35.8626,
+     "x": 247.11,
+     "y": 139.49,
+     "best_cloud": {
+      "nes": 59.43,
+      "reader": "Gemini Helium (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 59.43,
+      "answered_pages": 20,
+      "refused_pages": 0,
+      "pages_scored": 20,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 59.43,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 59.43,
+        "answered_pages": 20,
+        "refused_pages": 0,
+        "pages_scored": 20,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "both_struggle",
+     "note": "Twenty secular printed pages (leaves 1\u201320; 7,043 chars; leaves 21\u201324 Catechism excluded) of Cherokee Primer (Park Hill: Mission Press, Edwin Archer, Printer, 1854; Yale Beinecke Zc15 C5b 854ch), paired with pinned q3/q4 ProofreadPage revisions on multilingual Wikisource (wikisource.org). Covers title page, full Cherokee syllabary chart, illustrated vocabulary tables, short reading lessons, punctuation guide, and Cherokee numerals 1\u20131000. First printed Cherokee syllabary stratum (complementary to N42 handwritten Cherokee manuscripts).",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=1"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389499"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=2"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389510"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=3"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389515"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=4"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389516"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=5"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389518"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=6"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389517"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=7"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389520"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=8"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389519"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=9"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389521"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=10"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389500"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=11"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389501"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=12"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389502"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=13"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389503"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=14"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389504"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=15"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389505"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=16"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389506"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=17"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389507"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=18"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389509"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=19"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389508"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Cherokee_Primer.djvu?page=20"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://wikisource.org/wiki/Special:PermanentLink/1389511"
+      }
+     ],
+     "licences": [
+      "Public Domain (1854 Park Hill Mission Press imprint on Wikimedia Commons). Multilingual Wikisource contributors, pinned revision under CC BY-SA 4.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "N70",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "frozen_unscored",
+     "region": "mena",
+     "region_label": "Middle East & North Africa",
+     "era": "1500_1750",
+     "era_label": "1500\u20131750 (Early Modern)",
+     "period_detail": "1545 CE (16th c.)",
+     "script": "Syriac (Serto / Western Syriac)",
+     "languages": "Classical Syriac",
+     "kind": "Handwritten biblical manuscript (Gospels)",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 29,
+     "countries": [
+      "AT"
+     ],
+     "place": "Vienna, Austria (\u00d6sterreichische Nationalbibliothek, Cod. Syr. 1; copied by Moses of Mardin, 1545 AD)",
+     "place_precision": "provenance",
+     "place_basis": "Twenty-nine single-page folio sides (527 MainZone lines, 25,565 chars) of \u00d6NB Cod. Syr. 1 (Syriac Gospels in Western Syriac / Serto script, copied in 1545 AD by Moses of Mardin in Vienna), paired with manually corrected PAGE XML transcriptions from HTR Winter School 2024 (Ephrem Aboud Ishac, Christine Roughan et al.; Zenodo 14714089, DOI 10.5281/zenodo.14714089, CC BY 4.0). Pinned to Vienna (Austrian National Library), where the manuscript was both copied in 1545 and is held.",
+     "lon": 16.3665,
+     "lat": 48.2063,
+     "x": 517.9,
+     "y": 102.65,
+     "best_cloud": null,
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Twenty-nine clean single-page folio sides (527 MainZone lines, 25,565 chars) of \u00d6NB Cod. Syr. 1 (Syriac Gospels in Serto script, copied in 1545 AD by Moses of Mardin in Vienna), paired with manually corrected PAGE XML transcriptions from HTR Winter School 2024 (Aboud Ishac, Roughan et al.; Zenodo 14714089, CC BY 4.0). MainZone lines only in original-script Syriac Unicode (no vowel dots or qushoyo/rukokho). First Classical Syriac stratum. Exclude Vienna Syriac Gospels and models trained on \u00d6NB Cod. Syr. 1.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://zenodo.org/records/14714089"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://doi.org/10.5281/zenodo.14714089"
+      }
+     ],
+     "licences": [
+      "\u00d6NB Cod. Syr. 1, Ground Truth from HTR Winter School 2024 (Ephrem Aboud Ishac, Christine Roughan et al.; Institute for Medieval Research, \u00d6AW; Zenodo 14714089, DOI 10.5281/zenodo.14714089): Creative Commons Attribution 4.0 International (CC BY 4.0) per Zenodo record metadata (CITATION.cff lists CC-BY-SA-4.0). Source scans from \u00d6sterreichische Nationalbibliothek (DTL_2933415); bench images stay outside the published bench (publish_image: false)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "N72",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "scored",
+     "region": "central_eastern_europe",
+     "region_label": "Central & Eastern Europe",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "1889\u20131908",
+     "script": "Latin (Croatian historical print)",
+     "languages": "Croatian",
+     "kind": "Historical printed books (hr.wikisource Provjereno)",
+     "medium": "print",
+     "medium_label": "Print",
+     "pages": 39,
+     "countries": [
+      "HR"
+     ],
+     "place": "Zagreb, Croatia",
+     "place_precision": "regional_anchor",
+     "place_basis": "Thirty-nine double-validated (ProofreadPage quality level 4 / Kategorija:Provjereno) pages across five pre-1950 public-domain Croatian printed books (1889\u20131908, 74,967 chars, 1280 px wide) drawn from Croatian Wikisource (hr.wikisource.org) and Wikimedia Commons / hr.wikisource.org. All five books (Ruski pripovjeda\u010di 1894, Hrvatski pravopis 1893, Pjesni\u010dka djela 1894, Hrvatska povijest drugi dio 1908, Slaveni u davnini 1889) are Zagreb imprints (GeoNames 3186886).",
+     "lon": 15.97798,
+     "lat": 45.81444,
+     "x": 517.48,
+     "y": 109.74,
+     "best_cloud": {
+      "nes": 98.11,
+      "reader": "Gemini Helium (Low, Antigravity subscription)",
+      "scope": "stratum",
+      "parent_stratum": null,
+      "nes_strict": 98.11,
+      "answered_pages": 39,
+      "refused_pages": 0,
+      "pages_scored": 39,
+      "completion": 1.0,
+      "metric": "answered"
+     },
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [
+       {
+        "nes": 98.11,
+        "reader": "Gemini Helium (Low, Antigravity subscription)",
+        "scope": "stratum",
+        "parent_stratum": null,
+        "nes_strict": 98.11,
+        "answered_pages": 39,
+        "refused_pages": 0,
+        "pages_scored": 39,
+        "completion": 1.0,
+        "metric": "answered"
+       }
+      ],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "awaiting_local",
+     "note": "Thirty-nine double-validated (ProofreadPage quality level 4 / Kategorija:Provjereno) pages across five pre-1950 public-domain Croatian printed books published in Zagreb (1889\u20131908; 74,967 chars, 1280 px wide; literary criticism, orthography manual, literary preface, history, and historical ethnography) from Croatian Wikisource and Wikimedia Commons / hr.wikisource.org. First Croatian (and South Slavic Latin) stratum; preserves historical orthography (incl. pre-1892 etymological spellings) and all Croatian diacritics (\u010d, \u0107, \u0111, \u0161, \u017e).",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Hrvatska_povijest_(1908).djvu"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/60665"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://hr.wikisource.org/wiki/Datoteka:Ivan_Broz_Hrvatski_pravopis_1893.djvu"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56157"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56158"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56159"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56162"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56145"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56146"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56147"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Pjesni%C4%8Dka_djela_(1894).djvu"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56226"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56218"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Ruski_pripovjeda%C4%8Di_(1894).djvu"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56452"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56463"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56486"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56497"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56519"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56530"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56541"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56563"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56585"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56597"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56608"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56619"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56633"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56634"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56635"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56637"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56638"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56640"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56641"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56642"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56643"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56644"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56645"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56648"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56652"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56653"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56654"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56475"
+      },
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://commons.wikimedia.org/wiki/File:Slaveni_u_davnini_(1889).djvu"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://hr.wikisource.org/wiki/Special:PermanentLink/56718"
+      }
+     ],
+     "licences": [
+      "Page scans: Public domain (pre-1950 Croatian editions on Wikimedia Commons and hr.wikisource.org). Transcriptions: Croatian Wikisource (hr.wikisource.org, ProofreadPage quality level 4 / Provjereno), CC BY-SA 4.0."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "N73",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "frozen_unscored",
+     "region": "central_eastern_europe",
+     "region_label": "Central & Eastern Europe",
+     "era": "0_1000",
+     "era_label": "0\u20131000 CE (1st Millennium)",
+     "period_detail": "10th c. CE (c. 900\u20131000 CE)",
+     "script": "Greek (Byzantine round minuscule)",
+     "languages": "Ancient Greek",
+     "kind": "Non-scriptural classical Greek epigrams & poetry (Anthologia Palatina)",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 40,
+     "countries": [
+      "TR",
+      "GR"
+     ],
+     "place": "Constantinople (Istanbul, Turkey; held at Universit\u00e4tsbibliothek Heidelberg, Cod. Pal. graec. 23)",
+     "place_precision": "regional_anchor",
+     "place_basis": "Forty single-page 10th-century CE (c. 900\u20131000 CE) Byzantine round minuscule Ancient Greek parchment folios of Codex Heidelbergensis Palatinus graecus 23 (Anthologia Palatina / Greek Anthology; DOI 10.11588/diglit.3449; 1,716 MainZone lines, 60,760 chars), paired with eScriptorium ALTO v4 XML transcriptions from htr_cpgr23 (Gu\u00e9nette, Verstraete, Chagu\u00e9 & Vitali-Rosati, Canada Research Chair on Digital Textualities, CC BY 4.0). Pinned to Constantinople (Istanbul), the manuscript's place of origin.",
+     "lon": 28.9784,
+     "lat": 41.0082,
+     "x": 549.59,
+     "y": 124.06,
+     "best_cloud": null,
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Forty single-page 10th-century CE (c. 900\u20131000 CE, Constantinople) Byzantine round minuscule parchment folios of Codex Heidelbergensis Palatinus graecus 23 (Anthologia Palatina / Greek Anthology; DOI 10.11588/diglit.3449; 1,716 MainZone lines, 60,760 chars; 3242\u00d75052 / 3269\u00d75080 px), from htr_cpgr23 (Gu\u00e9nette, Verstraete, Chagu\u00e9 & Vitali-Rosati; CC BY 4.0). Selects the 40 MainZone-bearing folios with the fewest MarginTextZone lines (0\u20138 excluded margin lines). First 0\u20131000 CE Greek manuscript stratum. CHURRO-DS cbeaba69 contains 40/40 images (31 train, 4 dev, 5 test), so CHURRO-3B, CHURRO-DS-trained models, Meleagre HTR models, and any model trained on htr_cpgr23 / CPgr23 are excluded here.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://doi.org/10.11588/diglit.3449"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/175_042ca_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/179_03c41_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/183_db9fe_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/185_5c6f8_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/187_b2344_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/191_3ec64_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/193_d8b7f_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/195_ee5d5_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/197_0065d_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/198_9e5c3_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/199_d6b80_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/201_f5d8c_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/202_db219_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/203_246e1_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/204_1d1df_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/205_34c89_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/207_20114_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/209_b8122_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/210_43a06_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/211_5f26a_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/213_0e2c4_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/214_5e272_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/215_6788c_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/216_05603_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/217_1cd2b_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/218_ec39b_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/219_78be6_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/221_6c7e4_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/222_52b7a_default.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/cpgraec23_0225.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/cpgraec23_0226.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/cpgraec23_0227.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/cpgraec23_0228.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/cpgraec23_0233.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/cpgraec23_0234.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/cpgraec23_0237.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/cpgraec23_0239.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/cpgraec23_0240.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/cpgraec23_0242.xml"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://gitlab.huma-num.fr/ecrinum/anthologia/htr_cpgr23/-/raw/master/data/CPgr23/cpgraec23_0243.xml"
+      }
+     ],
+     "licences": [
+      "Codex palatinus graecus 23 - Ground Truth Dataset Medieval Greek Manuscripts (htr_cpgr23; Maxime Gu\u00e9nette, Mathilde Verstraete, Alix Chagu\u00e9, Marcello Vitali-Rosati; Canada Research Chair on Digital Textualities, anthologiagraeca.org): Creative Commons Attribution 4.0 International (CC BY 4.0). Digital images from Universit\u00e4tsbibliothek Heidelberg, Cod. Pal. graec. 23 (https://doi.org/10.11588/diglit.3449; publish_image=false)."
+     ],
+     "has_sample": false,
+     "sample_url": null,
+     "sample_image_url": null
+    },
+    {
+     "id": "N74",
+     "corpus": "extension",
+     "gt_origin": "external-human-verified",
+     "gt_tier": "Tier 1",
+     "status": "frozen_unscored",
+     "region": "west_africa",
+     "region_label": "West Africa",
+     "era": "1750_1900",
+     "era_label": "1750\u20131900 (18th\u201319th c.)",
+     "period_detail": "19th c. (composed c. 1842; undated Sokoto offset edition)",
+     "script": "Arabic (Hausa Ajami)",
+     "languages": "Hausa",
+     "kind": "Handwritten/offset Ajami poetry",
+     "medium": "handwriting",
+     "medium_label": "Handwriting",
+     "pages": 21,
+     "countries": [
+      "NG"
+     ],
+     "place": "Sokoto, Nigeria (Sokoto History Bureau, P.M.B. 2180)",
+     "place_precision": "regional_anchor",
+     "place_basis": "Twenty-one portrait manuscript pages (pp. 2\u201322; Godaben Gaskiya 9 pp., Tabbat Haqiqan 1 10 pp., Wa\u2019azi 2 pp.) of 19th-century Sokoto Caliphate Hausa Ajami poetry by Nana Asm\u0101\u02beu bint al-Shaykh \u02bfUthm\u0101n ibn F\u016bd\u012b (1793\u20131864), from the undated Sokoto History Bureau offset edition (P.M.B. 2180) distributed via Boston University African Ajami Library / Arewa House and Yousuf et al., Ajami HTR Dataset v2 (Zenodo 20392539, CC BY 4.0). Pinned to Sokoto, Nigeria (GeoNames 2322909).",
+     "lon": 5.2432,
+     "lat": 13.0627,
+     "x": 493.6,
+     "y": 208.48,
+     "best_cloud": null,
+     "best_local": null,
+     "best_app_local": null,
+     "score_scope": "stratum",
+     "score_details": {
+      "cloud": [],
+      "local": []
+     },
+     "parent_stratum": null,
+     "cloud_local_gap": null,
+     "verdict": "frozen_unscored",
+     "note": "Twenty-one portrait manuscript pages (pp. 2\u201322; 349 lines, 23,991 chars, 2149\u00d72665 px) of 19th-century Sokoto Caliphate Hausa Ajami poetry by Nana Asm\u0101\u02beu bint al-Shaykh \u02bfUthm\u0101n ibn F\u016bd\u012b (Godaben Gaskiya 9 pp., Tabbat Haqiqan 1 10 pp., Wa\u2019azi 2 pp.; decorative cover excluded) from the undated Sokoto History Bureau offset edition (P.M.B. 2180), paired with manually transcribed diplomatic ALTO XML from Yousuf et al., Ajami Handwritten Text Recognition Dataset v2 (Zenodo 20392539, CC BY 4.0). Completely disjoint from N15 (Aliyu Namangi, Infiraji 4, 20th c.). Exclude Hausa/Ajami HTR models trained on Zenodo 20392539 or 15691686.",
+     "source_links": [
+      {
+       "label": "Original archive / source \u2197",
+       "url": "https://open.bu.edu/"
+      },
+      {
+       "label": "Reference transcription \u2197",
+       "url": "https://zenodo.org/records/20392539#description"
+      }
+     ],
+     "licences": [
+      "Yousuf et al., Ajami Handwritten Text Recognition Dataset v2, CC BY 4.0; source manuscript facsimile via Boston University African Ajami Library / Arewa House."
      ],
      "has_sample": false,
      "sample_url": null,
@@ -94392,16 +98430,16 @@
     }
    ],
    "summary": {
-    "captured_strata": 117,
-    "captured_pages": 4348,
+    "captured_strata": 130,
+    "captured_pages": 4740,
     "frozen_pages": 895,
-    "extension_pages": 3458,
-    "total_pages": 4353,
-    "local_ready": 31,
-    "open_ready": 7,
+    "extension_pages": 3850,
+    "total_pages": 4745,
+    "local_ready": 34,
+    "open_ready": 9,
     "cloud_leads": 28,
-    "both_struggle": 29,
-    "awaiting_local": 17,
+    "both_struggle": 30,
+    "awaiting_local": 25,
     "awaiting_cloud": 0
    }
   }
