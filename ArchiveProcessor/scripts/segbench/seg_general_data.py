@@ -19,7 +19,7 @@ import corpus_pairs as corpus
 import data
 
 CACHE = Path(corpus.CACHE)
-ANSWERS = Path.home() / "Library/Application Support/ArchiveSuiteRehearsal/label-clean/clean-all/answers.jsonl"
+ANSWERS = Path.home() / "Models/archive-suite/truth/label-clean/clean-all/answers.jsonl"
 PUBLIC = data.HERE.parent.parent / "segbench-results/public-segmentation"
 ARMS = ("strict-old", "strict-all", "masked-all", "permissive-all")
 PHOTO_KINDS = {"Box": "box", "Folder": "folder"}

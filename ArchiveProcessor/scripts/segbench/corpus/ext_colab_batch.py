@@ -28,6 +28,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
 REPO = HERE.parents[3]
 MANIFEST = REPO / 'ArchiveProcessor/segbench-results/bench-corpus/manifest-ext-v1.jsonl'
 GLOBAL_HTML = REPO / 'ArchiveOCRBench/public/global.html'
@@ -88,7 +90,13 @@ def slug(row: dict) -> str:
 
 
 def default_search() -> list[Path]:
-    dirs = [CACHE / 'bench-corpus/extension-v1/kept']
+    import extension_manifest as EM
+    kept = EM.kept_root()
+    dirs = [kept]
+    legacy = CACHE / 'bench-corpus/extension-v1/kept'
+    if legacy.resolve() != kept.resolve():
+        print(f"[storage-audit] note: legacy fallback search dir added: {legacy}", file=sys.stderr)
+        dirs.append(legacy)
     dirs += sorted(p for p in CACHE.glob('W52.bench-lang-script-expand-*') if p.is_dir())
     dirs += sorted(p for p in CACHE.glob('W52.bench-expand-depth*') if p.is_dir())
     dirs += sorted(p for p in CACHE.glob('W52.bench-expand-strata-*') if p.is_dir())

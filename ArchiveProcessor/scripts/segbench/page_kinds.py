@@ -40,7 +40,7 @@ NEWS_TRUTH = VOCR / 'PAGE-KIND-2026-10-12.tsv'
 MANIFEST = VOCR / 'testdocs/manifest.tsv'
 ZOTERO = Path.home() / 'Zotero/storage'
 # The NewsBench pages: the frozen bench corpus first (S-249: the FarmShare copy left ~/Claude with Long term storage).
-NEWSBENCH = [Path.home() / 'Library/Application Support/ArchiveSuiteRehearsal/bench-corpus-frozen/L9',
+NEWSBENCH = [Path.home() / 'Models/archive-suite/bench-corpus/bench-corpus-frozen/L9',
              Path.home() / 'Claude/Long term storage/FarmShare-20261019/ocr/images']
 OWNER_SUPPLIED = Path.home() / '.local/state/visionocr-autonomous/owner-supplied'
 APP = APP_DIR / 'macOS/build/DD/Build/Products/Debug/ArchiveProcessor.app/Contents/MacOS/ArchiveProcessor'

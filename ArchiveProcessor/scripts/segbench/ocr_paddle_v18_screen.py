@@ -19,7 +19,7 @@ from ocr_panel_score import score
 
 RESULTS = Path('ArchiveProcessor/segbench-results/bench-corpus')
 PILOT = Path('ArchiveProcessor/scripts/segbench/colab/model-sweep-pilot/pilot-public.json')
-FROZEN = Path.home() / 'Library/Application Support/ArchiveSuiteRehearsal/bench-corpus-frozen'
+FROZEN = Path.home() / 'Models/archive-suite/bench-corpus/bench-corpus-frozen'
 STRATA = ('L1', 'L3', 'L4', 'L8', 'L9', 'N6')
 SEED = 'W46.eval-new-models:2026-12-16:'
 PILOT_IMAGES = (Path.home() / 'Library/Caches/ArchiveSuiteRehearsal/W46.eval-new-models'

@@ -48,8 +48,8 @@ sys.path.insert(0, str(HERE / 'corpus'))
 
 TRUTH = Path.home() / 'Library/Caches/ArchiveSuiteRehearsal/ocr-truth'
 BENCH = Path.home() / 'Library/Caches/ArchiveSuiteRehearsal/bench-corpus'
-FROZEN = Path.home() / 'Library/Application Support/ArchiveSuiteRehearsal/bench-corpus-frozen'
-STORE = Path.home() / 'Library/Application Support/ArchiveSuiteRehearsal/place-truth'
+FROZEN = Path.home() / 'Models/archive-suite/bench-corpus/bench-corpus-frozen'
+STORE = Path.home() / 'Models/archive-suite/truth/place-truth'
 RESULTS = HERE.parent.parent / 'segbench-results'
 MANIFEST = RESULTS / 'bench-corpus/manifest.jsonl'
 SCORED = RESULTS / 'ocr-pages.csv'

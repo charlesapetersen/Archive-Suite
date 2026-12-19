@@ -59,7 +59,7 @@ import post_read_flag as F   # noqa: E402  (stdlib only at import)
 CACHE = Path.home() / 'Library/Caches/ArchiveSuiteRehearsal'
 WORK = CACHE / 'read-flag-newspaper'
 LAB = Path.home() / '.local/share/visionocr-ocrlab/newsbench'
-FROZEN = Path.home() / 'Library/Application Support/ArchiveSuiteRehearsal/bench-corpus-frozen'
+FROZEN = Path.home() / 'Models/archive-suite/bench-corpus/bench-corpus-frozen'
 PARTITION = CACHE / 'layout-partition-score' / 'reads'
 GATEWAY = CACHE / 'ocr-regions-gateway'
 LAYOUT = CACHE / 'layout-photo' / 'regions'

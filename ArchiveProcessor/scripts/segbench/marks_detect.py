@@ -24,7 +24,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SUPPORT = Path.home() / "Library/Application Support/ArchiveSuiteRehearsal"
+SUPPORT = Path.home() / "Models/archive-suite/truth"
 RECORD = SUPPORT / "marks-set-reconciled-da388b05c388-dac79c80c2f6"
 IMAGES = SUPPORT / "marks-set-frozen-da388b05c388/images"
 WORK = Path.home() / "Library/Caches/ArchiveSuiteRehearsal/marks-detect"

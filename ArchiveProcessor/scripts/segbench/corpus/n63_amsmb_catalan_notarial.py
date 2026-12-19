@@ -23,6 +23,7 @@ import xml.etree.ElementTree as ET
 from PIL import Image
 
 import common as corpus
+import extension_manifest as EM
 
 DATAVERSE_PID = "perma:BSC/0VB0MC"
 DATASET_URL = f"https://dataverse.bsc.es/citation?persistentId={DATAVERSE_PID}"
@@ -140,7 +141,7 @@ def stage(meta_dir: Path, xml_dir: Path, img_dir: Path, out_dir: Path, keep: boo
 
     pages_dir = out_dir / "pages"
     pages_dir.mkdir(parents=True, exist_ok=True)
-    kept_dir = Path.home() / "Library/Caches/ArchiveSuiteRehearsal/extension-v1/kept" / STRATUM
+    kept_dir = EM.kept_root() / STRATUM
     if keep:
         kept_dir.mkdir(parents=True, exist_ok=True)
 

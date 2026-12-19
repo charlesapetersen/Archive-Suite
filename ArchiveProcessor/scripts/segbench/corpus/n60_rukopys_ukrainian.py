@@ -18,6 +18,7 @@ import unicodedata
 from PIL import Image
 
 import common as corpus
+import extension_manifest as EM
 
 HF_REPO = "UkrainianCatholicUniversity/rukopys"
 HF_WEB = f"https://huggingface.co/datasets/{HF_REPO}"
@@ -102,7 +103,7 @@ def stage(meta_path: Path, image_dir: Path, out_dir: Path, keep: bool = False) -
 
     pages_dir = out_dir / "pages"
     pages_dir.mkdir(parents=True, exist_ok=True)
-    kept_dir = Path.home() / "Library/Caches/ArchiveSuiteRehearsal/extension-v1/kept" / STRATUM
+    kept_dir = EM.kept_root() / STRATUM
     if keep:
         kept_dir.mkdir(parents=True, exist_ok=True)
 

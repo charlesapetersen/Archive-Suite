@@ -32,6 +32,7 @@ from PIL import Image
 import pyarrow.parquet as pq
 
 import common as corpus
+import extension_manifest as EM
 
 HF_REPO = "nomikos-project/armenian-manuscript-htr"
 HF_WEB = f"https://huggingface.co/datasets/{HF_REPO}"
@@ -113,7 +114,7 @@ def stage(parquet_path: Path, out_dir: Path, keep: bool = False) -> list[dict]:
     table = pq.read_table(parquet_path)
     pages_dir = out_dir / "pages"
     pages_dir.mkdir(parents=True, exist_ok=True)
-    kept_dir = Path.home() / "Library/Caches/ArchiveSuiteRehearsal/extension-v1/kept" / STRATUM
+    kept_dir = EM.kept_root() / STRATUM
     if keep:
         kept_dir.mkdir(parents=True, exist_ok=True)
 

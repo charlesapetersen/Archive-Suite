@@ -50,7 +50,7 @@ import ocr_truth_bias as B                 # noqa: E402
 T = P.T
 RESULTS = HERE.parents[1] / 'segbench-results'
 OUT = T.CACHE / 'hands'
-PLACE = Path.home() / 'Library/Application Support/ArchiveSuiteRehearsal/place-truth'
+PLACE = Path.home() / 'Models/archive-suite/truth/place-truth'
 READERS = ('qwen3.6-27b', 'lightonocr3-4b')   # the third-family readers the audit names
 SEED = 20261030
 CONTROLS = 20

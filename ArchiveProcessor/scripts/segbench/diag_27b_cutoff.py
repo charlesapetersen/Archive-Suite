@@ -27,7 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = Path.home() / 'Library/Caches/ArchiveSuiteRehearsal'
-FROZEN = Path.home() / 'Library/Application Support/ArchiveSuiteRehearsal/bench-corpus-frozen/L9'
+FROZEN = Path.home() / 'Models/archive-suite/bench-corpus/bench-corpus-frozen/L9'
 PAGE = 'newsbench__mss3413201417-29'
 DIR = CACHE / 'read-flag-newspaper-27b-token-room' / 'diagnostic'
 OUT = ROOT / 'segbench-results' / 'diag-newspaper-27b-cutoff.json'
